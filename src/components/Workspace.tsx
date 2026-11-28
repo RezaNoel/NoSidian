@@ -1,7 +1,7 @@
 // The main workspace: ribbon | left sidebar | note area | context panel, with a
 // status bar. On phones the sidebars become drawers and a bottom bar appears.
 import { For, Show, createEffect, createSignal, on, onCleanup } from "solid-js";
-import { Settings, SlidersHorizontal, Vault as VaultIcon, X } from "lucide-solid";
+import { Check, Pencil, Settings, Vault as VaultIcon, X } from "lucide-solid";
 import { t } from "../i18n";
 import { profile, updateProfile } from "../state/workspace";
 import { drawer, isMobile, setDrawer, setOverlay } from "../state/ui";
@@ -15,34 +15,57 @@ import { StatusBar } from "./StatusBar";
 import { TabBar } from "./TabBar";
 import { hasTitleBar } from "./TitleBar";
 import { openSettings } from "./settings/SettingsWindow";
-import { openMenu } from "./ContextMenu";
 
 function MoreSheet() {
-  const shown = () => availableTools().filter((tool) => !(profile.moreHidden ?? []).includes(tool.key as string));
+  const [editing, setEditing] = createSignal(false);
+  const hidden = () => profile.moreHidden ?? [];
+  const isOn = (key: string) => !hidden().includes(key);
+  // Normal mode shows the chosen tools; edit mode shows every tool with a tick on top.
+  const listed = () => availableTools().filter((tool) => editing() || isOn(tool.key as string));
   const pick = (fn: () => void) => { setDrawer("none"); fn(); };
-  // Choose which tools appear here. The menu stays open while ticking.
-  const customize = (e: MouseEvent) => openMenu(e, availableTools().map((tool) => {
-    const on = !(profile.moreHidden ?? []).includes(tool.key as string);
-    return {
-      label: toolLabel(tool),
-      icon: <tool.icon />,
-      checked: on,
-      run: () => updateProfile((p) => {
-        const hidden = (p.moreHidden ?? []).filter((k) => k !== tool.key);
-        p.moreHidden = on ? [...hidden, tool.key as string] : hidden;
-      }),
-    };
-  }), { minWidth: 220 });
+  const toggle = (key: string) => updateProfile((p) => {
+    const rest = (p.moreHidden ?? []).filter((k) => k !== key);
+    p.moreHidden = isOn(key) ? [...rest, key] : rest;
+  });
   return (
-    <div class="sheet glass-modal" role="dialog" aria-label={t("nav-more")}>
-      <div class="sheet-grip" aria-hidden="true" />
-      <div class="sheet-grid">
-        <button class="sheet-item" onClick={() => pick(() => setOverlay("vaults"))}><VaultIcon /><span>{t("vault-switcher-title")}</span></button>
-        <button class="sheet-item" onClick={() => pick(() => openSettings("home"))}><Settings /><span>{t("footer-settings")}</span></button>
-        <For each={shown()}>{(tool) => <button class="sheet-item" onClick={() => pick(tool.run ?? later)}><tool.icon /><span>{toolLabel(tool)}</span></button>}</For>
+    <div class="sheet glass-modal" classList={{ editing: editing() }} role="dialog" aria-label={t("nav-more")}>
+      <div class="sheet-head">
+        <div class="sheet-grip" aria-hidden="true" />
+        <button
+          class="icon-btn sheet-edit"
+          aria-pressed={editing()}
+          aria-label={editing() ? t("more-edit-done") : t("more-edit")}
+          title={editing() ? t("more-edit-done") : t("more-edit")}
+          onClick={() => setEditing(!editing())}
+        >
+          <Show when={editing()} fallback={<Pencil aria-hidden="true" />}><Check aria-hidden="true" /></Show>
+        </button>
       </div>
-      <div class="sheet-foot">
-        <button class="btn sm" onClick={(e) => customize(e)}><SlidersHorizontal />{t("more-customize")}</button>
+      <div class="sheet-grid">
+        <Show when={!editing()}>
+          <button class="sheet-item" onClick={() => pick(() => setOverlay("vaults"))}><VaultIcon /><span>{t("vault-switcher-title")}</span></button>
+          <button class="sheet-item" onClick={() => pick(() => openSettings("home"))}><Settings /><span>{t("footer-settings")}</span></button>
+        </Show>
+        <For each={listed()}>
+          {(tool) => {
+            const key = tool.key as string;
+            return (
+              <button
+                class="sheet-item"
+                classList={{ off: editing() && !isOn(key) }}
+                role={editing() ? "switch" : undefined}
+                aria-checked={editing() ? isOn(key) : undefined}
+                onClick={() => (editing() ? toggle(key) : pick(tool.run ?? later))}
+              >
+                <span class="sheet-icon">
+                  <tool.icon />
+                  <Show when={editing()}><span class="sheet-tick" aria-hidden="true"><Show when={isOn(key)}><Check /></Show></span></Show>
+                </span>
+                <span>{toolLabel(tool)}</span>
+              </button>
+            );
+          }}
+        </For>
       </div>
     </div>
   );

@@ -83,6 +83,16 @@ export function resetTimer(): void {
   timer.setRemaining(zen.state.blocks[0]?.minutes * 60 || 0);
 }
 
+/** Set the length of the current block (1 to 180 minutes) and restart it. */
+export function setBlockMinutes(minutes: number): void {
+  const b = currentBlock();
+  if (!b) return;
+  const m = Math.max(1, Math.min(180, Math.round(minutes)));
+  zen.update((z) => { const x = z.blocks.find((y) => y.id === b.id); if (x) x.minutes = m; });
+  timer.setFinished(false);
+  timer.setRemaining(m * 60);
+}
+
 export function skipBlock(): void {
   advance();
 }

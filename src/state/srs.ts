@@ -24,6 +24,8 @@ export interface SrsDoc {
   sessionLimit: number;
   /** Read the question aloud when a card appears. */
   readAloud: boolean;
+  /** Review full screen, with nothing but the card and its buttons (default on). */
+  focusReview?: boolean;
 }
 
 export const srs = vaultDoc<SrsDoc>("srs", () => ({
