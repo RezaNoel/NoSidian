@@ -1014,6 +1014,9 @@ export interface MessageArgs {
   "music-kind-youtube": undefined;
   "music-kind-spotify": undefined;
   "music-kind-soundcloud": undefined;
+  "music-kind-castbox": undefined;
+  "music-kind-apple": undefined;
+  "music-kind-deezer": undefined;
   "music-next": undefined;
   "music-stop": undefined;
   "music-built-in": undefined;
@@ -1461,6 +1464,7 @@ export interface MessageArgs {
   "people-field-x": undefined;
   "people-field-linkedin": undefined;
   "people-field-github": undefined;
+  "people-field-youtube": undefined;
   "widget-kanban": undefined;
   "widget-kanban-pick": undefined;
   "widget-kanban-new": undefined;
@@ -1534,6 +1538,7 @@ export interface MessageArgs {
   "callout-failure": undefined;
   "yt-play": undefined;
   "yt-open": undefined;
+  "embed-open-in-app": { name: string | number };
   "pref-youtube-style": undefined;
   "pref-youtube-style-hint": undefined;
   "youtube-style-player": undefined;
@@ -1584,6 +1589,15 @@ export interface MessageArgs {
   "update-later": undefined;
   "update-installing": undefined;
   "update-failed": undefined;
+  "update-allow-install": undefined;
+  "update-open-page": undefined;
+  "update-check-title": undefined;
+  "update-check": undefined;
+  "update-checking": undefined;
+  "update-latest": { version: string | number };
+  "update-installed": { version: string | number };
+  "update-check-failed": undefined;
+  "update-unsupported": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -2602,6 +2616,9 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "music-kind-youtube",
   "music-kind-spotify",
   "music-kind-soundcloud",
+  "music-kind-castbox",
+  "music-kind-apple",
+  "music-kind-deezer",
   "music-next",
   "music-stop",
   "music-built-in",
@@ -3049,6 +3066,7 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "people-field-x",
   "people-field-linkedin",
   "people-field-github",
+  "people-field-youtube",
   "widget-kanban",
   "widget-kanban-pick",
   "widget-kanban-new",
@@ -3122,6 +3140,7 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "callout-failure",
   "yt-play",
   "yt-open",
+  "embed-open-in-app",
   "pref-youtube-style",
   "pref-youtube-style-hint",
   "youtube-style-player",
@@ -3171,5 +3190,14 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "update-install",
   "update-later",
   "update-installing",
-  "update-failed"
+  "update-failed",
+  "update-allow-install",
+  "update-open-page",
+  "update-check-title",
+  "update-check",
+  "update-checking",
+  "update-latest",
+  "update-installed",
+  "update-check-failed",
+  "update-unsupported"
 ];

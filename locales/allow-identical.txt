@@ -53,6 +53,9 @@ tr:slides-count
 *:mcp-client-desktop
 *:mcp-client-vscode
 *:music-kind-soundcloud
+*:music-kind-castbox
+*:music-kind-apple
+*:music-kind-deezer
 *:music-kind-spotify
 *:music-kind-youtube
 es:cal-google
@@ -104,6 +107,7 @@ tr:theme-matrix
 *:people-field-x
 *:people-field-linkedin
 *:people-field-github
+*:people-field-youtube
 *:widget-para
 de:widget-zettel
 es:widget-zettel

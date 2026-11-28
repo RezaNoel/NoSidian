@@ -14,7 +14,7 @@ import { mountPlayer } from "./MediaPlayer";
 import { embedDroppedFiles, hasOsFiles } from "../state/dropFiles";
 import { backend } from "../backend";
 import { hoverRow, leaveRow } from "./HoverPreview";
-import { linkCards, makeResizable, tableTools, youtubeEmbeds } from "./readerExtras";
+import { audioEmbeds, linkCards, makeResizable, tableTools, youtubeEmbeds } from "./readerExtras";
 
 type ReaderCtx = { path: string; editable: boolean; get: () => string; set: (text: string) => void };
 const ctxOf = new WeakMap<HTMLElement, ReaderCtx>();
@@ -141,6 +141,7 @@ function enhance(root: HTMLElement, path: string) {
   const ctx = ctxOf.get(root);
   linkCards(root);
   youtubeEmbeds(root);
+  audioEmbeds(root);
   if (ctx) tableTools(root, ctx);
   for (const b of root.querySelectorAll<HTMLButtonElement>(".code-copy")) {
     b.textContent = t("action-copy");

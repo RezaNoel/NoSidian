@@ -120,6 +120,13 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: npm ci
       - run: npx tauri android init --ci
+      - name: Allow plain-http radio streams in the release build
+        # Many internet radio stations (Radio Faaz among them) only stream over
+        # http. Tauri allows that in debug builds only.
+        run: |
+          F=src-tauri/gen/android/app/build.gradle.kts
+          sed -i 's/manifestPlaceholders\["usesCleartextTraffic"\] = "false"/manifestPlaceholders["usesCleartextTraffic"] = "true"/' "$F"
+          grep -q 'manifestPlaceholders\["usesCleartextTraffic"\] = "true"' "$F"
       - name: Compile every Android library against SDK 36
         # tauri-android needs 36, and the sharekit plugin still pins 35.
         run: |
