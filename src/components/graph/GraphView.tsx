@@ -15,6 +15,7 @@ import { noteItemMenu, tagMenu } from "../itemMenus";
 import { vaultDoc } from "../../state/persist";
 import { noteTitle } from "../../lib/markdown";
 import { settings } from "../../state/settings";
+import { windowShown } from "../../state/activity";
 
 type GraphExtra = { showTags: boolean; centerForce: number; layout: "network" | "islands" | "ring" };
 const graphPrefs = vaultDoc<GraphSettings & GraphExtra>("graph", () => ({ ...DEFAULT_GRAPH_SETTINGS, customPalette: [...DEFAULT_GRAPH_SETTINGS.customPalette], showTags: false, centerForce: 2, layout: "network" }));
@@ -102,7 +103,7 @@ export default function GraphView() {
 
   // ---------- Simulation + drawing ----------
   let raf = 0, alpha = 1, dragging: N | null = null, panning = false, last = { x: 0, y: 0 };
-  createEffect(on(visible, () => { alpha = 1; }));
+  createEffect(on(visible, () => { alpha = 1; kick(); }));
   const step = () => {
     const { nodes, edges } = visible();
     if (alpha > 0.02 && !settings.accessibility.reduceMotion) {
@@ -149,8 +150,12 @@ export default function GraphView() {
       alpha *= 0.985;
     }
     draw();
-    raf = requestAnimationFrame(step);
+    // Keep animating only while the layout is still settling or a node is held;
+    // a settled graph is redrawn on demand (see kick) instead of every frame.
+    const settling = (alpha > 0.02 && !settings.accessibility.reduceMotion) || !!dragging;
+    raf = settling && windowShown() ? requestAnimationFrame(step) : 0;
   };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
 
   const radius = (n: N) => (n.tag ? 4 : g().nodeSize + (g().scaleByDegree ? Math.sqrt(n.deg) * 2.2 : 0));
   const shape = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number) => {
@@ -225,6 +230,7 @@ export default function GraphView() {
     else if (panning) { view.x += e.clientX - last.x; view.y += e.clientY - last.y; moved = moved || Math.abs(e.clientX - last.x) + Math.abs(e.clientY - last.y) > 2; }
     else setHover(pick(e));
     last = { x: e.clientX, y: e.clientY };
+    kick();
   };
   const up = (e: PointerEvent) => {
     if (e.button !== 0) return;
@@ -232,7 +238,7 @@ export default function GraphView() {
     dragging = null; panning = false;
     if (!moved) { const n = hit ?? pick(e); if (n?.note) openNote(n.note.path); else if (n?.tag) window.dispatchEvent(new CustomEvent("nosidian:search", { detail: n.label })); }
   };
-  const wheel = (e: WheelEvent) => { e.preventDefault(); const f = e.deltaY < 0 ? 1.12 : 1 / 1.12; view.k = Math.min(4, Math.max(0.15, view.k * f)); };
+  const wheel = (e: WheelEvent) => { e.preventDefault(); const f = e.deltaY < 0 ? 1.12 : 1 / 1.12; view.k = Math.min(4, Math.max(0.15, view.k * f)); kick(); };
 
   // Timelapse: reveal notes in creation order.
   let lapseTimer: ReturnType<typeof setInterval> | undefined;
@@ -243,10 +249,13 @@ export default function GraphView() {
     lapseTimer = setInterval(() => { const n = (lapse() ?? 0) + 1; if (n > total) { clearInterval(lapseTimer); setLapse(null); } else setLapse(n); }, Math.max(60, 4000 / Math.max(1, total)));
   };
 
-  onMount(() => { raf = requestAnimationFrame(step); });
-  onCleanup(() => { cancelAnimationFrame(raf); clearInterval(lapseTimer); });
+  let ro: ResizeObserver | undefined;
+  onMount(() => { kick(); ro = new ResizeObserver(kick); ro.observe(canvas); });
+  // Anything the drawing reads: redraw once when it changes.
+  createEffect(on([g, hover, activePath, windowShown, () => settings.appearance.theme, () => settings.appearance.accent, () => settings.accessibility.reduceMotion], kick, { defer: true }));
+  onCleanup(() => { cancelAnimationFrame(raf); raf = -1; ro?.disconnect(); clearInterval(lapseTimer); });
 
-  const set = <K extends keyof (GraphSettings & GraphExtra)>(k: K, v: (GraphSettings & GraphExtra)[K]) => { graphPrefs.update((s) => { (s as unknown as Record<string, unknown>)[k] = v; }); alpha = Math.max(alpha, 0.6); };
+  const set = <K extends keyof (GraphSettings & GraphExtra)>(k: K, v: (GraphSettings & GraphExtra)[K]) => { graphPrefs.update((s) => { (s as unknown as Record<string, unknown>)[k] = v; }); alpha = Math.max(alpha, 0.6); kick(); };
   const slider = (k: "repulsion" | "linkDistance" | "nodeSize" | "edgeWidth" | "edgeOpacity" | "labelFontSize" | "centerForce", min: number, max: number, stepv = 1) => (
     <label class="mixer-row"><span>{t(`graph-${k.toLowerCase()}` as "graph-repulsion")}</span><input type="range" min={min} max={max} step={stepv} value={g()[k]} onInput={(e) => set(k, Number(e.currentTarget.value))} /></label>
   );
@@ -298,7 +307,7 @@ export default function GraphView() {
             {slider("repulsion", 200, 3000, 20)}
             {slider("linkDistance", 30, 480, 5)}
             {slider("centerForce", 0, 12, 0.5)}
-            <button class="btn sm" onClick={() => { for (const n of visible().nodes) { n.x = (Math.random() - 0.5) * 400; n.y = (Math.random() - 0.5) * 400; n.vx = 0; n.vy = 0; } alpha = 1; }}>{t("graph-rearrange")}</button>
+            <button class="btn sm" onClick={() => { for (const n of visible().nodes) { n.x = (Math.random() - 0.5) * 400; n.y = (Math.random() - 0.5) * 400; n.vx = 0; n.vy = 0; } alpha = 1; kick(); }}>{t("graph-rearrange")}</button>
             {slider("nodeSize", 4, 16)}
             {slider("edgeWidth", 0.5, 6, 0.1)}
             {slider("edgeOpacity", 0.1, 0.9, 0.05)}

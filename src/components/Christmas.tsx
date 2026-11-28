@@ -14,6 +14,7 @@ import {
 } from "lucide-solid";
 import { settings } from "../state/settings";
 import { t } from "../i18n";
+import { windowShown } from "../state/activity";
 
 export const isXmas = () => settings.appearance.theme === "christmas";
 export const isMatrix = () => settings.appearance.theme === "matrix";
@@ -241,7 +242,7 @@ function MatrixRain() {
     resize();
     addEventListener("resize", resize);
     let id = 0;
-    const start = () => { clearInterval(id); if (!still() && !document.hidden) id = window.setInterval(frame, 70); };
+    const start = () => { clearInterval(id); if (!still() && windowShown() && !document.hidden) id = window.setInterval(frame, 70); };
     createEffect(start);
     const vis = () => start();
     document.addEventListener("visibilitychange", vis);

@@ -7,6 +7,7 @@
 import { Show, createEffect, on, onCleanup } from "solid-js";
 import { ambient } from "../../state/focus";
 import { settings } from "../../state/settings";
+import { windowShown } from "../../state/activity";
 
 interface P { x: number; y: number; vx: number; vy: number; r: number; a: number; s: number; hue: number; kicked?: boolean }
 interface Leaf { x: number; y: number; r: number; a: number; hue: number }
@@ -274,7 +275,8 @@ export function AmbientOverlay() {
             for (let i = c0; i <= c1; i++) ctx[i > c0 ? "lineTo" : "moveTo"](i * COL, surf(i));
             ctx.stroke();
           }
-          raf = requestAnimationFrame(frame);
+          // Nobody sees the weather while the window is away: rest until it is back.
+          raf = windowShown() ? requestAnimationFrame(frame) : 0;
         };
         const move = (e: PointerEvent) => {
           if (mouse.px < 0) { mouse.px = e.clientX; mouse.py = e.clientY; }
@@ -287,6 +289,7 @@ export function AmbientOverlay() {
         };
         const leave = () => { mouse.px = -1; setSweepCursor(null); };
         queueMicrotask(() => { reset(); raf = requestAnimationFrame(frame); });
+        createEffect(on(windowShown, (shown) => { if (shown && !raf) raf = requestAnimationFrame(frame); }, { defer: true }));
         addEventListener("resize", resize);
         addEventListener("pointermove", move, { passive: true });
         document.addEventListener("pointerleave", leave);

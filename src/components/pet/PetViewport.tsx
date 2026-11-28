@@ -10,6 +10,7 @@ import type { PetActivityState, PetSpecies } from "../../core/types";
 import { applyPoseToStageProps, buildPetStageProps, detectSoftwareWebGL, disposeThreeObjectTree, type PetStageWorldHandles } from "../../core/three/pet3dBuilder";
 import { loadCompanionGltfModel, transitionGltfActivity, type LoadedGltfCompanion } from "../../core/three/petGltfLoader";
 import { settings } from "../../state/settings";
+import { activity, onBattery } from "../../state/activity";
 import { t } from "../../i18n";
 
 type Variant = "mini" | "card" | "studio";
@@ -38,6 +39,8 @@ export function PetViewport(props: { species: PetSpecies; activity: PetActivityS
   const pointer = { x: 0, y: 0 }, dpointer = { x: 0, y: 0 };
   let burst: { at: number; kind: Pet3DInteractAction | null } = { at: -10, kind: null };
   let elapsed = 0, softGl = true, loadSeq = 0;
+  // Draws one frame even when the loop is resting (a model finished loading).
+  let renderOnce: () => void = () => undefined;
 
   const buildModel = () => {
     if (!scene) return;
@@ -58,6 +61,7 @@ export function PetViewport(props: { species: PetSpecies; activity: PetActivityS
       transitionGltfActivity(c, props.activity, 0.08);
       c.mixer.update(0.016);
       setReady(true);
+      renderOnce();
     }).catch(() => undefined);
   };
 
@@ -66,7 +70,7 @@ export function PetViewport(props: { species: PetSpecies; activity: PetActivityS
     const mini = variant() === "mini";
     let r: THREE.WebGLRenderer;
     try {
-      r = new THREE.WebGLRenderer({ antialias: !softGl, alpha: true, preserveDrawingBuffer: softGl, powerPreference: "high-performance" });
+      r = new THREE.WebGLRenderer({ antialias: !softGl, alpha: true, preserveDrawingBuffer: softGl, powerPreference: mini ? "low-power" : "default" });
     } catch { setFailed(true); return; }
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -137,6 +141,7 @@ export function PetViewport(props: { species: PetSpecies; activity: PetActivityS
       cam.aspect = w / h;
       cam.updateProjectionMatrix();
       r.setSize(w, h);
+      renderOnce();
     });
     ro.observe(mount);
 
@@ -179,17 +184,42 @@ export function PetViewport(props: { species: PetSpecies; activity: PetActivityS
       }
       controls?.update();
       r.render(sc, cam);
-      if (softGl) frame = window.setTimeout(tick, 80);
-      else frame = requestAnimationFrame(tick);
+      frame = 0;
+      schedule();
     };
+    // Frame budget. Each frame also re-blurs the glass panels around the pet, so
+    // it matters: the studio stays smooth, the small viewports run at 20 fps
+    // (half of each on battery), and nothing renders while the window is away,
+    // the user is idle (small viewports) or the viewport is scrolled out of sight.
+    let onScreen = true, timer = 0;
+    const fps = () => {
+      const a = activity();
+      if (a === "away" || !onScreen) return 0;
+      if (a === "idle") return variant() === "studio" ? 15 : 0;
+      if (softGl) return 12;
+      if (variant() === "studio") return onBattery() ? 30 : 60;
+      return onBattery() ? 10 : 20;
+    };
+    function schedule() {
+      if (disposed || frame || timer) return;
+      const f = fps();
+      if (f <= 0) return;
+      if (f >= 60) { frame = requestAnimationFrame(tick); return; }
+      timer = window.setTimeout(() => { timer = 0; frame = requestAnimationFrame(tick); }, 1000 / f - 8);
+    }
+    const io = new IntersectionObserver(([entry]) => { onScreen = !!entry?.isIntersecting; schedule(); });
+    io.observe(mount);
+    renderOnce = () => { if (!disposed && !frame && !timer) frame = requestAnimationFrame(tick); };
+    createEffect(on([activity, onBattery], () => { last = performance.now(); schedule(); }, { defer: true }));
     tick();
 
     onCleanup(() => {
       disposed = true;
       loadSeq++;
       cancelAnimationFrame(frame);
-      clearTimeout(frame);
+      clearTimeout(timer);
       ro.disconnect();
+      io.disconnect();
       controls?.dispose();
       if (gltf) { gltf.mixer.stopAllAction(); sc.remove(gltf.wrapperGroup); disposeThreeObjectTree(gltf.wrapperGroup); gltf = null; }
       if (stage) { sc.remove(stage.stageRoot); disposeThreeObjectTree(stage.stageRoot); stage = null; }
