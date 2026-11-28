@@ -1,6 +1,6 @@
 // Status bar: language, theme, backlinks, counts and save state.
 import { Show, createMemo, createResource } from "solid-js";
-import { Check, Globe, LoaderCircle, Palette } from "lucide-solid";
+import { Check, Cloud, CloudOff, Globe, LoaderCircle, Palette, RefreshCw } from "lucide-solid";
 import { t } from "../i18n";
 import { languageInfo } from "../i18n/languages";
 import { stats } from "../lib/markdown";
@@ -8,6 +8,7 @@ import { backend } from "../backend";
 import { activePath, contents, indexRev, saving } from "../state/vault";
 import { settings } from "../state/settings";
 import { openSettings } from "./settings/SettingsWindow";
+import { syncNow, syncMessage, syncPhase, syncReady } from "../state/sync";
 
 export function StatusBar() {
   const s = createMemo(() => (activePath() ? stats(contents[activePath()!] ?? "") : null));
@@ -34,6 +35,12 @@ export function StatusBar() {
             <span class="status-item hide-sm">{t("status-read-time", { minutes: st().minutes })}</span>
           </>
         )}
+      </Show>
+      <Show when={syncReady()}>
+        <button class="status-item sync-state" data-phase={syncPhase()} onClick={() => void syncNow(true)} title={syncMessage() || t("sync-status-title")} aria-label={t("sync-status-title")}>
+          {syncPhase() === "syncing" ? <RefreshCw class="spin" aria-hidden="true" /> : syncPhase() === "idle" ? <Cloud aria-hidden="true" /> : <CloudOff aria-hidden="true" />}
+          <span class="hide-sm">{t(`sync-phase-${syncPhase()}`)}</span>
+        </button>
       </Show>
       <span class="status-item save-state" aria-live="off">
         {saving() ? <><LoaderCircle class="spin" aria-hidden="true" />{t("status-saving")}</> : <><Check aria-hidden="true" />{t("status-saved")}</>}

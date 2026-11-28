@@ -133,3 +133,9 @@ fr:player-volume
 it:player-volume
 pt-BR:player-volume
 de:graph-layout-ring
+# Product and protocol names
+*:sync-drive
+*:sync-webdav
+*:sync-mb
+de:sync-phase-offline
+it:sync-phase-offline

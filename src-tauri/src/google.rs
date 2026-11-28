@@ -1,6 +1,9 @@
-//! Google Calendar: desktop sign-in (loopback redirect with PKCE, as Google
-//! recommends for installed apps) and an authorized request helper that only
-//! reaches the Calendar API.
+//! Google sign-in (loopback redirect with PKCE, as Google recommends for
+//! installed apps) for two separate connections: Calendar, with an authorized
+//! request helper that only reaches the Calendar API, and Drive, used by vault
+//! sync (`sync.rs`) with the `drive.file` scope, which only sees files NoSidian
+//! itself created. Each connection has its own consent and tokens, so turning
+//! on sync never asks for calendar access and the other way round.
 //!
 //! The OAuth client id and secret are compiled in from the build environment
 //! (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`); they never live in the source.
@@ -25,7 +28,8 @@ use crate::commands::{internal, CmdResult, CommandError};
 
 const CLIENT_ID: Option<&str> = option_env!("GOOGLE_CLIENT_ID");
 const CLIENT_SECRET: Option<&str> = option_env!("GOOGLE_CLIENT_SECRET");
-const SCOPE: &str = "https://www.googleapis.com/auth/calendar.events";
+const CALENDAR_SCOPE: &str = "https://www.googleapis.com/auth/calendar.events";
+const DRIVE_SCOPE: &str = "https://www.googleapis.com/auth/drive.file";
 const AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 const REVOKE_URL: &str = "https://oauth2.googleapis.com/revoke";
@@ -42,11 +46,54 @@ struct Tokens {
 }
 
 #[derive(Default)]
-pub struct Google {
+struct Slot {
     tokens: Mutex<Option<Tokens>>,
     loaded: AtomicBool,
+}
+
+#[derive(Default)]
+pub struct Google {
+    calendar: Slot,
+    drive: Slot,
     signing_in: AtomicBool,
     cancel: AtomicBool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Service {
+    Calendar,
+    Drive,
+}
+
+impl Service {
+    fn parse(s: Option<&str>) -> CmdResult<Service> {
+        match s.unwrap_or("calendar") {
+            "calendar" => Ok(Service::Calendar),
+            "drive" => Ok(Service::Drive),
+            other => Err(err("google-failed", format!("unknown service {other}"))),
+        }
+    }
+    fn scope(self) -> &'static str {
+        match self {
+            Service::Calendar => CALENDAR_SCOPE,
+            Service::Drive => DRIVE_SCOPE,
+        }
+    }
+    fn file(self) -> &'static str {
+        match self {
+            Service::Calendar => "google.json",
+            Service::Drive => "google-drive.json",
+        }
+    }
+}
+
+impl Google {
+    fn slot(&self, s: Service) -> &Slot {
+        match s {
+            Service::Calendar => &self.calendar,
+            Service::Drive => &self.drive,
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -74,31 +121,34 @@ fn now() -> u64 {
 /// Kept in its own folder: the app's JSON documents live next to it as
 /// `<name>.json`, and the calendar settings document is also called "google",
 /// which used to overwrite the sign-in and sign the user out on every restart.
-fn token_file(app: &AppHandle) -> CmdResult<PathBuf> {
-    Ok(app.path().app_config_dir().map_err(internal)?.join("auth").join("google.json"))
+fn token_file(app: &AppHandle, s: Service) -> CmdResult<PathBuf> {
+    Ok(app.path().app_config_dir().map_err(internal)?.join("auth").join(s.file()))
 }
 
-fn load(app: &AppHandle, g: &Google) -> CmdResult<()> {
-    if g.loaded.swap(true, Ordering::SeqCst) {
+fn load(app: &AppHandle, g: &Google, s: Service) -> CmdResult<()> {
+    let slot = g.slot(s);
+    if slot.loaded.swap(true, Ordering::SeqCst) {
         return Ok(());
     }
-    let path = token_file(app)?;
+    let path = token_file(app, s)?;
     if let Ok(text) = std::fs::read_to_string(&path) {
         if let Ok(t) = serde_json::from_str::<Tokens>(&text) {
-            *g.tokens.lock().map_err(internal)? = Some(t);
+            *slot.tokens.lock().map_err(internal)? = Some(t);
         }
-    } else if let Ok(text) = std::fs::read_to_string(app.path().app_config_dir().map_err(internal)?.join("google.json")) {
-        // Sign-in saved by an older version, if the settings document hasn't replaced it yet.
-        if let Ok(t) = serde_json::from_str::<Tokens>(&text) {
-            save(app, Some(&t))?;
-            *g.tokens.lock().map_err(internal)? = Some(t);
+    } else if s == Service::Calendar {
+        if let Ok(text) = std::fs::read_to_string(app.path().app_config_dir().map_err(internal)?.join("google.json")) {
+            // Sign-in saved by an older version, if the settings document hasn't replaced it yet.
+            if let Ok(t) = serde_json::from_str::<Tokens>(&text) {
+                save(app, s, Some(&t))?;
+                *slot.tokens.lock().map_err(internal)? = Some(t);
+            }
         }
     }
     Ok(())
 }
 
-fn save(app: &AppHandle, t: Option<&Tokens>) -> CmdResult<()> {
-    let path = token_file(app)?;
+fn save(app: &AppHandle, s: Service, t: Option<&Tokens>) -> CmdResult<()> {
+    let path = token_file(app, s)?;
     match t {
         Some(t) => {
             if let Some(dir) = path.parent() {
@@ -243,8 +293,8 @@ fn wait_for_redirect(listener: &TcpListener, done_html: &str, cancel: &AtomicBoo
     }
 }
 
-fn status_of(g: &Google) -> CmdResult<GoogleStatus> {
-    let t = g.tokens.lock().map_err(internal)?;
+fn status_of(g: &Google, s: Service) -> CmdResult<GoogleStatus> {
+    let t = g.slot(s).tokens.lock().map_err(internal)?;
     Ok(GoogleStatus {
         configured: credentials().is_ok(),
         connected: t.is_some(),
@@ -253,15 +303,17 @@ fn status_of(g: &Google) -> CmdResult<GoogleStatus> {
 }
 
 #[tauri::command]
-pub fn google_status(app: AppHandle, g: State<'_, Google>) -> CmdResult<GoogleStatus> {
-    load(&app, &g)?;
-    status_of(&g)
+pub fn google_status(app: AppHandle, g: State<'_, Google>, service: Option<String>) -> CmdResult<GoogleStatus> {
+    let s = Service::parse(service.as_deref())?;
+    load(&app, &g, s)?;
+    status_of(&g, s)
 }
 
 /// Sign in: open the browser at Google's consent page and wait for the
 /// redirect to 127.0.0.1. `done_text` is shown in the browser afterwards.
 #[tauri::command(async)]
-pub fn google_connect(app: AppHandle, g: State<'_, Google>, done_text: String) -> CmdResult<GoogleStatus> {
+pub fn google_connect(app: AppHandle, g: State<'_, Google>, done_text: String, service: Option<String>) -> CmdResult<GoogleStatus> {
+    let s = Service::parse(service.as_deref())?;
     let (id, secret) = credentials()?;
     if g.signing_in.swap(true, Ordering::SeqCst) {
         return Err(err("google-busy", "sign-in already open"));
@@ -276,7 +328,7 @@ pub fn google_connect(app: AppHandle, g: State<'_, Google>, done_text: String) -
             "{AUTH_URL}?client_id={}&redirect_uri={}&response_type=code&scope={}&code_challenge={challenge}&code_challenge_method=S256&access_type=offline&prompt=consent&state={state}",
             enc(id),
             enc(&redirect),
-            enc(SCOPE)
+            enc(s.scope())
         );
         // The page also gets the link, so it can offer it when no browser opens
         // (phones, locked-down PCs): sign-in still finishes through the loopback.
@@ -308,20 +360,25 @@ pub fn google_connect(app: AppHandle, g: State<'_, Google>, done_text: String) -
         if tokens.refresh_token.is_empty() || tokens.access_token.is_empty() {
             return Err(err("google-failed", "no token"));
         }
-        save(&app, Some(&tokens))?;
-        g.loaded.store(true, Ordering::SeqCst);
-        *g.tokens.lock().map_err(internal)? = Some(tokens);
-        // The primary calendar's name is the account's address.
-        if let Ok(v) = request(&app, &g, "GET", "calendars/primary/events", &[("maxResults".into(), "1".into())], None) {
-            if let Some(acc) = v.get("summary").and_then(|s| s.as_str()) {
-                let mut lock = g.tokens.lock().map_err(internal)?;
-                if let Some(t) = lock.as_mut() {
-                    t.account = Some(acc.to_string());
-                    save(&app, Some(t))?;
-                }
+        save(&app, s, Some(&tokens))?;
+        let slot = g.slot(s);
+        slot.loaded.store(true, Ordering::SeqCst);
+        *slot.tokens.lock().map_err(internal)? = Some(tokens);
+        let account = match s {
+            // The primary calendar's name is the account's address.
+            Service::Calendar => request(&app, &g, "GET", "calendars/primary/events", &[("maxResults".into(), "1".into())], None)
+                .ok()
+                .and_then(|v| v.get("summary").and_then(|x| x.as_str()).map(str::to_string)),
+            Service::Drive => drive_account(&app, &g),
+        };
+        if let Some(acc) = account {
+            let mut lock = slot.tokens.lock().map_err(internal)?;
+            if let Some(t) = lock.as_mut() {
+                t.account = Some(acc);
+                save(&app, s, Some(t))?;
             }
         }
-        status_of(&g)
+        status_of(&g, s)
     })();
     g.signing_in.store(false, Ordering::SeqCst);
     result
@@ -336,18 +393,40 @@ pub fn google_cancel(g: State<'_, Google>) {
 }
 
 #[tauri::command(async)]
-pub fn google_disconnect(app: AppHandle, g: State<'_, Google>) -> CmdResult<GoogleStatus> {
-    load(&app, &g)?;
-    let old = g.tokens.lock().map_err(internal)?.take();
+pub fn google_disconnect(app: AppHandle, g: State<'_, Google>, service: Option<String>) -> CmdResult<GoogleStatus> {
+    let s = Service::parse(service.as_deref())?;
+    load(&app, &g, s)?;
+    let old = g.slot(s).tokens.lock().map_err(internal)?.take();
     if let Some(t) = old {
         let _ = ureq::post(REVOKE_URL).timeout(Duration::from_secs(10)).send_form(&[("token", &t.refresh_token)]);
     }
-    save(&app, None)?;
-    status_of(&g)
+    save(&app, s, None)?;
+    status_of(&g, s)
 }
 
-fn access_token(app: &AppHandle, g: &Google, force: bool) -> CmdResult<String> {
-    let current = g.tokens.lock().map_err(internal)?.clone().ok_or_else(|| err("google-signed-out", "not connected"))?;
+/// The signed-in Drive account's address, for the settings page.
+fn drive_account(app: &AppHandle, g: &Google) -> Option<String> {
+    let token = access_token(app, g, Service::Drive, false).ok()?;
+    let v: Value = ureq::get("https://www.googleapis.com/drive/v3/about")
+        .query("fields", "user(emailAddress)")
+        .set("Authorization", &format!("Bearer {token}"))
+        .timeout(Duration::from_secs(20))
+        .call()
+        .ok()?
+        .into_json()
+        .ok()?;
+    v.pointer("/user/emailAddress").and_then(|x| x.as_str()).map(str::to_string)
+}
+
+/// A Drive access token for vault sync, refreshed when needed (`force` after a 401).
+pub(crate) fn drive_token(app: &AppHandle, g: &Google, force: bool) -> CmdResult<String> {
+    load(app, g, Service::Drive)?;
+    access_token(app, g, Service::Drive, force)
+}
+
+fn access_token(app: &AppHandle, g: &Google, s: Service, force: bool) -> CmdResult<String> {
+    let slot = g.slot(s);
+    let current = slot.tokens.lock().map_err(internal)?.clone().ok_or_else(|| err("google-signed-out", "not connected"))?;
     if !force && current.expires_at > now() + 60 {
         return Ok(current.access_token);
     }
@@ -361,18 +440,18 @@ fn access_token(app: &AppHandle, g: &Google, force: bool) -> CmdResult<String> {
         Ok(v) => v,
         Err(e) => {
             if e.code == "google-signed-out" {
-                *g.tokens.lock().map_err(internal)? = None;
-                save(app, None)?;
+                *slot.tokens.lock().map_err(internal)? = None;
+                save(app, s, None)?;
             }
             return Err(e);
         }
     };
     let token = res.get("access_token").and_then(|v| v.as_str()).unwrap_or_default().to_string();
-    let mut lock = g.tokens.lock().map_err(internal)?;
+    let mut lock = slot.tokens.lock().map_err(internal)?;
     if let Some(t) = lock.as_mut() {
         t.access_token = token.clone();
         t.expires_at = now() + res.get("expires_in").and_then(|v| v.as_u64()).unwrap_or(3600);
-        save(app, Some(t))?;
+        save(app, s, Some(t))?;
     }
     Ok(token)
 }
@@ -390,7 +469,7 @@ fn request(app: &AppHandle, g: &Google, method: &str, path: &str, query: &[(Stri
     }
     let mut retried = false;
     loop {
-        let token = access_token(app, g, retried)?;
+        let token = access_token(app, g, Service::Calendar, retried)?;
         let mut req = ureq::request(method, &format!("{API}{path}"))
             .timeout(Duration::from_secs(30))
             .set("Authorization", &format!("Bearer {token}"));
@@ -428,7 +507,7 @@ pub fn google_request(
     query: Option<Vec<(String, String)>>,
     body: Option<Value>,
 ) -> CmdResult<Value> {
-    load(&app, &g)?;
+    load(&app, &g, Service::Calendar)?;
     request(&app, &g, &method, &path, &query.unwrap_or_default(), body.as_ref())
 }
 

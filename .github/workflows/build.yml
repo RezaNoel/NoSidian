@@ -54,7 +54,7 @@ jobs:
       - run: npm ci
       - run: npx tauri build --bundles nsis
         env:
-          # Google Calendar sign-in (desktop OAuth client). Read at compile time by src-tauri.
+          # Google sign-in for Calendar and Drive sync (desktop OAuth client). Read at compile time by src-tauri.
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           # Signs the update package so installed copies accept only releases from this key.
@@ -133,6 +133,9 @@ jobs:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          # Google sign-in for Calendar and Drive sync, same desktop OAuth client as the exe.
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
           APK_DIR=src-tauri/gen/android/app/build/outputs/apk/universal/release
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)

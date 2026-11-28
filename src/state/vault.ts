@@ -60,6 +60,17 @@ export async function refresh(): Promise<void> {
   bumpIndex();
 }
 
+/** Files changed on disk by sync: re-read the tree and the open notes, except
+ * notes with edits that are not written yet (those win and sync next time). */
+export async function reloadChanged(paths: string[]): Promise<void> {
+  await refresh();
+  for (const p of paths) {
+    if (v.contents[p] === undefined || pendingText.has(p)) continue;
+    const text = await backend.read(p).catch(() => null);
+    if (text !== null && text !== v.contents[p]) v.setContents(p, text);
+  }
+}
+
 /** Load a note's text into memory (the editor, reader and outline use it). */
 export async function ensureLoaded(path: string): Promise<void> {
   if (v.contents[path] !== undefined || !path.toLowerCase().endsWith(".md")) return;
