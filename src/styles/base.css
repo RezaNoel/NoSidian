@@ -67,11 +67,20 @@ button { cursor: pointer; }
 .backdrop { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .backdrop span {
   position: absolute; inline-size: 62vmax; block-size: 62vmax; border-radius: 50%;
-  filter: blur(90px); opacity: 0.42; animation: drift 26s ease-in-out infinite alternate; transition: opacity 400ms ease;
+  /* A soft-edged gradient instead of filter: blur(90px): it looks the same but
+     does not re-blur three window-sized layers on every frame of the drift. */
+  --c: var(--mesh-1);
+  background: radial-gradient(closest-side, var(--c) 0%, var(--c) 42%, color-mix(in srgb, var(--c) 50%, transparent) 72%, transparent 100%);
+  opacity: 0.42; animation: drift 26s infinite alternate; transition: opacity 400ms ease;
+  /* Every glass panel re-blurs what moves behind it, so the drift moves in
+     small steps (about 3 a second, a few pixels of a very soft edge each)
+     instead of 60 a second. On battery it holds still. */
+  animation-timing-function: steps(40);
+  will-change: transform;
 }
-.backdrop span:nth-child(1) { background: var(--mesh-1); inset-block-start: -20vmax; inset-inline-start: -16vmax; }
-.backdrop span:nth-child(2) { background: var(--mesh-2); inset-block-end: -24vmax; inset-inline-end: -14vmax; animation-delay: -9s; animation-duration: 31s; }
-.backdrop span:nth-child(3) { background: var(--mesh-3); inset-block-start: 22%; inset-inline-start: 36%; inline-size: 42vmax; block-size: 42vmax; opacity: 0.3; animation-delay: -17s; animation-duration: 22s; }
+.backdrop span:nth-child(1) { --c: var(--mesh-1); inset-block-start: -20vmax; inset-inline-start: -16vmax; }
+.backdrop span:nth-child(2) { --c: var(--mesh-2); inset-block-end: -24vmax; inset-inline-end: -14vmax; animation-delay: -9s; animation-duration: 31s; }
+.backdrop span:nth-child(3) { --c: var(--mesh-3); inset-block-start: 22%; inset-inline-start: 36%; inline-size: 42vmax; block-size: 42vmax; opacity: 0.3; animation-delay: -17s; animation-duration: 22s; }
 [data-mesh="static"] .backdrop span { animation: none; }
 [data-mesh="false"] .backdrop span { opacity: 0; animation: none; }
 /* While sweeping snow or leaves the pointer is a shovel or a broom. */
@@ -162,3 +171,14 @@ input[type="color"]::-webkit-color-swatch { border: 0; border-radius: calc(var(-
 input[type="date"], input[type="time"], input[type="datetime-local"] { color-scheme: inherit; }
 input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webkit-calendar-picker-indicator { opacity: 0.6; cursor: pointer; filter: var(--picker-filter, none); }
 :root:not([data-theme="paper-daylight"]):not([data-theme="warm-parchment"]) { --picker-filter: invert(0.8); }
+
+/* ---------- Resting while nobody looks ----------
+   data-activity comes from state/activity.ts. Looping decoration costs a full
+   repaint of every glass panel per frame, so it pauses while the window is in
+   the background or minimized, and the slow ambient pieces also pause after a
+   short while without input. They resume where they stopped. */
+html[data-activity="away"] *, html[data-activity="away"] *::before, html[data-activity="away"] *::after,
+html[data-activity="idle"] .backdrop span, html[data-activity="idle"] .start-pet, html[data-power="battery"] .backdrop span,
+html[data-activity="idle"] .xmas-garland i, html[data-activity="idle"] .xmas-friends .xmas-fig {
+  animation-play-state: paused !important;
+}

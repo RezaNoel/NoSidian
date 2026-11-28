@@ -14,6 +14,7 @@ import { vault } from "./state/vault";
 import { BannerSettings } from "./components/Banner";
 import { ContextMenu, installContextMenuGuard, installSelectEnhancer } from "./components/ContextMenu";
 import { installUiSounds } from "./state/uiSound";
+import { installActivityTracking } from "./state/activity";
 import { backend } from "./backend";
 import { XmasDecor } from "./components/Christmas";
 import { UpdateBanner } from "./components/UpdateBanner";
@@ -54,6 +55,7 @@ export function App() {
   installContextMenuGuard();
   installSelectEnhancer();
   installUiSounds();
+  installActivityTracking();
   // Any other web, mail or phone link opens outside the app (the app window never navigates away).
   document.addEventListener("click", (e) => {
     if (e.defaultPrevented) return;
