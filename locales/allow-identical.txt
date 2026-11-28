@@ -133,3 +133,10 @@ fr:player-volume
 it:player-volume
 pt-BR:player-volume
 de:graph-layout-ring
+# Meditation and habit units
+de:view-meditation
+es:habit-color
+fr:wb-h
+fr:wb-h-min
+fr:wb-min
+fr:wb-min-unit

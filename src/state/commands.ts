@@ -12,6 +12,8 @@ import { setOverlay, toast } from "./ui";
 import { activePath, closeTab, createFolder, bumpIndex, createNote, openNote, toggleStar } from "./vault";
 import { openDailyNote } from "./daily";
 import { openView } from "./views";
+import { enabledModules } from "./modules";
+import type { ModuleId } from "./types";
 import { setSlidesFor } from "./ui";
 import { setZenOpen } from "./focus";
 import { exportBackup, exportStandalone, importIntoVault } from "./export";
@@ -26,6 +28,7 @@ export interface Command {
   run: () => unknown;
 }
 
+const moduleOn = (id: ModuleId) => enabledModules(settings.experienceLevel, settings.moduleOverrides).has(id);
 const hasNote = () => !!activePath() && !activePath()!.startsWith("app:");
 
 function cycleTab(step: number) {
@@ -89,6 +92,9 @@ export const COMMANDS: Command[] = [
   { id: "open-projects", label: "view-projects", defaultKey: "Mod+Shift+P", run: () => void openView("projects") },
   { id: "open-media", label: "view-media", run: () => void openView("media") },
   { id: "open-people", label: "view-people", run: () => void openView("people") },
+  { id: "open-meditation", label: "view-meditation", when: () => moduleOn("meditation"), run: () => void openView("meditation") },
+  { id: "open-mood", label: "view-mood", when: () => moduleOn("mood-log"), run: () => void openView("mood") },
+  { id: "open-habits", label: "view-habits", when: () => moduleOn("habits"), run: () => void openView("habits") },
   { id: "new-person", label: "people-new", run: async () => { const { askText } = await import("./ui"); const { createPerson } = await import("./people"); const n = await askText(t("people-new"), "", t("action-add")); if (n?.trim()) await createPerson(n, true); } },
   { id: "new-zettel", label: "cmd-new-zettel", run: async () => { const { askText } = await import("./ui"); const { newZettel } = await import("./pkm"); const n = await askText(t("cmd-new-zettel"), "", t("action-create")); if (n !== null) { const cur = activePath(); await newZettel(n, cur && !cur.startsWith("app:") ? cur : undefined); } } },
   { id: "setup-para", label: "widget-para-setup", run: async () => { const { setupPara } = await import("./pkm"); await setupPara(); setPref("pkmMethod", "para"); } },

@@ -1629,3 +1629,161 @@ update-install = Download and install
 update-later = Later
 update-installing = Downloading and installing…
 update-failed = The update could not be installed. Try again later.
+
+## Meditation, mood and habits
+action-done = Done
+action-edit = Edit
+view-meditation = Meditation
+view-mood = Mood
+view-habits = Habits
+wb-today = Today
+wb-streak = Current streak
+wb-best-streak = Best streak
+wb-day = Day
+wb-days = { $count ->
+    [one] { $count } day
+   *[other] { $count } days
+}
+wb-last-days = { $count ->
+    [one] Last day
+   *[other] Last { $count } days
+}
+wb-min = { $n } min
+wb-min-unit = min
+wb-h = { $hours } h
+wb-h-min = { $hours } h { $n } min
+wb-less = Less
+wb-more = More
+wb-prev-day = Previous day
+wb-next-day = Next day
+wb-prev-month = Previous month
+wb-next-month = Next month
+wb-remove-reminder = Remove reminder
+heat-less = Less
+heat-more = More
+heat-active-days = { $count ->
+    [one] { $count } active day
+   *[other] { $count } active days
+}
+med-start = Begin
+med-length = Length
+med-pause = Pause
+med-resume = Resume
+med-end = End
+med-paused = Paused
+med-breathe = Breathe in as the circle grows, out as it shrinks
+med-done-title = Session complete
+med-done-body = You meditated for { $minutes } min.
+med-today-total = Today: { $time }
+med-goal-progress = { $done } of { $goal } min today
+med-saved = Saved { $minutes } min
+med-settings = Meditation settings
+med-goal = Daily goal (0 for none)
+med-interval = Soft bell every (0 for off)
+med-sound = Background sound
+med-sound-none = Silence
+med-reminder = Daily reminder
+med-remind = A few quiet minutes are waiting for you.
+med-total = Total time
+med-sessions = { $count ->
+    [one] { $count } session
+   *[other] { $count } sessions
+}
+med-history = Minutes per day
+med-recent = Recent sessions
+med-empty = No sessions yet. Pick a length and begin.
+med-add-time = Add time
+mood-today = Today
+mood-yesterday = Yesterday
+mood-ask = How did this day feel?
+mood-level-1 = Very unpleasant
+mood-level-2 = Unpleasant
+mood-level-3 = Neutral
+mood-level-4 = Pleasant
+mood-level-5 = Very pleasant
+mood-feelings = Feelings
+mood-reasons = What affected it
+mood-add-feeling = Add a feeling
+mood-add-reason = Add a reason
+mood-remove-own = Remove this from the list?
+mood-note = Note
+mood-note-hint = Anything you want to remember about today
+mood-saved = Saved as you go
+mood-overview = Overview
+mood-range = Period
+mood-average = Average mood
+mood-logged = Days logged
+mood-no-data = Nothing logged in this period yet.
+mood-top-feelings = Most common feelings
+mood-reasons-effect = Reasons and the mood that came with them
+mood-reminder = Evening reminder
+mood-remind = How was your day? Take a moment to log it.
+feeling-happy = Happy
+feeling-grateful = Grateful
+feeling-calm = Calm
+feeling-excited = Excited
+feeling-proud = Proud
+feeling-loved = Loved
+feeling-hopeful = Hopeful
+feeling-tired = Tired
+feeling-bored = Bored
+feeling-anxious = Anxious
+feeling-stressed = Stressed
+feeling-sad = Sad
+feeling-lonely = Lonely
+feeling-angry = Angry
+reason-work = Work
+reason-study = Study
+reason-family = Family
+reason-friends = Friends
+reason-partner = Partner
+reason-health = Health
+reason-sleep = Sleep
+reason-exercise = Exercise
+reason-food = Food
+reason-weather = Weather
+reason-money = Money
+reason-hobbies = Hobbies
+reason-news = News
+reason-travel = Travel
+habit-new = New habit
+habit-edit = Edit habit
+habit-delete = Delete this habit and its history?
+habit-name = Name
+habit-name-hint = For example, drink water
+habit-kind = Type
+habit-kind-check = Checkbox
+habit-kind-count = Counter
+habit-target = Goal per day
+habit-unit = Unit
+habit-unit-glasses = glasses
+habit-days = Days
+habit-every-day = Every day
+habit-reminders = Reminders
+habit-add-reminder = Add a time
+habit-look = Icon and color
+habit-icon = Icon
+habit-color = Color
+habit-empty = No habits yet. Start with one of these, or make your own.
+habit-not-today = Not due today
+habit-progress = { $done } of { $total } done
+habit-details = details
+habit-done = Done
+habit-not-done = Not done
+habit-rate = Last 30 days
+habit-total = Days done
+habit-tap-to-fix = Tap a day to mark it done or not done.
+habit-archive = Archive
+habit-unarchive = Restore
+habit-archived = { $count ->
+    [one] { $count } archived habit
+   *[other] { $count } archived habits
+}
+habit-remind = Time for this habit.
+habit-remind-count = Goal today: { $goal }
+habit-tpl-water = Drink water
+habit-tpl-read = Read
+habit-tpl-walk = Walk
+habit-tpl-sleep = Sleep on time
+habit-tpl-vitamins = Take vitamins
+habit-tpl-journal = Write in the journal

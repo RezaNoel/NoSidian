@@ -1584,6 +1584,147 @@ export interface MessageArgs {
   "update-later": undefined;
   "update-installing": undefined;
   "update-failed": undefined;
+  "action-done": undefined;
+  "action-edit": undefined;
+  "view-meditation": undefined;
+  "view-mood": undefined;
+  "view-habits": undefined;
+  "wb-today": undefined;
+  "wb-streak": undefined;
+  "wb-best-streak": undefined;
+  "wb-day": undefined;
+  "wb-days": { count: string | number };
+  "wb-last-days": { count: string | number };
+  "wb-min": { n: string | number };
+  "wb-min-unit": undefined;
+  "wb-h": { hours: string | number };
+  "wb-h-min": { hours: string | number; n: string | number };
+  "wb-less": undefined;
+  "wb-more": undefined;
+  "wb-prev-day": undefined;
+  "wb-next-day": undefined;
+  "wb-prev-month": undefined;
+  "wb-next-month": undefined;
+  "wb-remove-reminder": undefined;
+  "heat-less": undefined;
+  "heat-more": undefined;
+  "heat-active-days": { count: string | number };
+  "med-start": undefined;
+  "med-length": undefined;
+  "med-pause": undefined;
+  "med-resume": undefined;
+  "med-end": undefined;
+  "med-paused": undefined;
+  "med-breathe": undefined;
+  "med-done-title": undefined;
+  "med-done-body": { minutes: string | number };
+  "med-today-total": { time: string | number };
+  "med-goal-progress": { done: string | number; goal: string | number };
+  "med-saved": { minutes: string | number };
+  "med-settings": undefined;
+  "med-goal": undefined;
+  "med-interval": undefined;
+  "med-sound": undefined;
+  "med-sound-none": undefined;
+  "med-reminder": undefined;
+  "med-remind": undefined;
+  "med-total": undefined;
+  "med-sessions": { count: string | number };
+  "med-history": undefined;
+  "med-recent": undefined;
+  "med-empty": undefined;
+  "med-add-time": undefined;
+  "mood-today": undefined;
+  "mood-yesterday": undefined;
+  "mood-ask": undefined;
+  "mood-level-1": undefined;
+  "mood-level-2": undefined;
+  "mood-level-3": undefined;
+  "mood-level-4": undefined;
+  "mood-level-5": undefined;
+  "mood-feelings": undefined;
+  "mood-reasons": undefined;
+  "mood-add-feeling": undefined;
+  "mood-add-reason": undefined;
+  "mood-remove-own": undefined;
+  "mood-note": undefined;
+  "mood-note-hint": undefined;
+  "mood-saved": undefined;
+  "mood-overview": undefined;
+  "mood-range": undefined;
+  "mood-average": undefined;
+  "mood-logged": undefined;
+  "mood-no-data": undefined;
+  "mood-top-feelings": undefined;
+  "mood-reasons-effect": undefined;
+  "mood-reminder": undefined;
+  "mood-remind": undefined;
+  "feeling-happy": undefined;
+  "feeling-grateful": undefined;
+  "feeling-calm": undefined;
+  "feeling-excited": undefined;
+  "feeling-proud": undefined;
+  "feeling-loved": undefined;
+  "feeling-hopeful": undefined;
+  "feeling-tired": undefined;
+  "feeling-bored": undefined;
+  "feeling-anxious": undefined;
+  "feeling-stressed": undefined;
+  "feeling-sad": undefined;
+  "feeling-lonely": undefined;
+  "feeling-angry": undefined;
+  "reason-work": undefined;
+  "reason-study": undefined;
+  "reason-family": undefined;
+  "reason-friends": undefined;
+  "reason-partner": undefined;
+  "reason-health": undefined;
+  "reason-sleep": undefined;
+  "reason-exercise": undefined;
+  "reason-food": undefined;
+  "reason-weather": undefined;
+  "reason-money": undefined;
+  "reason-hobbies": undefined;
+  "reason-news": undefined;
+  "reason-travel": undefined;
+  "habit-new": undefined;
+  "habit-edit": undefined;
+  "habit-delete": undefined;
+  "habit-name": undefined;
+  "habit-name-hint": undefined;
+  "habit-kind": undefined;
+  "habit-kind-check": undefined;
+  "habit-kind-count": undefined;
+  "habit-target": undefined;
+  "habit-unit": undefined;
+  "habit-unit-glasses": undefined;
+  "habit-days": undefined;
+  "habit-every-day": undefined;
+  "habit-reminders": undefined;
+  "habit-add-reminder": undefined;
+  "habit-look": undefined;
+  "habit-icon": undefined;
+  "habit-color": undefined;
+  "habit-empty": undefined;
+  "habit-not-today": undefined;
+  "habit-progress": { done: string | number; total: string | number };
+  "habit-details": undefined;
+  "habit-done": undefined;
+  "habit-not-done": undefined;
+  "habit-rate": undefined;
+  "habit-total": undefined;
+  "habit-tap-to-fix": undefined;
+  "habit-archive": undefined;
+  "habit-unarchive": undefined;
+  "habit-archived": { count: string | number };
+  "habit-remind": undefined;
+  "habit-remind-count": { goal: string | number };
+  "habit-tpl-water": undefined;
+  "habit-tpl-read": undefined;
+  "habit-tpl-walk": undefined;
+  "habit-tpl-sleep": undefined;
+  "habit-tpl-vitamins": undefined;
+  "habit-tpl-journal": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -3171,5 +3312,146 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "update-install",
   "update-later",
   "update-installing",
-  "update-failed"
+  "update-failed",
+  "action-done",
+  "action-edit",
+  "view-meditation",
+  "view-mood",
+  "view-habits",
+  "wb-today",
+  "wb-streak",
+  "wb-best-streak",
+  "wb-day",
+  "wb-days",
+  "wb-last-days",
+  "wb-min",
+  "wb-min-unit",
+  "wb-h",
+  "wb-h-min",
+  "wb-less",
+  "wb-more",
+  "wb-prev-day",
+  "wb-next-day",
+  "wb-prev-month",
+  "wb-next-month",
+  "wb-remove-reminder",
+  "heat-less",
+  "heat-more",
+  "heat-active-days",
+  "med-start",
+  "med-length",
+  "med-pause",
+  "med-resume",
+  "med-end",
+  "med-paused",
+  "med-breathe",
+  "med-done-title",
+  "med-done-body",
+  "med-today-total",
+  "med-goal-progress",
+  "med-saved",
+  "med-settings",
+  "med-goal",
+  "med-interval",
+  "med-sound",
+  "med-sound-none",
+  "med-reminder",
+  "med-remind",
+  "med-total",
+  "med-sessions",
+  "med-history",
+  "med-recent",
+  "med-empty",
+  "med-add-time",
+  "mood-today",
+  "mood-yesterday",
+  "mood-ask",
+  "mood-level-1",
+  "mood-level-2",
+  "mood-level-3",
+  "mood-level-4",
+  "mood-level-5",
+  "mood-feelings",
+  "mood-reasons",
+  "mood-add-feeling",
+  "mood-add-reason",
+  "mood-remove-own",
+  "mood-note",
+  "mood-note-hint",
+  "mood-saved",
+  "mood-overview",
+  "mood-range",
+  "mood-average",
+  "mood-logged",
+  "mood-no-data",
+  "mood-top-feelings",
+  "mood-reasons-effect",
+  "mood-reminder",
+  "mood-remind",
+  "feeling-happy",
+  "feeling-grateful",
+  "feeling-calm",
+  "feeling-excited",
+  "feeling-proud",
+  "feeling-loved",
+  "feeling-hopeful",
+  "feeling-tired",
+  "feeling-bored",
+  "feeling-anxious",
+  "feeling-stressed",
+  "feeling-sad",
+  "feeling-lonely",
+  "feeling-angry",
+  "reason-work",
+  "reason-study",
+  "reason-family",
+  "reason-friends",
+  "reason-partner",
+  "reason-health",
+  "reason-sleep",
+  "reason-exercise",
+  "reason-food",
+  "reason-weather",
+  "reason-money",
+  "reason-hobbies",
+  "reason-news",
+  "reason-travel",
+  "habit-new",
+  "habit-edit",
+  "habit-delete",
+  "habit-name",
+  "habit-name-hint",
+  "habit-kind",
+  "habit-kind-check",
+  "habit-kind-count",
+  "habit-target",
+  "habit-unit",
+  "habit-unit-glasses",
+  "habit-days",
+  "habit-every-day",
+  "habit-reminders",
+  "habit-add-reminder",
+  "habit-look",
+  "habit-icon",
+  "habit-color",
+  "habit-empty",
+  "habit-not-today",
+  "habit-progress",
+  "habit-details",
+  "habit-done",
+  "habit-not-done",
+  "habit-rate",
+  "habit-total",
+  "habit-tap-to-fix",
+  "habit-archive",
+  "habit-unarchive",
+  "habit-archived",
+  "habit-remind",
+  "habit-remind-count",
+  "habit-tpl-water",
+  "habit-tpl-read",
+  "habit-tpl-walk",
+  "habit-tpl-sleep",
+  "habit-tpl-vitamins",
+  "habit-tpl-journal"
 ];

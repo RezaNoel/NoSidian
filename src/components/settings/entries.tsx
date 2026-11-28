@@ -129,6 +129,9 @@ const MODULE_LABEL: Record<ModuleId, MessageKey> = {
   "mcp-bridge": "module-mcp-bridge",
   "developer-extensions": "module-developer-extensions",
   "advanced-ribbon-tools": "module-advanced-ribbon-tools",
+  meditation: "view-meditation",
+  "mood-log": "view-mood",
+  habits: "view-habits",
 };
 
 const moduleOn = (id: ModuleId) => enabledModules(settings.experienceLevel, settings.moduleOverrides).has(id);

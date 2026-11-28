@@ -30,7 +30,8 @@ export type ModuleId =
   | "kanban" | "slides" | "daily-calendar" | "recent-files" | "pdf-support"
   | "zen-focus" | "ambient-effects" | "companion-pet" | "project-mode"
   | "dependency-graph" | "integrated-terminal" | "mcp-bridge"
-  | "developer-extensions" | "advanced-ribbon-tools";
+  | "developer-extensions" | "advanced-ribbon-tools"
+  | "meditation" | "mood-log" | "habits";
 
 export interface Appearance {
   theme: ThemeId;
