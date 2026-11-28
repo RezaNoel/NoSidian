@@ -396,11 +396,11 @@ input[type="range"] { accent-color: var(--accent); inline-size: 100%; }
 @media (max-width: 767px) {
   html:not([data-desktop]) .workspace {
     grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
-    padding: 0; padding-block-start: env(safe-area-inset-top); gap: 0;
+    padding: 0; padding-block-start: var(--safe-top); gap: 0;
   }
   html:not([data-desktop]) .main { grid-column: 1; grid-row: 1; border-radius: 0; border-inline: 0; border-block-start: 0; }
   html:not([data-desktop]) .slot-left, html:not([data-desktop]) .slot-right {
-    position: fixed; z-index: 40; inset-block: env(safe-area-inset-top) calc(var(--mobile-nav-height) + env(safe-area-inset-bottom));
+    position: fixed; z-index: 40; inset-block: var(--safe-top) calc(var(--mobile-nav-height) + var(--safe-bottom));
     inline-size: min(86vw, 360px); margin: 0; animation: slide-in 180ms ease-out;
   }
   html:not([data-desktop]) .slot-left { inset-inline-start: 0; }
@@ -410,13 +410,13 @@ input[type="range"] { accent-color: var(--accent); inline-size: 100%; }
   html:not([data-desktop]) .slot-right .sidebar { border-start-start-radius: var(--radius-lg); border-end-start-radius: var(--radius-lg); }
   html:not([data-desktop]) .drawer-scrim {
     display: block; position: fixed; inset: 0; z-index: 35; border: 0; background: rgb(0 0 0 / 0.4); color: transparent;
-    inset-block-end: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom));
+    inset-block-end: calc(var(--mobile-nav-height) + var(--safe-bottom));
   }
   html:not([data-desktop]) .drawer-scrim svg { display: none; }
 
   html:not([data-desktop]) .mobile-nav {
     display: flex; grid-column: 1; grid-row: 2; z-index: 45; justify-content: space-around; align-items: center;
-    block-size: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom)); padding-block-end: env(safe-area-inset-bottom);
+    block-size: calc(var(--mobile-nav-height) + var(--safe-bottom)); padding-block-end: var(--safe-bottom);
     border-radius: var(--radius-lg) var(--radius-lg) 0 0; border-block-end: 0;
   }
   html:not([data-desktop]) .mnav-btn {
@@ -430,7 +430,7 @@ input[type="range"] { accent-color: var(--accent); inline-size: 100%; }
   html:not([data-desktop]) .mnav-btn.fab span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
   html:not([data-desktop]) .sheet {
-    display: block; position: fixed; z-index: 40; inset-inline: 0; inset-block-end: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom));
+    display: block; position: fixed; z-index: 40; inset-inline: 0; inset-block-end: calc(var(--mobile-nav-height) + var(--safe-bottom));
     padding: 8px 14px 16px; border-radius: var(--radius-lg) var(--radius-lg) 0 0; animation: sheet-up 180ms ease-out;
   }
   html:not([data-desktop]) .sheet-grip { inline-size: 36px; block-size: 4px; border-radius: 2px; background: var(--border-strong); margin: 0 auto 12px; }

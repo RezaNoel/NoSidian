@@ -18,17 +18,8 @@ pub const MAX_RECENT_VAULTS: usize = 12;
 /// Guard against a runaway prefs blob.
 pub const MAX_PREFS_BYTES: usize = 256 * 1024;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "kebab-case")]
-pub enum ThemeId {
-    #[default]
-    ObsidianSlate,
-    MidnightCarbon,
-    NordArctic,
-    CatppuccinMocha,
-    PaperDaylight,
-    WarmParchment,
-}
+/// The theme the app opens with when none is saved.
+pub const DEFAULT_THEME: &str = "obsidian-slate";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "kebab-case")]
@@ -60,7 +51,11 @@ pub enum Density {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Appearance {
-    pub theme: ThemeId,
+    /// Theme id such as `obsidian-slate`. A plain string, not an enum: the UI
+    /// adds themes over time, and an id this build does not know must never
+    /// make the whole config fail to load or save (that sent phones back to
+    /// onboarding on every start after picking a newer theme).
+    pub theme: String,
     /// CSS hex color, e.g. `#3b7ddd`.
     pub accent: String,
     /// Backdrop blur radius in px (0–40).
@@ -70,18 +65,23 @@ pub struct Appearance {
     pub ambient_mesh: bool,
     pub radius: RadiusScale,
     pub density: Density,
+    /// Appearance fields owned by the UI (font, text size, custom fonts),
+    /// kept as they are so they survive a save.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
 impl Default for Appearance {
     fn default() -> Self {
         Self {
-            theme: ThemeId::default(),
+            theme: DEFAULT_THEME.into(),
             accent: "#3b7ddd".into(),
             glass_blur: 18,
             glass_opacity: 0.62,
             ambient_mesh: true,
             radius: RadiusScale::default(),
             density: Density::default(),
+            extra: serde_json::Map::new(),
         }
     }
 }
@@ -95,6 +95,12 @@ impl Appearance {
         self.glass_opacity = self.glass_opacity.clamp(0.2, 0.95);
         if !is_hex_color(&self.accent) {
             self.accent = Appearance::default().accent;
+        }
+        let theme_ok = !self.theme.is_empty()
+            && self.theme.len() <= 64
+            && self.theme.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+        if !theme_ok {
+            self.theme = DEFAULT_THEME.into();
         }
     }
 }
@@ -153,6 +159,8 @@ pub struct AppConfig {
     pub accessibility: Accessibility,
     pub pet_enabled: bool,
     pub ambient_effects_enabled: bool,
+    /// Unknown module ids (from a newer UI) are skipped instead of failing the load.
+    #[serde(deserialize_with = "lenient_overrides")]
     pub module_overrides: BTreeMap<ModuleId, bool>,
     pub active_vault: Option<PathBuf>,
     pub recent_vaults: Vec<VaultRef>,
@@ -218,6 +226,20 @@ impl AppConfig {
         self.recent_vaults.truncate(MAX_RECENT_VAULTS);
         self.active_vault = Some(path.to_path_buf());
     }
+}
+
+fn lenient_overrides<'de, D>(d: D) -> Result<BTreeMap<ModuleId, bool>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let raw = BTreeMap::<String, serde_json::Value>::deserialize(d)?;
+    Ok(raw
+        .into_iter()
+        .filter_map(|(k, v)| {
+            let id = serde_json::from_value::<ModuleId>(serde_json::Value::String(k)).ok()?;
+            Some((id, v.as_bool()?))
+        })
+        .collect())
 }
 
 /// The 14 supported UI languages.
@@ -320,6 +342,35 @@ mod tests {
         assert_eq!(cfg.language.as_deref(), Some("de"));
         assert_eq!(cfg.appearance, Appearance::default());
         assert!(cfg.prefs.is_empty());
+    }
+
+    /// A theme or appearance field added by a newer UI must not reset the config
+    /// (which sent the phone app back to onboarding on every start).
+    #[test]
+    fn newer_ui_fields_survive_a_save() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = ConfigStore::new(dir.path());
+        let json = r#"{"onboarding":{"completed":true,"step":4},"activeVault":"/v",
+            "appearance":{"theme":"matrix","uiFont":"google:Vazirmatn","uiFontSize":17},
+            "moduleOverrides":{"flashcards":false,"habits":true}}"#;
+        let cfg: AppConfig = serde_json::from_str(json).unwrap();
+        store.save(&cfg).unwrap();
+        let back = store.load().unwrap();
+        assert!(back.onboarding.completed);
+        assert_eq!(back.active_vault.as_deref(), Some(Path::new("/v")));
+        assert_eq!(back.appearance.theme, "matrix");
+        assert_eq!(back.appearance.extra.get("uiFont"), Some(&serde_json::json!("google:Vazirmatn")));
+        assert_eq!(back.appearance.extra.get("uiFontSize"), Some(&serde_json::json!(17)));
+        assert_eq!(back.module_overrides.get(&ModuleId::Flashcards), Some(&false));
+        assert_eq!(back.module_overrides.len(), 1);
+    }
+
+    #[test]
+    fn bad_theme_falls_back() {
+        let mut cfg = AppConfig::default();
+        cfg.appearance.theme = "x\"; }".into();
+        cfg.normalize();
+        assert_eq!(cfg.appearance.theme, DEFAULT_THEME);
     }
 
     #[test]

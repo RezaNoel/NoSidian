@@ -1,5 +1,6 @@
 // First-launch wizard, in the required order:
 // language → experience level → personalization → vault.
+import { flushAll } from "../state/flush";
 import { For, Match, Show, Switch, createEffect, on } from "solid-js";
 import { ArrowLeft, ArrowRight, Check } from "lucide-solid";
 import { locale, t } from "../i18n";
@@ -32,6 +33,8 @@ export function Onboarding(props: { onFinish: () => void }) {
 
   const finish = () => {
     updateSettings((c) => { c.onboarding = { completed: true, step: TOTAL - 1 }; });
+    // Save at once: a phone can close the app right after this.
+    void flushAll();
     props.onFinish();
   };
 

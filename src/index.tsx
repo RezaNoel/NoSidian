@@ -8,9 +8,11 @@ import "katex/dist/katex.min.css";
 import { App } from "./App";
 import { initSettings } from "./state/settings";
 import { initVoice } from "./a11y/voice";
+import { installSafeArea } from "./lib/safeArea";
 
 const root = document.getElementById("root");
 if (root) {
+  installSafeArea();
   void initSettings().finally(() => {
     initVoice();
     render(() => <App />, root);
