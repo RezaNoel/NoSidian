@@ -4,7 +4,7 @@ import type { NoteMeta, SortMode } from "../state/types";
 export interface TreeNode {
   name: string;
   path: string;
-  kind: "folder" | "markdown" | "pdf";
+  kind: "folder" | "markdown" | "pdf" | "canvas";
   depth: number;
   meta?: NoteMeta;
   children: TreeNode[];

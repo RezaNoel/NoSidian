@@ -1584,6 +1584,93 @@ export interface MessageArgs {
   "update-later": undefined;
   "update-installing": undefined;
   "update-failed": undefined;
+  "people-picker-search": undefined;
+  "people-picker-empty": undefined;
+  "people-picker-create": { name: string | number };
+  "graph-link-mode": undefined;
+  "graph-link-first": undefined;
+  "graph-link-second": { name: string | number };
+  "graph-link-added": undefined;
+  "graph-link-removed": undefined;
+  "graph-shared-tip": { count: string | number; name: string | number };
+  "graph-field-links": undefined;
+  "graph-link-fields": undefined;
+  "graph-link-fields-hint": undefined;
+  "graph-shared-min": { count: string | number };
+  "graph-manual-links": undefined;
+  "module-canvas": undefined;
+  "mindmap-new": undefined;
+  "mindmap-new-name": undefined;
+  "mindmap-sample-idea": { n: string | number };
+  "mindmap-new-node": undefined;
+  "mindmap-add-child": undefined;
+  "mindmap-add-sibling": undefined;
+  "mindmap-go-to-text": undefined;
+  "mindmap-open-link": undefined;
+  "mindmap-link-missing": { name: string | number };
+  "mindmap-delete-title": undefined;
+  "mindmap-delete-body": { name: string | number };
+  "mindmap-empty": undefined;
+  "mindmap-undo": undefined;
+  "mindmap-redo": undefined;
+  "mindmap-layout": undefined;
+  "mindmap-layout-right": undefined;
+  "mindmap-layout-both": undefined;
+  "mindmap-layout-down": undefined;
+  "mindmap-export": undefined;
+  "mindmap-export-outline": undefined;
+  "mindmap-export-canvas": undefined;
+  "mindmap-export-svg": undefined;
+  "mindmap-export-png": undefined;
+  "mindmap-outline-name": { name: string | number };
+  "mindmap-saved-as": { name: string | number };
+  "mindmap-help": undefined;
+  "canvas-label": undefined;
+  "canvas-tools": undefined;
+  "canvas-style": undefined;
+  "canvas-new": undefined;
+  "canvas-new-name": undefined;
+  "canvas-new-drawing": undefined;
+  "canvas-drawing-name": undefined;
+  "canvas-module-off": undefined;
+  "canvas-empty": undefined;
+  "canvas-empty-export": undefined;
+  "canvas-help": undefined;
+  "canvas-tool-select": undefined;
+  "canvas-tool-hand": undefined;
+  "canvas-tool-pen": undefined;
+  "canvas-tool-eraser": undefined;
+  "canvas-tool-shapes": undefined;
+  "canvas-tool-rect": undefined;
+  "canvas-tool-ellipse": undefined;
+  "canvas-tool-diamond": undefined;
+  "canvas-tool-line": undefined;
+  "canvas-tool-arrow": undefined;
+  "canvas-tool-text": undefined;
+  "canvas-tool-card": undefined;
+  "canvas-add-note": undefined;
+  "canvas-add-link": undefined;
+  "canvas-add-group": undefined;
+  "canvas-group": undefined;
+  "canvas-find-note": undefined;
+  "canvas-export-markdown": undefined;
+  "canvas-markdown-name": { name: string | number };
+  "canvas-color-default": undefined;
+  "canvas-color-1": undefined;
+  "canvas-color-2": undefined;
+  "canvas-color-3": undefined;
+  "canvas-color-4": undefined;
+  "canvas-color-5": undefined;
+  "canvas-color-6": undefined;
+  "canvas-stroke": { n: string | number };
+  "canvas-fill": undefined;
+  "canvas-arrow-start": undefined;
+  "canvas-arrow-end": undefined;
+  "canvas-duplicate": undefined;
+  "canvas-edit-text": undefined;
+  "canvas-text-placeholder": undefined;
+  "canvas-card-placeholder": undefined;
+  "canvas-missing-file": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -3171,5 +3258,92 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "update-install",
   "update-later",
   "update-installing",
-  "update-failed"
+  "update-failed",
+  "people-picker-search",
+  "people-picker-empty",
+  "people-picker-create",
+  "graph-link-mode",
+  "graph-link-first",
+  "graph-link-second",
+  "graph-link-added",
+  "graph-link-removed",
+  "graph-shared-tip",
+  "graph-field-links",
+  "graph-link-fields",
+  "graph-link-fields-hint",
+  "graph-shared-min",
+  "graph-manual-links",
+  "module-canvas",
+  "mindmap-new",
+  "mindmap-new-name",
+  "mindmap-sample-idea",
+  "mindmap-new-node",
+  "mindmap-add-child",
+  "mindmap-add-sibling",
+  "mindmap-go-to-text",
+  "mindmap-open-link",
+  "mindmap-link-missing",
+  "mindmap-delete-title",
+  "mindmap-delete-body",
+  "mindmap-empty",
+  "mindmap-undo",
+  "mindmap-redo",
+  "mindmap-layout",
+  "mindmap-layout-right",
+  "mindmap-layout-both",
+  "mindmap-layout-down",
+  "mindmap-export",
+  "mindmap-export-outline",
+  "mindmap-export-canvas",
+  "mindmap-export-svg",
+  "mindmap-export-png",
+  "mindmap-outline-name",
+  "mindmap-saved-as",
+  "mindmap-help",
+  "canvas-label",
+  "canvas-tools",
+  "canvas-style",
+  "canvas-new",
+  "canvas-new-name",
+  "canvas-new-drawing",
+  "canvas-drawing-name",
+  "canvas-module-off",
+  "canvas-empty",
+  "canvas-empty-export",
+  "canvas-help",
+  "canvas-tool-select",
+  "canvas-tool-hand",
+  "canvas-tool-pen",
+  "canvas-tool-eraser",
+  "canvas-tool-shapes",
+  "canvas-tool-rect",
+  "canvas-tool-ellipse",
+  "canvas-tool-diamond",
+  "canvas-tool-line",
+  "canvas-tool-arrow",
+  "canvas-tool-text",
+  "canvas-tool-card",
+  "canvas-add-note",
+  "canvas-add-link",
+  "canvas-add-group",
+  "canvas-group",
+  "canvas-find-note",
+  "canvas-export-markdown",
+  "canvas-markdown-name",
+  "canvas-color-default",
+  "canvas-color-1",
+  "canvas-color-2",
+  "canvas-color-3",
+  "canvas-color-4",
+  "canvas-color-5",
+  "canvas-color-6",
+  "canvas-stroke",
+  "canvas-fill",
+  "canvas-arrow-start",
+  "canvas-arrow-end",
+  "canvas-duplicate",
+  "canvas-edit-text",
+  "canvas-text-placeholder",
+  "canvas-card-placeholder",
+  "canvas-missing-file"
 ];

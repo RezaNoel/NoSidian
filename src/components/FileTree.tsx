@@ -3,8 +3,7 @@
 import { For, Show, createMemo, createResource, createSignal } from "solid-js";
 import {
   ArrowUpDown, ChevronDown, ChevronRight, ChevronsDownUp, Crosshair, FilePlus, FileText, FileType,
-  Copy, CopyPlus, ExternalLink, Folder, FolderInput, FolderOpen, FolderPlus, FolderSearch, Link, Palette, Pencil, SlidersHorizontal, Star, Trash2,
-} from "lucide-solid";
+  Copy, CopyPlus, ExternalLink, Folder, FolderInput, FolderOpen, FolderPlus, FolderSearch, Link, Palette, Pencil, SlidersHorizontal, Star, Trash2, LayoutDashboard, PenLine, Workflow } from "lucide-solid";
 import { inTauri } from "../state/backend";
 import { locale, t } from "../i18n";
 import { buildTree, relativeTime, visibleNodes, type TreeNode } from "../lib/tree";
@@ -21,6 +20,15 @@ import { ENTRY_ICONS, EntryStyleDialog, entryStyle, openEntryStyle } from "./Ent
 import { pref } from "../state/prefs";
 import { copyDroppedFiles, hasOsFiles } from "../state/dropFiles";
 import { PARA, moveToPara, newNoteFolder } from "../state/pkm";
+import { canvasOn, mindmapOn, newCanvasFile, newMindmapFile } from "../state/boards";
+
+const newBoardItems = (folder: string) => [
+  ...(mindmapOn() ? [{ label: t("mindmap-new"), icon: <Workflow />, run: () => void newMindmapFile(folder || undefined) }] : []),
+  ...(canvasOn() ? [
+    { label: t("canvas-new"), icon: <LayoutDashboard />, run: () => void newCanvasFile(folder) },
+    { label: t("canvas-new-drawing"), icon: <PenLine />, run: () => void newCanvasFile(folder, true) },
+  ] : []),
+];
 
 type DisplayKey = "updated" | "last-opened" | "words" | "backlinks" | "tags";
 const DISPLAY: DisplayKey[] = ["updated", "last-opened", "words", "backlinks", "tags"];
@@ -134,6 +142,7 @@ export function FileTree() {
         ? [
             { label: t("action-new-note"), icon: <FilePlus />, run: () => void promptNewNote(n.path) },
             { label: t("action-new-folder"), icon: <FolderPlus />, run: () => void promptNewFolder(n.path) },
+            ...newBoardItems(n.path),
           ]
         : [
             { label: t("menu-open"), icon: <ExternalLink />, run: () => openNote(n.path) },
@@ -182,6 +191,7 @@ export function FileTree() {
   const areaMenu = (e: MouseEvent) => openMenu(e, [
     { label: t("action-new-note"), icon: <FilePlus />, run: () => void promptNewNote() },
     { label: t("action-new-folder"), icon: <FolderPlus />, run: () => void promptNewFolder() },
+    ...newBoardItems(""),
     { label: t("action-collapse-all"), icon: <ChevronsDownUp />, sep: true, run: collapseAll },
     ...(inTauri() ? [{ label: t("menu-reveal-vault"), icon: <FolderSearch />, run: () => void backend.revealInOs("") }] : []),
   ]);
@@ -348,11 +358,11 @@ export function FileTree() {
                       const custom = entryStyle(n.path)?.icon;
                       const I = custom ? ENTRY_ICONS[custom] : undefined;
                       if (I) return <Dynamic component={I} />;
-                      return isFolder ? (open() ? <FolderOpen /> : <Folder />) : n.kind === "pdf" ? <FileType /> : <FileText />;
+                      return isFolder ? (open() ? <FolderOpen /> : <Folder />) : n.kind === "pdf" ? <FileType /> : n.kind === "canvas" ? <LayoutDashboard /> : <FileText />;
                     })()}
                   </span>
                   <span class="tree-label">
-                    <span class="tree-name" dir="auto">{n.kind === "markdown" ? noteTitle(n.path) : n.name}</span>
+                    <span class="tree-name" dir="auto">{n.kind === "markdown" || n.kind === "canvas" ? noteTitle(n.path) : n.name}</span>
                     <Show when={!isFolder && n.meta && metaOf(n.path, n.meta.modified)}>
                       <span class="tree-meta">{metaOf(n.path, n.meta!.modified)}</span>
                     </Show>

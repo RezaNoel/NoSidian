@@ -81,7 +81,7 @@ export const memoryBackend: VaultBackend = {
   async scan(): Promise<VaultTree> {
     const s = need();
     const notes = Object.entries(s.files)
-      .map(([path, f]) => ({ path, kind: path.endsWith(".pdf") ? ("pdf" as const) : ("markdown" as const), size: f.content.length, modified: f.modified, created: f.created }))
+      .map(([path, f]) => ({ path, kind: path.endsWith(".pdf") ? ("pdf" as const) : path.endsWith(".canvas") ? ("canvas" as const) : ("markdown" as const), size: f.content.length, modified: f.modified, created: f.created }))
       .sort((a, b) => a.path.localeCompare(b.path));
     return { notes, folders: [...s.folders].sort() };
   },

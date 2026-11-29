@@ -133,3 +133,14 @@ fr:player-volume
 it:player-volume
 pt-BR:player-volume
 de:graph-layout-ring
+fr:canvas-tool-ellipse
+fr:canvas-tool-rect
+de:canvas-color-2
+de:canvas-color-5
+de:canvas-label
+de:canvas-new-name
+de:canvas-text-placeholder
+de:canvas-tool-ellipse
+de:canvas-tool-text
+es:mindmap-sample-idea
+it:mindmap-sample-idea

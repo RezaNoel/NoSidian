@@ -1,0 +1,130 @@
+// Links the graph finds in note properties, so things connect without a note
+// in between: two films by the same director, two books by one author, a
+// person and the company they work at. A value that names an existing note
+// links straight to it; any other value shared by enough notes becomes a
+// small "shared value" node joining them.
+import { parseFrontmatter } from "./markdown";
+
+/** Properties read by default (lower case; "_" and "-" and spaces are the same). */
+export const DEFAULT_LINK_FIELDS = [
+  "author", "authors", "director", "directors", "creator", "creators", "writer", "writers", "cast", "actors", "actor",
+  "publisher", "studio", "network", "series", "collection", "universe", "genre", "genres",
+  "recommended_by", "people", "person", "related", "with", "friends", "family",
+  "company", "work", "organization", "team", "city", "country", "place", "places", "location", "project", "topic", "topics",
+];
+
+export interface FieldNote { path: string; content: string }
+
+export interface FieldLink {
+  /** The note that has the property. */
+  from: string;
+  /** Property name as written. */
+  field: string;
+  /** The value as shown. */
+  value: string;
+  /** Existing note the value names, if any. */
+  note?: string;
+}
+
+export interface SharedValue {
+  /** Stable node id: "~" plus the normalised value. */
+  id: string;
+  label: string;
+  fields: string[];
+  notes: string[];
+}
+
+const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
+export const fieldKey = (s: string) => s.trim().toLowerCase().replace(/[\s-]+/g, "_");
+
+/** Split a property value into the separate things it names. */
+export function fieldValues(v: string | string[] | undefined): string[] {
+  const parts = Array.isArray(v) ? v : (v ?? "").split(/,|;| \/ /);
+  const out: string[] = [];
+  for (let p of parts) {
+    p = p.trim().replace(/^["']|["']$/g, "").trim();
+    // An unquoted [[link]] in a YAML list arrives as "[link]".
+    if (/^\[[^[\]]+\]$/.test(p)) p = `[${p}]`;
+    const link = /^\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]$/.exec(p);
+    if (link) p = link[1].trim();
+    if (!p || p.length > 80 || /^(unknown|none|n\/a|-|—|null|true|false)$/i.test(p)) continue;
+    if (/^[\d.,:/\s-]+$/.test(p) || /^https?:\/\//i.test(p)) continue;
+    out.push(p);
+  }
+  return out;
+}
+
+/** Frontmatter properties, including YAML block lists ("key:" then "  - item" lines). */
+export function readProps(content: string): Record<string, string | string[]> {
+  const { props, rawYaml } = parseFrontmatter(content);
+  const lines = rawYaml.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^([^\s:#][^:]*):\s*$/.exec(lines[i]);
+    if (!m) continue;
+    const items: string[] = [];
+    while (i + 1 < lines.length && /^\s+-\s+/.test(lines[i + 1])) items.push(lines[++i].replace(/^\s+-\s+/, "").trim());
+    if (items.length) props[m[1].trim()] = items;
+  }
+  return props;
+}
+
+/**
+ * Read the chosen properties of every note. `resolve` turns a value into an
+ * existing note path (or null). Values linking a note to itself are skipped.
+ */
+export function readFieldLinks(notes: FieldNote[], fields: string[], resolve: (value: string) => string | null): FieldLink[] {
+  const want = new Set(fields.map(fieldKey));
+  const out: FieldLink[] = [];
+  for (const n of notes) {
+    if (!n.content.startsWith("---")) continue;
+    const props = readProps(n.content);
+    for (const [k, v] of Object.entries(props)) {
+      if (!want.has(fieldKey(k))) continue;
+      for (const value of fieldValues(v)) {
+        const note = resolve(value) ?? undefined;
+        if (note === n.path) continue;
+        out.push({ from: n.path, field: k, value: value.split("/").pop()!.replace(/\.md$/i, ""), note });
+      }
+    }
+  }
+  return out;
+}
+
+/** Values with no note of their own, shared by at least `min` notes. */
+export function sharedValues(links: FieldLink[], min = 2): SharedValue[] {
+  const by = new Map<string, { label: string; fields: Set<string>; notes: Set<string> }>();
+  for (const l of links) {
+    if (l.note) continue;
+    const key = norm(l.value);
+    let e = by.get(key);
+    if (!e) by.set(key, (e = { label: l.value, fields: new Set(), notes: new Set() }));
+    e.fields.add(fieldKey(l.field));
+    e.notes.add(l.from);
+  }
+  return [...by.entries()]
+    .filter(([, e]) => e.notes.size >= Math.max(1, min))
+    .map(([key, e]) => ({ id: `~${key}`, label: e.label, fields: [...e.fields].sort(), notes: [...e.notes].sort() }))
+    .sort((a, b) => b.notes.length - a.notes.length || a.label.localeCompare(b.label));
+}
+
+/** Hand-made graph links, stored per vault. */
+export interface ManualLink { a: string; b: string; label?: string }
+
+export const linkKey = (a: string, b: string) => [a, b].sort().join("\u0000");
+
+/** Add a link (no duplicates, no self links); returns the new list. */
+export function addManualLink(list: ManualLink[], a: string, b: string, label?: string): ManualLink[] {
+  if (!a || !b || a === b || list.some((l) => linkKey(l.a, l.b) === linkKey(a, b))) return list;
+  return [...list, label ? { a, b, label } : { a, b }];
+}
+
+export function removeManualLink(list: ManualLink[], a: string, b: string): ManualLink[] {
+  return list.filter((l) => linkKey(l.a, l.b) !== linkKey(a, b));
+}
+
+/** Keep manual links in step when a note is renamed or deleted. */
+export function renameInLinks(list: ManualLink[], from: string, to: string | null): ManualLink[] {
+  return list
+    .map((l) => ({ ...l, a: l.a === from ? to ?? "" : l.a, b: l.b === from ? to ?? "" : l.b }))
+    .filter((l) => l.a && l.b && l.a !== l.b);
+}
