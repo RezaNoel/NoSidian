@@ -1,5 +1,5 @@
 // The open note: header (path, title, star, view mode) and the editor/reader panes.
-import { For, Match, Show, Switch } from "solid-js";
+import { For, Match, Show, Switch, lazy } from "solid-js";
 import { BookOpen, Columns2, Ellipsis, Kanban,  SquarePen, Star, Workflow } from "lucide-solid";
 import { t } from "../i18n";
 import { rovingKeydown } from "../a11y/roving";
@@ -30,6 +30,9 @@ import { Properties } from "./Properties";
 import { MediaNoteHero } from "./media/MediaNoteHero";
 import { PersonNoteHero } from "./people/PersonNoteHero";
 
+const CanvasView = lazy(() => import("./canvas/CanvasView"));
+const mods = () => enabledModules(settings.experienceLevel, settings.moduleOverrides);
+
 setNoteSource(() => (activePath() ? contents[activePath()!] ?? null : null));
 
 type PaneMode = ViewMode;
@@ -54,7 +57,7 @@ const modeAllowed = (m: PaneMode) => {
 /** Editor / split / reader switch for a note (in the title bar on desktop). */
 export function ModeSwitch(props: { path: string; compact?: boolean }) {
   const mode = () => modeOf(props.path);
-  if (isAppView(props.path) || /\.pdf$/i.test(props.path)) return null;
+  if (isAppView(props.path) || /\.(pdf|canvas)$/i.test(props.path)) return null;
   const setMode = (m: PaneMode) => updateProfile((p) => { p.noteModes[props.path] = m; });
   return (
     <div class="segmented" classList={{ compact: props.compact }} role="radiogroup" aria-label={t("view-mode-label")} onKeyDown={rovingKeydown("[role=radio]", "horizontal")}>
@@ -105,7 +108,7 @@ function NoteBody(props: { path: string }) {
             <Star class={starred() ? "filled" : ""} />
           </button>
         </Show>
-        <Show when={!/\.pdf$/i.test(path)}>
+        <Show when={!/\.(pdf|canvas)$/i.test(path)}>
           <Show when={isMobile()}>
             <button class="icon-btn mode-flip" title={editing() ? t("mode-reader") : t("mode-editor")} aria-label={editing() ? t("mode-reader") : t("mode-editor")} onClick={() => updateProfile((p) => { p.noteModes[path] = editing() ? "reader" : "editor"; })}>
               <Show when={editing()} fallback={<SquarePen />}><BookOpen /></Show>
@@ -115,7 +118,7 @@ function NoteBody(props: { path: string }) {
           <Show when={!hasTitleBar() && !isMobile()}><ModeSwitch path={path} /></Show>
         </Show>
       </header>
-      <Show when={/\.pdf$/i.test(path)} fallback={
+      <Show when={/\.(pdf|canvas)$/i.test(path)} fallback={
         <>
           <Show when={editing() && pref("formatBar")}><FormatBar /></Show>
           <Show when={mode() !== "mindmap" && mode() !== "kanban"}><MediaNoteHero path={path} /><PersonNoteHero path={path} /></Show>
@@ -133,7 +136,11 @@ function NoteBody(props: { path: string }) {
           </div>
         </>
       }>
-        <PdfView path={path} />
+        <Show when={/\.canvas$/i.test(path)} fallback={<PdfView path={path} />}>
+          <Show when={mods().has("canvas")} fallback={<div class="empty-state"><p>{t("canvas-module-off")}</p></div>}>
+            <CanvasView path={path} />
+          </Show>
+        </Show>
       </Show>
     </>
   );

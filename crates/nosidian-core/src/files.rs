@@ -145,11 +145,11 @@ pub struct VaultBackup {
     pub notes: Vec<BackupNote>,
 }
 
-/// Every Markdown note with its content, for a JSON backup.
+/// Every Markdown note and canvas board with its content, for a JSON backup.
 pub fn backup(root: &Path, now_ms: u64) -> CoreResult<VaultBackup> {
     let tree = scan(root)?;
     let mut notes = Vec::new();
-    for n in tree.notes.iter().filter(|n| n.kind == EntryKind::Markdown) {
+    for n in tree.notes.iter().filter(|n| matches!(n.kind, EntryKind::Markdown | EntryKind::Canvas)) {
         if let Ok(content) = fs::read_to_string(root.join(&n.path)) {
             notes.push(BackupNote { path: n.path.clone(), content, modified: n.modified });
         }

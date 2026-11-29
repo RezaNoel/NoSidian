@@ -121,6 +121,7 @@ const MODULE_LABEL: Record<ModuleId, MessageKey> = {
   people: "ribbon-people",
   "knowledge-graph": "ribbon-graph",
   mindmap: "ribbon-mindmap",
+  canvas: "module-canvas",
   kanban: "ribbon-kanban",
   slides: "ribbon-slides",
   "project-mode": "ribbon-projects",

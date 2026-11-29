@@ -24,6 +24,7 @@ pub enum ModuleId {
     People,
     KnowledgeGraph,
     Mindmap,
+    Canvas,
     Kanban,
     Slides,
     DailyCalendar,
@@ -41,13 +42,14 @@ pub enum ModuleId {
 }
 
 impl ModuleId {
-    pub const ALL: [ModuleId; 20] = [
+    pub const ALL: [ModuleId; 21] = [
         ModuleId::Dashboard,
         ModuleId::Flashcards,
         ModuleId::MediaShelf,
         ModuleId::People,
         ModuleId::KnowledgeGraph,
         ModuleId::Mindmap,
+        ModuleId::Canvas,
         ModuleId::Kanban,
         ModuleId::Slides,
         ModuleId::DailyCalendar,
@@ -72,7 +74,7 @@ impl ModuleId {
             DailyCalendar | RecentFiles | PdfSupport | ZenFocus | AmbientEffects
             | CompanionPet => ExperienceLevel::Beginner,
             // Core PKM and study tools.
-            Dashboard | Flashcards | MediaShelf | People | KnowledgeGraph | Mindmap | Kanban | Slides => {
+            Dashboard | Flashcards | MediaShelf | People | KnowledgeGraph | Mindmap | Canvas | Kanban | Slides => {
                 ExperienceLevel::Intermediate
             }
             // Power and developer surfaces.

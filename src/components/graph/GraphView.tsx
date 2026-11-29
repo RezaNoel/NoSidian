@@ -3,11 +3,12 @@
 // node shapes, force sliders and a creation-order timelapse. A list of notes
 // with their link counts mirrors the graph for keyboard and screen readers.
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
-import { Pause, Play, Settings2 } from "lucide-solid";
+import { Link2, Pause, Play, Settings2, X } from "lucide-solid";
 import { t } from "../../i18n";
 import { DEFAULT_GRAPH_SETTINGS, GRAPH_PALETTE_PRESETS, computeNodeGroupKey, resolveNoteCreationTimestamp } from "../../core/graphPrefs";
 import { extractTags, extractWikilinks } from "../../core/markdown";
 import { resolveNoteByLink } from "../../core/knowledge";
+import { DEFAULT_LINK_FIELDS, addManualLink, linkKey, readFieldLinks, removeManualLink, sharedValues, type ManualLink } from "../../core/graphEntities";
 import type { GraphSettings, Note } from "../../core/types";
 import { corpus, loadAllNotes } from "../../state/corpus";
 import { activePath, openNote } from "../../state/vault";
@@ -16,12 +17,26 @@ import { vaultDoc } from "../../state/persist";
 import { noteTitle } from "../../lib/markdown";
 import { settings } from "../../state/settings";
 import { windowShown } from "../../state/activity";
+import { toast } from "../../state/ui";
 
-type GraphExtra = { showTags: boolean; centerForce: number; layout: "network" | "islands" | "ring" };
-const graphPrefs = vaultDoc<GraphSettings & GraphExtra>("graph", () => ({ ...DEFAULT_GRAPH_SETTINGS, customPalette: [...DEFAULT_GRAPH_SETTINGS.customPalette], showTags: false, centerForce: 2, layout: "network" }));
+type GraphExtra = {
+  showTags: boolean; centerForce: number; layout: "network" | "islands" | "ring";
+  /** Link notes through their properties (director, author, people...). */
+  fieldLinks: boolean;
+  /** Which properties to read, comma separated. */
+  linkFields: string;
+  /** A shared value needs this many notes before it shows. */
+  sharedMin: number;
+  /** Links drawn by hand in the graph. */
+  manualLinks: ManualLink[];
+};
+export const graphPrefs = vaultDoc<GraphSettings & GraphExtra>("graph", () => ({
+  ...DEFAULT_GRAPH_SETTINGS, customPalette: [...DEFAULT_GRAPH_SETTINGS.customPalette], showTags: false, centerForce: 2, layout: "network",
+  fieldLinks: true, linkFields: DEFAULT_LINK_FIELDS.join(", "), sharedMin: 2, manualLinks: [],
+}));
 
-interface N { id: string; label: string; note?: Note; tag?: boolean; x: number; y: number; vx: number; vy: number; deg: number; group: string; created: number }
-interface E { a: N; b: N }
+interface N { id: string; label: string; note?: Note; tag?: boolean; shared?: string[]; x: number; y: number; vx: number; vy: number; deg: number; group: string; created: number }
+interface E { a: N; b: N; kind?: "field" | "manual"; label?: string }
 
 export default function GraphView() {
   let canvas!: HTMLCanvasElement;
@@ -29,10 +44,14 @@ export default function GraphView() {
   const [panel, setPanel] = createSignal(false);
   const [hover, setHover] = createSignal<N | null>(null);
   const [lapse, setLapse] = createSignal<number | null>(null);
+  // Linking by hand: null = off, "" = waiting for the first note, else its path.
+  const [linking, setLinking] = createSignal<string | null>(null);
   const view = { x: 0, y: 0, k: 1 };
   const g = () => graphPrefs.state;
   onMount(() => void loadAllNotes());
 
+  // Positions survive a rebuild (a new link, a changed setting), so the graph does not jump.
+  let lastPos = new Map<string, { x: number; y: number }>();
   const graph = createMemo(() => {
     const notes = corpus();
     const byPath = new Map<string, N>();
@@ -62,7 +81,37 @@ export default function GraphView() {
         edges.push({ a, b: tn }); a.deg++; tn.deg++;
       }
     }
-    for (const n of nodes) if (n.note) n.group = computeNodeGroupKey(n.note, n.deg, g().groupBy);
+    // Links read from properties: a value naming a note links to it, a value
+    // several notes share becomes a small node between them.
+    if (g().fieldLinks ?? true) {
+      const fields = (g().linkFields ?? DEFAULT_LINK_FIELDS.join(",")).split(",").map((x) => x.trim()).filter(Boolean);
+      const links = readFieldLinks(notes, fields, (v) => resolveNoteByLink(notes, v)?.path ?? null);
+      for (const l of links) {
+        if (!l.note) continue;
+        const key = [l.from, l.note].sort().join("\u0000");
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const a = byPath.get(l.from), b = byPath.get(l.note);
+        if (a && b) { edges.push({ a, b, kind: "field", label: l.field }); a.deg++; b.deg++; }
+      }
+      for (const sv of sharedValues(links, g().sharedMin ?? 2)) {
+        const hub: N = { id: sv.id, label: sv.label, shared: sv.fields, x: Math.random() * 300 - 150, y: Math.random() * 300 - 150, vx: 0, vy: 0, deg: 0, group: "~shared", created: 0 };
+        nodes.push(hub);
+        for (const p of sv.notes) { const a = byPath.get(p); if (a) { edges.push({ a, b: hub, kind: "field", label: sv.fields.join(", ") }); a.deg++; hub.deg++; } }
+      }
+    }
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    for (const m of g().manualLinks ?? []) {
+      const a = byId.get(m.a), b = byId.get(m.b);
+      if (!a || !b) continue;
+      edges.push({ a, b, kind: "manual", label: m.label }); a.deg++; b.deg++;
+    }
+    for (const n of nodes) {
+      if (n.note) n.group = computeNodeGroupKey(n.note, n.deg, g().groupBy);
+      const p = lastPos.get(n.id);
+      if (p) { n.x = p.x; n.y = p.y; }
+    }
+    lastPos = new Map(nodes.map((n) => [n.id, n]));
     return { nodes, edges };
   });
 
@@ -94,6 +143,7 @@ export default function GraphView() {
   const palette = () => (g().colorMode === "custom" ? g().customPalette : GRAPH_PALETTE_PRESETS[0].colors);
   const colorOf = (n: N, maxDeg: number, minT: number, maxT: number) => {
     if (n.tag) return "#94a3b8";
+    if (n.shared) return "#d4a64a";
     if (g().colorMode === "monochrome") return getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#3b7ddd";
     if (g().colorMode === "heatmap") return `hsl(${220 - (n.deg / Math.max(1, maxDeg)) * 200},75%,58%)`;
     if (g().colorMode === "age") return `hsl(${200 + ((n.created - minT) / Math.max(1, maxT - minT)) * 120},65%,60%)`;
@@ -157,7 +207,7 @@ export default function GraphView() {
   };
   const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
 
-  const radius = (n: N) => (n.tag ? 4 : g().nodeSize + (g().scaleByDegree ? Math.sqrt(n.deg) * 2.2 : 0));
+  const radius = (n: N) => (n.tag ? 4 : n.shared ? Math.max(5, g().nodeSize * 0.8) + Math.sqrt(n.deg) : g().nodeSize + (g().scaleByDegree ? Math.sqrt(n.deg) * 2.2 : 0));
   const shape = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number) => {
     ctx.beginPath();
     switch (g().nodeShape) {
@@ -187,12 +237,16 @@ export default function GraphView() {
     const text = css.getPropertyValue("--text-secondary").trim() || "#aaa";
     const edgeCol = css.getPropertyValue("--text-muted").trim() || "#888";
     ctx.lineWidth = g().edgeWidth / view.k;
+    const accent = css.getPropertyValue("--accent").trim() || "#3b7ddd";
     for (const e of edges) {
       const lit = hv && (e.a === hv || e.b === hv);
-      ctx.globalAlpha = lit ? 0.9 : hv ? g().edgeOpacity * 0.4 : g().edgeOpacity;
-      ctx.strokeStyle = lit ? css.getPropertyValue("--accent").trim() : edgeCol;
+      ctx.globalAlpha = lit ? 0.9 : hv ? g().edgeOpacity * 0.4 : e.kind === "manual" ? Math.min(1, g().edgeOpacity + 0.25) : g().edgeOpacity;
+      ctx.strokeStyle = lit || e.kind === "manual" ? accent : edgeCol;
+      // Property links are dashed, so they read apart from [[links]] in the text.
+      ctx.setLineDash(e.kind === "field" ? [5 / view.k, 4 / view.k] : []);
       ctx.beginPath(); ctx.moveTo(e.a.x, e.a.y); ctx.lineTo(e.b.x, e.b.y); ctx.stroke();
     }
+    ctx.setLineDash([]);
     const maxDeg = Math.max(1, ...nodes.map((n) => n.deg));
     const times = nodes.filter((n) => n.note).map((n) => n.created);
     const minT = Math.min(...times), maxT = Math.max(...times);
@@ -202,8 +256,10 @@ export default function GraphView() {
       ctx.globalAlpha = dim ? 0.25 : 1;
       ctx.fillStyle = colorOf(n, maxDeg, minT, maxT);
       const r = radius(n);
-      shape(ctx, n.x, n.y, r);
+      if (n.shared) { ctx.beginPath(); ctx.moveTo(n.x, n.y - r); ctx.lineTo(n.x + r, n.y); ctx.lineTo(n.x, n.y + r); ctx.lineTo(n.x - r, n.y); ctx.closePath(); }
+      else shape(ctx, n.x, n.y, r);
       ctx.fill();
+      if (linking() && n.id === linking()) { ctx.lineWidth = 3 / view.k; ctx.strokeStyle = accent; ctx.stroke(); }
       if (n.id === active) { ctx.lineWidth = 2.5 / view.k; ctx.strokeStyle = css.getPropertyValue("--text-primary").trim(); ctx.stroke(); }
       if (view.k > 0.55 || n === hv || near.has(n)) {
         ctx.fillStyle = text;
@@ -236,9 +292,31 @@ export default function GraphView() {
     if (e.button !== 0) return;
     const hit = dragging;
     dragging = null; panning = false;
-    if (!moved) { const n = hit ?? pick(e); if (n?.note) openNote(n.note.path); else if (n?.tag) window.dispatchEvent(new CustomEvent("nosidian:search", { detail: n.label })); }
+    if (moved) return;
+    const n = hit ?? pick(e);
+    if (linking() !== null) { if (n) linkTap(n); return; }
+    if (n?.note) openNote(n.note.path);
+    else if (n?.tag) window.dispatchEvent(new CustomEvent("nosidian:search", { detail: n.label }));
+    else if (n?.shared) setFilter(n.label);
   };
   const wheel = (e: WheelEvent) => { e.preventDefault(); const f = e.deltaY < 0 ? 1.12 : 1 / 1.12; view.k = Math.min(4, Math.max(0.15, view.k * f)); kick(); };
+
+  // Hand-made links: tap one note, then another.
+  const linkTap = (n: N) => {
+    const first = linking();
+    if (!first) { setLinking(n.id); kick(); return; }
+    if (first === n.id) { setLinking(""); kick(); return; }
+    const list = g().manualLinks ?? [];
+    const exists = list.some((l) => linkKey(l.a, l.b) === linkKey(first, n.id));
+    graphPrefs.update((s) => { s.manualLinks = exists ? removeManualLink(list, first, n.id) : addManualLink(list, first, n.id); });
+    toast(t(exists ? "graph-link-removed" : "graph-link-added"));
+    setLinking("");
+    alpha = Math.max(alpha, 0.4); kick();
+  };
+  const labelOf = (id: string) => graph().nodes.find((n) => n.id === id)?.label ?? noteTitle(id);
+  const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && linking() !== null) { setLinking(null); kick(); } };
+  onMount(() => window.addEventListener("keydown", onKey));
+  onCleanup(() => window.removeEventListener("keydown", onKey));
 
   // Timelapse: reveal notes in creation order.
   let lapseTimer: ReturnType<typeof setInterval> | undefined;
@@ -267,17 +345,44 @@ export default function GraphView() {
         <label class="check"><input type="checkbox" checked={g().localOnly} onChange={(e) => set("localOnly", e.currentTarget.checked)} />{t("graph-local")}</label>
         <span class="muted">{t("graph-count", { nodes: visible().nodes.length, links: visible().edges.length })}</span>
         <span class="tb-fill" />
+        <button class="icon-btn" aria-pressed={linking() !== null} title={t("graph-link-mode")} aria-label={t("graph-link-mode")} onClick={() => { setLinking(linking() === null ? "" : null); kick(); }}><Link2 /></button>
         <button class="icon-btn" aria-pressed={lapse() !== null} title={t("graph-timelapse")} aria-label={t("graph-timelapse")} onClick={toggleLapse}>{lapse() !== null ? <Pause /> : <Play />}</button>
         <button class="icon-btn" aria-pressed={panel()} title={t("graph-settings")} aria-label={t("graph-settings")} onClick={() => setPanel(!panel())}><Settings2 /></button>
       </div>
       <div class="graph-body">
         <canvas ref={canvas} class="graph-canvas" aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={() => setHover(null)} onWheel={wheel}
           onContextMenu={(e) => { const n = pick(e); if (n?.note) noteItemMenu(e, n.note.path); else if (n?.tag) tagMenu(e, n.label.replace(/^#/, "")); else e.preventDefault(); }} />
-        <Show when={hover()}>{(n) => <div class="graph-tip glass-modal" dir="auto">{n().label} · {t("graph-links", { count: n().deg })}</div>}</Show>
+        <Show when={hover()}>{(n) => <div class="graph-tip glass-modal" dir="auto">{n().label} · {n().shared ? t("graph-shared-tip", { name: n().shared!.join(", "), count: n().deg }) : t("graph-links", { count: n().deg })}</div>}</Show>
+        <Show when={linking() !== null}>
+          <div class="graph-hint glass-modal" role="status">
+            <span dir="auto">{linking() ? t("graph-link-second", { name: labelOf(linking()!) }) : t("graph-link-first")}</span>
+            <button class="icon-btn sm" title={t("action-cancel")} aria-label={t("action-cancel")} onClick={() => { setLinking(null); kick(); }}><X /></button>
+          </div>
+        </Show>
         <Show when={panel()}>
           <aside class="graph-panel glass-modal stack" aria-label={t("graph-settings")}>
             <label class="check"><input type="checkbox" checked={g().showOrphans} onChange={(e) => set("showOrphans", e.currentTarget.checked)} />{t("graph-orphans")}</label>
             <label class="check"><input type="checkbox" checked={g().showTags} onChange={(e) => set("showTags", e.currentTarget.checked)} />{t("graph-tags")}</label>
+            <label class="check"><input type="checkbox" checked={g().fieldLinks ?? true} onChange={(e) => set("fieldLinks", e.currentTarget.checked)} />{t("graph-field-links")}</label>
+            <Show when={g().fieldLinks ?? true}>
+              <label class="field graph-fields"><span>{t("graph-link-fields")}</span>
+                <textarea class="input sm" rows={3} dir="ltr" value={g().linkFields ?? DEFAULT_LINK_FIELDS.join(", ")} onChange={(e) => set("linkFields", e.currentTarget.value)} />
+                <span class="muted sm">{t("graph-link-fields-hint")}</span>
+              </label>
+              <label class="mixer-row"><span>{t("graph-shared-min", { count: g().sharedMin ?? 2 })}</span><input type="range" min={1} max={6} step={1} value={g().sharedMin ?? 2} onInput={(e) => set("sharedMin", Number(e.currentTarget.value))} /></label>
+            </Show>
+            <Show when={(g().manualLinks ?? []).length}>
+              <div class="stack graph-manual">
+                <span class="graph-manual-title">{t("graph-manual-links")}</span>
+                <ul>
+                  <For each={g().manualLinks}>{(l) => (
+                    <li><span dir="auto">{labelOf(l.a)} ↔ {labelOf(l.b)}</span>
+                      <button class="icon-btn xs" title={t("action-delete")} aria-label={t("action-delete")} onClick={() => graphPrefs.update((s) => { s.manualLinks = removeManualLink(s.manualLinks ?? [], l.a, l.b); })}><X /></button>
+                    </li>
+                  )}</For>
+                </ul>
+              </div>
+            </Show>
             <label class="check"><input type="checkbox" checked={g().scaleByDegree} onChange={(e) => set("scaleByDegree", e.currentTarget.checked)} />{t("graph-scale-degree")}</label>
             <label class="field inline"><span>{t("graph-group")}</span>
               <select class="select sm" value={g().groupBy} onChange={(e) => set("groupBy", e.currentTarget.value as GraphSettings["groupBy"])}>

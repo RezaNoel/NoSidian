@@ -62,7 +62,7 @@ export async function refresh(): Promise<void> {
 
 /** Load a note's text into memory (the editor, reader and outline use it). */
 export async function ensureLoaded(path: string): Promise<void> {
-  if (v.contents[path] !== undefined || !path.toLowerCase().endsWith(".md")) return;
+  if (v.contents[path] !== undefined || !/\.(md|canvas)$/i.test(path)) return;
   const text = await backend.read(path).catch(() => "");
   if (v.contents[path] === undefined) v.setContents(path, text);
 }

@@ -64,6 +64,11 @@ export function t<K extends MessageKey>(key: K, ...args: ArgsFor<K>): string {
   return format(i18n.locale(), key, ...args);
 }
 
+/** Like t(), without the invisible bidi marks around arguments: for text written into files and file names. */
+export function tPlain<K extends MessageKey>(key: K, ...args: ArgsFor<K>): string {
+  return t(key, ...args).replace(/[\u2066-\u2069]/g, "");
+}
+
 /** Switch language and update <html lang dir> so the whole UI flips direction. */
 export function setLocale(code: LanguageCode): void {
   i18n.setLocaleSignal(code);
