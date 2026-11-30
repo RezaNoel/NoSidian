@@ -11,12 +11,30 @@ export interface MessageArgs {
   "shell-status-bar-label": undefined;
   "shell-left-sidebar-placeholder": undefined;
   "shell-right-sidebar-placeholder": undefined;
+  "shell-nav-heading": undefined;
+  "shell-quick-lang": undefined;
+  "shell-notes-heading": undefined;
+  "shell-new-note": undefined;
+  "shell-context-heading": undefined;
+  "shell-context-storage": undefined;
+  "shell-context-telemetry": undefined;
+  "shell-context-active-model": undefined;
+  "shell-context-no-model": undefined;
+  "shell-context-active-font": undefined;
+  "shell-context-system-font": undefined;
+  "shell-context-agent": undefined;
+  "shell-context-agent-off": undefined;
+  "shell-context-agent-on": undefined;
   "ribbon-dashboard": undefined;
   "ribbon-files": undefined;
   "ribbon-search": undefined;
   "ribbon-graph": undefined;
   "ribbon-flashcards": undefined;
   "ribbon-focus": undefined;
+  "ribbon-fonts": undefined;
+  "ribbon-models": undefined;
+  "ribbon-agent": undefined;
+  "ribbon-privacy": undefined;
   "ribbon-settings": undefined;
   "preview-title": undefined;
   "preview-intro": undefined;
@@ -51,8 +69,135 @@ export interface MessageArgs {
   "theme-catppuccin-mocha": undefined;
   "theme-paper-daylight": undefined;
   "theme-warm-parchment": undefined;
+  "notes-title": undefined;
+  "notes-subtitle": undefined;
+  "notes-title-label": undefined;
+  "notes-path-label": undefined;
+  "notes-content-label": undefined;
+  "notes-save": undefined;
+  "notes-delete": undefined;
+  "notes-saved-notice": undefined;
+  "notes-empty": undefined;
+  "fonts-title": undefined;
+  "fonts-subtitle": undefined;
+  "fonts-upload-heading": undefined;
+  "fonts-file-label": undefined;
+  "fonts-family-label": undefined;
+  "fonts-family-placeholder": undefined;
+  "fonts-scope-label": undefined;
+  "fonts-scope-app": undefined;
+  "fonts-scope-app-desc": undefined;
+  "fonts-scope-macos": undefined;
+  "fonts-scope-macos-desc": undefined;
+  "fonts-install-btn": undefined;
+  "fonts-sample-btn": undefined;
+  "fonts-confirm-title": undefined;
+  "fonts-confirm-body": undefined;
+  "fonts-confirm-target": undefined;
+  "fonts-confirm-accept": undefined;
+  "fonts-confirm-cancel": undefined;
+  "fonts-active-heading": undefined;
+  "fonts-active-ui": undefined;
+  "fonts-active-persian": undefined;
+  "fonts-specimen-heading": undefined;
+  "fonts-specimen-en": undefined;
+  "fonts-specimen-fa": undefined;
+  "fonts-installed-heading": undefined;
+  "fonts-installed-empty": undefined;
+  "fonts-remove": undefined;
+  "fonts-apply-ui": undefined;
+  "fonts-apply-fa": undefined;
+  "fonts-macos-preview-note": undefined;
+  "fonts-status-installed": undefined;
+  "fonts-status-removed": undefined;
+  "models-title": undefined;
+  "models-subtitle": undefined;
+  "models-privacy-banner": undefined;
+  "models-tab-chat": undefined;
+  "models-tab-catalog": undefined;
+  "models-tab-runtime": undefined;
+  "models-catalog-heading": undefined;
+  "models-size": undefined;
+  "models-storage": undefined;
+  "models-ram": undefined;
+  "models-license": undefined;
+  "models-source": undefined;
+  "models-checksum": undefined;
+  "models-download": undefined;
+  "models-cancel-download": undefined;
+  "models-select": undefined;
+  "models-selected": undefined;
+  "models-remove": undefined;
+  "models-installed": undefined;
+  "models-confirm-title": undefined;
+  "models-confirm-consent": { license: string | number; source: string | number };
+  "models-confirm-start": undefined;
+  "models-progress-downloading": { percent: string | number };
+  "models-progress-verifying": undefined;
+  "models-import-heading": undefined;
+  "models-import-desc": undefined;
+  "models-import-label": undefined;
+  "models-import-btn": undefined;
+  "models-runtime-heading": undefined;
+  "models-runtime-desc": undefined;
+  "models-runtime-url": undefined;
+  "models-runtime-save": undefined;
+  "models-runtime-mode-fallback": undefined;
+  "models-runtime-mode-loopback": undefined;
+  "models-chat-placeholder": undefined;
+  "models-chat-send": undefined;
+  "models-chat-stop": undefined;
+  "models-chat-clear": undefined;
+  "models-chat-empty": undefined;
+  "models-chat-select-first": undefined;
+  "models-chat-user-label": undefined;
+  "agent-title": undefined;
+  "agent-subtitle": undefined;
+  "agent-enable-label": undefined;
+  "agent-enable-hint": undefined;
+  "agent-capabilities-heading": undefined;
+  "agent-cap-read": undefined;
+  "agent-cap-read-desc": undefined;
+  "agent-cap-write": undefined;
+  "agent-cap-write-desc": undefined;
+  "agent-cap-fonts": undefined;
+  "agent-cap-fonts-desc": undefined;
+  "agent-blocked-heading": undefined;
+  "agent-blocked-list": undefined;
+  "agent-prompt-label": undefined;
+  "agent-prompt-placeholder": undefined;
+  "agent-plan-btn": undefined;
+  "agent-plan-heading": undefined;
+  "agent-plan-empty": undefined;
+  "agent-approve-all": undefined;
+  "agent-approve-step": undefined;
+  "agent-reject-plan": undefined;
+  "agent-stop-btn": undefined;
+  "agent-risk-read": undefined;
+  "agent-risk-write": undefined;
+  "agent-audit-heading": undefined;
+  "agent-audit-empty": undefined;
+  "agent-audit-clear": undefined;
+  "agent-col-time": undefined;
+  "agent-col-model": undefined;
+  "agent-col-target": undefined;
+  "agent-col-outcome": undefined;
+  "agent-col-summary": undefined;
+  "privacy-title": undefined;
+  "privacy-subtitle": undefined;
+  "privacy-storage-heading": undefined;
+  "privacy-deps-heading": undefined;
+  "privacy-macos-heading": undefined;
+  "privacy-col-data": undefined;
+  "privacy-col-desktop": undefined;
+  "privacy-col-browser": undefined;
+  "privacy-col-network": undefined;
+  "privacy-col-dep": undefined;
+  "privacy-col-layer": undefined;
+  "privacy-col-reason": undefined;
   "status-no-vault": undefined;
   "status-modules-enabled": { count: string | number };
+  "status-offline-ready": undefined;
   "announce-language-changed": { language: string | number };
   "announce-theme-changed": { theme: string | number };
   "announce-setting-saved": undefined;
@@ -63,6 +208,12 @@ export interface MessageArgs {
   "error-already-exists": undefined;
   "error-not-found": undefined;
   "error-not-a-folder": undefined;
+  "error-path-outside-boundary": undefined;
+  "error-invalid-font": undefined;
+  "error-font-not-managed": undefined;
+  "error-untrusted-model-source": undefined;
+  "error-integrity-mismatch": undefined;
+  "error-confirmation-required": undefined;
   "error-unknown": { detail: string | number };
 }
 
@@ -79,12 +230,30 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "shell-status-bar-label",
   "shell-left-sidebar-placeholder",
   "shell-right-sidebar-placeholder",
+  "shell-nav-heading",
+  "shell-quick-lang",
+  "shell-notes-heading",
+  "shell-new-note",
+  "shell-context-heading",
+  "shell-context-storage",
+  "shell-context-telemetry",
+  "shell-context-active-model",
+  "shell-context-no-model",
+  "shell-context-active-font",
+  "shell-context-system-font",
+  "shell-context-agent",
+  "shell-context-agent-off",
+  "shell-context-agent-on",
   "ribbon-dashboard",
   "ribbon-files",
   "ribbon-search",
   "ribbon-graph",
   "ribbon-flashcards",
   "ribbon-focus",
+  "ribbon-fonts",
+  "ribbon-models",
+  "ribbon-agent",
+  "ribbon-privacy",
   "ribbon-settings",
   "preview-title",
   "preview-intro",
@@ -119,8 +288,135 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "theme-catppuccin-mocha",
   "theme-paper-daylight",
   "theme-warm-parchment",
+  "notes-title",
+  "notes-subtitle",
+  "notes-title-label",
+  "notes-path-label",
+  "notes-content-label",
+  "notes-save",
+  "notes-delete",
+  "notes-saved-notice",
+  "notes-empty",
+  "fonts-title",
+  "fonts-subtitle",
+  "fonts-upload-heading",
+  "fonts-file-label",
+  "fonts-family-label",
+  "fonts-family-placeholder",
+  "fonts-scope-label",
+  "fonts-scope-app",
+  "fonts-scope-app-desc",
+  "fonts-scope-macos",
+  "fonts-scope-macos-desc",
+  "fonts-install-btn",
+  "fonts-sample-btn",
+  "fonts-confirm-title",
+  "fonts-confirm-body",
+  "fonts-confirm-target",
+  "fonts-confirm-accept",
+  "fonts-confirm-cancel",
+  "fonts-active-heading",
+  "fonts-active-ui",
+  "fonts-active-persian",
+  "fonts-specimen-heading",
+  "fonts-specimen-en",
+  "fonts-specimen-fa",
+  "fonts-installed-heading",
+  "fonts-installed-empty",
+  "fonts-remove",
+  "fonts-apply-ui",
+  "fonts-apply-fa",
+  "fonts-macos-preview-note",
+  "fonts-status-installed",
+  "fonts-status-removed",
+  "models-title",
+  "models-subtitle",
+  "models-privacy-banner",
+  "models-tab-chat",
+  "models-tab-catalog",
+  "models-tab-runtime",
+  "models-catalog-heading",
+  "models-size",
+  "models-storage",
+  "models-ram",
+  "models-license",
+  "models-source",
+  "models-checksum",
+  "models-download",
+  "models-cancel-download",
+  "models-select",
+  "models-selected",
+  "models-remove",
+  "models-installed",
+  "models-confirm-title",
+  "models-confirm-consent",
+  "models-confirm-start",
+  "models-progress-downloading",
+  "models-progress-verifying",
+  "models-import-heading",
+  "models-import-desc",
+  "models-import-label",
+  "models-import-btn",
+  "models-runtime-heading",
+  "models-runtime-desc",
+  "models-runtime-url",
+  "models-runtime-save",
+  "models-runtime-mode-fallback",
+  "models-runtime-mode-loopback",
+  "models-chat-placeholder",
+  "models-chat-send",
+  "models-chat-stop",
+  "models-chat-clear",
+  "models-chat-empty",
+  "models-chat-select-first",
+  "models-chat-user-label",
+  "agent-title",
+  "agent-subtitle",
+  "agent-enable-label",
+  "agent-enable-hint",
+  "agent-capabilities-heading",
+  "agent-cap-read",
+  "agent-cap-read-desc",
+  "agent-cap-write",
+  "agent-cap-write-desc",
+  "agent-cap-fonts",
+  "agent-cap-fonts-desc",
+  "agent-blocked-heading",
+  "agent-blocked-list",
+  "agent-prompt-label",
+  "agent-prompt-placeholder",
+  "agent-plan-btn",
+  "agent-plan-heading",
+  "agent-plan-empty",
+  "agent-approve-all",
+  "agent-approve-step",
+  "agent-reject-plan",
+  "agent-stop-btn",
+  "agent-risk-read",
+  "agent-risk-write",
+  "agent-audit-heading",
+  "agent-audit-empty",
+  "agent-audit-clear",
+  "agent-col-time",
+  "agent-col-model",
+  "agent-col-target",
+  "agent-col-outcome",
+  "agent-col-summary",
+  "privacy-title",
+  "privacy-subtitle",
+  "privacy-storage-heading",
+  "privacy-deps-heading",
+  "privacy-macos-heading",
+  "privacy-col-data",
+  "privacy-col-desktop",
+  "privacy-col-browser",
+  "privacy-col-network",
+  "privacy-col-dep",
+  "privacy-col-layer",
+  "privacy-col-reason",
   "status-no-vault",
   "status-modules-enabled",
+  "status-offline-ready",
   "announce-language-changed",
   "announce-theme-changed",
   "announce-setting-saved",
@@ -131,5 +427,11 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "error-already-exists",
   "error-not-found",
   "error-not-a-folder",
+  "error-path-outside-boundary",
+  "error-invalid-font",
+  "error-font-not-managed",
+  "error-untrusted-model-source",
+  "error-integrity-mismatch",
+  "error-confirmation-required",
   "error-unknown"
 ];

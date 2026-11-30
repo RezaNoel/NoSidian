@@ -5,11 +5,12 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "npm run i18n:gen && vite",
+    "dev": "npm run i18n:gen && vite --host 0.0.0.0 --port 3000",
     "build": "npm run i18n:gen && tsc --noEmit && vite build",
     "preview": "vite preview",
     "i18n:gen": "node scripts/gen-i18n-keys.mjs",
     "i18n:check": "node scripts/gen-i18n-keys.mjs --check",
+    "lint": "npm run i18n:check && tsc --noEmit",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "tauri": "tauri"
@@ -28,6 +29,6 @@
     "typescript": "^5.9.3",
     "vite": "^7.3.8",
     "vite-plugin-solid": "^2.11.17",
-    "vitest": "^3.2.7"
+    "vitest": "^5.1.2"
   }
 }

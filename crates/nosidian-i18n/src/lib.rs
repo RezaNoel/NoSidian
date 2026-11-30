@@ -13,10 +13,8 @@ use fluent_syntax::parser;
 
 pub const SOURCE_LOCALE: &str = "en";
 
-/// The 14 supported locales, in display order.
-pub const LOCALES: [&str; 14] = [
-    "en", "fa", "ar", "fr", "de", "es", "pt-BR", "zh", "ja", "ko", "ru", "tr", "it", "hi",
-];
+/// The 2 supported locales (English and Farsi), in display order.
+pub const LOCALES: [&str; 2] = ["en", "fa"];
 
 pub fn locales_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../locales")

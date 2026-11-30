@@ -43,12 +43,22 @@ button, input, select { font: inherit; color: inherit; }
 /* ---------- Ambient mesh background ---------- */
 .ambient { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .ambient span {
-  position: absolute; inline-size: 55vmax; block-size: 55vmax; border-radius: 50%;
-  filter: blur(70px); opacity: 0.55; animation: drift 28s ease-in-out infinite alternate;
+  position: absolute; inline-size: 62vmax; block-size: 62vmax; border-radius: 50%;
+  opacity: 0.42; animation: drift 28s ease-in-out infinite alternate;
+  will-change: transform;
 }
-.ambient span:nth-child(1) { background: var(--mesh-1); inset-block-start: -15vmax; inset-inline-start: -10vmax; }
-.ambient span:nth-child(2) { background: var(--mesh-2); inset-block-end: -20vmax; inset-inline-end: -10vmax; animation-delay: -9s; }
-.ambient span:nth-child(3) { background: var(--mesh-3); inset-block-start: 30%; inset-inline-start: 35%; inline-size: 35vmax; block-size: 35vmax; animation-delay: -17s; }
+.ambient span:nth-child(1) {
+  background: radial-gradient(circle, var(--mesh-1) 0%, transparent 68%);
+  inset-block-start: -18vmax; inset-inline-start: -12vmax;
+}
+.ambient span:nth-child(2) {
+  background: radial-gradient(circle, var(--mesh-2) 0%, transparent 68%);
+  inset-block-end: -22vmax; inset-inline-end: -12vmax; animation-delay: -9s;
+}
+.ambient span:nth-child(3) {
+  background: radial-gradient(circle, var(--mesh-3) 0%, transparent 68%);
+  inset-block-start: 26%; inset-inline-start: 32%; inline-size: 42vmax; block-size: 42vmax; animation-delay: -17s;
+}
 [data-mesh="false"] .ambient span { animation: none; opacity: 0.25; }
 @keyframes drift {
   0% { transform: translate(0, 0) scale(1); }

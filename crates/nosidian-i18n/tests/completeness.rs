@@ -1,5 +1,5 @@
 //! Fails the build if any UI string is missing, empty, has different
-//! variables, or is left in English in any of the 14 locales.
+//! variables, or is left in English in any supported locale (en, fa).
 
 use nosidian_i18n::{check_locale, load_allow_identical, load_locale, LOCALES, SOURCE_LOCALE};
 
@@ -37,6 +37,13 @@ fn language_list_matches_locales() {
         assert!(
             json.contains(&format!("\"code\": \"{code}\"")),
             "languages.json is missing {code}"
+        );
+    }
+    // Ensure removed languages are no longer advertised.
+    for removed in ["ar", "de", "es", "fr", "hi", "it", "ja", "ko", "pt-BR", "ru", "tr", "zh"] {
+        assert!(
+            !json.contains(&format!("\"code\": \"{removed}\"")),
+            "languages.json should not contain unsupported locale {removed}"
         );
     }
 }

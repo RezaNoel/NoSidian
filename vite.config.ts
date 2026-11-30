@@ -8,9 +8,10 @@ export default defineConfig({
   plugins: [solid()],
   clearScreen: false,
   server: {
-    port: 1420,
+    port: 3000,
     strictPort: true,
-    host: host || false,
+    host: host || "0.0.0.0",
+    allowedHosts: true,
     hmr: host ? { protocol: "ws", host, port: 1421 } : undefined,
     watch: { ignored: ["**/src-tauri/**", "**/target/**"] },
     fs: { allow: ["."] },

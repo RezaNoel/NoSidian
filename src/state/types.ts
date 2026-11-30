@@ -1,6 +1,8 @@
 // Mirrors the Rust types in crates/nosidian-core (serde camelCase / kebab-case).
 import type { LanguageCode } from "../i18n/languages";
 
+export type StudioView = "workspace" | "fonts" | "models" | "agent" | "privacy" | "settings";
+
 export type ThemeId =
   | "obsidian-slate" | "midnight-carbon" | "nord-arctic"
   | "catppuccin-mocha" | "paper-daylight" | "warm-parchment";
@@ -53,6 +55,12 @@ export interface AppConfig {
   moduleOverrides: Partial<Record<ModuleId, boolean>>;
   activeVault: string | null;
   recentVaults: VaultRef[];
+  /** Custom font family selected for primary UI text (sanitized). */
+  uiFont: string | null;
+  /** Custom font family selected specifically for Persian/RTL script. */
+  persianFont: string | null;
+  /** Optional local loopback OpenAI-compatible runtime URL (127.0.0.1 / localhost only). */
+  localRuntimeUrl: string;
 }
 
 export interface VaultMeta { id: string; name: string; createdAt: number; formatVersion: number }
@@ -83,5 +91,8 @@ export function defaultConfig(): AppConfig {
     moduleOverrides: {},
     activeVault: null,
     recentVaults: [],
+    uiFont: null,
+    persianFont: null,
+    localRuntimeUrl: "http://127.0.0.1:8080/v1",
   };
 }

@@ -78,14 +78,14 @@ export function Preview() {
   };
 
   return (
-    <div class="preview">
-      <header>
+    <div class="view-stack">
+      <header class="view-header">
         <h1>{t("app-name")}: {t("preview-title")}</h1>
         <p>{t("app-tagline")}</p>
         <p>{t("preview-intro")}</p>
       </header>
 
-      <section class="glass" aria-labelledby="sec-lang">
+      <section class="glass view-section" aria-labelledby="sec-lang">
         <h2 id="sec-lang">{t("preview-section-language")}</h2>
         <div class="fields">
           <Field label={t("field-language")}>
@@ -111,7 +111,7 @@ export function Preview() {
         </div>
       </section>
 
-      <section class="glass" aria-labelledby="sec-look">
+      <section class="glass view-section" aria-labelledby="sec-look">
         <h2 id="sec-look">{t("preview-section-appearance")}</h2>
         <div class="fields">
           <Field label={t("field-theme")}>
@@ -155,13 +155,13 @@ export function Preview() {
           <Toggle label={t("field-ambient-mesh")} checked={a().ambientMesh}
             onChange={(v) => updateSettings((c) => { c.appearance.ambientMesh = v; })} />
         </div>
-        <div class="sample glass" style={{ "margin-block-start": "16px" }}>
+        <div class="sample">
           <h3>{t("preview-sample-heading")}</h3>
           <p>{t("preview-sample-body")}</p>
         </div>
       </section>
 
-      <section class="glass" aria-labelledby="sec-a11y">
+      <section class="glass view-section" aria-labelledby="sec-a11y">
         <h2 id="sec-a11y">{t("preview-section-accessibility")}</h2>
         <div class="fields">
           <Toggle label={t("field-screen-reader")} hint={t("field-screen-reader-hint")}
@@ -172,9 +172,11 @@ export function Preview() {
         </div>
       </section>
 
-      <button type="button" class="btn" onClick={() => { resetSettings(); announce(t("announce-setting-saved")); }}>
-        {t("action-reset-defaults")}
-      </button>
+      <div class="btn-row">
+        <button type="button" class="btn" onClick={() => { resetSettings(); announce(t("announce-setting-saved")); }}>
+          {t("action-reset-defaults")}
+        </button>
+      </div>
     </div>
   );
 }

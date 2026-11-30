@@ -1,5 +1,6 @@
-# Checks every push, and builds the Windows installer (.exe) and Android
-# package (.apk) for distribution. Run manually or by pushing a tag like v0.1.0.
+# Checks every push/PR on Linux and macOS, and builds release artifacts
+# (macOS .dmg/.app, Windows .exe, Android .apk) on v* tags or workflow_dispatch.
+# Signing secrets are optional and never echoed to logs.
 name: build
 
 on:
@@ -8,6 +9,9 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   check:
@@ -30,6 +34,61 @@ jobs:
       - run: npm run build
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
+
+  macos-check:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: clippy }
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci
+      - run: npm run i18n:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+
+  macos-dmg:
+    needs: [check, macos-check]
+    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci
+      - name: Build macOS Universal Bundle (.dmg and .app)
+        env:
+          # Optional Apple signing and notarization secrets. When omitted,
+          # Tauri produces an ad-hoc unsigned bundle suitable for local testing.
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$APPLE_SIGNING_IDENTITY" ] && [ -n "$APPLE_CERTIFICATE" ]; then
+            echo "Signing identity configured via repository secrets."
+          else
+            echo "No Apple signing secrets configured; building unsigned test bundle."
+            unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
+          fi
+          npx tauri build --target universal-apple-darwin --bundles dmg,app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NoSidian-macos-universal
+          path: |
+            target/universal-apple-darwin/release/bundle/dmg/*.dmg
+            target/universal-apple-darwin/release/bundle/macos/*.app
 
   windows-exe:
     needs: check
@@ -60,7 +119,6 @@ jobs:
         with: { node-version: 22, cache: npm }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      # The runner image ships the Android SDK; only the NDK needs installing.
       - name: Android NDK
         run: |
           SDKM="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin | sort -V | tail -1)/sdkmanager"
@@ -87,8 +145,8 @@ jobs:
               "$BT/zipalign" -f 4 "$f" aligned.apk
               "$BT/apksigner" sign --ks release.jks --ks-pass env:KEYSTORE_PASSWORD --ks-key-alias "$KEY_ALIAS" --out NoSidian.apk aligned.apk
             done
+            rm -f release.jks
           else
-            # No signing key configured yet: debug-signed APK, installable for testing.
             npx tauri android build --apk --debug --ci
             cp src-tauri/gen/android/app/build/outputs/apk/universal/debug/*.apk NoSidian-debug.apk
           fi

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Hardened Runtime: no unsigned executable memory, no DYLD overrides, no JIT disable -->
+  <!-- Outbound client access is restricted in Rust to explicitly approved HTTPS model hosts and loopback inference -->
+  <key>com.apple.security.network.client</key>
+  <true/>
+</dict>
+</plist>

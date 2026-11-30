@@ -200,10 +200,8 @@ impl AppConfig {
     }
 }
 
-/// The 14 supported UI languages.
-pub const SUPPORTED_LANGUAGES: [&str; 14] = [
-    "en", "fa", "ar", "fr", "de", "es", "pt-BR", "zh", "ja", "ko", "ru", "tr", "it", "hi",
-];
+/// The 2 supported UI languages (English and Farsi).
+pub const SUPPORTED_LANGUAGES: [&str; 2] = ["en", "fa"];
 
 fn crate_supported_language(tag: &str) -> bool {
     SUPPORTED_LANGUAGES.contains(&tag)
@@ -277,7 +275,7 @@ mod tests {
     #[test]
     fn normalize_fixes_bad_values() {
         let mut cfg = AppConfig::default();
-        cfg.language = Some("xx".into());
+        cfg.language = Some("de".into());
         cfg.appearance.glass_opacity = 9.0;
         cfg.appearance.glass_blur = 200;
         cfg.appearance.accent = "red; background:url(x)".into();
@@ -293,11 +291,11 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join(CONFIG_FILE),
-            r#"{"language":"de","futureField":42}"#,
+            r#"{"language":"fa","futureField":42}"#,
         )
         .unwrap();
         let cfg = ConfigStore::new(dir.path()).load().unwrap();
-        assert_eq!(cfg.language.as_deref(), Some("de"));
+        assert_eq!(cfg.language.as_deref(), Some("fa"));
         assert_eq!(cfg.appearance, Appearance::default());
     }
 

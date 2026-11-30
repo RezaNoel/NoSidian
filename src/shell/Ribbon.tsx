@@ -1,21 +1,30 @@
-import { For, createSignal } from "solid-js";
+import { For } from "solid-js";
 import { t, type MessageKey } from "../i18n";
 import { rovingKeydown } from "../a11y/roving";
+import type { StudioView } from "../state/types";
 import { Icon } from "./icons";
 
-interface RibbonItem { id: string; icon: string; label: MessageKey }
+export interface RibbonItem {
+  id: StudioView;
+  icon: string;
+  label: MessageKey;
+}
 
-const ITEMS: RibbonItem[] = [
-  { id: "dashboard", icon: "home", label: "ribbon-dashboard" },
-  { id: "files", icon: "files", label: "ribbon-files" },
-  { id: "search", icon: "search", label: "ribbon-search" },
-  { id: "graph", icon: "graph", label: "ribbon-graph" },
-  { id: "flashcards", icon: "cards", label: "ribbon-flashcards" },
-  { id: "focus", icon: "focus", label: "ribbon-focus" },
+export const PRIMARY_VIEWS: RibbonItem[] = [
+  { id: "workspace", icon: "files", label: "ribbon-dashboard" },
+  { id: "fonts", icon: "fonts", label: "ribbon-fonts" },
+  { id: "models", icon: "models", label: "ribbon-models" },
+  { id: "agent", icon: "agent", label: "ribbon-agent" },
+  { id: "privacy", icon: "privacy", label: "ribbon-privacy" },
 ];
 
-export function Ribbon() {
-  const [active, setActive] = createSignal("dashboard");
+export const SETTINGS_VIEW: RibbonItem = {
+  id: "settings",
+  icon: "settings",
+  label: "ribbon-settings",
+};
+
+export function Ribbon(props: { activeView: StudioView; onSelectView: (v: StudioView) => void }) {
   const button = (item: RibbonItem, index: () => number) => (
     <button
       type="button"
@@ -24,12 +33,13 @@ export function Ribbon() {
       tabindex={index() === 0 ? 0 : -1}
       aria-label={t(item.label)}
       title={t(item.label)}
-      aria-pressed={active() === item.id}
-      onClick={() => setActive(item.id)}
+      aria-pressed={props.activeView === item.id}
+      onClick={() => props.onSelectView(item.id)}
     >
       <Icon name={item.icon} />
     </button>
   );
+
   return (
     <nav
       class="ribbon glass"
@@ -38,9 +48,9 @@ export function Ribbon() {
       aria-label={t("shell-ribbon-label")}
       onKeyDown={rovingKeydown("[data-ribbon-item]", "vertical")}
     >
-      <For each={ITEMS}>{(item, i) => button(item, i)}</For>
+      <For each={PRIMARY_VIEWS}>{(item, i) => button(item, i)}</For>
       <div class="spacer" />
-      {button({ id: "settings", icon: "settings", label: "ribbon-settings" }, () => -1)}
+      {button(SETTINGS_VIEW, () => -1)}
     </nav>
   );
 }
