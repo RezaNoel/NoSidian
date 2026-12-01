@@ -120,6 +120,13 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: npm ci
       - run: npx tauri android init --ci
+      - name: Allow plain-http radio streams in the release build
+        # Many internet radio stations (Radio Faaz among them) only stream over
+        # http. Tauri allows that in debug builds only.
+        run: |
+          F=src-tauri/gen/android/app/build.gradle.kts
+          sed -i 's/manifestPlaceholders\["usesCleartextTraffic"\] = "false"/manifestPlaceholders["usesCleartextTraffic"] = "true"/' "$F"
+          grep -q 'manifestPlaceholders\["usesCleartextTraffic"\] = "true"' "$F"
       - name: Compile every Android library against SDK 36
         # tauri-android needs 36, and the sharekit plugin still pins 35.
         run: |
@@ -133,23 +140,24 @@ jobs:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           APK_DIR=src-tauri/gen/android/app/build/outputs/apk/universal/release
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > release.jks
-            KS=release.jks; PASS="$KEYSTORE_PASSWORD"; ALIAS="$KEY_ALIAS"
+            KS=release.jks; PASS="$KEYSTORE_PASSWORD"; ALIAS="$KEY_ALIAS"; KPASS="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
           else
             # No signing key configured yet: a throwaway key, installable for testing.
             keytool -genkeypair -v -keystore release.jks -storepass nosidian-test -keypass nosidian-test \
               -alias nosidian -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=NoSidian" > /dev/null
-            KS=release.jks; PASS=nosidian-test; ALIAS=nosidian
+            KS=release.jks; PASS=nosidian-test; ALIAS=nosidian; KPASS=nosidian-test
           fi
           # Sign the release build found in APK_DIR into the named APK.
           sign() {
             for f in "$APK_DIR"/*-unsigned.apk; do
               "$BT/zipalign" -f 4 "$f" aligned.apk
-              "$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$PASS" --ks-key-alias "$ALIAS" --key-pass "pass:$PASS" --out "$1" aligned.apk
+              "$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$PASS" --ks-key-alias "$ALIAS" --key-pass "pass:$KPASS" --out "$1" aligned.apk
             done
           }
           # Main build: 64-bit ARM phones only, small enough to download and install.

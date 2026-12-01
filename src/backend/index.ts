@@ -66,6 +66,8 @@ export interface VaultBackend {
   openExternalFile(path: string): Promise<void>;
   /** Open a web, mail or phone link in the system browser or app. */
   openUrl(url: string): Promise<void>;
+  /** The first stream address in a radio playlist (.m3u, .pls), or null. */
+  streamResolve(url: string): Promise<string | null>;
   /** Title and channel of a YouTube video, or null when offline. */
   youtubeInfo(id: string): Promise<{ title: string; author: string } | null>;
   /** Ask where to save and write text there. Returns false if cancelled. */
@@ -152,6 +154,7 @@ const tauriBackend: VaultBackend = {
   },
   openExternalFile: (path) => invoke("open_external_file", { path }),
   openUrl: (url) => invoke("plugin:opener|open_url", { url }),
+  streamResolve: (url) => invoke<string | null>("stream_resolve", { url }).catch(() => null),
   async youtubeInfo(id) {
     try {
       const j = JSON.parse(await invoke<string>("youtube_info", { id })) as { title?: string; author_name?: string };

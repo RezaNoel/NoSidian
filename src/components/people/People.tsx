@@ -16,10 +16,13 @@ import { askText } from "../../state/ui";
 import { contents, ensureLoaded, markdownPaths, openNote, setContent } from "../../state/vault";
 import { Avatar } from "./Avatar";
 import { DatePicker } from "../DatePicker";
+import { mapUrl, telUrl } from "../../lib/platformLinks";
 
 const SOCIAL: Partial<Record<PersonField, (v: string) => string>> = {
-  phone: (v) => `tel:${v.replace(/[^\d+]/g, "")}`,
-  email: (v) => `mailto:${v}`,
+  phone: telUrl,
+  email: (v) => `mailto:${v.trim()}`,
+  address: mapUrl,
+  city: mapUrl,
   website: (v) => (/^https?:/i.test(v) ? v : `https://${v}`),
   instagram: (v) => `https://instagram.com/${v.replace(/^@/, "")}`,
   telegram: (v) => `https://t.me/${v.replace(/^@/, "")}`,
@@ -27,15 +30,16 @@ const SOCIAL: Partial<Record<PersonField, (v: string) => string>> = {
   x: (v) => `https://x.com/${v.replace(/^@/, "")}`,
   linkedin: (v) => `https://linkedin.com/in/${v.replace(/^@/, "")}`,
   github: (v) => `https://github.com/${v.replace(/^@/, "")}`,
+  youtube: (v) => `https://www.youtube.com/${v.startsWith("@") ? v : `@${v}`}`,
 };
-const urlOf = (f: PersonField, v: string) => (/^https?:/i.test(v) && f !== "phone" && f !== "email" ? v : SOCIAL[f]?.(v));
+const urlOf = (f: PersonField, v: string) => (/^https?:/i.test(v.trim()) && f !== "phone" && f !== "email" ? v.trim() : SOCIAL[f]?.(v.trim()));
 const nameOf = (p: string) => p.split("/").pop()!.replace(/\.md$/i, "");
 
 function fieldIcon(f: PersonField) {
   if (f === "phone" || f === "whatsapp") return <Phone aria-hidden="true" />;
   if (f === "email") return <Mail aria-hidden="true" />;
   if (f === "address" || f === "city") return <MapPin aria-hidden="true" />;
-  if (f === "website" || f === "linkedin" || f === "github") return <Globe aria-hidden="true" />;
+  if (f === "website" || f === "linkedin" || f === "github" || f === "youtube") return <Globe aria-hidden="true" />;
   if (f === "instagram" || f === "telegram" || f === "x") return <AtSign aria-hidden="true" />;
   return <Sparkles aria-hidden="true" />;
 }

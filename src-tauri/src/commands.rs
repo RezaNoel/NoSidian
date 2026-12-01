@@ -449,3 +449,53 @@ pub fn entry_abs_path(state: State<'_, AppState>, path: String) -> CmdResult<Str
     let target = if path.trim().is_empty() { root } else { notes::resolve(&root, &path)? };
     Ok(target.to_string_lossy().into_owned())
 }
+
+/// Radio playlists (.m3u, .pls) are small text files that list the real stream
+/// address. The page cannot read them itself (most radio servers send no CORS
+/// headers), so the app reads them and returns the first stream address.
+#[tauri::command]
+pub async fn stream_resolve(url: String) -> CmdResult<Option<String>> {
+    if !(url.starts_with("http://") || url.starts_with("https://")) {
+        return Err(CommandError { code: "invalid-path", detail: url });
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut text = String::new();
+        use std::io::Read;
+        ureq::get(&url)
+            .timeout(std::time::Duration::from_secs(12))
+            .call()
+            .map_err(internal)?
+            .into_reader()
+            .take(64 * 1024)
+            .read_to_string(&mut text)
+            .map_err(internal)?;
+        Ok(first_stream(&text))
+    })
+    .await
+    .map_err(internal)?
+}
+
+/// The first http(s) address in an .m3u or .pls playlist.
+fn first_stream(text: &str) -> Option<String> {
+    text.lines()
+        .map(|l| l.trim())
+        .map(|l| match l.split_once('=') {
+            // .pls: File1=http://...
+            Some((k, v)) if k.to_ascii_lowercase().starts_with("file") => v.trim(),
+            _ => l,
+        })
+        .find(|l| l.starts_with("http://") || l.starts_with("https://"))
+        .map(str::to_string)
+}
+
+#[cfg(test)]
+mod stream_tests {
+    use super::first_stream;
+
+    #[test]
+    fn reads_m3u_and_pls() {
+        assert_eq!(first_stream("#EXTM3U\n#EXTINF:-1,Faaz\nhttp://a.example:8000/live\n").as_deref(), Some("http://a.example:8000/live"));
+        assert_eq!(first_stream("[playlist]\nNumberOfEntries=1\nFile1=https://b.example/s.mp3\n").as_deref(), Some("https://b.example/s.mp3"));
+        assert_eq!(first_stream("nothing here"), None);
+    }
+}

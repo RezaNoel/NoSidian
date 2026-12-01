@@ -18,6 +18,7 @@ import { backend } from "./backend";
 import { XmasDecor } from "./components/Christmas";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { checkForUpdate } from "./state/updater";
+import { installNativeMedia } from "./state/nativeMedia";
 import "./state/mediaSync";
 import { Dialogs } from "./components/Dialogs";
 import { Modal } from "./components/Modal";
@@ -59,11 +60,12 @@ export function App() {
     if (e.defaultPrevented) return;
     const a = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
     const href = a?.getAttribute("href") ?? "";
-    if (!/^(https?|mailto|tel):/i.test(href)) return;
+    if (!/^(https?|mailto|tel|sms|geo):/i.test(href)) return;
     e.preventDefault();
     void backend.openUrl(href);
   });
   if (isMobile()) installBackNav();
+  installNativeMedia();
 
   const mods = createMemo(() => enabledModules(settings.experienceLevel, settings.moduleOverrides));
   const inWorkspace = () => phase() === "workspace" && !!vault();

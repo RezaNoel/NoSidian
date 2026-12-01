@@ -826,6 +826,9 @@ svg.filled { fill: currentColor; }
 .music-dock-frame { inline-size: 100%; block-size: 190px; border: 0; border-radius: var(--radius-md); background: #000; }
 .music-dock.k-spotify .music-dock-frame { block-size: 152px; background: transparent; }
 .music-dock.k-soundcloud .music-dock-frame { block-size: 166px; background: transparent; }
+.music-dock.k-castbox .music-dock-frame { block-size: 220px; background: transparent; }
+.music-dock.k-apple .music-dock-frame { block-size: 175px; background: transparent; }
+.music-dock.k-deezer .music-dock-frame { block-size: 152px; background: transparent; }
 /* Smaller, but still loaded so the music keeps playing. */
 .music-dock.small .music-dock-frame { block-size: 0; opacity: 0; }
 
@@ -1212,6 +1215,10 @@ button.prop-chip svg { inline-size: 11px; block-size: 11px; }
 .yt-title { font-weight: 600; }
 .yt-channel { font-size: 0.85em; color: var(--text-muted); }
 .yt-link { font-size: 0.82em; justify-self: start; }
+.audio-embed { margin: 0 0 1em; max-inline-size: 640px; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; background: rgb(var(--l2) / 0.45); }
+.audio-embed iframe { display: block; inline-size: 100%; border: 0; background: transparent; }
+.audio-embed-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px 8px; font-size: 0.82em; }
+.audio-embed-service { color: var(--text-muted); }
 .yt-card { display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: center; }
 .yt-card .yt-play svg { inline-size: 44px; block-size: 32px; }
 @media (max-width: 520px) { .yt-card { grid-template-columns: minmax(0, 1fr); } }
@@ -1434,3 +1441,7 @@ button.prop-chip svg { inline-size: 11px; block-size: 11px; }
 .update-error { margin: 0 0 10px; color: var(--danger, #c0392b); font-size: 0.9em; }
 .update-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .update-go:disabled { opacity: 0.6; cursor: progress; }
+.update-row { justify-content: space-between; gap: 12px; }
+.update-row-text { gap: 2px; flex: 1; }
+.update-row-status { font-size: 0.85em; }
+.update-row .btn { flex: none; }
