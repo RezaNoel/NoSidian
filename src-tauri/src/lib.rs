@@ -81,6 +81,7 @@ pub fn run() {
             google::google_status,
             google::google_connect,
             google::google_cancel,
+            google::google_paste_redirect,
             google::google_disconnect,
             google::google_request,
             sync::sync_info,

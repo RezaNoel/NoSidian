@@ -1700,3 +1700,7 @@ err-sync-busy = A sync is already running.
 err-sync-bad-url = The server address should start with https://
 err-sync-io = A file in the vault could not be read or written.
 err-sync-mass-delete = Sync stopped before deleting many files.
+
+google-paste-help = If you approved but the browser did not come back to NoSidian, copy the whole address from the browser's address bar (it starts with http://127.0.0.1) and paste it here.
+google-paste-label = Finish sign-in
+err-google-bad-paste = That address has no sign-in code. Copy the full address from the browser bar after you approve.

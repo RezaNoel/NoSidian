@@ -1681,3 +1681,7 @@ err-sync-busy = 同期はすでに実行中です。
 err-sync-bad-url = サーバーのアドレスは https:// で始めてください
 err-sync-io = 保管庫のファイルを読み書きできませんでした。
 err-sync-mass-delete = 多くのファイルを削除する前に同期を止めました。
+
+google-paste-help = 許可したのにブラウザーが NoSidian に戻らない場合は、アドレスバーのアドレス全体（http://127.0.0.1 で始まります）をコピーしてここに貼り付けてください。
+google-paste-label = ログインを完了
+err-google-bad-paste = このアドレスにはログインコードがありません。許可した後、アドレスバーのアドレス全体をコピーしてください。

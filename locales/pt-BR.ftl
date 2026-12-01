@@ -1686,3 +1686,7 @@ err-sync-busy = Já há uma sincronização em andamento.
 err-sync-bad-url = O endereço do servidor deve começar com https://
 err-sync-io = Um arquivo do cofre não pôde ser lido ou gravado.
 err-sync-mass-delete = A sincronização parou antes de apagar muitos arquivos.
+
+google-paste-help = Se você aprovou mas o navegador não voltou ao NoSidian, copie o endereço completo da barra do navegador (começa com http://127.0.0.1) e cole aqui.
+google-paste-label = Concluir login
+err-google-bad-paste = Esse endereço não tem código de login. Depois de aprovar, copie o endereço completo da barra do navegador.

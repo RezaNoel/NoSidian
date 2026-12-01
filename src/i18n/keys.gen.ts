@@ -1641,6 +1641,9 @@ export interface MessageArgs {
   "err-sync-bad-url": undefined;
   "err-sync-io": undefined;
   "err-sync-mass-delete": undefined;
+  "google-paste-help": undefined;
+  "google-paste-label": undefined;
+  "err-google-bad-paste": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -3285,5 +3288,8 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "err-sync-busy",
   "err-sync-bad-url",
   "err-sync-io",
-  "err-sync-mass-delete"
+  "err-sync-mass-delete",
+  "google-paste-help",
+  "google-paste-label",
+  "err-google-bad-paste"
 ];

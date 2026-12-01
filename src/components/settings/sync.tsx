@@ -12,6 +12,7 @@ import {
   type RemoteVault, type SyncProvider,
 } from "../../state/sync";
 import { Toggle } from "../controls";
+import { PasteRedirect } from "./PasteRedirect";
 
 const PROVIDERS: { id: SyncProvider; icon: typeof Cloud; key: "sync-off" | "sync-drive" | "sync-webdav" }[] = [
   { id: "", icon: CloudOff, key: "sync-off" },
@@ -65,7 +66,8 @@ function DriveAccount() {
                 <button class="btn sm" onClick={() => void backend.openUrl(driveAuthUrl())}>{t("cal-google-open-link")}</button>
                 <button class="btn sm" onClick={() => void navigator.clipboard?.writeText(driveAuthUrl()).then(() => toast(t("copied")))}>{t("cal-google-copy-link")}</button>
               </div>
-            </Show>
+              <PasteRedirect />
+              </Show>
           </div>
         }
       >

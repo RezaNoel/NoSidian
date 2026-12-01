@@ -1681,3 +1681,7 @@ err-sync-busy = 已有同步正在进行。
 err-sync-bad-url = 服务器地址应以 https:// 开头
 err-sync-io = 无法读取或写入仓库中的某个文件。
 err-sync-mass-delete = 同步在删除大量文件前停止了。
+
+google-paste-help = 如果你已同意但浏览器没有回到 NoSidian，请复制浏览器地址栏中的完整地址（以 http://127.0.0.1 开头）并粘贴到这里。
+google-paste-label = 完成登录
+err-google-bad-paste = 这个地址中没有登录代码。同意后请复制地址栏中的完整地址。

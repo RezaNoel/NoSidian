@@ -34,7 +34,7 @@ const AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 const REVOKE_URL: &str = "https://oauth2.googleapis.com/revoke";
 const API: &str = "https://www.googleapis.com/calendar/v3/";
-const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(300);
+const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(600);
 
 #[derive(Serialize, Deserialize, Clone, Default)]
 struct Tokens {
@@ -57,6 +57,9 @@ pub struct Google {
     drive: Slot,
     signing_in: AtomicBool,
     cancel: AtomicBool,
+    /// The address the browser ended on, pasted by hand when the redirect
+    /// cannot reach the app (phones often pause the app in the background).
+    pasted: Mutex<Option<String>>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -247,7 +250,7 @@ fn token_request(form: &[(&str, &str)]) -> CmdResult<Value> {
 
 /// Wait for Google to redirect the browser back to the loopback listener and
 /// return the query string of that request.
-fn wait_for_redirect(listener: &TcpListener, done_html: &str, cancel: &AtomicBool) -> CmdResult<String> {
+fn wait_for_redirect(listener: &TcpListener, done_html: &str, cancel: &AtomicBool, pasted: &Mutex<Option<String>>) -> CmdResult<String> {
     listener.set_nonblocking(true).map_err(internal)?;
     let deadline = Instant::now() + SIGN_IN_TIMEOUT;
     loop {
@@ -256,6 +259,9 @@ fn wait_for_redirect(listener: &TcpListener, done_html: &str, cancel: &AtomicBoo
         }
         if Instant::now() > deadline {
             return Err(err("google-timeout", "sign-in took too long"));
+        }
+        if let Some(q) = pasted.lock().map_err(internal)?.take() {
+            return Ok(q);
         }
         let (mut stream, _) = match listener.accept() {
             Ok(s) => s,
@@ -335,7 +341,8 @@ pub fn google_connect(app: AppHandle, g: State<'_, Google>, done_text: String, s
         let _ = app.emit("google-auth-url", &url);
         let _ = open_browser(&url);
         g.cancel.store(false, Ordering::SeqCst);
-        let query = wait_for_redirect(&listener, &done_text, &g.cancel)?;
+        *g.pasted.lock().map_err(internal)? = None;
+        let query = wait_for_redirect(&listener, &done_text, &g.cancel, &g.pasted)?;
         if let Some(e) = query_param(&query, "error") {
             return Err(err("google-denied", e));
         }
@@ -382,6 +389,21 @@ pub fn google_connect(app: AppHandle, g: State<'_, Google>, done_text: String, s
     })();
     g.signing_in.store(false, Ordering::SeqCst);
     result
+}
+
+/// Finish a waiting sign-in with the address the browser shows after
+/// approving (`http://127.0.0.1:<port>/?state=...&code=...`).
+#[tauri::command]
+pub fn google_paste_redirect(g: State<'_, Google>, url: String) -> CmdResult<()> {
+    let query = url.trim().split_once('?').map(|(_, q)| q.split('#').next().unwrap_or("").to_string()).unwrap_or_default();
+    if query_param(&query, "code").is_none() && query_param(&query, "error").is_none() {
+        return Err(err("google-bad-paste", "no code in the address"));
+    }
+    if !g.signing_in.load(Ordering::SeqCst) {
+        return Err(err("google-failed", "no sign-in is waiting"));
+    }
+    *g.pasted.lock().map_err(internal)? = Some(query);
+    Ok(())
 }
 
 /// Stop waiting for a sign-in the person gave up on.
