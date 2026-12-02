@@ -6,6 +6,7 @@ import { Cloud, CloudOff, FolderSync, GitBranch, HardDrive, LogIn, LogOut, Refre
 import { locale, t } from "../../i18n";
 import { backend } from "../../backend";
 import { inTauri } from "../../state/backend";
+import { isWeb } from "../../web/env";
 import { toast } from "../../state/ui";
 import {
   cancelDriveSignIn, cancelGithubSignIn, configureSync, connectDrive, connectGithub, connectWebdav, disconnectDrive, disconnectGithub, disconnectWebdav,
@@ -32,6 +33,7 @@ function repoSlug(vault: string): string {
 export function SyncSettings() {
   onMount(() => void refreshSyncInfo());
   const provider = () => syncInfo()?.config.provider ?? "";
+  if (isWeb()) return <WebSyncSettings />;
   return (
     <Show when={inTauri()} fallback={<p class="hint">{t("sync-app-only")}</p>}>
       <div class="stack sync-settings">
@@ -218,7 +220,7 @@ function LinkedFolder() {
   );
 }
 
-function SyncControls() {
+function SyncControls(props: { web?: boolean }) {
   const when = () => {
     const ms = syncInfo()?.lastSyncMs ?? 0;
     return ms ? new Date(ms).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" }) : "";
@@ -243,6 +245,7 @@ function SyncControls() {
           </select>
         </div>
       </div>
+      <Show when={!props.web}>
       <div class="set-row">
         <label class="set-label" for="sync-max"><span>{t("sync-max-size")}</span><small>{t("sync-max-size-help")}</small></label>
         <div class="set-control">
@@ -251,7 +254,27 @@ function SyncControls() {
           </select>
         </div>
       </div>
-      <p class="hint">{t("sync-conflict-help")}</p>
+      </Show>
+      <Show when={!props.web}><p class="hint">{t("sync-conflict-help")}</p></Show>
+    </div>
+  );
+}
+
+/** Browser version: the vault is the Drive folder itself; only the account and how often to fetch changes. */
+function WebSyncSettings() {
+  onMount(() => void refreshSyncInfo());
+  const gh = () => syncInfo()?.config.provider === "github";
+  return (
+    <div class="stack sync-settings">
+      <p class="hint">{gh() ? t("sync-github-about") : t("web-sync-about")}</p>
+      <Show when={gh()} fallback={<DriveAccount />}><GithubAccount /></Show>
+      <Show when={syncReady()}>
+        <div class="row wrap">
+          <FolderSync aria-hidden="true" />
+          <span dir="auto">{gh() ? t("sync-github-repo-is", { name: syncInfo()?.config.githubRepo ?? "" }) : t("sync-folder-is", { name: `NoSidian/${syncInfo()?.config.driveFolderName ?? ""}` })}</span>
+        </div>
+        <SyncControls web />
+      </Show>
     </div>
   );
 }

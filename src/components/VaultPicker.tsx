@@ -8,8 +8,12 @@ import { settings } from "../state/settings";
 import { closeVault, createVault, openSampleVault, openVaultAt, pickAndOpenVault } from "../state/session";
 import { vault } from "../state/vault";
 import type { Vault } from "../state/types";
+import { isWeb } from "../web/env";
+import { CloudVaultPicker } from "./CloudVaultPicker";
 
 export function VaultPicker(props: { onDone: (v: Vault) => void; showRecent?: boolean }) {
+  // Browser version: vaults come from Google Drive or GitHub.
+  if (isWeb()) return <CloudVaultPicker onDone={props.onDone} />;
   const [busy, setBusy] = createSignal(false);
   const [creating, setCreating] = createSignal(false);
   const [name, setName] = createSignal("");

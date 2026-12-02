@@ -8,7 +8,9 @@ import type { AmbientMusicTrack } from "../core/types";
 import { appDoc } from "./persist";
 import { ambient, syncMusic } from "./focus";
 import { toast } from "./ui";
-import Hls from "hls.js";
+import type Hls from "hls.js";
+// hls.js (1.4 MB) is loaded only when a live stream plays.
+type HlsClass = typeof Hls;
 
 export type MusicKind = "file" | "stream" | "youtube" | "spotify" | "soundcloud";
 export interface MusicItem { id: string; kind: MusicKind; name: string; /** File: storage key; stream: URL; embeds: embed URL. */ ref: string; source?: string; /** Other addresses for the same stream, tried in turn. */ alts?: string[] }
@@ -83,10 +85,10 @@ async function resolveStream(url: string): Promise<string | null> {
   const line = (await res.text()).split(/\r?\n/).map((l) => l.trim()).find((l) => /^https?:\/\//i.test(l));
   return line ?? null;
 }
-function attachStream(el: HTMLAudioElement, url: string) {
+function attachStream(el: HTMLAudioElement, url: string, Hls: HlsClass | null) {
   hls?.destroy();
   hls = null;
-  if (/\.m3u8(\?|$)/i.test(url) && Hls.isSupported()) {
+  if (Hls && /\.m3u8(\?|$)/i.test(url) && Hls.isSupported()) {
     const h = new Hls();
     hls = h;
     h.on(Hls.Events.ERROR, (_e, d) => { if (d.fatal) el.dispatchEvent(new Event("error")); });
@@ -129,11 +131,13 @@ async function playAudioItem(item: MusicItem) {
     const target = await resolveStream(url).catch(() => null);
     if (run !== attempt) return;
     if (!target) continue;
+    const HlsLib = /\.m3u8(\?|$)/i.test(target) ? await import("hls.js").then((m) => m.default).catch(() => null) : null;
+    if (run !== attempt) return;
     const ok = await new Promise<boolean>((resolve) => {
       const timer = setTimeout(() => resolve(false), 12_000);
       el.onplaying = () => { clearTimeout(timer); resolve(true); };
       el.onerror = () => { clearTimeout(timer); resolve(false); };
-      attachStream(el, target);
+      attachStream(el, target, HlsLib);
       void el.play().catch((e: DOMException) => { if (e?.name !== "AbortError") { clearTimeout(timer); resolve(false); } });
     });
     if (run !== attempt) return;

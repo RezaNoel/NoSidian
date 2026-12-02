@@ -1690,6 +1690,17 @@ err-sync-mass-delete = A sincronização parou antes de apagar muitos arquivos.
 google-paste-help = Depois de aprovar, o Google abre uma página do NoSidian com um botão Copiar. Copie, volte aqui e cole. No computador, se o navegador não voltar sozinho, copie o endereço completo da barra.
 google-paste-label = Concluir login
 err-google-bad-paste = Esse endereço não tem código de login. Depois de aprovar, copie o endereço completo da barra do navegador.
+
+## Web version (PWA)
+web-sync-about = Esta é a versão web. Seu cofre é a pasta NoSidian no seu Google Drive: o que você muda aqui é salvo lá na hora, e as mudanças dos seus outros aparelhos chegam ao sincronizar.
+web-drive-title = Seus cofres no Google Drive
+web-drive-signin-hint = Entre com o Google para abrir os cofres que os apps de computador e de celular guardam no Google Drive.
+web-drive-none = Ainda não há nenhum cofre no seu Drive. Ative o Google Drive em Configurações › Sincronização no app de computador ou de celular, ou crie um cofre novo aqui.
+web-drive-create = Novo cofre no Google Drive
+web-drive-loading = Carregando cofres
+web-drive-not-configured = O login com Google ainda não está configurado neste site.
+web-drive-refresh = Recarregar a lista
+web-vault-subtitle = Um cofre é uma pasta de arquivos Markdown simples. Aqui é uma pasta do seu Google Drive, a mesma que os apps de computador e de celular sincronizam.
 sync-github = GitHub
 sync-github-about = Suas notas ficam em um repositório privado na sua própria conta do GitHub, com o histórico de cada alteração. Uma conta gratuita basta e você não precisa saber nada de Git.
 sync-github-unavailable = Esta cópia do NoSidian foi compilada sem login do GitHub.
@@ -1706,3 +1717,6 @@ err-github-offline = Sem conexão com o GitHub.
 err-github-denied = Login no GitHub cancelado.
 err-github-expired = O código do GitHub expirou. Entre de novo.
 err-github-failed = O login no GitHub não terminou. Tente de novo.
+web-github-title = Seus cofres no GitHub
+web-github-none = Ainda não há nenhum repositório de cofre na sua conta do GitHub. Ative o GitHub em Configurações › Sincronização no app de computador ou de celular, ou crie um cofre novo aqui.
+web-github-create = Novo cofre no GitHub

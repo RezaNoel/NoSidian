@@ -1644,6 +1644,15 @@ export interface MessageArgs {
   "google-paste-help": undefined;
   "google-paste-label": undefined;
   "err-google-bad-paste": undefined;
+  "web-sync-about": undefined;
+  "web-drive-title": undefined;
+  "web-drive-signin-hint": undefined;
+  "web-drive-none": undefined;
+  "web-drive-create": undefined;
+  "web-drive-loading": undefined;
+  "web-drive-not-configured": undefined;
+  "web-drive-refresh": undefined;
+  "web-vault-subtitle": undefined;
   "sync-github": undefined;
   "sync-github-about": undefined;
   "sync-github-unavailable": undefined;
@@ -1660,6 +1669,9 @@ export interface MessageArgs {
   "err-github-denied": undefined;
   "err-github-expired": undefined;
   "err-github-failed": undefined;
+  "web-github-title": undefined;
+  "web-github-none": undefined;
+  "web-github-create": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -3308,6 +3320,15 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "google-paste-help",
   "google-paste-label",
   "err-google-bad-paste",
+  "web-sync-about",
+  "web-drive-title",
+  "web-drive-signin-hint",
+  "web-drive-none",
+  "web-drive-create",
+  "web-drive-loading",
+  "web-drive-not-configured",
+  "web-drive-refresh",
+  "web-vault-subtitle",
   "sync-github",
   "sync-github-about",
   "sync-github-unavailable",
@@ -3323,5 +3344,8 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "err-github-offline",
   "err-github-denied",
   "err-github-expired",
-  "err-github-failed"
+  "err-github-failed",
+  "web-github-title",
+  "web-github-none",
+  "web-github-create"
 ];

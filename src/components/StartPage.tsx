@@ -1,5 +1,6 @@
 // The start page: shown when no note is open and in the "+" tab. Logo with the
 // companion running around it, clock and date, shortcuts and recent files.
+import { lazy } from "solid-js";
 import { For, Show, createMemo, createSignal, onCleanup } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { Brain, CalendarDays, Command, FilePlus, FileSearch, FileText, Film, FolderKanban, LayoutDashboard, Network, Timer, Users } from "lucide-solid";
@@ -19,7 +20,8 @@ import { greeting } from "../state/personal";
 import { promptNewNote } from "./FileTree";
 import { Logo } from "./Logo";
 import { XmasFriends } from "./Christmas";
-import { PetViewport } from "./pet/PetViewport";
+// The 3D companion (three.js, 2.4 MB) loads only when it is shown.
+const PetViewport = lazy(() => import("./pet/PetViewport").then((m) => ({ default: m.PetViewport })));
 import type { ModuleId } from "../state/types";
 import { noteItemMenu, recentExtras } from "./itemMenus";
 

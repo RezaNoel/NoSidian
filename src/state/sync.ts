@@ -10,6 +10,11 @@ import { createEffect, createRoot, createSignal, on } from "solid-js";
 import { t } from "../i18n";
 import { backend } from "../backend";
 import { inTauri } from "./backend";
+import { isWeb } from "../web/env";
+
+/** Browser version: the vault already is the Drive folder; a run fetches what other devices changed. */
+const web = isWeb;
+const canSync = () => inTauri() || web();
 import { flushAll } from "./flush";
 import { appDoc, loadVaultDocs } from "./persist";
 import { askConfirm, isMobile, toast } from "./ui";
@@ -100,6 +105,7 @@ export function syncErrorText(e: unknown): string {
 }
 
 export async function refreshSyncInfo(): Promise<void> {
+  if (web()) return refreshWebInfo();
   if (!inTauri() || !vault()) return;
   try { s.setInfo(await call<SyncInfo>("sync_info")); } catch { /* keep the last known */ }
   try { s.setDrive(await call<GoogleStatus>("google_status", { service: "drive" })); } catch { /* keep */ }
@@ -117,6 +123,16 @@ export async function configureSync(patch: Partial<SyncConfig>): Promise<void> {
 
 export async function connectDrive(): Promise<void> {
   if (s.busy()) return;
+  if (web()) {
+    s.setBusy("connect");
+    try {
+      const g = await import("../web/google");
+      await g.signIn();
+      await refreshWebInfo();
+      void syncNow(false);
+    } catch (e) { toast(syncErrorText(e), true); } finally { s.setBusy(""); }
+    return;
+  }
   s.setBusy("connect");
   const { listen } = await import("@tauri-apps/api/event");
   const stop = await listen<string>("google-auth-url", (ev) => {
@@ -136,6 +152,7 @@ export async function cancelDriveSignIn(): Promise<void> {
 }
 
 export async function disconnectDrive(): Promise<void> {
+  if (web()) { await (await import("../web/google")).signOut(); await refreshWebInfo(); return; }
   try { s.setDrive(await call<GoogleStatus>("google_disconnect", { service: "drive" })); } catch (e) { toast(syncErrorText(e), true); }
 }
 
@@ -164,6 +181,7 @@ export async function startGithubSignIn(): Promise<GithubCode | null> {
 }
 
 export async function cancelGithubSignIn(): Promise<void> {
+  if (web()) { (await import("../web/github")).cancelGithubSignIn(); return; }
   try { await call("github_cancel"); } catch { /* nothing waiting */ }
 }
 
@@ -174,6 +192,19 @@ export async function cancelGithubSignIn(): Promise<void> {
 export async function connectGithub(): Promise<boolean> {
   if (s.busy()) return false;
   s.setBusy("github");
+  if (web()) {
+    const gh = await import("../web/github");
+    const stop = createRoot((dispose) => { createEffect(() => { const c = gh.githubSignInCode(); s.setGhCode(c ? { userCode: c.userCode, verificationUri: c.uri } as GithubCode : null); }); return dispose; });
+    try {
+      await gh.signInGithub();
+      toast(t("sync-github-connected"));
+      await refreshWebInfo();
+      return true;
+    } catch (e) {
+      if ((e as { code?: string })?.code !== "github-denied") toast(syncErrorText(e), true);
+      return false;
+    } finally { stop(); s.setBusy(""); s.setGhCode(null); }
+  }
   try {
     const code = await startGithubSignIn();
     if (!code) return false;
@@ -191,6 +222,7 @@ export async function connectGithub(): Promise<boolean> {
 }
 
 export async function disconnectGithub(): Promise<void> {
+  if (web()) { (await import("../web/github")).signOutGithub(); await refreshWebInfo(); return; }
   try { s.setGithub(await call<GithubStatus>("github_disconnect")); } catch (e) { toast(syncErrorText(e), true); }
 }
 
@@ -234,6 +266,7 @@ export function syncNow(manual = true): Promise<void> {
 }
 
 async function run(manual: boolean, allowMassDelete = false): Promise<void> {
+  if (web()) return runWeb(manual);
   if (!inTauri() || !vault()) return;
   if (!s.info()) await refreshSyncInfo();
   if (!syncReady()) {
@@ -293,7 +326,7 @@ function schedule(): void {
 
 /** Call once the workspace is open. Re-reads settings when the vault changes. */
 export function startVaultSync(): void {
-  if (started || typeof window === "undefined" || !inTauri()) return;
+  if (started || typeof window === "undefined" || !canSync()) return;
   started = true;
   createRoot(() => {
     // A vault opened: learn its sync settings, then run.
@@ -307,7 +340,8 @@ export function startVaultSync(): void {
     // Edits: one run a minute after they stop. Our own reloads also bump the
     // index, so ignore bumps right after a run.
     createEffect(on(indexRev, () => {
-      if (!autoOn() || Date.now() - lastFinished < 5000) return;
+      // Browser version: edits wait for the regular run (every few minutes).
+      if (web() || !autoOn() || Date.now() - lastFinished < 5000) return;
       clearTimeout(editTimer);
       editTimer = setTimeout(() => void syncNow(false), 60_000);
     }, { defer: true }));
@@ -318,4 +352,50 @@ export function startVaultSync(): void {
   // Phones: the app coming back from the background.
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") wake(); });
   window.addEventListener("online", wake);
+}
+
+// ---------- Browser version ----------
+
+async function refreshWebInfo(): Promise<void> {
+  const [g, gh, c] = await Promise.all([import("../web/google"), import("../web/github"), import("../backend/cloud")]);
+  const open = vault() ? c.openCloudVault() : null;
+  const account = g.googleAccount();
+  s.setDrive({ configured: g.googleConfigured(), connected: !!account, account: account ? account.email || account.name : null });
+  s.setGithub({ configured: gh.githubConfigured(), connected: !!gh.githubAccount(), login: gh.githubAccount() });
+  s.setInfo(open ? {
+    config: {
+      provider: open.kind, driveFolderId: open.kind === "drive" ? open.id : null, driveFolderName: open.kind === "drive" ? open.name : null,
+      webdavFolder: null, githubRepo: open.kind === "github" ? open.id : null, maxMb: 50,
+    },
+    vaultName: open.name, lastSyncMs: open.lastSync, tracked: 0, webdavUrl: null, webdavUser: null,
+  } : null);
+}
+
+async function runWeb(manual: boolean): Promise<void> {
+  if (!vault()) return;
+  const [g, c] = await Promise.all([import("../web/google"), import("../backend/cloud")]);
+  const open = c.openCloudVault();
+  if (!open) return;
+  s.setPhase("syncing");
+  await flushAll();
+  try {
+    // Drive tokens last an hour: renew (a click may open Google's window).
+    if (open.kind === "drive") await g.getToken(manual);
+    const { uploaded, changed } = await c.syncCloudVault();
+    s.setPhase("idle");
+    s.setMessage("");
+    s.setInfo((i) => (i ? { ...i, lastSyncMs: Date.now() } : i));
+    const report: SyncReport = { uploaded, downloaded: changed.length, removedLocal: 0, removedRemote: 0, conflicts: [], changed, skipped: [], errors: [] };
+    s.setLast(report);
+    if (changed.length) {
+      await reloadChanged(changed);
+      if (changed.some((p) => p.startsWith(".nosidian/"))) await loadVaultDocs();
+    }
+    if (manual) toast(summary(report));
+  } catch (e) {
+    const code = (e as { code?: string })?.code ?? "";
+    s.setPhase(code === "google-offline" || code === "sync-offline" ? "offline" : "error");
+    s.setMessage(syncErrorText(e));
+    if (manual) toast(syncErrorText(e), true);
+  }
 }

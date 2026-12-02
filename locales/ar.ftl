@@ -1698,6 +1698,17 @@ err-sync-mass-delete = توقفت المزامنة قبل حذف ملفات كث
 google-paste-help = بعد الموافقة يفتح Google صفحة من NoSidian فيها زر نسخ. انسخ وعد إلى هنا والصق. على الحاسوب، إذا لم يعد المتصفح تلقائيًا، فانسخ العنوان كاملًا من شريط العنوان.
 google-paste-label = إكمال تسجيل الدخول
 err-google-bad-paste = لا يحتوي هذا العنوان على رمز تسجيل الدخول. انسخ العنوان الكامل من شريط المتصفح بعد الموافقة.
+
+## Web version (PWA)
+web-sync-about = هذه نسخة الويب. خزنتك هي مجلد NoSidian في Google Drive: ما تغيّره هنا يُحفظ هناك فورًا، وتصل تغييرات أجهزتك الأخرى عند المزامنة.
+web-drive-title = خزائنك في Google Drive
+web-drive-signin-hint = سجّل الدخول بحساب Google لفتح الخزائن التي يحفظها تطبيق الحاسوب والهاتف في Google Drive.
+web-drive-none = لا توجد خزنة في Drive بعد. شغّل Google Drive من الإعدادات › المزامنة في تطبيق الحاسوب أو الهاتف، أو أنشئ خزنة جديدة هنا.
+web-drive-create = خزنة جديدة في Google Drive
+web-drive-loading = جارٍ تحميل الخزائن
+web-drive-not-configured = تسجيل الدخول بحساب Google غير مُعدّ لهذا الموقع بعد.
+web-drive-refresh = إعادة تحميل القائمة
+web-vault-subtitle = الخزنة مجلد من ملفات Markdown العادية. هنا هي مجلد في Google Drive، نفس المجلد الذي يزامنه تطبيق الحاسوب والهاتف.
 sync-github = GitHub
 sync-github-about = تُحفظ ملاحظاتك في مستودع خاص في حسابك على GitHub، مع سجل كل تغيير. يكفي حساب مجاني، ولا تحتاج إلى معرفة أي شيء عن Git.
 sync-github-unavailable = هذه النسخة من NoSidian بُنيت دون تسجيل الدخول إلى GitHub.
@@ -1714,3 +1725,6 @@ err-github-offline = لا يوجد اتصال بالإنترنت مع GitHub.
 err-github-denied = أُلغي تسجيل الدخول إلى GitHub.
 err-github-expired = انتهت صلاحية رمز GitHub. سجّل الدخول مجددًا.
 err-github-failed = لم يكتمل تسجيل الدخول إلى GitHub. حاول مجددًا.
+web-github-title = خزائنك على GitHub
+web-github-none = لا يوجد مستودع خزنة في حساب GitHub بعد. شغّل GitHub من الإعدادات › المزامنة في تطبيق الحاسوب أو الهاتف، أو أنشئ خزنة جديدة هنا.
+web-github-create = خزنة جديدة على GitHub

@@ -871,3 +871,6 @@ label.btn:focus-within { box-shadow: var(--focus-ring); }
 .cm-tooltip-autocomplete ul::-webkit-scrollbar { inline-size: 6px; }
 .set-control:has(> .segmented) { max-inline-size: 100%; flex: 0 1 auto; }
 .accent-row.is-off { opacity: 0.4; pointer-events: none; }
+
+/* Browser version: GitHub sign-in code */
+.gh-code-value { font-size: 1.6em; letter-spacing: 0.12em; font-family: var(--font-mono, monospace); text-align: center; padding: 10px; border-radius: 10px; background: rgb(var(--l2) / 0.9); overflow-wrap: anywhere; }

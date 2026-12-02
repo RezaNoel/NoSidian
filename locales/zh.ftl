@@ -1685,6 +1685,17 @@ err-sync-mass-delete = 同步在删除大量文件前停止了。
 google-paste-help = 同意后，Google 会打开一个带“复制”按钮的 NoSidian 页面。复制后回到这里粘贴。在电脑上，如果浏览器没有自动返回，请复制地址栏中的完整地址。
 google-paste-label = 完成登录
 err-google-bad-paste = 这个地址中没有登录代码。同意后请复制地址栏中的完整地址。
+
+## Web version (PWA)
+web-sync-about = 这是网页版。你的库就是 Google 云端硬盘里的 NoSidian 文件夹：在这里的修改会立刻保存到那里，其他设备的修改会在同步时到达。
+web-drive-title = Google 云端硬盘中的库
+web-drive-signin-hint = 使用 Google 登录，打开电脑版和手机版保存在 Google 云端硬盘中的库。
+web-drive-none = 你的云端硬盘里还没有库。请在电脑版或手机版的设置 › 同步中打开 Google 云端硬盘，或在这里新建一个库。
+web-drive-create = 在 Google 云端硬盘新建库
+web-drive-loading = 正在加载库
+web-drive-not-configured = 此网站尚未设置 Google 登录。
+web-drive-refresh = 重新加载列表
+web-vault-subtitle = 库是一个存放 Markdown 文件的文件夹。这里它是你 Google 云端硬盘中的文件夹，也就是电脑版和手机版同步的那个。
 sync-github = GitHub
 sync-github-about = 笔记保存在你自己 GitHub 账号的私有仓库中，并保留每次修改的历史。免费账号即可，无需了解 Git。
 sync-github-unavailable = 此版本的 NoSidian 未包含 GitHub 登录。
@@ -1701,3 +1712,6 @@ err-github-offline = 无法连接到 GitHub。
 err-github-denied = 已取消 GitHub 登录。
 err-github-expired = GitHub 代码已过期，请重新登录。
 err-github-failed = GitHub 登录未完成，请重试。
+web-github-title = GitHub 上的库
+web-github-none = 你的 GitHub 账户里还没有库仓库。请在电脑版或手机版的设置 › 同步中打开 GitHub，或在这里新建一个库。
+web-github-create = 在 GitHub 新建库

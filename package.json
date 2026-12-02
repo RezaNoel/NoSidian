@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "npm run i18n:gen && vite",
     "build": "npm run i18n:gen && tsc --noEmit && vite build",
+    "build:web": "npm run i18n:gen && tsc --noEmit && vite build --mode web",
     "preview": "vite preview",
     "i18n:gen": "node scripts/gen-i18n-keys.mjs",
     "i18n:check": "node scripts/gen-i18n-keys.mjs --check",

@@ -1685,6 +1685,17 @@ err-sync-mass-delete = 많은 파일을 삭제하기 전에 동기화를 멈췄�
 google-paste-help = 승인하면 Google이 복사 버튼이 있는 NoSidian 페이지를 엽니다. 복사한 뒤 여기로 돌아와 붙여 넣으세요. 컴퓨터에서 브라우저가 저절로 돌아오지 않으면 주소 표시줄의 전체 주소를 복사하세요.
 google-paste-label = 로그인 완료
 err-google-bad-paste = 이 주소에는 로그인 코드가 없습니다. 승인한 뒤 주소 표시줄의 전체 주소를 복사하세요.
+
+## Web version (PWA)
+web-sync-about = 웹 버전입니다. 보관함은 Google 드라이브의 NoSidian 폴더 자체입니다. 여기서 바꾼 내용은 바로 그곳에 저장되고, 다른 기기의 변경은 동기화할 때 들어옵니다.
+web-drive-title = Google 드라이브의 보관함
+web-drive-signin-hint = 데스크톱 앱과 휴대폰 앱이 Google 드라이브에 둔 보관함을 열려면 Google로 로그인하세요.
+web-drive-none = 드라이브에 아직 보관함이 없습니다. 데스크톱이나 휴대폰 앱의 설정 › 동기화에서 Google 드라이브를 켜거나 여기서 새 보관함을 만드세요.
+web-drive-create = Google 드라이브에 새 보관함
+web-drive-loading = 보관함 불러오는 중
+web-drive-not-configured = 이 사이트에는 아직 Google 로그인이 설정되지 않았습니다.
+web-drive-refresh = 목록 새로 고침
+web-vault-subtitle = 보관함은 일반 Markdown 파일이 담긴 폴더입니다. 여기서는 Google 드라이브의 폴더이며, 데스크톱 앱과 휴대폰 앱이 동기화하는 바로 그 폴더입니다.
 sync-github = GitHub
 sync-github-about = 노트는 내 GitHub 계정의 비공개 저장소에 모든 변경 기록과 함께 보관됩니다. 무료 계정이면 충분하고 Git을 몰라도 됩니다.
 sync-github-unavailable = 이 NoSidian은 GitHub 로그인 없이 빌드되었습니다.
@@ -1701,3 +1712,6 @@ err-github-offline = GitHub에 인터넷 연결이 없습니다.
 err-github-denied = GitHub 로그인이 취소되었습니다.
 err-github-expired = GitHub 코드가 만료되었습니다. 다시 로그인하세요.
 err-github-failed = GitHub 로그인이 끝나지 않았습니다. 다시 시도하세요.
+web-github-title = GitHub의 보관함
+web-github-none = GitHub 계정에 아직 보관함 저장소가 없습니다. 데스크톱이나 휴대폰 앱의 설정 › 동기화에서 GitHub를 켜거나 여기서 새 보관함을 만드세요.
+web-github-create = GitHub에 새 보관함
