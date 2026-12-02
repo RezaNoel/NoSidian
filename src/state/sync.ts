@@ -1,4 +1,4 @@
-// Vault sync between devices (Google Drive or WebDAV). The desktop/phone app
+// Vault sync between devices (Google Drive, WebDAV or a private GitHub repository). The desktop/phone app
 // does the work (src-tauri sync.rs, decisions in nosidian-core sync.rs); this
 // file keeps the settings, runs it at the right moments and reloads what
 // changed on disk.
@@ -15,13 +15,15 @@ import { appDoc, loadVaultDocs } from "./persist";
 import { askConfirm, isMobile, toast } from "./ui";
 import { indexRev, reloadChanged, vault } from "./vault";
 
-export type SyncProvider = "" | "drive" | "webdav";
+export type SyncProvider = "" | "drive" | "webdav" | "github";
 
 export interface SyncConfig {
   provider: SyncProvider;
   driveFolderId: string | null;
   driveFolderName: string | null;
   webdavFolder: string | null;
+  /** "owner/name" of the linked GitHub repository. */
+  githubRepo: string | null;
   maxMb: number;
 }
 
@@ -47,6 +49,9 @@ export interface SyncReport {
 
 export interface RemoteVault { id: string; name: string; detail: string }
 interface GoogleStatus { configured: boolean; connected: boolean; account: string | null }
+export interface GithubStatus { configured: boolean; connected: boolean; login: string | null }
+/** What the person types on GitHub's device page. */
+export interface GithubCode { userCode: string; verificationUri: string }
 
 /** Per-device choices: whether to sync by itself and how often. */
 export const syncPrefs = appDoc<{ auto: boolean; minutes: number }>("sync-prefs", () => ({ auto: true, minutes: 5 }));
@@ -58,10 +63,12 @@ const s = createRoot(() => {
   const [drive, setDrive] = createSignal<GoogleStatus>({ configured: false, connected: false, account: null });
   const [phase, setPhase] = createSignal<SyncPhase>("idle");
   const [message, setMessage] = createSignal("");
-  const [busy, setBusy] = createSignal<"" | "connect" | "webdav">("");
+  const [busy, setBusy] = createSignal<"" | "connect" | "webdav" | "github">("");
+  const [github, setGithub] = createSignal<GithubStatus>({ configured: false, connected: false, login: null });
+  const [ghCode, setGhCode] = createSignal<GithubCode | null>(null);
   const [authUrl, setAuthUrl] = createSignal("");
   const [last, setLast] = createSignal<SyncReport | null>(null);
-  return { info, setInfo, drive, setDrive, phase, setPhase, message, setMessage, busy, setBusy, authUrl, setAuthUrl, last, setLast };
+  return { info, setInfo, drive, setDrive, phase, setPhase, message, setMessage, busy, setBusy, authUrl, setAuthUrl, last, setLast, github, setGithub, ghCode, setGhCode };
 });
 
 export const syncInfo = s.info;
@@ -72,6 +79,9 @@ export const syncMessage = s.message;
 export const syncBusy = s.busy;
 export const driveAuthUrl = s.authUrl;
 export const lastReport = s.last;
+export const githubStatus = s.github;
+/** The sign-in code while a GitHub sign-in waits, else null. */
+export const githubCode = s.ghCode;
 
 async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   const { invoke } = await import("@tauri-apps/api/core");
@@ -79,7 +89,8 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> 
 }
 
 const KNOWN = ["sync-offline", "sync-signed-out", "sync-quota", "sync-not-configured", "sync-busy", "sync-bad-url", "sync-io", "sync-mass-delete",
-  "google-not-configured", "google-signed-out", "google-offline", "google-timeout", "google-denied", "google-busy"];
+  "google-not-configured", "google-signed-out", "google-offline", "google-timeout", "google-denied", "google-busy",
+  "github-not-configured", "github-offline", "github-denied", "github-expired", "github-failed"];
 
 export function syncErrorText(e: unknown): string {
   const code = (e as { code?: string })?.code ?? "";
@@ -92,10 +103,11 @@ export async function refreshSyncInfo(): Promise<void> {
   if (!inTauri() || !vault()) return;
   try { s.setInfo(await call<SyncInfo>("sync_info")); } catch { /* keep the last known */ }
   try { s.setDrive(await call<GoogleStatus>("google_status", { service: "drive" })); } catch { /* keep */ }
+  try { s.setGithub(await call<GithubStatus>("github_status")); } catch { /* keep */ }
 }
 
 export async function configureSync(patch: Partial<SyncConfig>): Promise<void> {
-  const cur = s.info()?.config ?? { provider: "", driveFolderId: null, driveFolderName: null, webdavFolder: null, maxMb: 50 };
+  const cur = s.info()?.config ?? { provider: "", driveFolderId: null, driveFolderName: null, webdavFolder: null, githubRepo: null, maxMb: 50 };
   try {
     const config = await call<SyncConfig>("sync_configure", { config: { ...cur, ...patch } });
     s.setInfo((i) => (i ? { ...i, config, lastSyncMs: 0 } : i));
@@ -142,6 +154,46 @@ export async function disconnectWebdav(): Promise<void> {
   try { await call("webdav_disconnect"); await refreshSyncInfo(); } catch (e) { toast(syncErrorText(e), true); }
 }
 
+/** Step one of GitHub sign-in: get the code. Shows it through `githubCode()`. */
+export async function startGithubSignIn(): Promise<GithubCode | null> {
+  try {
+    const code = await call<GithubCode>("github_start");
+    s.setGhCode(code);
+    return code;
+  } catch (e) { toast(syncErrorText(e), true); return null; }
+}
+
+export async function cancelGithubSignIn(): Promise<void> {
+  try { await call("github_cancel"); } catch { /* nothing waiting */ }
+}
+
+/**
+ * Sign in to GitHub: get a code, open GitHub's page (the code is also copied),
+ * and wait until the person presses Authorize there. True when signed in.
+ */
+export async function connectGithub(): Promise<boolean> {
+  if (s.busy()) return false;
+  s.setBusy("github");
+  try {
+    const code = await startGithubSignIn();
+    if (!code) return false;
+    void navigator.clipboard?.writeText(code.userCode).catch(() => undefined);
+    void backend.openUrl(code.verificationUri);
+    s.setGithub(await call<GithubStatus>("github_wait"));
+    toast(t("sync-github-connected"));
+    await refreshSyncInfo();
+    void syncNow(false);
+    return true;
+  } catch (e) {
+    if ((e as { code?: string })?.code !== "github-denied") toast(syncErrorText(e), true);
+    return false;
+  } finally { s.setBusy(""); s.setGhCode(null); }
+}
+
+export async function disconnectGithub(): Promise<void> {
+  try { s.setGithub(await call<GithubStatus>("github_disconnect")); } catch (e) { toast(syncErrorText(e), true); }
+}
+
 export async function remoteVaults(provider: SyncProvider): Promise<RemoteVault[]> {
   try { return await call<RemoteVault[]>("sync_remote_vaults", { provider }); } catch (e) { toast(syncErrorText(e), true); return []; }
 }
@@ -152,6 +204,7 @@ export function syncReady(): boolean {
   if (!i) return false;
   if (i.config.provider === "drive") return s.drive().connected;
   if (i.config.provider === "webdav") return !!i.webdavUrl;
+  if (i.config.provider === "github") return s.github().connected;
   return false;
 }
 

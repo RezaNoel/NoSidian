@@ -67,6 +67,11 @@ pub trait Remote {
     /// Create `path`, or replace `existing` with new content.
     fn upload(&mut self, path: &str, bytes: &[u8], existing: Option<&RemoteFile>) -> Result<RemoteFile, RemoteError>;
     fn remove(&mut self, file: &RemoteFile) -> Result<(), RemoteError>;
+    /// Called once after every change was sent. Services that collect the
+    /// changes into one batch (GitHub: one commit per run) apply it here.
+    fn finish(&mut self) -> Result<(), RemoteError> {
+        Ok(())
+    }
 }
 
 /// What a path looked like on both sides after it was last in sync.
@@ -393,13 +398,39 @@ pub fn sync(root: &Path, remote: &mut dyn Remote, state: &mut SyncState, opts: &
         return Err(SyncError::MassDelete { count: removals });
     }
 
+    // What the remote side looked like before this run, to undo the record
+    // of remote writes when the service fails to apply its batch.
+    let before = state.files.clone();
+    let mut remote_writes: Vec<String> = Vec::new();
     for (rel, plan, lhash) in plans {
-        match run_one(&mut ctx, state, remote, &rel, plan, lhash) {
+        let (writes, copies) = (ctx.report.uploaded + ctx.report.removed_remote, ctx.report.conflicts.len());
+        let result = run_one(&mut ctx, state, remote, &rel, plan, lhash);
+        if ctx.report.uploaded + ctx.report.removed_remote != writes || ctx.report.conflicts.len() != copies {
+            remote_writes.push(rel.clone());
+            remote_writes.extend(ctx.report.conflicts[copies..].iter().cloned());
+        }
+        match result {
             Ok(()) => {}
             Err(SyncError::Remote(e)) if !e.stops_run() => ctx.report.errors.push(format!("{rel}: {}", e.detail)),
             Err(SyncError::Io(d)) => ctx.report.errors.push(format!("{rel}: {d}")),
             Err(e) => return Err(e),
         }
+    }
+    if let Err(e) = remote.finish() {
+        for rel in remote_writes {
+            match before.get(&rel) {
+                Some(b) => state.files.insert(rel, b.clone()),
+                None => state.files.remove(&rel),
+            };
+        }
+        ctx.report.uploaded = 0;
+        ctx.report.removed_remote = 0;
+        // Files already written here still have to be reloaded, so only a
+        // run that changed nothing on this device reports a plain failure.
+        if e.stops_run() && ctx.report.changed.is_empty() {
+            return Err(SyncError::Remote(e));
+        }
+        ctx.report.errors.push(e.detail);
     }
     state.last_sync_ms = opts.now_ms;
     Ok(ctx.report)
@@ -542,6 +573,10 @@ mod tests {
         next: u64,
         offline: bool,
         uploads: u32,
+        /// Behave like a batching service whose final commit fails: every
+        /// change of the run is dropped.
+        fail_finish: bool,
+        at_list: HashMap<String, (Vec<u8>, u64, u64)>,
     }
 
     impl Mem {
@@ -559,6 +594,7 @@ mod tests {
             if self.offline {
                 return Err(RemoteError::new("offline", "no network"));
             }
+            self.at_list = self.files.clone();
             Ok(self
                 .files
                 .iter()
@@ -576,6 +612,13 @@ mod tests {
         }
         fn remove(&mut self, f: &RemoteFile) -> Result<(), RemoteError> {
             self.files.remove(&f.path);
+            Ok(())
+        }
+        fn finish(&mut self) -> Result<(), RemoteError> {
+            if self.fail_finish {
+                self.files = std::mem::take(&mut self.at_list);
+                return Err(RemoteError::new("failed", "commit refused"));
+            }
             Ok(())
         }
     }
@@ -650,6 +693,27 @@ mod tests {
         assert_eq!(r.downloaded, 1);
         assert_eq!(r.changed, vec!["Notes/one.md".to_string()]);
         assert_eq!(read(a.path(), "Notes/one.md").as_deref(), Some("# One, edited on B"));
+    }
+
+    #[test]
+    fn failed_batch_is_sent_again() {
+        let a = tempfile::tempdir().unwrap();
+        let mut remote = Mem::default();
+        let mut sa = SyncState::default();
+        write(a.path(), "one.md", "1");
+        sync(a.path(), &mut remote, &mut sa, &opts()).unwrap();
+        write(a.path(), "two.md", "2");
+        fs::remove_file(a.path().join("one.md")).unwrap();
+        remote.fail_finish = true;
+        let r = sync(a.path(), &mut remote, &mut sa, &opts()).unwrap();
+        assert_eq!((r.uploaded, r.removed_remote, r.errors.len()), (0, 0, 1));
+        assert_eq!(remote.get("one.md").as_deref(), Some("1"));
+        assert!(remote.get("two.md").is_none());
+        remote.fail_finish = false;
+        let r = sync(a.path(), &mut remote, &mut sa, &opts()).unwrap();
+        assert_eq!((r.uploaded, r.removed_remote), (1, 1));
+        assert!(remote.get("one.md").is_none());
+        assert_eq!(remote.get("two.md").as_deref(), Some("2"));
     }
 
     #[test]

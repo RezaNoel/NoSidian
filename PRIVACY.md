@@ -17,6 +17,9 @@ The sign-in tokens are stored on your device only. The data travels directly bet
 
 You can disconnect at any time in Settings (Calendar or Sync), which deletes the tokens from the device and revokes them at Google. You can also remove access at https://myaccount.google.com/permissions. Files in your Drive's NoSidian folder stay yours: delete them in Google Drive whenever you like.
 
+## GitHub sync (optional)
+If you choose GitHub sync, you sign in on github.com and NoSidian gets a token with GitHub's `repo` scope, which is the only way GitHub lets an app create and update a private repository. NoSidian uses it only to create one private repository per vault (named `nosidian-<vault>`) in your account and to read and write that repository. It does not read or change your other repositories. The token stays on your device and is sent only to GitHub. Disconnecting in Settings › Sync deletes it from the device; you can revoke it at any time in GitHub › Settings › Applications.
+
 ## WebDAV sync (optional)
 If you use WebDAV sync, the server address, user name and password are stored on your device only and are sent only to the server you entered.
 
@@ -29,4 +32,4 @@ Questions: open an issue at https://github.com/RezaNoel/NoSidian/issues
 
 NoSidian یک برنامهٔ رایگان و متن‌باز برای یادداشت، مطالعه و تمرکز است. بدون اینترنت کار می‌کند و حساب کاربری، سرور، تبلیغات یا آمارگیری ندارد. یادداشت‌ها و تنظیمات شما فقط روی دستگاه خودتان ذخیره می‌شوند و هیچ‌وقت به سازنده نمی‌رسند.
 
-اگر حساب گوگل را وصل کنید، دسترسی Calendar فقط برای نمایش رویدادها و ارسال کارها و تاریخ‌ها به تقویم شما، و دسترسی Drive فقط برای همگام‌سازی گنجینه در پوشهٔ NoSidian استفاده می‌شود. با دسترسی Drive، برنامه هیچ فایل دیگری از درایو شما را نمی‌بیند. اطلاعات مستقیم بین دستگاه شما و گوگل جابه‌جا می‌شود، به هیچ کس دیگری داده نمی‌شود، فروخته نمی‌شود و برای تبلیغات یا آموزش هوش مصنوعی به کار نمی‌رود. هر زمان بخواهید می‌توانید در تنظیمات اتصال را قطع کنید.
+اگر حساب گوگل را وصل کنید، دسترسی Calendar فقط برای نمایش رویدادها و ارسال کارها و تاریخ‌ها به تقویم شما، و دسترسی Drive فقط برای همگام‌سازی گنجینه در پوشهٔ NoSidian استفاده می‌شود. با دسترسی Drive، برنامه هیچ فایل دیگری از درایو شما را نمی‌بیند. اطلاعات مستقیم بین دستگاه شما و گوگل جابه‌جا می‌شود، به هیچ کس دیگری داده نمی‌شود، فروخته نمی‌شود و برای تبلیغات یا آموزش هوش مصنوعی به کار نمی‌رود. هر زمان بخواهید می‌توانید در تنظیمات اتصال را قطع کنید. اگر سینک با گیت‌هاب را انتخاب کنید، برنامه فقط برای ساختن و به‌روز کردن یک مخزن خصوصی برای هر گنجینه در حساب شما از دسترسی repo استفاده می‌کند و به مخزن‌های دیگرتان کاری ندارد. توکن فقط روی دستگاه شما می‌ماند.

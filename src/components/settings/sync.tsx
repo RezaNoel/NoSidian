@@ -1,24 +1,33 @@
 // Settings › Sync: keep this vault the same on every device through Google
-// Drive or a WebDAV server, or leave it off (folder sync tools work too).
+// Drive, a WebDAV server or a private GitHub repository, or leave it off
+// (folder sync tools work too).
 import { For, Show, createSignal, onMount } from "solid-js";
-import { Cloud, CloudOff, FolderSync, HardDrive, LogIn, LogOut, RefreshCw, Server } from "lucide-solid";
+import { Cloud, CloudOff, FolderSync, GitBranch, HardDrive, LogIn, LogOut, RefreshCw, Server } from "lucide-solid";
 import { locale, t } from "../../i18n";
 import { backend } from "../../backend";
 import { inTauri } from "../../state/backend";
 import { toast } from "../../state/ui";
 import {
-  cancelDriveSignIn, configureSync, connectDrive, connectWebdav, disconnectDrive, disconnectWebdav, driveAuthUrl, driveStatus,
+  cancelDriveSignIn, cancelGithubSignIn, configureSync, connectDrive, connectGithub, connectWebdav, disconnectDrive, disconnectGithub, disconnectWebdav,
+  driveAuthUrl, driveStatus, githubCode, githubStatus,
   lastReport, refreshSyncInfo, remoteVaults, syncBusy, syncInfo, syncMessage, syncNow, syncPhase, syncPrefs, syncReady,
   type RemoteVault, type SyncProvider,
 } from "../../state/sync";
 import { Toggle } from "../controls";
 import { PasteRedirect } from "./PasteRedirect";
 
-const PROVIDERS: { id: SyncProvider; icon: typeof Cloud; key: "sync-off" | "sync-drive" | "sync-webdav" }[] = [
+const PROVIDERS: { id: SyncProvider; icon: typeof Cloud; key: "sync-off" | "sync-drive" | "sync-webdav" | "sync-github" }[] = [
   { id: "", icon: CloudOff, key: "sync-off" },
   { id: "drive", icon: HardDrive, key: "sync-drive" },
+  { id: "github", icon: GitBranch, key: "sync-github" },
   { id: "webdav", icon: Server, key: "sync-webdav" },
 ];
+
+/** The name the first sync gives a new repository (as github.rs makes it). */
+function repoSlug(vault: string): string {
+  const s = vault.replace(/[^A-Za-z0-9._]+/g, "-").toLowerCase().replace(/^[-.]+|[-.]+$/g, "").slice(0, 60);
+  return s ? `nosidian-${s}` : "nosidian-vault";
+}
 
 export function SyncSettings() {
   onMount(() => void refreshSyncInfo());
@@ -39,6 +48,7 @@ export function SyncSettings() {
         <Show when={provider() === ""}><p class="hint">{t("sync-folder-tools")}</p></Show>
         <Show when={provider() === "drive"}><DriveAccount /></Show>
         <Show when={provider() === "webdav"}><WebdavAccount /></Show>
+        <Show when={provider() === "github"}><GithubAccount /></Show>
         <Show when={provider() !== "" && syncReady()}>
           <LinkedFolder />
           <SyncControls />
@@ -82,6 +92,44 @@ function DriveAccount() {
   );
 }
 
+function GithubAccount() {
+  return (
+    <Show when={githubStatus().configured} fallback={<p class="hint">{t("sync-github-unavailable")}</p>}>
+      <Show
+        when={githubStatus().connected}
+        fallback={
+          <div class="stack">
+            <p class="hint">{t("sync-github-about")}</p>
+            <div class="row wrap">
+              <button class="btn primary" disabled={!!syncBusy()} onClick={() => void connectGithub()}><LogIn />{syncBusy() === "github" ? t("sync-github-waiting") : t("sync-github-connect")}</button>
+              <Show when={syncBusy() === "github"}><button class="btn" onClick={() => void cancelGithubSignIn()}>{t("action-cancel")}</button></Show>
+            </div>
+            <Show when={githubCode()}>
+              {(c) => (
+                <div class="stack">
+                  <p class="hint">{t("sync-github-code-help")}</p>
+                  <div class="sync-code" dir="ltr" aria-live="polite">{c().userCode}</div>
+                  <div class="row wrap">
+                    <button class="btn sm" onClick={() => void backend.openUrl(c().verificationUri)}>{t("sync-github-open")}</button>
+                    <button class="btn sm" onClick={() => void navigator.clipboard?.writeText(c().userCode).then(() => toast(t("copied")))}>{t("sync-github-copy")}</button>
+                  </div>
+                </div>
+              )}
+            </Show>
+          </div>
+        }
+      >
+        <div class="row wrap">
+          <GitBranch aria-hidden="true" />
+          <span dir="ltr"><strong>{githubStatus().login || "GitHub"}</strong></span>
+          <span class="tb-fill" />
+          <button class="btn sm" onClick={() => void disconnectGithub()}><LogOut />{t("cal-google-disconnect")}</button>
+        </div>
+      </Show>
+    </Show>
+  );
+}
+
 function WebdavAccount() {
   const [url, setUrl] = createSignal("");
   const [user, setUser] = createSignal("");
@@ -119,16 +167,27 @@ function LinkedFolder() {
   const current = () => {
     const c = cfg();
     if (!c) return "";
+    if (c.provider === "github") return c.githubRepo ?? "";
     return c.provider === "drive" ? c.driveFolderName ?? "" : c.webdavFolder ?? "";
   };
-  const isLinked = (r: RemoteVault) => (cfg()?.provider === "drive" ? cfg()?.driveFolderId === r.id : cfg()?.webdavFolder === r.id);
+  const isLinked = (r: RemoteVault) => {
+    const c = cfg();
+    if (c?.provider === "github") return c.githubRepo === r.id;
+    return c?.provider === "drive" ? c.driveFolderId === r.id : c?.webdavFolder === r.id;
+  };
+  const github = () => cfg()?.provider === "github";
+  const label = () => {
+    if (github()) return current() ? t("sync-github-repo-is", { name: current() }) : t("sync-github-repo-new", { name: repoSlug(syncInfo()?.vaultName ?? "") });
+    return current() ? t("sync-folder-is", { name: `NoSidian/${current()}` }) : t("sync-folder-new", { name: `NoSidian/${syncInfo()?.vaultName ?? ""}` });
+  };
   const load = async () => {
     setLoading(true);
     setList(await remoteVaults(cfg()?.provider ?? ""));
     setLoading(false);
   };
   const pick = (r: RemoteVault) => {
-    if (cfg()?.provider === "drive") void configureSync({ driveFolderId: r.id, driveFolderName: r.name });
+    if (cfg()?.provider === "github") void configureSync({ githubRepo: r.id });
+    else if (cfg()?.provider === "drive") void configureSync({ driveFolderId: r.id, driveFolderName: r.name });
     else void configureSync({ webdavFolder: r.id });
     setList(null);
     toast(t("sync-linked", { name: r.name }));
@@ -137,7 +196,7 @@ function LinkedFolder() {
     <div class="stack">
       <div class="row wrap">
         <FolderSync aria-hidden="true" />
-        <span dir="auto">{current() ? t("sync-folder-is", { name: `NoSidian/${current()}` }) : t("sync-folder-new", { name: `NoSidian/${syncInfo()?.vaultName ?? ""}` })}</span>
+        <span dir="auto">{label()}</span>
         <span class="tb-fill" />
         <button class="btn sm" disabled={loading()} onClick={() => void load()}>{t("sync-folder-pick")}</button>
       </div>
