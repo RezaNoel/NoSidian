@@ -1,6 +1,6 @@
 // Right sidebar "Focus" tab: timer, Zen links and the ambience button.
 import { For } from "solid-js";
-import { CloudSun, Maximize2 } from "lucide-solid";
+import { CloudSun, Maximize2, SlidersHorizontal } from "lucide-solid";
 import { setAmbOpen } from "./Ambience";
 import { t } from "../../i18n";
 import { SOUND_CHANNELS } from "../../core/utils/audio";
@@ -25,13 +25,13 @@ export function Mixer() {
 
 export function FocusPanel() {
   return (
-    <div class="stack">
+    <div class="focus-panel">
       <MiniTimer />
-      <div class="row">
-        <button class="btn sm" onClick={() => setZenOpen(true)}><Maximize2 />{t("focus-zen-mode")}</button>
-        <button class="btn sm" onClick={() => void openView("zen")}>{t("view-zen")}</button>
+      <div class="focus-panel-actions">
+        <button class="btn" onClick={() => setZenOpen(true)}><Maximize2 />{t("focus-zen-mode")}</button>
+        <button class="btn" onClick={() => void openView("zen")}><SlidersHorizontal />{t("view-zen")}</button>
+        <button class="btn amb-toggle" onClick={() => setAmbOpen(true)}><CloudSun />{t("footer-ambient")}</button>
       </div>
-      <button class="btn sm amb-toggle" onClick={() => setAmbOpen(true)}><CloudSun />{t("footer-ambient")}</button>
     </div>
   );
 }

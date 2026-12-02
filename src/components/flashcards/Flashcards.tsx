@@ -4,10 +4,11 @@
 // summary, a filterable card browser, statistics, deck presets and CSV/Anki
 // import and export.
 import { petEvent } from "../../state/petTalk";
+import { Portal } from "solid-js/web";
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
 import {
   BarChart3, Brain, CircleCheck, CircleX, Clock, Download, Ellipsis, EyeOff, FileText, GraduationCap, Layers, LayoutGrid, List, ListChecks,
-  Pause, Pencil, Play, Plus, Repeat, RotateCcw, Settings2, Sparkles, Undo2, Upload, Volume2, Zap,
+  Pause, Pencil, Play, Plus, Repeat, RotateCcw, Settings2, Sparkles, Undo2, Upload, Volume2, X, Zap,
 } from "lucide-solid";
 import { locale, t, type MessageKey } from "../../i18n";
 import { backend } from "../../backend";
@@ -218,6 +219,8 @@ function Study(props: { deck: string | null; mode: Mode; onExit: () => void; onA
     toast(t("srs-undone"));
   };
   const key = (e: KeyboardEvent) => {
+    // A menu or the card editor is on top: its own keys, not the review's.
+    if (document.querySelector(".context-menu, .modal-scrim")) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !(e.target as HTMLElement).matches("input, textarea")) { e.preventDefault(); doUndo(); return; }
     if ((e.target as HTMLElement).matches("input, textarea")) { if (e.key === "Enter" && !shown()) { e.preventDefault(); reveal(); } return; }
     if (props.mode === "quiz") {
@@ -237,111 +240,157 @@ function Study(props: { deck: string | null; mode: Mode; onExit: () => void; onA
   };
   const modeLabel = () => t(`srs-mode-${props.mode}` as MessageKey);
 
-  return (
-    <div class="study">
+  // Everything that is not the card, the reveal button or the ratings lives in one menu.
+  const actions = (e: MouseEvent, c: Flashcard) => openMenu(e, [
+    { label: t("srs-undo"), icon: <Undo2 />, disabled: !undo(), run: doUndo },
+    { label: t("srs-read-aloud"), icon: <Volume2 />, run: () => speak(shown() ? (flip ? c.question : c.answer) : (flip ? c.answer : c.question)) },
+    { label: t("srs-edit-card"), icon: <Pencil />, run: () => openCardEditor(c) },
+    { label: t("srs-open-source"), icon: <FileText />, run: () => { props.onExit(); openNote(c.sourcePath); revealLine(c.sourcePath, Math.max(0, c.lineNumber - 1)); } },
+    { label: t("srs-bury"), icon: <EyeOff />, sep: true, run: () => { setCardFlag(c, "buried", true); advance(false); } },
+    { label: t("srs-suspend"), icon: <Pause />, run: () => { setCardFlag(c, "suspended", true); advance(false); } },
+  ]);
+
+  // A focused, full-screen review (like zen mode): a thin top line with close,
+  // progress and one menu; the card in the middle; the reveal button or the
+  // four ratings with their intervals at the bottom, always in thumb reach.
+  // The card flips in place, so the answer never pushes the page down.
+  const focusMode = () => srs.state.focusReview !== false;
+  const view = () => (
+    <div
+      class="study"
+      classList={{ "focus-study": srs.state.focusReview !== false }}
+      role={srs.state.focusReview !== false ? "dialog" : "region"}
+      aria-modal={srs.state.focusReview !== false ? "true" : undefined}
+      aria-label={`${deckLabel(props.deck)}, ${modeLabel()}`}
+    >
       <header class="study-head">
-        <div class="study-title">
-          <strong dir="auto">{deckLabel(props.deck)}</strong>
-          <span class="muted">{modeLabel()}</span>
-        </div>
+        <button class="icon-btn ghost" data-back title={t("srs-end-session")} aria-label={t("srs-end-session")} onClick={props.onExit}><X /></button>
         <div class="study-progress" role="progressbar" aria-valuemin="0" aria-valuemax={total} aria-valuenow={done()} aria-label={t("srs-progress", { done: done(), left: queue().length })}>
           <span style={{ width: `${total ? Math.min(100, (done() / Math.max(total, done() + queue().length)) * 100) : 0}%` }} />
         </div>
-        <span class="muted sm">{t("srs-progress", { done: done(), left: queue().length })}</span>
-        <button class="icon-btn sm" title={t("srs-undo")} aria-label={t("srs-undo")} disabled={!undo()} onClick={doUndo}><Undo2 /></button>
-        <button class="btn sm" onClick={props.onExit}><Pause />{t("srs-end-session")}</button>
+        <span class="study-left" aria-hidden="true">{num(queue().length)}</span>
+        <Show when={card()} fallback={<span class="study-head-pad" />}>
+          <button class="icon-btn ghost" title={t("more-actions")} aria-label={t("more-actions")} onClick={(e) => actions(e, card()!)}><Ellipsis /></button>
+        </Show>
       </header>
       <Show when={card()} keyed fallback={
-        <div class="study-summary card glass-soft">
-          <CircleCheck class="study-summary-icon" aria-hidden="true" />
-          <h2>{done() ? t("srs-session-done") : t("srs-nothing-due")}</h2>
-          <Show when={done()}>
-            <dl class="w-stats">
-              <div><dt>{t("srs-sum-cards")}</dt><dd>{num(done())}</dd></div>
-              <div><dt>{t("srs-sum-accuracy")}</dt><dd>{num(accuracy())}%</dd></div>
-              <div><dt>{t("srs-sum-time")}</dt><dd>{num(Math.max(1, Math.round(tally().ms / 60000)))} {t("focus-min")}</dd></div>
-              <div><dt>{t("srs-sum-again")}</dt><dd>{num(tally()[1] + tally().wrong)}</dd></div>
-            </dl>
-          </Show>
-          <div class="row wrap center">
-            <button class="btn primary" onClick={props.onExit}>{t("srs-back-to-decks")}</button>
-            <Show when={cardsInDeck(props.deck).length}>
-              <button class="btn" onClick={() => props.onAgain("quiz")}><ListChecks />{t("srs-mode-quiz")}</button>
-              <button class="btn" onClick={() => props.onAgain("cram")}><Zap />{t("srs-mode-cram")}</button>
+        <div class="study-stage">
+          <div class="study-summary">
+            <CircleCheck class="study-summary-icon" aria-hidden="true" />
+            <h2>{done() ? t("srs-session-done") : t("srs-nothing-due")}</h2>
+            <Show when={done()}>
+              <dl class="w-stats">
+                <div><dt>{t("srs-sum-cards")}</dt><dd>{num(done())}</dd></div>
+                <div><dt>{t("srs-sum-accuracy")}</dt><dd>{num(accuracy())}%</dd></div>
+                <div><dt>{t("srs-sum-time")}</dt><dd>{num(Math.max(1, Math.round(tally().ms / 60000)))} {t("focus-min")}</dd></div>
+                <div><dt>{t("srs-sum-again")}</dt><dd>{num(tally()[1] + tally().wrong)}</dd></div>
+              </dl>
             </Show>
+            <div class="row wrap center">
+              <button class="btn primary" onClick={props.onExit}>{t("srs-back-to-decks")}</button>
+              <Show when={cardsInDeck(props.deck).length}>
+                <button class="btn" onClick={() => props.onAgain("quiz")}><ListChecks />{t("srs-mode-quiz")}</button>
+                <button class="btn" onClick={() => props.onAgain("cram")}><Zap />{t("srs-mode-cram")}</button>
+              </Show>
+            </div>
           </div>
         </div>
       }>
         {(c) => (
-          <div class="study-card glass-soft" aria-live="polite">
-            <div class="study-card-top">
-              <p class="muted sm" dir="auto">{c.context}</p>
-              <span class="tb-fill" />
-              <Show when={isLeech(c)}><span class="badge warn" title={t("srs-leech-hint")}>{t("srs-leech")}</span></Show>
-              <button class="icon-btn sm ghost" title={t("srs-read-aloud")} aria-label={t("srs-read-aloud")} onClick={() => speak(shown() ? (flip ? c.question : c.answer) : (flip ? c.answer : c.question))}><Volume2 /></button>
-              <button class="icon-btn sm ghost" title={t("srs-edit-card")} aria-label={t("srs-edit-card")} onClick={() => openCardEditor(c)}><Pencil /></button>
-              <button class="icon-btn sm ghost" title={t("more-actions")} aria-label={t("more-actions")} onClick={(e) => openMenu(e, [
-                { label: t("srs-open-source"), icon: <FileText />, run: () => { openNote(c.sourcePath); revealLine(c.sourcePath, Math.max(0, c.lineNumber - 1)); } },
-                { label: t("srs-bury"), icon: <EyeOff />, run: () => { setCardFlag(c, "buried", true); advance(false); } },
-                { label: t("srs-suspend"), icon: <Pause />, run: () => { setCardFlag(c, "suspended", true); advance(false); } },
-              ])}><Ellipsis /></button>
+          <>
+            <div class="study-stage">
+              <Switch>
+                <Match when={props.mode === "quiz"}>
+                  <div class="study-flip" aria-live="polite">
+                    <div class="study-face front"><div class="study-face-scroll"><CardFace card={c} side="q" flip={flip} /></div></div>
+                  </div>
+                  <div class="quiz-options" role="group" aria-label={t("srs-pick-answer")}>
+                    <For each={options()}>
+                      {(o, i) => {
+                        const correct = () => picked() !== null && o === c.answer;
+                        const wrongPick = () => picked() === i() && o !== c.answer;
+                        return (
+                          <button class="quiz-option" classList={{ correct: correct(), wrong: wrongPick() }} disabled={picked() !== null} onClick={() => pick(i())}>
+                            <kbd>{num(i() + 1)}</kbd>
+                            <span class="markdown-body" dir="auto" innerHTML={renderMarkdown(o)} />
+                            <Show when={correct()}><CircleCheck aria-hidden="true" /></Show>
+                            <Show when={wrongPick()}><CircleX aria-hidden="true" /></Show>
+                          </button>
+                        );
+                      }}
+                    </For>
+                  </div>
+                </Match>
+                <Match when={true}>
+                  <div
+                    class="study-flip"
+                    classList={{ flipped: shown() }}
+                    aria-live="polite"
+                    onClick={(e) => { if (!shown() && !(e.target as HTMLElement).closest("button, input, a")) reveal(); }}
+                  >
+                    <div class="study-face front" aria-hidden={shown()}>
+                      <div class="study-face-scroll">
+                        <CardFace card={c} side="q" flip={flip} />
+                        <Show when={c.hint && !shown()}>
+                          <Show when={hint()} fallback={<button class="study-hint-btn" onClick={() => setHint(true)}>{t("srs-hint")}</button>}>
+                            <p class="hint" dir="auto">{c.hint}</p>
+                          </Show>
+                        </Show>
+                      </div>
+                      <Show when={srs.state.typeAnswers && !c.occlusion}>
+                        <input class="input study-type" dir="auto" placeholder={t("srs-type-answer")} aria-label={t("srs-type-answer")} value={typed()} disabled={shown()} onInput={(e) => setTyped(e.currentTarget.value)} />
+                      </Show>
+                    </div>
+                    <div class="study-face back" aria-hidden={!shown()}>
+                      <div class="study-face-scroll">
+                        <Show when={shown()}>
+                          <div class="study-q-mini"><CardFace card={c} side="q" flip={flip} /></div>
+                          <Show when={diff()}>
+                            <p class="typed-diff" aria-label={t("srs-accuracy", { pct: Math.round(diff()!.accuracy) })}>
+                              <For each={diff()!.segments}>{(s) => <span class={`seg-${s.status}`}>{s.text}</span>}</For>
+                              <span class="muted"> · {Math.round(diff()!.accuracy)}%</span>
+                            </p>
+                          </Show>
+                          <CardFace card={c} side="a" flip={flip} />
+                        </Show>
+                      </div>
+                    </div>
+                  </div>
+                </Match>
+              </Switch>
             </div>
-            <CardFace card={c} side="q" flip={flip} />
-            <Show when={c.hint && !shown()}>
-              <button class="btn sm ghost" onClick={() => setHint(true)}>{t("srs-hint")}</button>
-              <Show when={hint()}><p class="hint" dir="auto">{c.hint}</p></Show>
-            </Show>
-            <Switch>
-              <Match when={props.mode === "quiz"}>
-                <div class="quiz-options" role="group" aria-label={t("srs-pick-answer")}>
-                  <For each={options()}>
-                    {(o, i) => {
-                      const correct = () => picked() !== null && o === c.answer;
-                      const wrongPick = () => picked() === i() && o !== c.answer;
-                      return (
-                        <button class="quiz-option" classList={{ correct: correct(), wrong: wrongPick() }} disabled={picked() !== null} onClick={() => pick(i())}>
-                          <kbd>{num(i() + 1)}</kbd>
-                          <span class="markdown-body" dir="auto" innerHTML={renderMarkdown(o)} />
-                          <Show when={correct()}><CircleCheck aria-hidden="true" /></Show>
-                          <Show when={wrongPick()}><CircleX aria-hidden="true" /></Show>
-                        </button>
-                      );
-                    }}
-                  </For>
-                </div>
-                <Show when={picked() !== null}><button class="btn primary block" onClick={() => advance(false)}>{t("srs-next-card")}</button></Show>
-              </Match>
-              <Match when={true}>
-                <Show when={srs.state.typeAnswers && !c.occlusion}>
-                  <input class="input" dir="auto" placeholder={t("srs-type-answer")} aria-label={t("srs-type-answer")} value={typed()} disabled={shown()} onInput={(e) => setTyped(e.currentTarget.value)} />
-                </Show>
-                <Show when={shown()} fallback={<button class="btn primary block" onClick={reveal}>{t("srs-show-answer")} <kbd>Space</kbd></button>}>
-                  <hr />
-                  <Show when={diff()}>
-                    <p class="typed-diff" aria-label={t("srs-accuracy", { pct: Math.round(diff()!.accuracy) })}>
-                      <For each={diff()!.segments}>{(s) => <span class={`seg-${s.status}`}>{s.text}</span>}</For>
-                      <span class="muted"> · {Math.round(diff()!.accuracy)}%</span>
-                    </p>
+            <footer class="study-dock">
+              <Switch>
+                <Match when={props.mode === "quiz"}>
+                  <Show when={picked() !== null} fallback={<span class="study-dock-pad" />}>
+                    <button class="btn primary block study-main" onClick={() => advance(false)}>{t("srs-next-card")}</button>
                   </Show>
-                  <CardFace card={c} side="a" flip={flip} />
+                </Match>
+                <Match when={!shown()}>
+                  <button class="btn primary block study-main" onClick={reveal}>{t("srs-show-answer")}<kbd>Space</kbd></button>
+                </Match>
+                <Match when={true}>
                   <div class="ratings" role="group" aria-label={t("srs-rate")}>
                     <For each={RATINGS}>
                       {(r) => (
                         <button class={`btn rate-${r}`} onClick={() => rate(r)} aria-keyshortcuts={String(r)}>
-                          <span>{t(`srs-rating-${r}`)}</span>
                           <small>{scheduled ? preview()?.[r] : num(r)}</small>
+                          <span>{t(`srs-rating-${r}`)}</span>
                         </button>
                       )}
                     </For>
                   </div>
-                </Show>
-              </Match>
-            </Switch>
-          </div>
+                </Match>
+              </Switch>
+            </footer>
+          </>
         )}
       </Show>
     </div>
   );
+  // Full screen is drawn on top of the whole app (outside panels that would
+  // otherwise clip a fixed layer), so the bottom bar and tabs are hidden too.
+  return <Show when={focusMode()} fallback={view()}><Portal>{view()}</Portal></Show>;
 }
 
 // ---------- Browse ----------
@@ -529,6 +578,7 @@ function Settings() {
         </select>
       </label>
       <label class="field inline"><span>{t("srs-cards-note")}</span><input class="input sm" value={srs.state.cardsNote} onChange={(e) => { const v = e.currentTarget.value.trim() || "Flashcards.md"; srs.update((s) => { s.cardsNote = v.endsWith(".md") ? v : `${v}.md`; }); }} /></label>
+      <Toggle label={t("srs-focus-review")} checked={srs.state.focusReview !== false} onChange={(v) => srs.update((s) => { s.focusReview = v; })} />
       <Toggle label={t("srs-type-answers")} checked={srs.state.typeAnswers} onChange={(v) => srs.update((s) => { s.typeAnswers = v; })} />
       <Toggle label={t("srs-read-aloud-auto")} checked={srs.state.readAloud} onChange={(v) => srs.update((s) => { s.readAloud = v; })} />
       <h3 class="section-title">{t("srs-extract")}</h3>

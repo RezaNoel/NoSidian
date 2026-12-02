@@ -126,11 +126,15 @@ export function ContextMenu() {
     <Show when={menu.state()} keyed>
       {(s) => {
         let el!: HTMLDivElement;
+        // Phones: the menu is a sheet at the bottom with large rows, clear of the system bars.
+        const sheet = !document.documentElement.hasAttribute("data-desktop") && window.matchMedia("(max-width: 767px)").matches;
         onMount(() => {
           // Keep the menu on screen.
-          const r = el.getBoundingClientRect();
-          el.style.left = `${Math.max(8, Math.min(s.x, window.innerWidth - r.width - 8))}px`;
-          el.style.top = `${Math.max(8, Math.min(s.y, window.innerHeight - r.height - 8))}px`;
+          if (!sheet) {
+            const r = el.getBoundingClientRect();
+            el.style.left = `${Math.max(8, Math.min(s.x, window.innerWidth - r.width - 8))}px`;
+            el.style.top = `${Math.max(8, Math.min(s.y, window.innerHeight - r.height - 8))}px`;
+          }
           const current = el.querySelector<HTMLElement>("[aria-checked=true]:not(:disabled)");
           (current ?? el.querySelector<HTMLElement>("[role^=menuitem]:not(:disabled)"))?.focus();
           current?.scrollIntoView({ block: "nearest" });
@@ -147,9 +151,9 @@ export function ContextMenu() {
             <div
               ref={el}
               class="glass-modal context-menu"
-              classList={{ listbox: !!s.listbox }}
+              classList={{ listbox: !!s.listbox, sheet }}
               role="menu"
-              style={{ left: `${s.x}px`, top: `${s.y}px`, "min-inline-size": s.minWidth ? `${Math.max(160, s.minWidth)}px` : undefined }}
+              style={{ left: sheet ? undefined : `${s.x}px`, top: sheet ? undefined : `${s.y}px`, "min-inline-size": s.minWidth ? `${Math.max(160, s.minWidth)}px` : undefined }}
               onKeyDown={(e) => {
                 if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); close(); return; }
                 rovingKeydown("[role^=menuitem]:not(:disabled)", "vertical")(e);

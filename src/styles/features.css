@@ -556,7 +556,21 @@ svg.filled { fill: currentColor; }
 }
 
 /* ---------- Focus: timer, zen studio, zen overlay, ambient ---------- */
-.mini-timer { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.mini-timer { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+/* Timer length: minus, minutes, plus, then quick choices. */
+.timer-length { display: flex; flex-direction: column; align-items: center; gap: 8px; inline-size: 100%; }
+.timer-stepper { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.timer-minutes { display: inline-flex; align-items: baseline; gap: 6px; color: var(--text-muted); font-size: 0.85em; }
+.timer-minutes .input { inline-size: 64px; text-align: center; font-size: 1.15em; font-weight: 700; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+.timer-minutes .input::-webkit-inner-spin-button, .timer-minutes .input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.timer-quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.timer-quick .chip { min-inline-size: 40px; justify-content: center; font-variant-numeric: tabular-nums; }
+.timer-quick .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-border); color: var(--text-primary); }
+.timer-controls { justify-content: center; gap: 8px; }
+/* Focus side panel: room on every side, full-width actions. */
+.focus-panel { display: flex; flex-direction: column; gap: 16px; padding: 18px 16px 20px; }
+.focus-panel-actions { display: flex; flex-direction: column; gap: 8px; }
+.focus-panel-actions .btn { justify-content: flex-start; inline-size: 100%; min-block-size: 40px; padding-inline: 14px; }
 .ring {
   --pct: 0%; position: relative; inline-size: 150px; block-size: 150px; border-radius: 50%;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -1063,7 +1077,7 @@ svg.star.on { color: #f5b83d; fill: #f5b83d; }
 .font-scrim { position: fixed; inset: 0; z-index: 240; }
 .font-panel { position: fixed; z-index: 241; padding: 8px; border-radius: var(--radius-md); display: flex; flex-direction: column; gap: 6px; box-shadow: var(--shadow); overflow: hidden; }
 .font-panel.sheet-mode {
-  inset-inline: 8px; inset-block-end: calc(env(safe-area-inset-bottom) + 8px); inset-block-start: auto;
+  inset-inline: 8px; inset-block-end: calc(var(--safe-bottom) + 8px); inset-block-start: auto;
   max-block-size: 72dvh; border-radius: var(--radius-lg); padding: 12px;
 }
 .font-list { flex: 1; min-block-size: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 2px; }
@@ -1437,3 +1451,67 @@ button.prop-chip svg { inline-size: 11px; block-size: 11px; }
 .update-error { margin: 0 0 10px; color: var(--danger, #c0392b); font-size: 0.9em; }
 .update-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .update-go:disabled { opacity: 0.6; cursor: progress; }
+
+/* ---------- Focused flashcard review ----------
+   Full screen like zen mode: a thin top line (close, progress, cards left, one
+   menu), the card in the middle and the reveal button or ratings at the
+   bottom. The card flips in place, so showing the answer never adds scroll. */
+/* In-page review (full screen turned off): same layout inside the page. */
+.study:has(.study-stage) { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 0; }
+.study:not(.focus-study) .study-stage { block-size: min(62vh, 560px); }
+.study:not(.focus-study) .study-head { padding: 4px 0 10px; }
+.study.focus-study {
+  position: fixed; inset: var(--titlebar-h) 0 0; z-index: 90; max-inline-size: none; margin: 0; gap: 0;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--bg-primary); animation: fade 160ms ease-out;
+  padding: var(--safe-top) 0 var(--safe-bottom);
+}
+.focus-study .study-head {
+  flex-wrap: nowrap; gap: 10px; inline-size: min(100%, 760px); margin: 0 auto; padding: 10px 16px; box-sizing: border-box;
+}
+.focus-study .study-progress { block-size: 4px; min-inline-size: 0; }
+.focus-study .study-left { font-size: 0.8em; color: var(--text-muted); font-variant-numeric: tabular-nums; min-inline-size: 2ch; text-align: end; }
+.focus-study .study-head-pad { inline-size: 36px; flex: none; }
+.study-stage {
+  display: flex; flex-direction: column; gap: 12px; min-block-size: 0; inline-size: min(100%, 760px); margin: 0 auto;
+  padding: 8px 16px 12px; box-sizing: border-box;
+}
+.study-stage .study-summary { margin: auto; }
+.study-flip { position: relative; flex: 1; min-block-size: 0; perspective: 1400px; cursor: default; }
+.study-flip:not(.flipped) { cursor: pointer; }
+.study-face {
+  position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 24px 26px; box-sizing: border-box;
+  border-radius: var(--radius-lg); border: 1px solid var(--border); background: rgb(var(--l2) / 0.7);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform 360ms cubic-bezier(.2, .7, .2, 1);
+}
+.study-face.back { transform: rotateY(180deg); }
+.study-flip.flipped .study-face.front { transform: rotateY(-180deg); }
+.study-flip.flipped .study-face.back { transform: rotateY(0deg); }
+[data-reduce-motion="true"] .study-face { transition: none; }
+/* Short cards sit in the middle of the card; long ones scroll inside it. */
+.study-face-scroll { flex: 1; min-block-size: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.study-face-scroll > :first-child { margin-block-start: auto; }
+.study-face-scroll > :last-child { margin-block-end: auto; }
+.study-face .card-face { font-size: clamp(1.1em, 2.4vw, 1.35em); text-align: center; }
+.study-face .card-face:has(ul, ol, pre, table) { text-align: start; }
+.study-q-mini { padding-block-end: 10px; border-block-end: 1px solid var(--border); opacity: 0.65; }
+.study-q-mini .card-face { font-size: 0.9em; }
+.study-hint-btn { align-self: center; border: 0; background: transparent; color: var(--text-muted); font-size: 0.85em; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px 10px; }
+.study-face .hint { text-align: center; color: var(--text-secondary); margin: 0; }
+.study-type { flex: none; }
+.focus-study .quiz-options { flex: none; }
+.study-dock { inline-size: min(100%, 760px); margin: 0 auto; padding: 4px 16px 16px; box-sizing: border-box; min-block-size: 74px; display: flex; align-items: flex-end; }
+.study-dock > * { inline-size: 100%; }
+.study-dock-pad { display: block; }
+.study-main { min-block-size: 52px; font-size: 1em; }
+.study-main kbd { margin-inline-start: 10px; font-size: 0.72em; opacity: 0.7; }
+.focus-study .ratings { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.focus-study .ratings .btn { min-block-size: 56px; padding: 8px 4px; gap: 2px; }
+.focus-study .ratings .btn small { font-size: 0.95em; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.focus-study .ratings .btn span { font-size: 0.78em; color: var(--text-muted); font-weight: 600; }
+@media (max-width: 767px) {
+  .focus-study .study-head { padding: 6px 8px; }
+  .study-stage { padding: 4px 12px 8px; }
+  .study-face { padding: 20px 18px; }
+  .study-dock { padding: 4px 12px 12px; }
+  .focus-study kbd { display: none; }
+}

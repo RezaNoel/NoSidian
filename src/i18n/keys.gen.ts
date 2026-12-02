@@ -543,6 +543,9 @@ export interface MessageArgs {
   "focus-reward": undefined;
   "focus-block-name": undefined;
   "focus-minutes": undefined;
+  "focus-length": undefined;
+  "focus-less": undefined;
+  "focus-more": undefined;
   "focus-min": undefined;
   "focus-add-break": undefined;
   "focus-add-focus": undefined;
@@ -672,6 +675,7 @@ export interface MessageArgs {
   "srs-daily-goal": undefined;
   "srs-cards-note": undefined;
   "srs-type-answers": undefined;
+  "srs-focus-review": undefined;
   "srs-extract": undefined;
   "srs-extract-headers": undefined;
   "srs-extract-bullets": undefined;
@@ -1399,7 +1403,8 @@ export interface MessageArgs {
   "font-group-system": undefined;
   "font-load-system": undefined;
   "font-none": undefined;
-  "more-customize": undefined;
+  "more-edit": undefined;
+  "more-edit-done": undefined;
   "theme-christmas": undefined;
   "theme-matrix": undefined;
   "theme-new": undefined;
@@ -2272,6 +2277,9 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "focus-reward",
   "focus-block-name",
   "focus-minutes",
+  "focus-length",
+  "focus-less",
+  "focus-more",
   "focus-min",
   "focus-add-break",
   "focus-add-focus",
@@ -2401,6 +2409,7 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "srs-daily-goal",
   "srs-cards-note",
   "srs-type-answers",
+  "srs-focus-review",
   "srs-extract",
   "srs-extract-headers",
   "srs-extract-bullets",
@@ -3128,7 +3137,8 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "font-group-system",
   "font-load-system",
   "font-none",
-  "more-customize",
+  "more-edit",
+  "more-edit-done",
   "theme-christmas",
   "theme-matrix",
   "theme-new",
