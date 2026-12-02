@@ -1690,3 +1690,14 @@ err-sync-mass-delete = La sincronizzazione si è fermata prima di eliminare molt
 google-paste-help = Dopo l’approvazione, Google apre una pagina NoSidian con un pulsante Copia. Copia, torna qui e incolla. Sul computer, se il browser non torna da solo, copia invece l’indirizzo completo dalla barra.
 google-paste-label = Completa l’accesso
 err-google-bad-paste = Questo indirizzo non contiene un codice di accesso. Dopo aver approvato, copia l’indirizzo completo dalla barra del browser.
+
+## Web version (PWA)
+web-sync-about = Questa è la versione web. Il tuo vault è la cartella NoSidian nel tuo Google Drive: ciò che modifichi qui viene salvato subito lì, e le modifiche degli altri dispositivi arrivano alla sincronizzazione.
+web-drive-title = I tuoi vault in Google Drive
+web-drive-signin-hint = Accedi con Google per aprire i vault che le app per computer e telefono tengono in Google Drive.
+web-drive-none = Nel tuo Drive non c'è ancora nessun vault. Attiva Google Drive in Impostazioni › Sincronizzazione nell'app per computer o telefono, oppure crea qui un nuovo vault.
+web-drive-create = Nuovo vault in Google Drive
+web-drive-loading = Caricamento dei vault
+web-drive-not-configured = L'accesso con Google non è ancora configurato per questo sito.
+web-drive-refresh = Ricarica l'elenco
+web-vault-subtitle = Un vault è una cartella di semplici file Markdown. Qui è una cartella del tuo Google Drive, la stessa che sincronizzano le app per computer e telefono.

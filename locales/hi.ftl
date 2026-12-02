@@ -1690,3 +1690,14 @@ err-sync-mass-delete = बहुत सी फ़ाइलें हटाने
 google-paste-help = अनुमति देने के बाद Google एक NoSidian पेज खोलता है जिसमें कॉपी बटन है। कॉपी करें, यहाँ लौटें और चिपकाएँ। कंप्यूटर पर अगर ब्राउज़र खुद वापस न आए, तो पता पट्टी से पूरा पता कॉपी करें।
 google-paste-label = साइन इन पूरा करें
 err-google-bad-paste = इस पते में साइन इन कोड नहीं है। अनुमति देने के बाद पता पट्टी से पूरा पता कॉपी करें।
+
+## Web version (PWA)
+web-sync-about = यह वेब संस्करण है। आपकी वॉल्ट आपके Google Drive का NoSidian फ़ोल्डर है: यहाँ किए बदलाव तुरंत वहाँ सहेजे जाते हैं, और आपके दूसरे डिवाइसों के बदलाव सिंक होने पर आते हैं।
+web-drive-title = Google Drive में आपकी वॉल्ट
+web-drive-signin-hint = डेस्कटॉप और फ़ोन ऐप Google Drive में जो वॉल्ट रखते हैं, उन्हें खोलने के लिए Google से साइन इन करें।
+web-drive-none = आपके Drive में अभी कोई वॉल्ट नहीं है। डेस्कटॉप या फ़ोन ऐप में सेटिंग्स › सिंक से Google Drive चालू करें, या यहाँ नई वॉल्ट बनाएँ।
+web-drive-create = Google Drive में नई वॉल्ट
+web-drive-loading = वॉल्ट लोड हो रही हैं
+web-drive-not-configured = इस साइट के लिए Google साइन-इन अभी सेट नहीं है।
+web-drive-refresh = सूची फिर से लोड करें
+web-vault-subtitle = वॉल्ट सादी Markdown फ़ाइलों का फ़ोल्डर है। यहाँ यह आपके Google Drive का फ़ोल्डर है, वही जिससे डेस्कटॉप और फ़ोन ऐप सिंक होते हैं।

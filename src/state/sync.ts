@@ -10,6 +10,11 @@ import { createEffect, createRoot, createSignal, on } from "solid-js";
 import { t } from "../i18n";
 import { backend } from "../backend";
 import { inTauri } from "./backend";
+import { isWeb } from "../web/env";
+
+/** Browser version: the vault already is the Drive folder; a run fetches what other devices changed. */
+const web = isWeb;
+const canSync = () => inTauri() || web();
 import { flushAll } from "./flush";
 import { appDoc, loadVaultDocs } from "./persist";
 import { askConfirm, isMobile, toast } from "./ui";
@@ -89,6 +94,7 @@ export function syncErrorText(e: unknown): string {
 }
 
 export async function refreshSyncInfo(): Promise<void> {
+  if (web()) return refreshWebInfo();
   if (!inTauri() || !vault()) return;
   try { s.setInfo(await call<SyncInfo>("sync_info")); } catch { /* keep the last known */ }
   try { s.setDrive(await call<GoogleStatus>("google_status", { service: "drive" })); } catch { /* keep */ }
@@ -105,6 +111,16 @@ export async function configureSync(patch: Partial<SyncConfig>): Promise<void> {
 
 export async function connectDrive(): Promise<void> {
   if (s.busy()) return;
+  if (web()) {
+    s.setBusy("connect");
+    try {
+      const g = await import("../web/google");
+      await g.signIn();
+      await refreshWebInfo();
+      void syncNow(false);
+    } catch (e) { toast(syncErrorText(e), true); } finally { s.setBusy(""); }
+    return;
+  }
   s.setBusy("connect");
   const { listen } = await import("@tauri-apps/api/event");
   const stop = await listen<string>("google-auth-url", (ev) => {
@@ -124,6 +140,7 @@ export async function cancelDriveSignIn(): Promise<void> {
 }
 
 export async function disconnectDrive(): Promise<void> {
+  if (web()) { await (await import("../web/google")).signOut(); await refreshWebInfo(); return; }
   try { s.setDrive(await call<GoogleStatus>("google_disconnect", { service: "drive" })); } catch (e) { toast(syncErrorText(e), true); }
 }
 
@@ -181,6 +198,7 @@ export function syncNow(manual = true): Promise<void> {
 }
 
 async function run(manual: boolean, allowMassDelete = false): Promise<void> {
+  if (web()) return runWeb(manual);
   if (!inTauri() || !vault()) return;
   if (!s.info()) await refreshSyncInfo();
   if (!syncReady()) {
@@ -240,7 +258,7 @@ function schedule(): void {
 
 /** Call once the workspace is open. Re-reads settings when the vault changes. */
 export function startVaultSync(): void {
-  if (started || typeof window === "undefined" || !inTauri()) return;
+  if (started || typeof window === "undefined" || !canSync()) return;
   started = true;
   createRoot(() => {
     // A vault opened: learn its sync settings, then run.
@@ -265,4 +283,47 @@ export function startVaultSync(): void {
   // Phones: the app coming back from the background.
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") wake(); });
   window.addEventListener("online", wake);
+}
+
+// ---------- Browser version ----------
+
+let webLast = 0;
+
+async function refreshWebInfo(): Promise<void> {
+  const [g, d] = await Promise.all([import("../web/google"), import("../backend/drive")]);
+  const open = vault() ? d.openDriveVault() : null;
+  const account = g.googleAccount();
+  s.setDrive({ configured: g.googleConfigured(), connected: !!account, account: account ? account.email || account.name : null });
+  s.setInfo(open ? {
+    config: { provider: "drive", driveFolderId: open.id, driveFolderName: open.name, webdavFolder: null, maxMb: 50 },
+    vaultName: open.name, lastSyncMs: webLast, tracked: 0, webdavUrl: null, webdavUser: null,
+  } : null);
+}
+
+async function runWeb(manual: boolean): Promise<void> {
+  if (!vault()) return;
+  const [g, d] = await Promise.all([import("../web/google"), import("../backend/drive")]);
+  if (!d.openDriveVault()) return;
+  s.setPhase("syncing");
+  await flushAll();
+  try {
+    await g.getToken(manual);
+    const changed = await d.pullFromDrive();
+    webLast = Date.now();
+    s.setPhase("idle");
+    s.setMessage("");
+    s.setInfo((i) => (i ? { ...i, lastSyncMs: webLast } : i));
+    const report: SyncReport = { uploaded: 0, downloaded: changed.length, removedLocal: 0, removedRemote: 0, conflicts: [], changed, skipped: [], errors: [] };
+    s.setLast(report);
+    if (changed.length) {
+      await reloadChanged(changed);
+      if (changed.some((p) => p.startsWith(".nosidian/"))) await loadVaultDocs();
+    }
+    if (manual) toast(summary(report));
+  } catch (e) {
+    const code = (e as { code?: string })?.code ?? "";
+    s.setPhase(code === "google-offline" ? "offline" : "error");
+    s.setMessage(syncErrorText(e));
+    if (manual) toast(syncErrorText(e), true);
+  }
 }

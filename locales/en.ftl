@@ -1704,3 +1704,14 @@ err-sync-mass-delete = Sync stopped before deleting many files.
 google-paste-help = After you approve, Google opens a NoSidian page with a Copy button. Copy, come back here and paste. On a computer, if the browser does not come back by itself, copy the whole address from the address bar instead.
 google-paste-label = Finish sign-in
 err-google-bad-paste = That address has no sign-in code. Copy the full address from the browser bar after you approve.
+
+## Web version (PWA)
+web-sync-about = This is the web version. Your vault is the NoSidian folder in your Google Drive: what you change here is saved there right away, and changes from your other devices arrive when it syncs.
+web-drive-title = Your vaults in Google Drive
+web-drive-signin-hint = Sign in with Google to open the vaults that the desktop and phone apps keep in Google Drive.
+web-drive-none = There is no vault in your Drive yet. Turn on Google Drive in Settings › Sync in the desktop or phone app, or make a new vault here.
+web-drive-create = New vault in Google Drive
+web-drive-loading = Loading vaults
+web-drive-not-configured = Google sign-in is not set up for this site yet.
+web-drive-refresh = Reload the list
+web-vault-subtitle = A vault is a folder of plain Markdown files. Here it is a folder in your Google Drive, the same one your desktop and phone apps sync to.

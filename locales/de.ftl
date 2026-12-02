@@ -1690,3 +1690,14 @@ err-sync-mass-delete = Die Synchronisierung wurde vor dem Löschen vieler Dateie
 google-paste-help = Nach der Zustimmung öffnet Google eine NoSidian-Seite mit einer Kopieren-Schaltfläche. Kopiere, komm hierher zurück und füge ein. Am Computer kopierst du sonst die ganze Adresse aus der Adressleiste, falls der Browser nicht von selbst zurückkehrt.
 google-paste-label = Anmeldung abschließen
 err-google-bad-paste = Diese Adresse enthält keinen Anmeldecode. Kopiere nach der Zustimmung die vollständige Adresse aus der Adressleiste.
+
+## Web version (PWA)
+web-sync-about = Das ist die Webversion. Dein Tresor ist der NoSidian-Ordner in deinem Google Drive: Was du hier änderst, wird sofort dort gespeichert, und Änderungen deiner anderen Geräte kommen beim Synchronisieren an.
+web-drive-title = Deine Tresore in Google Drive
+web-drive-signin-hint = Melde dich mit Google an, um die Tresore zu öffnen, die die Desktop- und Handy-App in Google Drive ablegen.
+web-drive-none = In deinem Drive gibt es noch keinen Tresor. Schalte Google Drive in der Desktop- oder Handy-App unter Einstellungen › Sync ein oder lege hier einen neuen Tresor an.
+web-drive-create = Neuer Tresor in Google Drive
+web-drive-loading = Tresore werden geladen
+web-drive-not-configured = Die Google-Anmeldung ist für diese Seite noch nicht eingerichtet.
+web-drive-refresh = Liste neu laden
+web-vault-subtitle = Ein Tresor ist ein Ordner mit einfachen Markdown-Dateien. Hier ist es ein Ordner in deinem Google Drive, derselbe, mit dem sich die Desktop- und Handy-App synchronisieren.

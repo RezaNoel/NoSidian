@@ -1685,3 +1685,14 @@ err-sync-mass-delete = 多くのファイルを削除する前に同期を止め
 google-paste-help = 許可すると、Google がコピー ボタン付きの NoSidian のページを開きます。コピーしてここに戻り、貼り付けてください。パソコンでブラウザーが自動で戻らない場合は、アドレスバーのアドレス全体をコピーしてください。
 google-paste-label = ログインを完了
 err-google-bad-paste = このアドレスにはログインコードがありません。許可した後、アドレスバーのアドレス全体をコピーしてください。
+
+## Web version (PWA)
+web-sync-about = これはウェブ版です。保管庫は Google ドライブの NoSidian フォルダーそのものです。ここでの変更はすぐにそこへ保存され、ほかの端末の変更は同期のときに届きます。
+web-drive-title = Google ドライブの保管庫
+web-drive-signin-hint = パソコン版とスマホ版が Google ドライブに置いた保管庫を開くには、Google でログインしてください。
+web-drive-none = ドライブにはまだ保管庫がありません。パソコン版かスマホ版の設定 › 同期で Google ドライブをオンにするか、ここで新しい保管庫を作ってください。
+web-drive-create = Google ドライブに新しい保管庫
+web-drive-loading = 保管庫を読み込み中
+web-drive-not-configured = このサイトではまだ Google ログインが設定されていません。
+web-drive-refresh = 一覧を再読み込み
+web-vault-subtitle = 保管庫はプレーンな Markdown ファイルのフォルダーです。ここでは Google ドライブ上のフォルダーで、パソコン版とスマホ版が同期しているものと同じです。

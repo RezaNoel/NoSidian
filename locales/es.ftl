@@ -1690,3 +1690,14 @@ err-sync-mass-delete = La sincronización se detuvo antes de borrar muchos archi
 google-paste-help = Después de aprobar, Google abre una página de NoSidian con un botón Copiar. Copia, vuelve aquí y pega. En el ordenador, si el navegador no vuelve solo, copia la dirección completa de la barra.
 google-paste-label = Terminar el inicio de sesión
 err-google-bad-paste = Esa dirección no tiene código de inicio de sesión. Copia la dirección completa de la barra del navegador después de aprobar.
+
+## Web version (PWA)
+web-sync-about = Esta es la versión web. Tu bóveda es la carpeta NoSidian de tu Google Drive: lo que cambies aquí se guarda allí al momento y los cambios de tus otros dispositivos llegan al sincronizar.
+web-drive-title = Tus bóvedas en Google Drive
+web-drive-signin-hint = Inicia sesión con Google para abrir las bóvedas que las apps de escritorio y de móvil guardan en Google Drive.
+web-drive-none = Aún no hay ninguna bóveda en tu Drive. Activa Google Drive en Ajustes › Sincronización en la app de escritorio o de móvil, o crea una bóveda nueva aquí.
+web-drive-create = Nueva bóveda en Google Drive
+web-drive-loading = Cargando bóvedas
+web-drive-not-configured = El inicio de sesión con Google aún no está configurado en este sitio.
+web-drive-refresh = Recargar la lista
+web-vault-subtitle = Una bóveda es una carpeta de archivos Markdown. Aquí es una carpeta de tu Google Drive, la misma que sincronizan las apps de escritorio y de móvil.

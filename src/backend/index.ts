@@ -14,6 +14,8 @@ import {
   type WorkspaceProfile,
 } from "../state/types";
 import { memoryBackend } from "./memory";
+import { driveBackend } from "./drive";
+import { isWeb } from "../web/env";
 
 export interface VaultBackend {
   openSampleVault(): Promise<Vault>;
@@ -181,4 +183,5 @@ const tauriBackend: VaultBackend = {
   mcpRespond: (id, body) => invoke("mcp_respond", { id, body }),
 };
 
-export const backend: VaultBackend = inTauri() ? tauriBackend : memoryBackend;
+// Desktop/phone app: Rust. Browser version (PWA): Google Drive. Dev server and tests: memory.
+export const backend: VaultBackend = inTauri() ? tauriBackend : isWeb() ? driveBackend : memoryBackend;

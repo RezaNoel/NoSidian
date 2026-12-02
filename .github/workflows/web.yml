@@ -1,0 +1,30 @@
+# Builds the browser version (PWA) for rezanoel.ir/nosidian/app/. The Google
+# Web client id (public, but kept with the other Google settings) comes from
+# the GOOGLE_WEB_CLIENT_ID secret. Download the "nosidian-web" artifact and
+# copy its files into public/nosidian/app/ of the website repository.
+name: web
+
+on:
+  push:
+    branches: [main, "claude/project-thread-aposoc"]
+  workflow_dispatch:
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build:web
+        env:
+          VITE_GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+      - name: Check the client id made it in
+        run: |
+          if [ -z "${{ secrets.GOOGLE_WEB_CLIENT_ID }}" ]; then echo "::warning::GOOGLE_WEB_CLIENT_ID is empty: sign-in will be off"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nosidian-web
+          path: dist-web
+          retention-days: 30

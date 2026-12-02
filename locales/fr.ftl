@@ -1690,3 +1690,14 @@ err-sync-mass-delete = La synchronisation s’est arrêtée avant de supprimer b
 google-paste-help = Après votre accord, Google ouvre une page NoSidian avec un bouton Copier. Copiez, revenez ici et collez. Sur ordinateur, si le navigateur ne revient pas seul, copiez plutôt l’adresse complète de la barre.
 google-paste-label = Terminer la connexion
 err-google-bad-paste = Cette adresse ne contient pas de code de connexion. Copiez l’adresse complète de la barre du navigateur après avoir accepté.
+
+## Web version (PWA)
+web-sync-about = Ceci est la version web. Votre coffre est le dossier NoSidian de votre Google Drive : ce que vous modifiez ici y est enregistré aussitôt, et les modifications de vos autres appareils arrivent à la synchronisation.
+web-drive-title = Vos coffres dans Google Drive
+web-drive-signin-hint = Connectez-vous avec Google pour ouvrir les coffres que les applications ordinateur et téléphone gardent dans Google Drive.
+web-drive-none = Il n'y a pas encore de coffre dans votre Drive. Activez Google Drive dans Réglages › Synchronisation de l'application ordinateur ou téléphone, ou créez un coffre ici.
+web-drive-create = Nouveau coffre dans Google Drive
+web-drive-loading = Chargement des coffres
+web-drive-not-configured = La connexion Google n'est pas encore configurée pour ce site.
+web-drive-refresh = Recharger la liste
+web-vault-subtitle = Un coffre est un dossier de fichiers Markdown. Ici, c'est un dossier de votre Google Drive, celui que synchronisent les applications ordinateur et téléphone.
