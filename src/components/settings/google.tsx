@@ -7,6 +7,7 @@ import { inTauri } from "../../state/backend";
 import { toast } from "../../state/ui";
 import { cancelGoogleSignIn, connectGoogle, disconnectGoogle, googleAuthUrl, googleBusy, googlePrefs, googleStatus, refreshGoogleStatus, syncGoogle } from "../../state/google";
 import { Toggle } from "../controls";
+import { PasteRedirect } from "./PasteRedirect";
 
 export function GoogleCalendarSettings() {
   onMount(() => void refreshGoogleStatus());
@@ -29,6 +30,7 @@ export function GoogleCalendarSettings() {
                   <button class="btn sm" onClick={() => void backend.openUrl(googleAuthUrl())}>{t("cal-google-open-link")}</button>
                   <button class="btn sm" onClick={() => void navigator.clipboard?.writeText(googleAuthUrl()).then(() => toast(t("copied")))}>{t("cal-google-copy-link")}</button>
                 </div>
+                <PasteRedirect />
               </Show>
             </div>
           }

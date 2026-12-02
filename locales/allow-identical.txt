@@ -144,3 +144,9 @@ fr:wb-h
 fr:wb-h-min
 fr:wb-min
 fr:wb-min-unit
+# Product and protocol names
+*:sync-drive
+*:sync-webdav
+*:sync-mb
+de:sync-phase-offline
+it:sync-phase-offline

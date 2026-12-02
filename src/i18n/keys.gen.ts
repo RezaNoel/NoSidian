@@ -1744,6 +1744,66 @@ export interface MessageArgs {
   "update-installed": { version: string | number };
   "update-check-failed": undefined;
   "update-unsupported": undefined;
+  "stab-sync": undefined;
+  "sync-app-only": undefined;
+  "sync-about": undefined;
+  "sync-provider": undefined;
+  "sync-off": undefined;
+  "sync-drive": undefined;
+  "sync-webdav": undefined;
+  "sync-folder-tools": undefined;
+  "sync-drive-about": undefined;
+  "sync-drive-connected": undefined;
+  "sync-webdav-about": undefined;
+  "sync-webdav-url": undefined;
+  "sync-webdav-user": undefined;
+  "sync-webdav-password": undefined;
+  "sync-webdav-examples": undefined;
+  "sync-checking": undefined;
+  "sync-webdav-connect": undefined;
+  "sync-webdav-connected": undefined;
+  "sync-folder-is": { name: string | number };
+  "sync-folder-new": { name: string | number };
+  "sync-folder-pick": undefined;
+  "sync-folder-none": undefined;
+  "sync-folder-pick-help": undefined;
+  "sync-linked": { name: string | number };
+  "sync-running": undefined;
+  "sync-never": undefined;
+  "sync-skipped": { count: string | number; mb: string | number };
+  "sync-auto": undefined;
+  "sync-auto-help": undefined;
+  "sync-every": undefined;
+  "sync-minutes": { count: string | number };
+  "sync-max-size": undefined;
+  "sync-max-size-help": undefined;
+  "sync-mb": { count: string | number };
+  "sync-conflict-help": undefined;
+  "sync-some-failed": { count: string | number };
+  "sync-conflicts": { count: string | number };
+  "sync-mass-title": undefined;
+  "sync-mass-body": { count: string | number };
+  "sync-mass-confirm": undefined;
+  "sync-mass-stopped": undefined;
+  "sync-done-counts": { down: string | number; up: string | number };
+  "sync-done-nothing": undefined;
+  "sync-status-title": undefined;
+  "sync-phase-idle": undefined;
+  "sync-phase-syncing": undefined;
+  "sync-phase-offline": undefined;
+  "sync-phase-error": undefined;
+  "err-sync-failed": undefined;
+  "err-sync-offline": undefined;
+  "err-sync-signed-out": undefined;
+  "err-sync-quota": undefined;
+  "err-sync-not-configured": undefined;
+  "err-sync-busy": undefined;
+  "err-sync-bad-url": undefined;
+  "err-sync-io": undefined;
+  "err-sync-mass-delete": undefined;
+  "google-paste-help": undefined;
+  "google-paste-label": undefined;
+  "err-google-bad-paste": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -3491,5 +3551,65 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "update-latest",
   "update-installed",
   "update-check-failed",
-  "update-unsupported"
+  "update-unsupported",
+  "stab-sync",
+  "sync-app-only",
+  "sync-about",
+  "sync-provider",
+  "sync-off",
+  "sync-drive",
+  "sync-webdav",
+  "sync-folder-tools",
+  "sync-drive-about",
+  "sync-drive-connected",
+  "sync-webdav-about",
+  "sync-webdav-url",
+  "sync-webdav-user",
+  "sync-webdav-password",
+  "sync-webdav-examples",
+  "sync-checking",
+  "sync-webdav-connect",
+  "sync-webdav-connected",
+  "sync-folder-is",
+  "sync-folder-new",
+  "sync-folder-pick",
+  "sync-folder-none",
+  "sync-folder-pick-help",
+  "sync-linked",
+  "sync-running",
+  "sync-never",
+  "sync-skipped",
+  "sync-auto",
+  "sync-auto-help",
+  "sync-every",
+  "sync-minutes",
+  "sync-max-size",
+  "sync-max-size-help",
+  "sync-mb",
+  "sync-conflict-help",
+  "sync-some-failed",
+  "sync-conflicts",
+  "sync-mass-title",
+  "sync-mass-body",
+  "sync-mass-confirm",
+  "sync-mass-stopped",
+  "sync-done-counts",
+  "sync-done-nothing",
+  "sync-status-title",
+  "sync-phase-idle",
+  "sync-phase-syncing",
+  "sync-phase-offline",
+  "sync-phase-error",
+  "err-sync-failed",
+  "err-sync-offline",
+  "err-sync-signed-out",
+  "err-sync-quota",
+  "err-sync-not-configured",
+  "err-sync-busy",
+  "err-sync-bad-url",
+  "err-sync-io",
+  "err-sync-mass-delete",
+  "google-paste-help",
+  "google-paste-label",
+  "err-google-bad-paste"
 ];
