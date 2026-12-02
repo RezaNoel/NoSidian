@@ -75,13 +75,15 @@ function saveToken() {
 let pending: Promise<string> | null = null;
 
 const valid = () => !!token && Date.now() < expiresAt - 60_000;
+/** A usable token is at hand (no network, no Google window). */
+export const hasToken = (): boolean => valid();
 
 function request(prompt: "" | "consent" | "select_account"): Promise<string> {
   if (!googleConfigured()) return Promise.reject({ code: "google-not-configured", detail: "" });
   return loadGis().then((g) => new Promise<string>((resolve, reject) => {
     let done = false;
     // Silent attempts that never answer (blocked third-party cookies) give up.
-    const timer = prompt === "" ? setTimeout(() => { if (!done) { done = true; reject({ code: "google-signed-out", detail: "timeout" }); } }, 12_000) : undefined;
+    const timer = prompt === "" ? setTimeout(() => { if (!done) { done = true; reject({ code: "google-signed-out", detail: "timeout" }); } }, 6_000) : undefined;
     const client = g.accounts.oauth2.initTokenClient({
       client_id: webClientId(),
       scope: DRIVE_SCOPE,

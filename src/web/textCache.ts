@@ -9,6 +9,8 @@ interface Entry { md5: string; text: string }
 let db: Promise<IDBDatabase | null> | null = null;
 function open(): Promise<IDBDatabase | null> {
   db ??= new Promise((resolve) => {
+    // Never hold up startup: no answer in 3 s means no local copy.
+    setTimeout(() => resolve(null), 3000);
     try {
       const r = indexedDB.open(DB, 2);
       r.onupgradeneeded = () => {

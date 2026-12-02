@@ -8,6 +8,7 @@ import { defaultProfile, type Vault, type VaultTree, type WorkspaceProfile } fro
 import type { Snapshot, VaultBackend } from "./index";
 import { memoryLinks, memorySearch, memorySummaries, memoryTags, type Doc } from "./memoryIndex";
 import * as drive from "../web/drive";
+import { hasToken } from "../web/google";
 import { cacheDelete, cacheGet, cachePut, vaultGet, vaultPut } from "../web/textCache";
 
 const ROOT_PREFIX = "gdrive:";
@@ -293,7 +294,13 @@ export const driveBackend: VaultBackend = {
     if (cur?.id === id) return vaultOf(cur);
     const snap = await vaultGet<VaultCopy>(id);
     if (snap?.v === 1) cur = fromSnapshot(snap);
-    else { cur = await load(id); await persist(cur, true); }
+    else {
+      // No copy here yet: only fetch with a token at hand, never wait on a
+      // Google window at startup (the vault list asks to sign in instead).
+      if (!hasToken()) throw { code: "google-signed-out", detail: "" };
+      cur = await load(id);
+      await persist(cur, true);
+    }
     history.clear();
     return vaultOf(cur);
   },
