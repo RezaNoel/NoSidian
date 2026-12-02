@@ -136,6 +136,9 @@ jobs:
           # Google sign-in for Calendar and Drive sync, same desktop OAuth client as the exe.
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          # Phones sign in through a web client that redirects to rezanoel.ir/nosidian/auth.html.
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+          GOOGLE_WEB_CLIENT_SECRET: ${{ secrets.GOOGLE_WEB_CLIENT_SECRET }}
         run: |
           APK_DIR=src-tauri/gen/android/app/build/outputs/apk/universal/release
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)

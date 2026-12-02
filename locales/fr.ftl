@@ -1687,6 +1687,6 @@ err-sync-bad-url = L’adresse du serveur doit commencer par https://
 err-sync-io = Un fichier du coffre n’a pas pu être lu ou écrit.
 err-sync-mass-delete = La synchronisation s’est arrêtée avant de supprimer beaucoup de fichiers.
 
-google-paste-help = Si vous avez accepté mais que le navigateur n’est pas revenu à NoSidian, copiez l’adresse complète de la barre du navigateur (elle commence par http://127.0.0.1) et collez-la ici.
+google-paste-help = Après votre accord, Google ouvre une page NoSidian avec un bouton Copier. Copiez, revenez ici et collez. Sur ordinateur, si le navigateur ne revient pas seul, copiez plutôt l’adresse complète de la barre.
 google-paste-label = Terminer la connexion
 err-google-bad-paste = Cette adresse ne contient pas de code de connexion. Copiez l’adresse complète de la barre du navigateur après avoir accepté.

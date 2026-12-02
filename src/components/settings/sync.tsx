@@ -148,7 +148,7 @@ function LinkedFolder() {
             <div class="sync-folders" role="list">
               <For each={l()}>
                 {(r) => (
-                  <button role="listitem" class="btn sm" classList={{ primary: isLinked(r) }} disabled={isLinked(r)} onClick={() => pick(r)} dir="auto">{r.name}</button>
+                  <button role="listitem" class="btn sm" classList={{ primary: isLinked(r) }} disabled={isLinked(r)} onClick={() => pick(r)} dir="auto">{r.name}{r.detail ? ` (${r.detail})` : ""}</button>
                 )}
               </For>
             </div>

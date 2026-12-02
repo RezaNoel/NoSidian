@@ -82,6 +82,8 @@ pub struct SyncInfo {
 pub struct RemoteVault {
     id: String,
     name: String,
+    /// Device that made the folder, or when it was made, to tell folders with the same name apart.
+    detail: String,
 }
 
 fn err(code: &'static str, detail: impl ToString) -> CommandError {
@@ -197,10 +199,19 @@ pub fn sync_remote_vaults(app: AppHandle, g: State<'_, Google>, provider: String
             let mut d = DriveClient { app: &app, g: &g, token: None };
             let Some(root) = d.find_root().map_err(from_remote)? else { return Ok(vec![]) };
             let q = format!("'{root}' in parents and mimeType='{FOLDER}' and trashed=false and appProperties has {{ key='nosidian' and value='vault' }}");
-            let files = d.list_query(&q, "id,name").map_err(from_remote)?;
+            let files = d.list_query(&q, "id,name,appProperties,createdTime").map_err(from_remote)?;
             Ok(files
                 .into_iter()
-                .filter_map(|f| Some(RemoteVault { id: f.get("id")?.as_str()?.to_string(), name: f.get("name")?.as_str()?.to_string() }))
+                .filter_map(|f| {
+                    let device = f.pointer("/appProperties/device").and_then(|x| x.as_str()).unwrap_or("");
+                    let created = f.get("createdTime").and_then(|x| x.as_str()).unwrap_or("");
+                    let detail = match (device, created.get(..10)) {
+                        ("", Some(day)) => day.to_string(),
+                        (dev, Some(day)) => format!("{dev} · {day}"),
+                        (dev, None) => dev.to_string(),
+                    };
+                    Some(RemoteVault { id: f.get("id")?.as_str()?.to_string(), name: f.get("name")?.as_str()?.to_string(), detail })
+                })
                 .collect())
         }
         "webdav" => {
@@ -218,7 +229,7 @@ pub fn sync_remote_vaults(app: AppHandle, g: State<'_, Google>, provider: String
                 .filter(|e| e.collection)
                 .filter_map(|e| {
                     let name = e.path.strip_prefix(&base_path)?.trim_matches('/').to_string();
-                    (!name.is_empty() && !name.contains('/')).then(|| RemoteVault { id: name.clone(), name })
+                    (!name.is_empty() && !name.contains('/')).then(|| RemoteVault { id: name.clone(), name, detail: String::new() })
                 })
                 .collect())
         }
@@ -238,11 +249,12 @@ pub fn sync_run(app: AppHandle, state: State<'_, AppState>, g: State<'_, Google>
         let dir = sync_dir(&root);
         let state_path = dir.join("state.json");
         let mut st: SyncState = read_or_default(&state_path);
+        let device = label.rsplit(' ').next().unwrap_or("").chars().take(40).collect::<String>();
         let opts = SyncOptions { conflict_label: label, max_bytes: config.max_mb * 1024 * 1024, allow_mass_delete, now_ms: now_ms() };
         let outcome = match config.provider.as_str() {
             "drive" => {
                 let client = DriveClient { app: &app, g: &g, token: None };
-                let mut remote = DriveRemote::open(client, &mut config, &root).map_err(from_remote)?;
+                let mut remote = DriveRemote::open(client, &mut config, &root, &device).map_err(from_remote)?;
                 write_json_atomic(&dir.join("config.json"), &config)?;
                 engine::sync(&root, &mut remote, &mut st, &opts)
             }
@@ -454,7 +466,7 @@ struct DriveRemote<'a> {
 
 impl<'a> DriveRemote<'a> {
     /// Find or create the vault folder (and the `NoSidian` folder above it).
-    fn open(mut client: DriveClient<'a>, config: &mut SyncConfig, root: &Path) -> Result<Self, RemoteError> {
+    fn open(mut client: DriveClient<'a>, config: &mut SyncConfig, root: &Path, device: &str) -> Result<Self, RemoteError> {
         let vault_id = match config.drive_folder_id.clone() {
             Some(id) => id,
             None => {
@@ -463,7 +475,7 @@ impl<'a> DriveRemote<'a> {
                     None => client.create_folder("NoSidian", None, json!({ "nosidian": "root" }))?,
                 };
                 let name = vault_name(root);
-                let id = client.create_folder(&name, Some(&top), json!({ "nosidian": "vault" }))?;
+                let id = client.create_folder(&name, Some(&top), json!({ "nosidian": "vault", "device": device }))?;
                 config.drive_folder_id = Some(id.clone());
                 config.drive_folder_name = Some(name);
                 id

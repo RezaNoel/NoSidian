@@ -6,6 +6,8 @@ fn main() {
     // The Google client is compiled in from the build environment.
     println!("cargo:rerun-if-env-changed=GOOGLE_CLIENT_ID");
     println!("cargo:rerun-if-env-changed=GOOGLE_CLIENT_SECRET");
+    println!("cargo:rerun-if-env-changed=GOOGLE_WEB_CLIENT_ID");
+    println!("cargo:rerun-if-env-changed=GOOGLE_WEB_CLIENT_SECRET");
     // The share sheet plugin is an Android-only dependency, so its permission
     // may only be granted when building for Android.
     let mobile = std::path::Path::new("capabilities/mobile.json");

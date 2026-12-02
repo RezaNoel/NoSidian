@@ -21,7 +21,7 @@ export function PasteRedirect() {
     <form class="stack" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
       <p class="hint">{t("google-paste-help")}</p>
       <div class="row">
-        <input class="input" dir="ltr" inputmode="url" placeholder="http://127.0.0.1:…/?state=…&code=…" aria-label={t("google-paste-label")} value={value()} onInput={(e) => setValue(e.currentTarget.value)} />
+        <input class="input" dir="ltr" inputmode="url" placeholder="…?state=…&code=…" aria-label={t("google-paste-label")} value={value()} onInput={(e) => setValue(e.currentTarget.value)} />
         <button class="btn sm" type="submit" disabled={!value().includes("code=") && !value().includes("error=")}>{t("google-paste-label")}</button>
       </div>
     </form>

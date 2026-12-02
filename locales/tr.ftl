@@ -1687,6 +1687,6 @@ err-sync-bad-url = Sunucu adresi https:// ile başlamalı
 err-sync-io = Kasadaki bir dosya okunamadı veya yazılamadı.
 err-sync-mass-delete = Eşitleme çok sayıda dosyayı silmeden önce durdu.
 
-google-paste-help = Onay verdin ama tarayıcı NoSidian'a dönmediyse, adres çubuğundaki adresin tamamını (http://127.0.0.1 ile başlar) kopyalayıp buraya yapıştır.
+google-paste-help = Onay verince Google, Kopyala düğmesi olan bir NoSidian sayfası açar. Kopyala, buraya dön ve yapıştır. Bilgisayarda tarayıcı kendiliğinden dönmezse adres çubuğundaki adresin tamamını kopyala.
 google-paste-label = Girişi tamamla
 err-google-bad-paste = Bu adreste giriş kodu yok. Onay verdikten sonra adres çubuğundaki adresin tamamını kopyala.

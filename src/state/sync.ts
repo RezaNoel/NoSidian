@@ -45,7 +45,7 @@ export interface SyncReport {
   errors: string[];
 }
 
-export interface RemoteVault { id: string; name: string }
+export interface RemoteVault { id: string; name: string; detail: string }
 interface GoogleStatus { configured: boolean; connected: boolean; account: string | null }
 
 /** Per-device choices: whether to sync by itself and how often. */

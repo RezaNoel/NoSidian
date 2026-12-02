@@ -1682,6 +1682,6 @@ err-sync-bad-url = 서버 주소는 https://로 시작해야 합니다
 err-sync-io = 보관함의 파일을 읽거나 쓸 수 없었습니다.
 err-sync-mass-delete = 많은 파일을 삭제하기 전에 동기화를 멈췄습니다.
 
-google-paste-help = 승인했는데 브라우저가 NoSidian으로 돌아오지 않으면 주소 표시줄의 전체 주소(http://127.0.0.1로 시작)를 복사해 여기에 붙여 넣으세요.
+google-paste-help = 승인하면 Google이 복사 버튼이 있는 NoSidian 페이지를 엽니다. 복사한 뒤 여기로 돌아와 붙여 넣으세요. 컴퓨터에서 브라우저가 저절로 돌아오지 않으면 주소 표시줄의 전체 주소를 복사하세요.
 google-paste-label = 로그인 완료
 err-google-bad-paste = 이 주소에는 로그인 코드가 없습니다. 승인한 뒤 주소 표시줄의 전체 주소를 복사하세요.
