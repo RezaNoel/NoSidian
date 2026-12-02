@@ -1,13 +1,17 @@
 # Builds the browser version (PWA) for rezanoel.ir/nosidian/app/. The Google
 # Web client id (public, but kept with the other Google settings) comes from
-# the GOOGLE_WEB_CLIENT_ID secret. Download the "nosidian-web" artifact and
-# copy its files into public/nosidian/app/ of the website repository.
+# the GOOGLE_WEB_CLIENT_ID secret. The result is uploaded as the
+# "nosidian-web" artifact and also kept on the `web-dist` branch; copy its
+# files into public/nosidian/app/ of the website repository.
 name: web
 
 on:
   push:
     branches: [main, "claude/project-thread-aposoc"]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   web:
@@ -28,3 +32,12 @@ jobs:
           name: nosidian-web
           path: dist-web
           retention-days: 30
+      - name: Keep the build on the web-dist branch
+        run: |
+          cd dist-web
+          git init -q -b web-dist
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Web build of ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" web-dist
