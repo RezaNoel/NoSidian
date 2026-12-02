@@ -1984,3 +1984,5 @@ err-github-offline = Sin conexión a internet con GitHub.
 err-github-denied = Se canceló el inicio de sesión en GitHub.
 err-github-expired = El código de GitHub caducó. Vuelve a iniciar sesión.
 err-github-failed = El inicio de sesión en GitHub no terminó. Inténtalo de nuevo.
+cloud-github-unset = Aún no configurado en esta versión
+cloud-github-code = Escribe este código en la página de GitHub:

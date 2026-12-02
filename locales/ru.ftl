@@ -1990,3 +1990,5 @@ err-github-offline = Нет подключения к GitHub.
 err-github-denied = Вход в GitHub отменён.
 err-github-expired = Срок действия кода GitHub истёк. Войдите снова.
 err-github-failed = Вход в GitHub не завершён. Попробуйте ещё раз.
+cloud-github-unset = В этой сборке ещё не настроено
+cloud-github-code = Введите этот код на странице GitHub:

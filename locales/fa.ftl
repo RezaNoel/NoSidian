@@ -1972,3 +1972,5 @@ err-github-offline = اتصال اینترنت به گیت‌هاب برقرار
 err-github-denied = ورود به گیت‌هاب لغو شد.
 err-github-expired = کد گیت‌هاب منقضی شد. دوباره وارد شوید.
 err-github-failed = ورود به گیت‌هاب کامل نشد. دوباره امتحان کنید.
+cloud-github-unset = هنوز در این نسخه راه‌اندازی نشده
+cloud-github-code = این کد را در صفحه‌ی گیت‌هاب وارد کن:

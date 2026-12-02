@@ -1967,3 +1967,5 @@ err-github-offline = 无法连接到 GitHub。
 err-github-denied = 已取消 GitHub 登录。
 err-github-expired = GitHub 代码已过期，请重新登录。
 err-github-failed = GitHub 登录未完成，请重试。
+cloud-github-unset = 此版本尚未配置
+cloud-github-code = 请在 GitHub 页面输入此代码：

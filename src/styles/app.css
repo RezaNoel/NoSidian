@@ -883,3 +883,5 @@ label.btn:focus-within { box-shadow: var(--focus-ring); }
 .cloud-list-head .muted { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cloud-empty { padding: 8px 4px; }
 .vault-card.open .cloud-list .list-row { inline-size: 100%; }
+.cloud-code { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 0 16px 16px; }
+.cloud-code strong { font-family: var(--font-mono); font-size: 1.3em; letter-spacing: 0.08em; }

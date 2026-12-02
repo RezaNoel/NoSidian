@@ -2001,3 +2001,5 @@ err-github-offline = No internet connection to GitHub.
 err-github-denied = GitHub sign-in was cancelled.
 err-github-expired = The GitHub code expired. Sign in again.
 err-github-failed = GitHub sign-in did not finish. Try again.
+cloud-github-unset = Not set up in this build yet
+cloud-github-code = Enter this code on the GitHub page:

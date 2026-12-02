@@ -1967,3 +1967,5 @@ err-github-offline = GitHub にインターネット接続できません。
 err-github-denied = GitHub サインインをキャンセルしました。
 err-github-expired = GitHub のコードの有効期限が切れました。もう一度サインインしてください。
 err-github-failed = GitHub サインインが完了しませんでした。もう一度お試しください。
+cloud-github-unset = このビルドではまだ設定されていません
+cloud-github-code = GitHub のページでこのコードを入力してください：

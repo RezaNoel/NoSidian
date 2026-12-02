@@ -1986,3 +1986,5 @@ err-github-offline = لا يوجد اتصال بالإنترنت مع GitHub.
 err-github-denied = أُلغي تسجيل الدخول إلى GitHub.
 err-github-expired = انتهت صلاحية رمز GitHub. سجّل الدخول مجددًا.
 err-github-failed = لم يكتمل تسجيل الدخول إلى GitHub. حاول مجددًا.
+cloud-github-unset = لم يُضبط في هذا الإصدار بعد
+cloud-github-code = أدخل هذا الرمز في صفحة GitHub:

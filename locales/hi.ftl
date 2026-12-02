@@ -1975,3 +1975,5 @@ err-github-offline = GitHub से इंटरनेट कनेक्शन �
 err-github-denied = GitHub साइन-इन रद्द हुआ।
 err-github-expired = GitHub कोड की समय-सीमा खत्म हो गई। फिर से साइन इन करें।
 err-github-failed = GitHub साइन-इन पूरा नहीं हुआ। फिर से कोशिश करें।
+cloud-github-unset = इस बिल्ड में अभी सेट नहीं है
+cloud-github-code = GitHub पेज पर यह कोड डालें:

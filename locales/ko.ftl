@@ -1967,3 +1967,5 @@ err-github-offline = GitHub에 인터넷 연결이 없습니다.
 err-github-denied = GitHub 로그인이 취소되었습니다.
 err-github-expired = GitHub 코드가 만료되었습니다. 다시 로그인하세요.
 err-github-failed = GitHub 로그인이 끝나지 않았습니다. 다시 시도하세요.
+cloud-github-unset = 이 빌드에서는 아직 설정되지 않았어요
+cloud-github-code = GitHub 페이지에 이 코드를 입력하세요:

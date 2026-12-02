@@ -1972,3 +1972,5 @@ err-github-offline = GitHub'a internet bağlantısı yok.
 err-github-denied = GitHub girişi iptal edildi.
 err-github-expired = GitHub kodunun süresi doldu. Yeniden giriş yap.
 err-github-failed = GitHub girişi tamamlanmadı. Yeniden dene.
+cloud-github-unset = Bu sürümde henüz ayarlanmadı
+cloud-github-code = Bu kodu GitHub sayfasına gir:
