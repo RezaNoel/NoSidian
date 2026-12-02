@@ -1933,3 +1933,7 @@ canvas-edit-text = テキストを編集
 canvas-text-placeholder = テキスト
 canvas-card-placeholder = 空のカード。ダブルクリックで書き込みます。
 canvas-missing-file = このファイルは保管庫にありません。
+graph-zoom = ズーム
+graph-zoom-in = 拡大
+graph-zoom-out = 縮小
+graph-zoom-reset = 元のサイズ

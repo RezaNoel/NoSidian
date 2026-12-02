@@ -1950,3 +1950,7 @@ canvas-edit-text = Editar texto
 canvas-text-placeholder = Texto
 canvas-card-placeholder = Cartão vazio. Clique duas vezes para escrever.
 canvas-missing-file = Este arquivo não está no cofre.
+graph-zoom = Zoom
+graph-zoom-in = Aproximar
+graph-zoom-out = Afastar
+graph-zoom-reset = Tamanho original

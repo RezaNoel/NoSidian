@@ -3,7 +3,7 @@
 // node shapes, force sliders and a creation-order timelapse. A list of notes
 // with their link counts mirrors the graph for keyboard and screen readers.
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
-import { Link2, Pause, Play, Settings2, X } from "lucide-solid";
+import { Link2, Maximize, Pause, Play, Settings2, X, ZoomIn, ZoomOut } from "lucide-solid";
 import { t } from "../../i18n";
 import { DEFAULT_GRAPH_SETTINGS, GRAPH_PALETTE_PRESETS, computeNodeGroupKey, resolveNoteCreationTimestamp } from "../../core/graphPrefs";
 import { extractTags, extractWikilinks } from "../../core/markdown";
@@ -280,8 +280,55 @@ export default function GraphView() {
     return visible().nodes.find((n) => (n.x - p.x) ** 2 + (n.y - p.y) ** 2 <= (radius(n) + 4) ** 2) ?? null;
   };
   let moved = false;
-  const down = (e: PointerEvent) => { if (e.button !== 0) return; canvas.setPointerCapture(e.pointerId); dragging = pick(e); panning = !dragging; last = { x: e.clientX, y: e.clientY }; moved = false; };
+  // Two fingers pinch to zoom (and pan) on phones and touch screens.
+  const touches = new Map<number, { x: number; y: number }>();
+  let pinch: { d: number; k: number; mx: number; my: number } | null = null;
+  const pinchState = () => {
+    const [a, b] = [...touches.values()];
+    return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+  };
+  /** Zoom to `k`, keeping the screen point (cx, cy) over the same spot of the graph. */
+  const zoomAt = (k: number, cx: number, cy: number) => {
+    const r = canvas.getBoundingClientRect();
+    const px = cx - r.left - r.width / 2, py = cy - r.top - r.height / 2;
+    const nk = Math.min(4, Math.max(0.15, k));
+    view.x = px - ((px - view.x) / view.k) * nk;
+    view.y = py - ((py - view.y) / view.k) * nk;
+    view.k = nk;
+    kick();
+  };
+  const zoomBy = (f: number) => { const r = canvas.getBoundingClientRect(); zoomAt(view.k * f, r.left + r.width / 2, r.top + r.height / 2); };
+  const down = (e: PointerEvent) => {
+    if (e.button !== 0) return;
+    canvas.setPointerCapture(e.pointerId);
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) {
+      const p = pinchState();
+      pinch = { d: p.d, k: view.k, mx: p.mx, my: p.my };
+      dragging = null; panning = false; moved = true;
+      return;
+    }
+    if (touches.size > 2) return;
+    dragging = pick(e); panning = !dragging; last = { x: e.clientX, y: e.clientY }; moved = false;
+  };
+  const endTouch = (e: PointerEvent) => {
+    touches.delete(e.pointerId);
+    if (touches.size < 2 && pinch) {
+      pinch = null;
+      // The finger left on the screen carries on panning from where it is.
+      const rest = [...touches.values()][0];
+      if (rest) { last = { ...rest }; panning = true; }
+    }
+  };
   const move = (e: PointerEvent) => {
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && touches.size >= 2) {
+      const p = pinchState();
+      view.x += p.mx - pinch.mx; view.y += p.my - pinch.my;
+      pinch.mx = p.mx; pinch.my = p.my;
+      zoomAt(pinch.k * (p.d / pinch.d), p.mx, p.my);
+      return;
+    }
     if (dragging) { const p = toWorld(e); dragging.x = p.x; dragging.y = p.y; alpha = Math.max(alpha, 0.3); moved = true; }
     else if (panning) { view.x += e.clientX - last.x; view.y += e.clientY - last.y; moved = moved || Math.abs(e.clientX - last.x) + Math.abs(e.clientY - last.y) > 2; }
     else setHover(pick(e));
@@ -289,7 +336,9 @@ export default function GraphView() {
     kick();
   };
   const up = (e: PointerEvent) => {
-    if (e.button !== 0) return;
+    const wasPinch = !!pinch || touches.size > 1;
+    endTouch(e);
+    if (e.button !== 0 || wasPinch) return;
     const hit = dragging;
     dragging = null; panning = false;
     if (moved) return;
@@ -299,7 +348,7 @@ export default function GraphView() {
     else if (n?.tag) window.dispatchEvent(new CustomEvent("nosidian:search", { detail: n.label }));
     else if (n?.shared) setFilter(n.label);
   };
-  const wheel = (e: WheelEvent) => { e.preventDefault(); const f = e.deltaY < 0 ? 1.12 : 1 / 1.12; view.k = Math.min(4, Math.max(0.15, view.k * f)); kick(); };
+  const wheel = (e: WheelEvent) => { e.preventDefault(); zoomAt(view.k * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX, e.clientY); };
 
   // Hand-made links: tap one note, then another.
   const linkTap = (n: N) => {
@@ -350,8 +399,13 @@ export default function GraphView() {
         <button class="icon-btn" aria-pressed={panel()} title={t("graph-settings")} aria-label={t("graph-settings")} onClick={() => setPanel(!panel())}><Settings2 /></button>
       </div>
       <div class="graph-body">
-        <canvas ref={canvas} class="graph-canvas" aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={() => setHover(null)} onWheel={wheel}
+        <canvas ref={canvas} class="graph-canvas" aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={(e) => { endTouch(e); dragging = null; panning = false; }} onPointerLeave={() => setHover(null)} onWheel={wheel}
           onContextMenu={(e) => { const n = pick(e); if (n?.note) noteItemMenu(e, n.note.path); else if (n?.tag) tagMenu(e, n.label.replace(/^#/, "")); else e.preventDefault(); }} />
+        <div class="graph-zoom glass-modal" role="group" aria-label={t("graph-zoom")}>
+          <button class="icon-btn" title={t("graph-zoom-in")} aria-label={t("graph-zoom-in")} onClick={() => zoomBy(1.3)}><ZoomIn /></button>
+          <button class="icon-btn" title={t("graph-zoom-out")} aria-label={t("graph-zoom-out")} onClick={() => zoomBy(1 / 1.3)}><ZoomOut /></button>
+          <button class="icon-btn" title={t("graph-zoom-reset")} aria-label={t("graph-zoom-reset")} onClick={() => { view.x = 0; view.y = 0; view.k = 1; kick(); }}><Maximize /></button>
+        </div>
         <Show when={hover()}>{(n) => <div class="graph-tip glass-modal" dir="auto">{n().label} · {n().shared ? t("graph-shared-tip", { name: n().shared!.join(", "), count: n().deg }) : t("graph-links", { count: n().deg })}</div>}</Show>
         <Show when={linking() !== null}>
           <div class="graph-hint glass-modal" role="status">

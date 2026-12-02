@@ -1956,3 +1956,7 @@ canvas-edit-text = Изменить текст
 canvas-text-placeholder = Текст
 canvas-card-placeholder = Пустая карточка. Дважды щёлкните, чтобы писать.
 canvas-missing-file = Этого файла нет в хранилище.
+graph-zoom = Масштаб
+graph-zoom-in = Приблизить
+graph-zoom-out = Отдалить
+graph-zoom-reset = Исходный масштаб

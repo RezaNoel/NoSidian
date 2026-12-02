@@ -352,7 +352,7 @@ mod tests {
         let store = ConfigStore::new(dir.path());
         let json = r#"{"onboarding":{"completed":true,"step":4},"activeVault":"/v",
             "appearance":{"theme":"matrix","uiFont":"google:Vazirmatn","uiFontSize":17},
-            "moduleOverrides":{"flashcards":false,"habits":true}}"#;
+            "moduleOverrides":{"flashcards":false,"some-future-module":true}}"#;
         let cfg: AppConfig = serde_json::from_str(json).unwrap();
         store.save(&cfg).unwrap();
         let back = store.load().unwrap();

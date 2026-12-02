@@ -1950,3 +1950,7 @@ canvas-edit-text = Text bearbeiten
 canvas-text-placeholder = Text
 canvas-card-placeholder = Leere Karte. Zum Schreiben doppelklicken.
 canvas-missing-file = Diese Datei ist nicht im Tresor.
+graph-zoom = Zoom
+graph-zoom-in = Vergrößern
+graph-zoom-out = Verkleinern
+graph-zoom-reset = Ursprüngliche Größe

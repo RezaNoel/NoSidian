@@ -1950,3 +1950,7 @@ canvas-edit-text = Modifica testo
 canvas-text-placeholder = Testo
 canvas-card-placeholder = Scheda vuota. Fai doppio clic per scrivere.
 canvas-missing-file = Questo file non è nel vault.
+graph-zoom = Zoom
+graph-zoom-in = Ingrandisci
+graph-zoom-out = Riduci
+graph-zoom-reset = Dimensione originale

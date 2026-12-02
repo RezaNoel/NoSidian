@@ -1967,3 +1967,7 @@ canvas-edit-text = Edit text
 canvas-text-placeholder = Text
 canvas-card-placeholder = Empty card. Double-click to write.
 canvas-missing-file = This file is not in the vault.
+graph-zoom = Zoom
+graph-zoom-in = Zoom in
+graph-zoom-out = Zoom out
+graph-zoom-reset = Fit to screen

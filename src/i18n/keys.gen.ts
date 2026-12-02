@@ -1891,6 +1891,10 @@ export interface MessageArgs {
   "canvas-text-placeholder": undefined;
   "canvas-card-placeholder": undefined;
   "canvas-missing-file": undefined;
+  "graph-zoom": undefined;
+  "graph-zoom-in": undefined;
+  "graph-zoom-out": undefined;
+  "graph-zoom-reset": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -3785,5 +3789,9 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "canvas-edit-text",
   "canvas-text-placeholder",
   "canvas-card-placeholder",
-  "canvas-missing-file"
+  "canvas-missing-file",
+  "graph-zoom",
+  "graph-zoom-in",
+  "graph-zoom-out",
+  "graph-zoom-reset"
 ];

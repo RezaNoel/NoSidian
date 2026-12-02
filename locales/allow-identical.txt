@@ -161,3 +161,8 @@ de:canvas-tool-ellipse
 de:canvas-tool-text
 es:mindmap-sample-idea
 it:mindmap-sample-idea
+de:graph-zoom
+es:graph-zoom
+fr:graph-zoom
+it:graph-zoom
+pt-BR:graph-zoom

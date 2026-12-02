@@ -1938,3 +1938,7 @@ canvas-edit-text = Metni düzenle
 canvas-text-placeholder = Metin
 canvas-card-placeholder = Boş kart. Yazmak için çift tıkla.
 canvas-missing-file = Bu dosya kasada değil.
+graph-zoom = Yakınlaştırma
+graph-zoom-in = Yakınlaştır
+graph-zoom-out = Uzaklaştır
+graph-zoom-reset = İlk boyut

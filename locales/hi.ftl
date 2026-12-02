@@ -1941,3 +1941,7 @@ canvas-edit-text = टेक्स्ट बदलें
 canvas-text-placeholder = टेक्स्ट
 canvas-card-placeholder = खाली कार्ड। लिखने के लिए डबल-क्लिक करें।
 canvas-missing-file = यह फ़ाइल वॉल्ट में नहीं है।
+graph-zoom = ज़ूम
+graph-zoom-in = बड़ा करें
+graph-zoom-out = छोटा करें
+graph-zoom-reset = मूल आकार

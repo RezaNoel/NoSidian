@@ -1952,3 +1952,7 @@ canvas-edit-text = تعديل النص
 canvas-text-placeholder = نص
 canvas-card-placeholder = بطاقة فارغة. انقر نقرًا مزدوجًا للكتابة.
 canvas-missing-file = هذا الملف ليس في الخزنة.
+graph-zoom = التكبير
+graph-zoom-in = تكبير
+graph-zoom-out = تصغير
+graph-zoom-reset = الحجم الأصلي

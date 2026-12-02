@@ -1933,3 +1933,7 @@ canvas-edit-text = 编辑文字
 canvas-text-placeholder = 文字
 canvas-card-placeholder = 空卡片。双击开始书写。
 canvas-missing-file = 此文件不在库中。
+graph-zoom = 缩放
+graph-zoom-in = 放大
+graph-zoom-out = 缩小
+graph-zoom-reset = 原始大小

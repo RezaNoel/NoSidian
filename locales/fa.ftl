@@ -1938,3 +1938,7 @@ canvas-edit-text = ویرایش متن
 canvas-text-placeholder = متن
 canvas-card-placeholder = کارت خالی. برای نوشتن دوبار کلیک کنید.
 canvas-missing-file = این فایل در خزانه نیست.
+graph-zoom = بزرگ‌نمایی
+graph-zoom-in = بزرگ‌تر
+graph-zoom-out = کوچک‌تر
+graph-zoom-reset = اندازه‌ی اولیه

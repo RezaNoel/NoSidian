@@ -1674,3 +1674,6 @@ button.prop-chip svg { inline-size: 11px; block-size: 11px; }
 @media (pointer: coarse) { .board-tools .icon-btn { inline-size: 38px; block-size: 40px; } }
 /* Phones: one finger on empty space already pans, so the hand tool makes room for the rest. */
 @media (max-width: 440px) { .board-tools { gap: 0; padding: 3px; } .board-tools [data-tool-id="hand"] { display: none; } .board-swatch { inline-size: 26px; block-size: 26px; } }
+
+/* Graph zoom buttons: bottom corner, clear of the phone's bottom bar. */
+.graph-zoom { position: absolute; z-index: 2; inset-block-end: 12px; inset-inline-start: 12px; display: flex; flex-direction: column; gap: 2px; padding: 4px; border-radius: var(--radius-md); }
