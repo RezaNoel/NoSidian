@@ -1712,3 +1712,6 @@ err-github-offline = GitHub にインターネット接続できません。
 err-github-denied = GitHub サインインをキャンセルしました。
 err-github-expired = GitHub のコードの有効期限が切れました。もう一度サインインしてください。
 err-github-failed = GitHub サインインが完了しませんでした。もう一度お試しください。
+web-github-title = GitHub の保管庫
+web-github-none = GitHub アカウントにはまだ保管庫のリポジトリがありません。パソコン版かスマホ版の設定 › 同期で GitHub をオンにするか、ここで新しい保管庫を作ってください。
+web-github-create = GitHub に新しい保管庫

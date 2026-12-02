@@ -181,6 +181,7 @@ export async function startGithubSignIn(): Promise<GithubCode | null> {
 }
 
 export async function cancelGithubSignIn(): Promise<void> {
+  if (web()) { (await import("../web/github")).cancelGithubSignIn(); return; }
   try { await call("github_cancel"); } catch { /* nothing waiting */ }
 }
 
@@ -191,6 +192,19 @@ export async function cancelGithubSignIn(): Promise<void> {
 export async function connectGithub(): Promise<boolean> {
   if (s.busy()) return false;
   s.setBusy("github");
+  if (web()) {
+    const gh = await import("../web/github");
+    const stop = createRoot((dispose) => { createEffect(() => { const c = gh.githubSignInCode(); s.setGhCode(c ? { userCode: c.userCode, verificationUri: c.uri } as GithubCode : null); }); return dispose; });
+    try {
+      await gh.signInGithub();
+      toast(t("sync-github-connected"));
+      await refreshWebInfo();
+      return true;
+    } catch (e) {
+      if ((e as { code?: string })?.code !== "github-denied") toast(syncErrorText(e), true);
+      return false;
+    } finally { stop(); s.setBusy(""); s.setGhCode(null); }
+  }
   try {
     const code = await startGithubSignIn();
     if (!code) return false;
@@ -208,6 +222,7 @@ export async function connectGithub(): Promise<boolean> {
 }
 
 export async function disconnectGithub(): Promise<void> {
+  if (web()) { (await import("../web/github")).signOutGithub(); await refreshWebInfo(); return; }
   try { s.setGithub(await call<GithubStatus>("github_disconnect")); } catch (e) { toast(syncErrorText(e), true); }
 }
 
@@ -341,33 +356,35 @@ export function startVaultSync(): void {
 
 // ---------- Browser version ----------
 
-let webLast = 0;
-
 async function refreshWebInfo(): Promise<void> {
-  const [g, d] = await Promise.all([import("../web/google"), import("../backend/drive")]);
-  const open = vault() ? d.openDriveVault() : null;
+  const [g, gh, c] = await Promise.all([import("../web/google"), import("../web/github"), import("../backend/cloud")]);
+  const open = vault() ? c.openCloudVault() : null;
   const account = g.googleAccount();
   s.setDrive({ configured: g.googleConfigured(), connected: !!account, account: account ? account.email || account.name : null });
+  s.setGithub({ configured: gh.githubConfigured(), connected: !!gh.githubAccount(), login: gh.githubAccount() });
   s.setInfo(open ? {
-    config: { provider: "drive", driveFolderId: open.id, driveFolderName: open.name, webdavFolder: null, maxMb: 50 },
-    vaultName: open.name, lastSyncMs: webLast, tracked: 0, webdavUrl: null, webdavUser: null,
+    config: {
+      provider: open.kind, driveFolderId: open.kind === "drive" ? open.id : null, driveFolderName: open.kind === "drive" ? open.name : null,
+      webdavFolder: null, githubRepo: open.kind === "github" ? open.id : null, maxMb: 50,
+    },
+    vaultName: open.name, lastSyncMs: open.lastSync, tracked: 0, webdavUrl: null, webdavUser: null,
   } : null);
 }
 
 async function runWeb(manual: boolean): Promise<void> {
   if (!vault()) return;
-  const [g, d] = await Promise.all([import("../web/google"), import("../backend/drive")]);
-  if (!d.openDriveVault()) return;
+  const [g, c] = await Promise.all([import("../web/google"), import("../backend/cloud")]);
+  const open = c.openCloudVault();
+  if (!open) return;
   s.setPhase("syncing");
   await flushAll();
   try {
-    await g.getToken(manual);
-    const uploaded = await d.pushToDrive();
-    const changed = await d.pullFromDrive();
-    webLast = Date.now();
+    // Drive tokens last an hour: renew (a click may open Google's window).
+    if (open.kind === "drive") await g.getToken(manual);
+    const { uploaded, changed } = await c.syncCloudVault();
     s.setPhase("idle");
     s.setMessage("");
-    s.setInfo((i) => (i ? { ...i, lastSyncMs: webLast } : i));
+    s.setInfo((i) => (i ? { ...i, lastSyncMs: Date.now() } : i));
     const report: SyncReport = { uploaded, downloaded: changed.length, removedLocal: 0, removedRemote: 0, conflicts: [], changed, skipped: [], errors: [] };
     s.setLast(report);
     if (changed.length) {
@@ -377,7 +394,7 @@ async function runWeb(manual: boolean): Promise<void> {
     if (manual) toast(summary(report));
   } catch (e) {
     const code = (e as { code?: string })?.code ?? "";
-    s.setPhase(code === "google-offline" ? "offline" : "error");
+    s.setPhase(code === "google-offline" || code === "sync-offline" ? "offline" : "error");
     s.setMessage(syncErrorText(e));
     if (manual) toast(syncErrorText(e), true);
   }

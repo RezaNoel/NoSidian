@@ -1717,3 +1717,6 @@ err-github-offline = Keine Internetverbindung zu GitHub.
 err-github-denied = GitHub-Anmeldung abgebrochen.
 err-github-expired = Der GitHub-Code ist abgelaufen. Melde dich erneut an.
 err-github-failed = Die GitHub-Anmeldung wurde nicht abgeschlossen. Versuche es noch einmal.
+web-github-title = Deine Tresore auf GitHub
+web-github-none = In deinem GitHub-Konto gibt es noch kein Tresor-Repository. Schalte GitHub in der Desktop- oder Handy-App unter Einstellungen › Sync ein oder lege hier einen neuen Tresor an.
+web-github-create = Neuer Tresor auf GitHub

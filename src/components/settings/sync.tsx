@@ -262,14 +262,16 @@ function SyncControls(props: { web?: boolean }) {
 
 /** Browser version: the vault is the Drive folder itself; only the account and how often to fetch changes. */
 function WebSyncSettings() {
+  onMount(() => void refreshSyncInfo());
+  const gh = () => syncInfo()?.config.provider === "github";
   return (
     <div class="stack sync-settings">
-      <p class="hint">{t("web-sync-about")}</p>
-      <DriveAccount />
+      <p class="hint">{gh() ? t("sync-github-about") : t("web-sync-about")}</p>
+      <Show when={gh()} fallback={<DriveAccount />}><GithubAccount /></Show>
       <Show when={syncReady()}>
         <div class="row wrap">
           <FolderSync aria-hidden="true" />
-          <span dir="auto">{t("sync-folder-is", { name: `NoSidian/${syncInfo()?.config.driveFolderName ?? ""}` })}</span>
+          <span dir="auto">{gh() ? t("sync-github-repo-is", { name: syncInfo()?.config.githubRepo ?? "" }) : t("sync-folder-is", { name: `NoSidian/${syncInfo()?.config.driveFolderName ?? ""}` })}</span>
         </div>
         <SyncControls web />
       </Show>

@@ -1717,3 +1717,6 @@ err-github-offline = GitHub से इंटरनेट कनेक्शन �
 err-github-denied = GitHub साइन-इन रद्द हुआ।
 err-github-expired = GitHub कोड की समय-सीमा खत्म हो गई। फिर से साइन इन करें।
 err-github-failed = GitHub साइन-इन पूरा नहीं हुआ। फिर से कोशिश करें।
+web-github-title = GitHub पर आपकी वॉल्ट
+web-github-none = आपके GitHub खाते में अभी कोई वॉल्ट रिपॉज़िटरी नहीं है। डेस्कटॉप या फ़ोन ऐप में सेटिंग्स › सिंक से GitHub चालू करें, या यहाँ नई वॉल्ट बनाएँ।
+web-github-create = GitHub पर नई वॉल्ट

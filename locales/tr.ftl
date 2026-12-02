@@ -1717,3 +1717,6 @@ err-github-offline = GitHub'a internet bağlantısı yok.
 err-github-denied = GitHub girişi iptal edildi.
 err-github-expired = GitHub kodunun süresi doldu. Yeniden giriş yap.
 err-github-failed = GitHub girişi tamamlanmadı. Yeniden dene.
+web-github-title = GitHub'daki kasalarınız
+web-github-none = GitHub hesabınızda henüz kasa deposu yok. Masaüstü ya da telefon uygulamasında Ayarlar › Eşitleme'den GitHub'ı açın veya burada yeni bir kasa oluşturun.
+web-github-create = GitHub'da yeni kasa

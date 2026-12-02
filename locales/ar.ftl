@@ -1725,3 +1725,6 @@ err-github-offline = لا يوجد اتصال بالإنترنت مع GitHub.
 err-github-denied = أُلغي تسجيل الدخول إلى GitHub.
 err-github-expired = انتهت صلاحية رمز GitHub. سجّل الدخول مجددًا.
 err-github-failed = لم يكتمل تسجيل الدخول إلى GitHub. حاول مجددًا.
+web-github-title = خزائنك على GitHub
+web-github-none = لا يوجد مستودع خزنة في حساب GitHub بعد. شغّل GitHub من الإعدادات › المزامنة في تطبيق الحاسوب أو الهاتف، أو أنشئ خزنة جديدة هنا.
+web-github-create = خزنة جديدة على GitHub

@@ -1731,3 +1731,6 @@ err-github-offline = No internet connection to GitHub.
 err-github-denied = GitHub sign-in was cancelled.
 err-github-expired = The GitHub code expired. Sign in again.
 err-github-failed = GitHub sign-in did not finish. Try again.
+web-github-title = Your vaults on GitHub
+web-github-none = There is no vault repository in your GitHub account yet. Turn on GitHub in Settings › Sync in the desktop or phone app, or make a new vault here.
+web-github-create = New vault on GitHub

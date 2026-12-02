@@ -1717,3 +1717,6 @@ err-github-offline = Sin conexión a internet con GitHub.
 err-github-denied = Se canceló el inicio de sesión en GitHub.
 err-github-expired = El código de GitHub caducó. Vuelve a iniciar sesión.
 err-github-failed = El inicio de sesión en GitHub no terminó. Inténtalo de nuevo.
+web-github-title = Tus bóvedas en GitHub
+web-github-none = Aún no hay ningún repositorio de bóveda en tu cuenta de GitHub. Activa GitHub en Ajustes › Sincronización en la app de escritorio o de móvil, o crea una bóveda nueva aquí.
+web-github-create = Nueva bóveda en GitHub

@@ -1717,3 +1717,6 @@ err-github-offline = Nessuna connessione internet con GitHub.
 err-github-denied = Accesso a GitHub annullato.
 err-github-expired = Il codice GitHub è scaduto. Accedi di nuovo.
 err-github-failed = L'accesso a GitHub non è stato completato. Riprova.
+web-github-title = I tuoi vault su GitHub
+web-github-none = Nel tuo account GitHub non c'è ancora nessun repository di vault. Attiva GitHub in Impostazioni › Sincronizzazione nell'app per computer o telefono, oppure crea qui un nuovo vault.
+web-github-create = Nuovo vault su GitHub

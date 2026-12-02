@@ -1717,3 +1717,6 @@ err-github-offline = Pas de connexion internet vers GitHub.
 err-github-denied = Connexion à GitHub annulée.
 err-github-expired = Le code GitHub a expiré. Reconnectez-vous.
 err-github-failed = La connexion à GitHub n'a pas abouti. Réessayez.
+web-github-title = Vos coffres sur GitHub
+web-github-none = Il n'y a pas encore de dépôt de coffre dans votre compte GitHub. Activez GitHub dans Réglages › Synchronisation de l'application ordinateur ou téléphone, ou créez un coffre ici.
+web-github-create = Nouveau coffre sur GitHub

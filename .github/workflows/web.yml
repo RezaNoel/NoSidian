@@ -24,6 +24,8 @@ jobs:
       - run: npm run build:web
         env:
           VITE_GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+          VITE_GITHUB_CLIENT_ID: ${{ vars.NOSIDIAN_GITHUB_CLIENT_ID }}
+          VITE_GITHUB_LOGIN_PROXY: ${{ vars.NOSIDIAN_GITHUB_LOGIN_PROXY }}
       - name: Check the client id made it in
         run: |
           if [ -z "${{ secrets.GOOGLE_WEB_CLIENT_ID }}" ]; then echo "::warning::GOOGLE_WEB_CLIENT_ID is empty: sign-in will be off"; fi

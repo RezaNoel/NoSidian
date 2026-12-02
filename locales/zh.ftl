@@ -1712,3 +1712,6 @@ err-github-offline = 无法连接到 GitHub。
 err-github-denied = 已取消 GitHub 登录。
 err-github-expired = GitHub 代码已过期，请重新登录。
 err-github-failed = GitHub 登录未完成，请重试。
+web-github-title = GitHub 上的库
+web-github-none = 你的 GitHub 账户里还没有库仓库。请在电脑版或手机版的设置 › 同步中打开 GitHub，或在这里新建一个库。
+web-github-create = 在 GitHub 新建库

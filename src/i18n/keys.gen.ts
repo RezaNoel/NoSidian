@@ -1669,6 +1669,9 @@ export interface MessageArgs {
   "err-github-denied": undefined;
   "err-github-expired": undefined;
   "err-github-failed": undefined;
+  "web-github-title": undefined;
+  "web-github-none": undefined;
+  "web-github-create": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -3341,5 +3344,8 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "err-github-offline",
   "err-github-denied",
   "err-github-expired",
-  "err-github-failed"
+  "err-github-failed",
+  "web-github-title",
+  "web-github-none",
+  "web-github-create"
 ];

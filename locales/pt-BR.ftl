@@ -1717,3 +1717,6 @@ err-github-offline = Sem conexão com o GitHub.
 err-github-denied = Login no GitHub cancelado.
 err-github-expired = O código do GitHub expirou. Entre de novo.
 err-github-failed = O login no GitHub não terminou. Tente de novo.
+web-github-title = Seus cofres no GitHub
+web-github-none = Ainda não há nenhum repositório de cofre na sua conta do GitHub. Ative o GitHub em Configurações › Sincronização no app de computador ou de celular, ou crie um cofre novo aqui.
+web-github-create = Novo cofre no GitHub

@@ -1712,3 +1712,6 @@ err-github-offline = GitHub에 인터넷 연결이 없습니다.
 err-github-denied = GitHub 로그인이 취소되었습니다.
 err-github-expired = GitHub 코드가 만료되었습니다. 다시 로그인하세요.
 err-github-failed = GitHub 로그인이 끝나지 않았습니다. 다시 시도하세요.
+web-github-title = GitHub의 보관함
+web-github-none = GitHub 계정에 아직 보관함 저장소가 없습니다. 데스크톱이나 휴대폰 앱의 설정 › 동기화에서 GitHub를 켜거나 여기서 새 보관함을 만드세요.
+web-github-create = GitHub에 새 보관함

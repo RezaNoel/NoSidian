@@ -1726,3 +1726,6 @@ err-github-offline = Нет подключения к GitHub.
 err-github-denied = Вход в GitHub отменён.
 err-github-expired = Срок действия кода GitHub истёк. Войдите снова.
 err-github-failed = Вход в GitHub не завершён. Попробуйте ещё раз.
+web-github-title = Ваши хранилища на GitHub
+web-github-none = В вашем аккаунте GitHub пока нет репозитория хранилища. Включите GitHub в Настройки › Синхронизация в приложении для компьютера или телефона или создайте новое хранилище здесь.
+web-github-create = Новое хранилище на GitHub
