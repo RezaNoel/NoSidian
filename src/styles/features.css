@@ -1445,5 +1445,6 @@ button.prop-chip svg { inline-size: 11px; block-size: 11px; }
 .sync-settings .field { margin: 0; }
 .sync-folders { display: flex; flex-wrap: wrap; gap: 8px; }
 .sync-account { min-inline-size: 0; overflow-wrap: anywhere; }
+.sync-code { align-self: flex-start; font: 600 1.6em/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0.12em; padding: 10px 16px; border-radius: 8px; background: var(--bg-secondary, rgba(127,127,127,0.12)); user-select: all; }
 .sync-warn { color: #e5677a; }
 .status-item.sync-state[data-phase="offline"], .status-item.sync-state[data-phase="error"] { color: #e5a03d; }
