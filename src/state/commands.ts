@@ -5,6 +5,7 @@ import { t, type MessageKey } from "../i18n";
 import { announce } from "../a11y/announcer";
 import { backend } from "../backend";
 import { THEMES } from "./types";
+import { enabledModules } from "./modules";
 import { pref, setPref } from "./prefs";
 import { settings, updateSettings } from "./settings";
 import { profile, updateProfile } from "./workspace";
@@ -12,7 +13,6 @@ import { setOverlay, toast } from "./ui";
 import { activePath, closeTab, createFolder, bumpIndex, createNote, openNote, toggleStar } from "./vault";
 import { openDailyNote } from "./daily";
 import { openView } from "./views";
-import { enabledModules } from "./modules";
 import type { ModuleId } from "./types";
 import { setSlidesFor } from "./ui";
 import { setZenOpen } from "./focus";
@@ -29,6 +29,7 @@ export interface Command {
 }
 
 const moduleOn = (id: ModuleId) => enabledModules(settings.experienceLevel, settings.moduleOverrides).has(id);
+const boardsMod = () => { const m = enabledModules(settings.experienceLevel, settings.moduleOverrides); return { mindmap: m.has("mindmap"), canvas: m.has("canvas") }; };
 const hasNote = () => !!activePath() && !activePath()!.startsWith("app:");
 
 function cycleTab(step: number) {
@@ -98,6 +99,9 @@ export const COMMANDS: Command[] = [
   { id: "new-person", label: "people-new", run: async () => { const { askText } = await import("./ui"); const { createPerson } = await import("./people"); const n = await askText(t("people-new"), "", t("action-add")); if (n?.trim()) await createPerson(n, true); } },
   { id: "new-zettel", label: "cmd-new-zettel", run: async () => { const { askText } = await import("./ui"); const { newZettel } = await import("./pkm"); const n = await askText(t("cmd-new-zettel"), "", t("action-create")); if (n !== null) { const cur = activePath(); await newZettel(n, cur && !cur.startsWith("app:") ? cur : undefined); } } },
   { id: "setup-para", label: "widget-para-setup", run: async () => { const { setupPara } = await import("./pkm"); await setupPara(); setPref("pkmMethod", "para"); } },
+  { id: "new-mindmap", label: "mindmap-new", when: () => boardsMod().mindmap, run: async () => { const b = await import("./boards"); await b.newMindmapFile(); } },
+  { id: "new-canvas", label: "canvas-new", when: () => boardsMod().canvas, run: async () => { const b = await import("./boards"); await b.newCanvasFile(""); } },
+  { id: "new-drawing", label: "canvas-new-drawing", when: () => boardsMod().canvas, run: async () => { const b = await import("./boards"); await b.newCanvasFile("", true); } },
   { id: "open-zen", label: "view-zen", run: () => void openView("zen") },
   { id: "zen-mode", label: "focus-zen-mode", defaultKey: "Mod+Shift+Z", run: () => setZenOpen(true) },
   { id: "present", label: "slides-present", defaultKey: "Mod+Shift+S", when: hasNote, run: () => setSlidesFor(activePath()!) },

@@ -20,6 +20,7 @@ export const MODULE_MIN_LEVEL: Record<ModuleId, ExperienceLevel> = {
   people: "intermediate",
   "knowledge-graph": "intermediate",
   mindmap: "intermediate",
+  canvas: "intermediate",
   kanban: "intermediate",
   slides: "intermediate",
   "project-mode": "advanced",

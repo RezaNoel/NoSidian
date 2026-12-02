@@ -46,7 +46,7 @@ export function wikilinks(src: string): string[] {
 }
 
 export function noteTitle(path: string): string {
-  return path.split("/").pop()!.replace(/\.(md|markdown)$/i, "");
+  return path.split("/").pop()!.replace(/\.(md|markdown|canvas)$/i, "");
 }
 
 /** Resolve a wikilink target to a vault path (exact path, then by title). */
