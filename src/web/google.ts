@@ -1,13 +1,15 @@
 // Google sign-in for the browser version: Google Identity Services token
-// flow (no client secret, no redirect). The access token lives only in
-// memory; after a reload it is fetched again silently when Google still has
-// a session and the person agreed before, otherwise the sign-in button shows.
+// flow (no client secret, no redirect). The access token (drive.file only,
+// valid one hour) is kept in this browser so a reload needs no new sign-in;
+// when it runs out a silent renewal is tried, and the vault keeps working
+// from the local copy until the person signs in again.
 import { createRoot, createSignal } from "solid-js";
 import { webClientId } from "./env";
 
 export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 const GIS_URL = "https://accounts.google.com/gsi/client";
 const HINT_KEY = "nosidian.web.google";
+const TOKEN_KEY = "nosidian.web.token";
 
 interface TokenResponse { access_token?: string; expires_in?: number | string; error?: string; error_description?: string }
 interface TokenClient { requestAccessToken(o?: { prompt?: string; login_hint?: string }): void }
@@ -63,6 +65,13 @@ function loadGis(): Promise<Gis> {
 
 let token = "";
 let expiresAt = 0;
+try {
+  const saved = JSON.parse(localStorage.getItem(TOKEN_KEY) ?? "null") as { token: string; expiresAt: number } | null;
+  if (saved && saved.expiresAt > Date.now() + 60_000) { token = saved.token; expiresAt = saved.expiresAt; s.setSignedIn(true); }
+} catch { /* private mode */ }
+function saveToken() {
+  try { if (token) localStorage.setItem(TOKEN_KEY, JSON.stringify({ token, expiresAt })); else localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
+}
 let pending: Promise<string> | null = null;
 
 const valid = () => !!token && Date.now() < expiresAt - 60_000;
@@ -83,6 +92,7 @@ function request(prompt: "" | "consent" | "select_account"): Promise<string> {
         if (!r.access_token) return reject({ code: r.error === "access_denied" ? "google-denied" : "google-signed-out", detail: r.error_description ?? r.error ?? "" });
         token = r.access_token;
         expiresAt = Date.now() + Number(r.expires_in ?? 3600) * 1000;
+        saveToken();
         s.setSignedIn(true);
         resolve(token);
       },
@@ -117,6 +127,7 @@ export function getToken(interactive = false): Promise<string> {
 export function dropToken(): void {
   token = "";
   expiresAt = 0;
+  saveToken();
   s.setSignedIn(false);
 }
 

@@ -7,10 +7,10 @@ The web version has no vault on disk. It signs in with Google and opens the vaul
 ## How it works
 
 - Build: `npm run build:web` (Vite `--mode web`, base `/nosidian/app/`, output `dist-web/`). `.env.web` sets `VITE_NOSIDIAN_WEB=1`; `VITE_GOOGLE_WEB_CLIENT_ID` comes from the environment.
-- Backend: `src/backend/drive.ts` implements the same `VaultBackend` as the Rust side. Notes are loaded into memory when a vault opens and every save goes straight to Drive. Search, tags and links use the JavaScript index (`memoryIndex.ts`). Note text is cached in IndexedDB by file id and checksum so a reopened vault only downloads what changed.
+- Backend: `src/backend/drive.ts` implements the same `VaultBackend` as the Rust side. A full copy of the open vault (file list, note text, edits not sent yet) is kept in IndexedDB, so a reload opens at once without signing in. Note edits are saved there and sent to Drive by the regular sync run (every few minutes, Settings › Sync), on focus, or with the cloud button; attachments, renames and deletes go to Drive right away. Search, tags and links use the JavaScript index (`memoryIndex.ts`). Note text is cached in IndexedDB by file id and checksum so a reopened vault only downloads what changed.
 - Layout matches the sync engine (`src-tauri/src/sync.rs`): `NoSidian` folder (app property `nosidian=root`), one folder per vault (`nosidian=vault`, `device=Web` for vaults made here), every item below it with `nsv=<vault folder id>`. App data is in `.nosidian/<name>.json`, images in `.nosidian/assets/`. Open tabs and layout stay in the browser (like `workspace.json` on the desktop).
-- Changes from other devices: fetched when the vault opens, when the tab comes back to the front and every few minutes (Settings › Sync), or with the cloud button in the status bar.
-- Sign-in: Google Identity Services token flow (`src/web/google.ts`), scope `drive.file`, no client secret. The token is kept in memory only and renewed silently.
+- A sync run first sends local edits, then fetches what other devices changed. A note edited here and elsewhere keeps the local edit.
+- Sign-in: Google Identity Services token flow (`src/web/google.ts`), scope `drive.file`, no client secret. The access token (one hour) is kept in localStorage so reloads need no sign-in; after that a silent renewal is tried, and if it fails the vault still works from the local copy and the cloud button asks to sign in again.
 - Offline: the service worker (`public/sw.js`) keeps the app itself; notes need a connection.
 - Not in the web version: the system shell, the MCP bridge, Google Calendar, note history across reloads.
 

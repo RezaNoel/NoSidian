@@ -1,20 +1,40 @@
 // Vault backend of the browser version: the vault is a NoSidian folder in
-// Google Drive (the same folder the desktop and phone apps sync to). Notes
-// are loaded into memory when the vault opens and every change is written
-// straight to Drive. Changes from other devices are picked up by
-// `pullFromDrive()` (on focus and every few minutes).
+// Google Drive (the same folder the desktop and phone apps sync to). A full
+// copy is kept in this browser (IndexedDB), so a reload opens at once and
+// needs no sign-in. Note edits are saved here first and sent to Drive by
+// `syncDrive()`, which also fetches what other devices changed (every few
+// minutes, on focus, or with the sync button).
 import { defaultProfile, type Vault, type VaultTree, type WorkspaceProfile } from "../state/types";
 import type { Snapshot, VaultBackend } from "./index";
 import { memoryLinks, memorySearch, memorySummaries, memoryTags, type Doc } from "./memoryIndex";
 import * as drive from "../web/drive";
-import { cacheDelete, cacheGet, cachePut } from "../web/textCache";
+import { cacheDelete, cacheGet, cachePut, vaultGet, vaultPut } from "../web/textCache";
 
 const ROOT_PREFIX = "gdrive:";
 export const DEVICE = "Web";
 
 interface Rec { id: string; md5?: string; size: number; created: number; modified: number; text?: string; bytes?: Uint8Array }
 
-interface Open { id: string; name: string; created: number; files: Map<string, Rec>; folders: Map<string, string> }
+interface Open { id: string; name: string; created: number; files: Map<string, Rec>; folders: Map<string, string>; dirty: Set<string> }
+
+interface VaultCopy { v: 1; id: string; name: string; created: number; files: [string, Rec][]; folders: [string, string][]; dirty: string[] }
+
+function toSnapshot(v: Open): VaultCopy {
+  // Binary content is not kept (fetched again when needed).
+  const files = [...v.files].map(([p, r]) => [p, { id: r.id, md5: r.md5, size: r.size, created: r.created, modified: r.modified, text: r.text }] as [string, Rec]);
+  return { v: 1, id: v.id, name: v.name, created: v.created, files, folders: [...v.folders], dirty: [...v.dirty] };
+}
+function fromSnapshot(s: VaultCopy): Open {
+  return { id: s.id, name: s.name, created: s.created, files: new Map(s.files), folders: new Map(s.folders), dirty: new Set(s.dirty) };
+}
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+function persist(v: Open, now = false): Promise<void> {
+  clearTimeout(saveTimer);
+  if (now) return vaultPut(v.id, toSnapshot(v));
+  saveTimer = setTimeout(() => void vaultPut(v.id, toSnapshot(v)), 300);
+  return Promise.resolve();
+}
+if (typeof window !== "undefined") window.addEventListener("pagehide", () => { if (cur) void persist(cur, true); });
 
 let cur: Open | null = null;
 
@@ -131,7 +151,7 @@ async function load(id: string): Promise<Open> {
   const meta = await drive.getItem(id);
   if ((meta as { trashed?: boolean }).trashed) throw { code: "not-found", detail: id };
   const { folders, files } = layout(id, await drive.listVaultItems(id));
-  const v: Open = { id, name: meta.name, created: stamp(meta.createdTime), files: new Map(), folders };
+  const v: Open = { id, name: meta.name, created: stamp(meta.createdTime), files: new Map(), folders, dirty: new Set() };
   const texts: [string, drive.DriveItem][] = [];
   for (const [path, it] of files) {
     v.files.set(path, recOf(it));
@@ -157,6 +177,11 @@ function put(v: Open, path: string, data: string | Uint8Array): Promise<void> {
   else { rec.bytes = data; rec.text = undefined; rec.size = data.length; }
   v.files.set(path, rec);
   for (let d = parentOf(path); d && !v.folders.has(d); d = parentOf(d)) v.folders.set(d, "");
+  if (typeof data === "string") {
+    // Text is saved here and goes up with the next sync.
+    v.dirty.add(path);
+    return persist(v);
+  }
   return serial(async () => {
     if (cur !== v) return;
     const bytes = typeof data === "string" ? enc.encode(data) : data;
@@ -259,13 +284,16 @@ export const driveBackend: VaultBackend = {
     const n = name.trim();
     if (!n || /[/\\:*?"<>|]/.test(n)) throw { code: "invalid-vault-name", detail: name };
     const info = await drive.createVaultFolder(n, DEVICE);
-    cur = { id: info.id, name: info.name, created: info.created, files: new Map(), folders: new Map([["", info.id]]) };
+    cur = { id: info.id, name: info.name, created: info.created, files: new Map(), folders: new Map([["", info.id]]), dirty: new Set() };
+    await persist(cur, true);
     return vaultOf(cur);
   },
   async openVault(path) {
     const id = idOf(path);
     if (cur?.id === id) return vaultOf(cur);
-    cur = await load(id);
+    const snap = await vaultGet<VaultCopy>(id);
+    if (snap?.v === 1) cur = fromSnapshot(snap);
+    else { cur = await load(id); await persist(cur, true); }
     history.clear();
     return vaultOf(cur);
   },
@@ -305,6 +333,7 @@ export const driveBackend: VaultBackend = {
     const v = need();
     if (v.folders.get(path)) throw { code: "already-exists", detail: path };
     v.folders.set(path, "");
+    void persist(v);
     await serial(() => (cur === v ? ensureFolder(v, path).then(() => undefined) : Promise.resolve()));
   },
   async rename(from, to) {
@@ -324,6 +353,8 @@ export const driveBackend: VaultBackend = {
     const under = (p: string) => p === from || p.startsWith(`${from}/`);
     for (const p of [...v.files.keys()].filter(under)) { v.files.set(move(p), v.files.get(p)!); v.files.delete(p); }
     for (const p of [...v.folders.keys()].filter(under)) { v.folders.set(move(p), v.folders.get(p)!); v.folders.delete(p); }
+    for (const p of [...v.dirty].filter(under)) { v.dirty.delete(p); v.dirty.add(move(p)); }
+    await persist(v);
   },
   async trash(path) {
     const v = need();
@@ -336,6 +367,8 @@ export const driveBackend: VaultBackend = {
     });
     for (const p of [...v.files.keys()].filter(under)) { const r = v.files.get(p); if (r?.id) void cacheDelete(r.id); v.files.delete(p); }
     for (const p of [...v.folders.keys()].filter(under)) v.folders.delete(p);
+    for (const p of [...v.dirty].filter(under)) v.dirty.delete(p);
+    await persist(v);
     return `Google Drive bin/${path}`;
   },
   async loadProfile() {
@@ -478,17 +511,51 @@ export async function pullFromDrive(): Promise<string[]> {
   for (const [path, it] of files) {
     const r = v.files.get(path);
     if (r && r.id === it.id && r.md5 === it.md5Checksum) continue;
-    if (r && !r.id) continue; // created here, upload pending
+    if (r && (!r.id || v.dirty.has(path))) continue; // edited here: the local edit wins and goes up
     v.files.set(path, { ...recOf(it), text: r?.text });
     if (isText(path)) texts.push([path, it]);
     changed.push(path);
   }
   for (const [path, r] of [...v.files]) {
-    if (!files.has(path) && r.id) { v.files.delete(path); changed.push(path); }
+    if (!files.has(path) && r.id && !v.dirty.has(path)) { v.files.delete(path); changed.push(path); }
   }
   await pool(texts, 6, async ([path, it]) => {
     const r = v.files.get(path);
     if (r) r.text = await textOf(it).catch(() => r.text ?? "");
   });
+  await persist(v, true);
   return changed;
+}
+
+/** Send the notes edited here since the last sync. Returns how many went up. */
+export async function pushToDrive(): Promise<number> {
+  const v = cur;
+  if (!v || !v.dirty.size) return 0;
+  let sent = 0;
+  for (const path of [...v.dirty]) {
+    const r = v.files.get(path);
+    if (!r || r.text === undefined) { v.dirty.delete(path); continue; }
+    const text = r.text;
+    await serial(async () => {
+      let it: drive.DriveItem;
+      if (r.id) it = await drive.upload(r.id, {}, enc.encode(text), mimeOf(path));
+      else {
+        const parent = await ensureFolder(v, parentOf(path));
+        it = await drive.upload(null, { name: baseName(path), parents: [parent], appProperties: { nsv: v.id } }, enc.encode(text), mimeOf(path));
+      }
+      const now = v.files.get(path);
+      if (now) { now.id = it.id; now.md5 = it.md5Checksum; }
+      // Edited again while it went up: stays marked for the next sync.
+      if (now?.text === text) v.dirty.delete(path);
+      void cachePut(it.id, it.md5Checksum, text);
+    });
+    sent++;
+  }
+  await persist(v, true);
+  return sent;
+}
+
+/** Notes edited here and not yet in Drive. */
+export function pendingCount(): number {
+  return cur?.dirty.size ?? 0;
 }

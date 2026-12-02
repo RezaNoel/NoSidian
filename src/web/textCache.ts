@@ -2,6 +2,7 @@
 // reopened vault only downloads the notes that changed since last time.
 const DB = "nosidian-web";
 const STORE = "text";
+const VAULTS = "vaults";
 
 interface Entry { md5: string; text: string }
 
@@ -9,8 +10,11 @@ let db: Promise<IDBDatabase | null> | null = null;
 function open(): Promise<IDBDatabase | null> {
   db ??= new Promise((resolve) => {
     try {
-      const r = indexedDB.open(DB, 1);
-      r.onupgradeneeded = () => { r.result.createObjectStore(STORE); };
+      const r = indexedDB.open(DB, 2);
+      r.onupgradeneeded = () => {
+        if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE);
+        if (!r.result.objectStoreNames.contains(VAULTS)) r.result.createObjectStore(VAULTS);
+      };
       r.onsuccess = () => resolve(r.result);
       r.onerror = () => resolve(null);
       r.onblocked = () => resolve(null);
@@ -43,4 +47,31 @@ export async function cacheDelete(id: string): Promise<void> {
   const d = await open();
   if (!d) return;
   try { d.transaction(STORE, "readwrite").objectStore(STORE).delete(id); } catch { /* ignore */ }
+}
+
+/** Local copy of a whole vault (file list, note text, unsent edits). */
+export async function vaultGet<T>(id: string): Promise<T | null> {
+  const d = await open();
+  if (!d) return null;
+  return new Promise((resolve) => {
+    try {
+      const r = d.transaction(VAULTS, "readonly").objectStore(VAULTS).get(id);
+      r.onsuccess = () => resolve((r.result as T | undefined) ?? null);
+      r.onerror = () => resolve(null);
+    } catch { resolve(null); }
+  });
+}
+
+export async function vaultPut(id: string, value: unknown): Promise<void> {
+  const d = await open();
+  if (!d) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = d.transaction(VAULTS, "readwrite");
+      tx.objectStore(VAULTS).put(value, id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    } catch { resolve(); }
+  });
 }

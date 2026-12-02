@@ -272,7 +272,8 @@ export function startVaultSync(): void {
     // Edits: one run a minute after they stop. Our own reloads also bump the
     // index, so ignore bumps right after a run.
     createEffect(on(indexRev, () => {
-      if (!autoOn() || Date.now() - lastFinished < 5000) return;
+      // Browser version: edits wait for the regular run (every few minutes).
+      if (web() || !autoOn() || Date.now() - lastFinished < 5000) return;
       clearTimeout(editTimer);
       editTimer = setTimeout(() => void syncNow(false), 60_000);
     }, { defer: true }));
@@ -308,12 +309,13 @@ async function runWeb(manual: boolean): Promise<void> {
   await flushAll();
   try {
     await g.getToken(manual);
+    const uploaded = await d.pushToDrive();
     const changed = await d.pullFromDrive();
     webLast = Date.now();
     s.setPhase("idle");
     s.setMessage("");
     s.setInfo((i) => (i ? { ...i, lastSyncMs: webLast } : i));
-    const report: SyncReport = { uploaded: 0, downloaded: changed.length, removedLocal: 0, removedRemote: 0, conflicts: [], changed, skipped: [], errors: [] };
+    const report: SyncReport = { uploaded, downloaded: changed.length, removedLocal: 0, removedRemote: 0, conflicts: [], changed, skipped: [], errors: [] };
     s.setLast(report);
     if (changed.length) {
       await reloadChanged(changed);
