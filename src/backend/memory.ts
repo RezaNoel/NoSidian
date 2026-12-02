@@ -230,6 +230,18 @@ export const memoryBackend: VaultBackend = {
   },
   async openExternalFile() {},
   async openUrl(url) { window.open(url, "_blank", "noopener"); },
+  async streamResolve(url) {
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) return null;
+      const text = await res.text();
+      for (const raw of text.split(/\r?\n/)) {
+        const line = raw.trim().replace(/^file\d*=/i, "");
+        if (/^https?:\/\//i.test(line)) return line;
+      }
+      return null;
+    } catch { return null; }
+  },
   async youtubeInfo(id: string) {
     try {
       const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}`);

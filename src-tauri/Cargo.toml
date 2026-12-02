@@ -36,3 +36,5 @@ tauri-plugin-process = "2"
 # Android only: its Windows code does not build against the windows crate Tauri uses.
 [target.'cfg(target_os = "android")'.dependencies]
 tauri-plugin-sharekit = "0.3"
+# Background music with media controls, and installing a downloaded update.
+tauri-plugin-nosidian-device = { path = "../crates/tauri-plugin-nosidian-device" }
