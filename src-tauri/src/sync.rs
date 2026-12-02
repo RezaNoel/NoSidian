@@ -254,7 +254,10 @@ pub fn sync_run(app: AppHandle, state: State<'_, AppState>, g: State<'_, Google>
         let outcome = match config.provider.as_str() {
             "drive" => {
                 let client = DriveClient { app: &app, g: &g, token: None };
-                let mut remote = DriveRemote::open(client, &mut config, &root, &device).map_err(from_remote)?;
+                let (mut remote, reset) = DriveRemote::open(client, &mut config, &root, &device).map_err(from_remote)?;
+                if reset {
+                    st = SyncState::default();
+                }
                 write_json_atomic(&dir.join("config.json"), &config)?;
                 engine::sync(&root, &mut remote, &mut st, &opts)
             }
@@ -436,6 +439,16 @@ impl DriveClient<'_> {
         }
     }
 
+    /// False when the folder is gone or in the Drive bin.
+    fn folder_alive(&mut self, id: &str) -> Result<bool, RemoteError> {
+        let url = format!("{DRIVE}/{id}");
+        match self.json(&|t| ureq::get(&url).timeout(Duration::from_secs(30)).set("Authorization", &format!("Bearer {t}")).query("fields", "trashed").call()) {
+            Ok(v) => Ok(!v.get("trashed").and_then(|x| x.as_bool()).unwrap_or(false)),
+            Err(e) if e.code == "missing" => Ok(false),
+            Err(e) => Err(e),
+        }
+    }
+
     fn find_root(&mut self) -> Result<Option<String>, RemoteError> {
         let q = format!("mimeType='{FOLDER}' and trashed=false and appProperties has {{ key='nosidian' and value='root' }}");
         Ok(self.list_query(&q, "id").ok().unwrap_or_default().first().and_then(|f| f.get("id")?.as_str().map(str::to_string)))
@@ -466,24 +479,32 @@ struct DriveRemote<'a> {
 
 impl<'a> DriveRemote<'a> {
     /// Find or create the vault folder (and the `NoSidian` folder above it).
-    fn open(mut client: DriveClient<'a>, config: &mut SyncConfig, root: &Path, device: &str) -> Result<Self, RemoteError> {
-        let vault_id = match config.drive_folder_id.clone() {
-            Some(id) => id,
-            None => {
-                let top = match client.find_root()? {
-                    Some(id) => id,
-                    None => client.create_folder("NoSidian", None, json!({ "nosidian": "root" }))?,
-                };
-                let name = vault_name(root);
-                let id = client.create_folder(&name, Some(&top), json!({ "nosidian": "vault", "device": device }))?;
-                config.drive_folder_id = Some(id.clone());
-                config.drive_folder_name = Some(name);
-                id
-            }
+    /// Returns the remote and whether the vault folder had to be made again
+    /// (it was deleted or trashed in Drive). The caller then forgets the last
+    /// sync state, so every local file is uploaded again and nothing local is
+    /// moved to the trash.
+    fn open(mut client: DriveClient<'a>, config: &mut SyncConfig, root: &Path, device: &str) -> Result<(Self, bool), RemoteError> {
+        let alive = match config.drive_folder_id.as_deref() {
+            Some(id) => client.folder_alive(id)?,
+            None => false,
+        };
+        let reset = config.drive_folder_id.is_some() && !alive;
+        let vault_id = if alive {
+            config.drive_folder_id.clone().unwrap_or_default()
+        } else {
+            let top = match client.find_root()? {
+                Some(id) => id,
+                None => client.create_folder("NoSidian", None, json!({ "nosidian": "root" }))?,
+            };
+            let name = vault_name(root);
+            let id = client.create_folder(&name, Some(&top), json!({ "nosidian": "vault", "device": device }))?;
+            config.drive_folder_id = Some(id.clone());
+            config.drive_folder_name = Some(name);
+            id
         };
         let mut folders = HashMap::new();
         folders.insert(String::new(), vault_id.clone());
-        Ok(DriveRemote { client, vault_id, folders })
+        Ok((DriveRemote { client, vault_id, folders }, reset))
     }
 
     fn ensure_folder(&mut self, dir: &str) -> Result<String, RemoteError> {
