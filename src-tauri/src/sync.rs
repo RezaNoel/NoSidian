@@ -1,6 +1,7 @@
-//! Vault sync between devices through Google Drive or any WebDAV server
-//! (Nextcloud, Koofr, a NAS, ...). The decisions are made by
-//! `nosidian_core::sync`; this file only talks to the two services.
+//! Vault sync between devices through Google Drive, any WebDAV server
+//! (Nextcloud, Koofr, a NAS, ...) or a private GitHub repository (`github.rs`).
+//! The decisions are made by `nosidian_core::sync`; this file only talks to
+//! the services.
 //!
 //! Per-vault settings live in `.nosidian/sync/config.json` and the last-sync
 //! state in `.nosidian/sync/state.json`. Neither file syncs. WebDAV passwords
@@ -31,6 +32,7 @@ use serde_json::{json, Value};
 use tauri::{AppHandle, Manager, State};
 
 use crate::commands::{active_root, internal, CmdResult, CommandError};
+use crate::github::{GitHub, GitHubRemote};
 use crate::google::{drive_token, Google};
 use crate::AppState;
 
@@ -49,13 +51,15 @@ pub struct SyncRunner {
 #[derive(Serialize, Deserialize, Clone, Default)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SyncConfig {
-    /// "", "drive" or "webdav".
+    /// "", "drive", "webdav" or "github".
     pub provider: String,
     /// Drive folder of this vault and its name, once linked.
     pub drive_folder_id: Option<String>,
     pub drive_folder_name: Option<String>,
     /// WebDAV folder name under `NoSidian/`, once linked.
     pub webdav_folder: Option<String>,
+    /// GitHub repository ("owner/name"), once linked.
+    pub github_repo: Option<String>,
     /// Files above this size (MB) stay on this device.
     pub max_mb: u64,
 }
@@ -80,17 +84,17 @@ pub struct SyncInfo {
 
 #[derive(Serialize)]
 pub struct RemoteVault {
-    id: String,
-    name: String,
+    pub(crate) id: String,
+    pub(crate) name: String,
     /// Device that made the folder, or when it was made, to tell folders with the same name apart.
-    detail: String,
+    pub(crate) detail: String,
 }
 
 fn err(code: &'static str, detail: impl ToString) -> CommandError {
     CommandError { code, detail: detail.to_string() }
 }
 
-fn from_remote(e: RemoteError) -> CommandError {
+pub(crate) fn from_remote(e: RemoteError) -> CommandError {
     CommandError { code: remote_code(e.code), detail: e.detail }
 }
 
@@ -108,7 +112,7 @@ fn sync_dir(root: &Path) -> PathBuf {
     root.join(VAULT_DATA_DIR).join("sync")
 }
 
-fn read_or_default<T: for<'de> Deserialize<'de> + Default>(path: &Path) -> T {
+pub(crate) fn read_or_default<T: for<'de> Deserialize<'de> + Default>(path: &Path) -> T {
     match read_json_tolerant::<T>(path) {
         Ok(ReadOutcome::Loaded(v)) => v,
         _ => T::default(),
@@ -123,7 +127,7 @@ fn load_config(root: &Path) -> SyncConfig {
     c
 }
 
-fn vault_name(root: &Path) -> String {
+pub(crate) fn vault_name(root: &Path) -> String {
     root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "Vault".into())
 }
 
@@ -162,7 +166,7 @@ pub fn sync_configure(state: State<'_, AppState>, config: SyncConfig) -> CmdResu
     let old = load_config(&root);
     let mut next = config;
     next.max_mb = next.max_mb.clamp(1, 2000);
-    let relinked = old.provider != next.provider || old.drive_folder_id != next.drive_folder_id || old.webdav_folder != next.webdav_folder;
+    let relinked = old.provider != next.provider || old.drive_folder_id != next.drive_folder_id || old.webdav_folder != next.webdav_folder || old.github_repo != next.github_repo;
     let dir = sync_dir(&root);
     write_json_atomic(&dir.join("config.json"), &next)?;
     if relinked {
@@ -193,8 +197,9 @@ pub fn webdav_disconnect(app: AppHandle) -> CmdResult<()> {
 
 /// Vault folders already in the cloud, to link this device to one of them.
 #[tauri::command(async)]
-pub fn sync_remote_vaults(app: AppHandle, g: State<'_, Google>, provider: String) -> CmdResult<Vec<RemoteVault>> {
+pub fn sync_remote_vaults(app: AppHandle, g: State<'_, Google>, gh: State<'_, GitHub>, provider: String) -> CmdResult<Vec<RemoteVault>> {
     match provider.as_str() {
+        "github" => crate::github::list_vaults(&app, &gh),
         "drive" => {
             let mut d = DriveClient { app: &app, g: &g, token: None };
             let Some(root) = d.find_root().map_err(from_remote)? else { return Ok(vec![]) };
@@ -239,7 +244,7 @@ pub fn sync_remote_vaults(app: AppHandle, g: State<'_, Google>, provider: String
 
 /// Sync the open vault now. `label` names conflict copies ("2026-11-28 2040 Phone").
 #[tauri::command(async)]
-pub fn sync_run(app: AppHandle, state: State<'_, AppState>, g: State<'_, Google>, runner: State<'_, SyncRunner>, label: String, allow_mass_delete: bool) -> CmdResult<SyncReport> {
+pub fn sync_run(app: AppHandle, state: State<'_, AppState>, g: State<'_, Google>, gh: State<'_, GitHub>, runner: State<'_, SyncRunner>, label: String, allow_mass_delete: bool) -> CmdResult<SyncReport> {
     if runner.busy.swap(true, Ordering::SeqCst) {
         return Err(err("sync-busy", "a sync is already running"));
     }
@@ -272,6 +277,14 @@ pub fn sync_run(app: AppHandle, state: State<'_, AppState>, g: State<'_, Google>
                 remote.ensure_base().map_err(from_remote)?;
                 engine::sync(&root, &mut remote, &mut st, &opts)
             }
+            "github" => {
+                let (mut remote, reset) = GitHubRemote::open(&app, &gh, &mut config, &root, &device).map_err(from_remote)?;
+                if reset {
+                    st = SyncState::default();
+                }
+                write_json_atomic(&dir.join("config.json"), &config)?;
+                engine::sync(&root, &mut remote, &mut st, &opts)
+            }
             _ => return Err(err("sync-not-configured", "sync is off")),
         };
         // Keep what was done even when the run stopped half way.
@@ -296,7 +309,7 @@ fn leak(code: String) -> &'static str {
 
 // ---------- HTTP helpers ----------
 
-fn transport(e: ureq::Error) -> RemoteError {
+pub(crate) fn transport(e: ureq::Error) -> RemoteError {
     match e {
         ureq::Error::Status(code, r) => {
             let body = r.into_string().unwrap_or_default();
@@ -306,7 +319,7 @@ fn transport(e: ureq::Error) -> RemoteError {
     }
 }
 
-fn status_error(code: u16, body: &str) -> RemoteError {
+pub(crate) fn status_error(code: u16, body: &str) -> RemoteError {
     let short: String = body.chars().take(200).collect();
     match code {
         401 => RemoteError::new("signed-out", format!("401 {short}")),
@@ -325,7 +338,7 @@ fn retryable(e: &ureq::Error) -> bool {
 }
 
 /// Run a request, retrying rate limits and server errors with a short backoff.
-fn with_retry(mut send: impl FnMut() -> Result<ureq::Response, ureq::Error>) -> Result<ureq::Response, ureq::Error> {
+pub(crate) fn with_retry(mut send: impl FnMut() -> Result<ureq::Response, ureq::Error>) -> Result<ureq::Response, ureq::Error> {
     let mut wait = 500;
     for attempt in 0..4 {
         match send() {
@@ -340,7 +353,7 @@ fn with_retry(mut send: impl FnMut() -> Result<ureq::Response, ureq::Error>) -> 
 }
 
 /// Seconds-precision parse of RFC 3339 (`2026-11-28T20:00:49.123Z`) to ms.
-fn parse_rfc3339(s: &str) -> u64 {
+pub(crate) fn parse_rfc3339(s: &str) -> u64 {
     let n = |a: usize, b: usize| s.get(a..b).and_then(|x| x.parse::<i64>().ok());
     let (Some(y), Some(mo), Some(d), Some(h), Some(mi), Some(se)) = (n(0, 4), n(5, 7), n(8, 10), n(11, 13), n(14, 16), n(17, 19)) else { return 0 };
     let ms = s.get(20..23).filter(|_| s.as_bytes().get(19) == Some(&b'.')).and_then(|x| x.parse::<i64>().ok()).unwrap_or(0);

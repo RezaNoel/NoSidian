@@ -3,12 +3,13 @@
 Settings › Sync keeps a vault the same on every device. Choose one of:
 
 - **Google Drive**: sign in with Google. NoSidian makes a visible `NoSidian/<vault>` folder in My Drive and uses the `drive.file` scope, so it can only see files it created there.
+- **GitHub**: sign in with a code on github.com (device flow, no password typed in the app). NoSidian makes a private repository `nosidian-<vault>` (topic `nosidian-vault`) in the person's account; each sync run that changed something is one commit, so the repository also keeps the full history.
 - **WebDAV**: any WebDAV server (Nextcloud, ownCloud, Koofr, InfiniCLOUD, a NAS). Use an app password where the server offers one.
 - **Off**: the vault is a plain folder, so Syncthing, OneDrive, Dropbox or Google Drive for desktop work too if the vault folder lives inside them.
 
 ## How it works
 
-The engine is `crates/nosidian-core/src/sync.rs` (provider independent, unit tested). The services are in `src-tauri/src/sync.rs`. The UI is `src/state/sync.ts` and `src/components/settings/sync.tsx`.
+The engine is `crates/nosidian-core/src/sync.rs` (provider independent, unit tested). The services are in `src-tauri/src/sync.rs` (Drive, WebDAV) and `src-tauri/src/github.rs`. The UI is `src/state/sync.ts` and `src/components/settings/sync.tsx`.
 
 For every file it compares the local file, the remote file and the state at the end of the last sync (`.nosidian/sync/state.json`):
 
@@ -37,3 +38,14 @@ The app uses the same desktop OAuth client as Google Calendar, compiled in from 
 3. Google Auth Platform › Data access › Add or remove scopes › add `https://www.googleapis.com/auth/drive.file` › Update › Save.
 4. Google Auth Platform › Audience: while the app is in **Testing**, only listed test users can sign in and Google expires their sign-in every 7 days. Press **Publish app** to stop the weekly sign-out. `drive.file` needs no review; Calendar's scope shows an "unverified app" notice until the app is verified, which is fine for personal use.
 5. Clients: keep the existing **Desktop app** client. If it does not exist yet, create one (type Desktop app) and store its id and secret as the repository secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+
+## GitHub setup (once, by the maintainer)
+
+1. https://github.com/settings/applications/new: name NoSidian, homepage `https://rezanoel.ir/nosidian/`, callback URL `https://rezanoel.ir/nosidian/` (not used by the device flow, but required), tick **Enable Device Flow**, Register.
+2. Copy the **Client ID** (no client secret is needed) and add it as the repository Actions **variable** (not secret) `NOSIDIAN_GITHUB_CLIENT_ID`: Settings › Secrets and variables › Actions › Variables.
+
+How it talks to GitHub: the tree of the branch head is listed once per run; text files are sent inline in one `git/trees` request (binary files as blobs first), then one commit and a fast-forward of the branch. If another device moved the branch in between, the update is refused and the changes are simply sent again on the next run. A file's revision is its git blob id, which the app also computes locally to check downloads.
+
+Limits: GitHub warns above 50 MB per file and refuses 100 MB, and repositories should stay under about 1 GB. The size limit setting keeps big files on the device.
+
+The OAuth App needs the `repo` scope to make and write a private repository. The token is kept in the app config folder (`auth/github.json`) and only sent to api.github.com. Disconnect forgets it on the device; to revoke it, GitHub › Settings › Applications › Authorized OAuth Apps.

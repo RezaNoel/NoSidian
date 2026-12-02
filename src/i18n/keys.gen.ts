@@ -1644,6 +1644,22 @@ export interface MessageArgs {
   "google-paste-help": undefined;
   "google-paste-label": undefined;
   "err-google-bad-paste": undefined;
+  "sync-github": undefined;
+  "sync-github-about": undefined;
+  "sync-github-unavailable": undefined;
+  "sync-github-connect": undefined;
+  "sync-github-waiting": undefined;
+  "sync-github-code-help": undefined;
+  "sync-github-open": undefined;
+  "sync-github-copy": undefined;
+  "sync-github-connected": undefined;
+  "sync-github-repo-is": { name: string | number };
+  "sync-github-repo-new": { name: string | number };
+  "err-github-not-configured": undefined;
+  "err-github-offline": undefined;
+  "err-github-denied": undefined;
+  "err-github-expired": undefined;
+  "err-github-failed": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -3291,5 +3307,21 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "err-sync-mass-delete",
   "google-paste-help",
   "google-paste-label",
-  "err-google-bad-paste"
+  "err-google-bad-paste",
+  "sync-github",
+  "sync-github-about",
+  "sync-github-unavailable",
+  "sync-github-connect",
+  "sync-github-waiting",
+  "sync-github-code-help",
+  "sync-github-open",
+  "sync-github-copy",
+  "sync-github-connected",
+  "sync-github-repo-is",
+  "sync-github-repo-new",
+  "err-github-not-configured",
+  "err-github-offline",
+  "err-github-denied",
+  "err-github-expired",
+  "err-github-failed"
 ];

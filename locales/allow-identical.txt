@@ -135,6 +135,7 @@ pt-BR:player-volume
 de:graph-layout-ring
 # Product and protocol names
 *:sync-drive
+*:sync-github
 *:sync-webdav
 *:sync-mb
 de:sync-phase-offline
