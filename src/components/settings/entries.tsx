@@ -32,10 +32,11 @@ import { Toggle, changeLanguage, changeTheme } from "../controls";
 import { CssSettings, McpSettings, PetSettings, PluginSettings, PrefToggle, ShellSettings, VaultTools } from "./advanced";
 import { Hotkeys } from "./hotkeys";
 import { CalendarSettings } from "./calendar";
+import { SyncSettings } from "./sync";
 
 export type TabId =
   | "you" | "appearance" | "editor" | "files" | "daily" | "organize" | "features" | "calendar" | "companion"
-  | "hotkeys" | "ai" | "advanced" | "access" | "vault";
+  | "hotkeys" | "ai" | "advanced" | "access" | "vault" | "sync";
 
 type Icon = typeof User;
 export interface Entry { tab: TabId; icon?: Icon; keys: MessageKey[]; tags?: string; wide?: boolean; render: () => JSX.Element }
@@ -461,6 +462,7 @@ export const ENTRIES: Entry[] = [
 
   // Calendar
   e("calendar", CalendarDays, ["cal-show", "cal-google"], () => <CalendarSettings />, { tags: "calendar google events tasks markers sync", wide: true }),
+  e("sync", undefined, ["sync-provider", "sync-drive", "sync-webdav"], () => <SyncSettings />, { tags: "sync google drive webdav nextcloud cloud backup devices phone computer همگام سازی", wide: true }),
 
   // Companion
   e("companion", undefined, ["onboarding-pet", "pet-open", "pet-floating", "pet-model-upload", "pet-model-title"], () => <PetSettings />, { tags: "pet companion animal model upload 3d", wide: true }),

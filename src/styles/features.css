@@ -1437,3 +1437,14 @@ button.prop-chip svg { inline-size: 11px; block-size: 11px; }
 .update-error { margin: 0 0 10px; color: var(--danger, #c0392b); font-size: 0.9em; }
 .update-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .update-go:disabled { opacity: 0.6; cursor: progress; }
+
+/* Settings › Sync */
+.sync-settings .segmented { align-self: flex-start; max-inline-size: 100%; flex-wrap: wrap; }
+.sync-settings .segmented button { padding: 8px 14px; min-block-size: 36px; }
+.sync-settings .field > span { font-size: 0.85em; font-weight: 600; color: var(--text-secondary); }
+.sync-settings .field { margin: 0; }
+.sync-folders { display: flex; flex-wrap: wrap; gap: 8px; }
+.sync-account { min-inline-size: 0; overflow-wrap: anywhere; }
+.sync-code { align-self: flex-start; font: 600 1.6em/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0.12em; padding: 10px 16px; border-radius: 8px; background: var(--bg-secondary, rgba(127,127,127,0.12)); user-select: all; }
+.sync-warn { color: #e5677a; }
+.status-item.sync-state[data-phase="offline"], .status-item.sync-state[data-phase="error"] { color: #e5a03d; }

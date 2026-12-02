@@ -4,6 +4,8 @@
 pub mod bridge;
 mod commands;
 mod google;
+mod github;
+mod sync;
 
 use std::sync::Mutex;
 
@@ -29,6 +31,8 @@ pub fn run() {
     builder
         .manage(bridge::McpBridge::default())
         .manage(google::Google::default())
+        .manage(sync::SyncRunner::default())
+        .manage(github::GitHub::default())
         .setup(|app| {
             let dir = app.path().app_config_dir()?;
             app.manage(AppState {
@@ -79,8 +83,20 @@ pub fn run() {
             google::google_status,
             google::google_connect,
             google::google_cancel,
+            google::google_paste_redirect,
             google::google_disconnect,
             google::google_request,
+            sync::sync_info,
+            sync::sync_configure,
+            sync::sync_run,
+            sync::sync_remote_vaults,
+            sync::webdav_connect,
+            sync::webdav_disconnect,
+            github::github_status,
+            github::github_start,
+            github::github_wait,
+            github::github_cancel,
+            github::github_disconnect,
             commands::vault_backup,
             commands::reveal_in_os,
             commands::files_move_in,

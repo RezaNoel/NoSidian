@@ -79,6 +79,8 @@ export function App() {
   startPetTalk();
   // Google Calendar: sync as soon as the workspace is open.
   createEffect(() => { if (inWorkspace()) void import("./state/google").then((g) => g.startGoogleSync()); });
+  // Vault sync between devices (off until chosen in Settings › Sync).
+  createEffect(() => { if (inWorkspace()) void import("./state/sync").then((m) => m.startVaultSync()); });
   // The companion notices a new theme (not the one the app opened with).
   createEffect(on(() => settings.appearance.theme, () => petEvent("theme"), { defer: true }));
   let pluginsStarted = false;

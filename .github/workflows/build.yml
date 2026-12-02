@@ -54,9 +54,11 @@ jobs:
       - run: npm ci
       - run: npx tauri build --bundles nsis
         env:
-          # Google Calendar sign-in (desktop OAuth client). Read at compile time by src-tauri.
+          # Google sign-in for Calendar and Drive sync (desktop OAuth client). Read at compile time by src-tauri.
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          # GitHub sync: the OAuth App's client id (public, so an Actions variable).
+          NOSIDIAN_GITHUB_CLIENT_ID: ${{ vars.NOSIDIAN_GITHUB_CLIENT_ID }}
           # Signs the update package so installed copies accept only releases from this key.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       - name: Write the update manifest (latest.json)
@@ -120,6 +122,10 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: npm ci
       - run: npx tauri android init --ci
+      - name: Use NoSidian's launcher icon instead of the Tauri default
+        # `tauri android init` writes the default Tauri icon into the project;
+        # the icons we keep in src-tauri/icons/android replace it.
+        run: cp -r src-tauri/icons/android/. src-tauri/gen/android/app/src/main/res/
       - name: Compile every Android library against SDK 36
         # tauri-android needs 36, and the sharekit plugin still pins 35.
         run: |
@@ -133,6 +139,14 @@ jobs:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          # Google sign-in for Calendar and Drive sync, same desktop OAuth client as the exe.
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          # GitHub sync: the OAuth App's client id (public, so an Actions variable).
+          NOSIDIAN_GITHUB_CLIENT_ID: ${{ vars.NOSIDIAN_GITHUB_CLIENT_ID }}
+          # Phones sign in through a web client that redirects to rezanoel.ir/nosidian/auth.html.
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+          GOOGLE_WEB_CLIENT_SECRET: ${{ secrets.GOOGLE_WEB_CLIENT_SECRET }}
         run: |
           APK_DIR=src-tauri/gen/android/app/build/outputs/apk/universal/release
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)

@@ -1629,3 +1629,94 @@ update-install = Download and install
 update-later = Later
 update-installing = Downloading and installing…
 update-failed = The update could not be installed. Try again later.
+
+## Device sync
+stab-sync = Sync
+sync-app-only = Sync works in the desktop and phone apps.
+sync-about = Keep this vault the same on your computer and phone. It works offline too: changes wait on the device and sync when the internet is back.
+sync-provider = Sync with
+sync-off = Off
+sync-drive = Google Drive
+sync-webdav = WebDAV
+sync-folder-tools = Already use Syncthing, OneDrive, Dropbox or Google Drive for desktop? Keep the vault folder inside it and leave this off.
+sync-drive-about = Sign in with Google. NoSidian makes a NoSidian folder in your Drive and can only see the files it made there.
+sync-drive-connected = Google Drive connected
+sync-webdav-about = Works with Nextcloud, ownCloud, Koofr, a NAS and other WebDAV servers. Use an app password if your server offers one.
+sync-webdav-url = Server address
+sync-webdav-user = User name
+sync-webdav-password = Password or app password
+sync-webdav-examples = Examples: Nextcloud https://your-server/remote.php/dav/files/USER/ and Koofr https://app.koofr.net/dav/Koofr/
+sync-checking = Checking…
+sync-webdav-connect = Connect
+sync-webdav-connected = WebDAV server connected
+sync-folder-is = Cloud folder: { $name }
+sync-folder-new = The first sync makes the folder { $name }
+sync-folder-pick = Use a folder from another device
+sync-folder-none = There is no NoSidian vault in the cloud yet. Sync once on your other device first.
+sync-folder-pick-help = Pick the vault you synced on your other device. Files on both sides are merged and nothing is deleted.
+sync-linked = This vault now syncs with { $name }
+sync-running = Syncing…
+sync-never = Not synced yet
+sync-skipped = { $count ->
+    [one] One file is larger than { $mb } MB and stays on this device.
+   *[other] { $count } files are larger than { $mb } MB and stay on this device.
+}
+sync-auto = Sync by itself
+sync-auto-help = When the vault opens, a minute after you stop typing, when the app comes back to the front, and on a timer.
+sync-every = Sync every
+sync-minutes = { $count ->
+    [one] 1 minute
+   *[other] { $count } minutes
+}
+sync-max-size = Largest file to sync
+sync-max-size-help = Bigger files stay on this device.
+sync-mb = { $count } MB
+sync-conflict-help = If the same note changed on two devices, both versions are kept: the other one is saved next to it with "conflict", the date and the device in its name. Deleted files go to the vault trash, and on Google Drive to its bin.
+sync-some-failed = { $count ->
+    [one] One file could not sync. It will be tried again.
+   *[other] { $count } files could not sync. They will be tried again.
+}
+sync-conflicts = { $count ->
+    [one] A note changed on two devices. Both versions are kept.
+   *[other] { $count } notes changed on two devices. Both versions are kept.
+}
+sync-mass-title = Delete many files?
+sync-mass-body = This sync would delete { $count } files, because they are gone on the other side. They go to the trash and can be brought back. Go ahead?
+sync-mass-confirm = Delete and sync
+sync-mass-stopped = Sync stopped so nothing was deleted. Check the cloud folder, or choose the folder again.
+sync-done-counts = Synced: { $up } sent, { $down } received
+sync-done-nothing = Everything is already in sync
+sync-status-title = Sync now
+sync-phase-idle = Synced
+sync-phase-syncing = Syncing
+sync-phase-offline = Offline
+sync-phase-error = Sync problem
+err-sync-failed = Sync did not finish. Try again later.
+err-sync-offline = No internet connection. Changes will sync when you are back online.
+err-sync-signed-out = The sync sign-in expired. Sign in again in Settings › Sync.
+err-sync-quota = The cloud storage is full. Free some space to keep syncing.
+err-sync-not-configured = Choose where to sync in Settings › Sync first.
+err-sync-busy = A sync is already running.
+err-sync-bad-url = The server address should start with https://
+err-sync-io = A file in the vault could not be read or written.
+err-sync-mass-delete = Sync stopped before deleting many files.
+
+google-paste-help = After you approve, Google opens a NoSidian page with a Copy button. Copy, come back here and paste. On a computer, if the browser does not come back by itself, copy the whole address from the address bar instead.
+google-paste-label = Finish sign-in
+err-google-bad-paste = That address has no sign-in code. Copy the full address from the browser bar after you approve.
+sync-github = GitHub
+sync-github-about = Your notes are kept in a private repository in your own GitHub account, with the history of every change. A free account is enough, and you do not need to know anything about Git.
+sync-github-unavailable = This copy of NoSidian was built without GitHub sign-in.
+sync-github-connect = Sign in with GitHub
+sync-github-waiting = Waiting for GitHub…
+sync-github-code-help = GitHub is open in your browser. Enter this code there (it is already copied) and press Authorize. This page continues by itself.
+sync-github-open = Open GitHub
+sync-github-copy = Copy code
+sync-github-connected = GitHub connected
+sync-github-repo-is = GitHub repository: { $name }
+sync-github-repo-new = The first sync makes the private repository { $name } in your GitHub account
+err-github-not-configured = This copy of NoSidian was built without GitHub sign-in.
+err-github-offline = No internet connection to GitHub.
+err-github-denied = GitHub sign-in was cancelled.
+err-github-expired = The GitHub code expired. Sign in again.
+err-github-failed = GitHub sign-in did not finish. Try again.
