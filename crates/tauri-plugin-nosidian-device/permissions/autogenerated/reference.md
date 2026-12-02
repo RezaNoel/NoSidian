@@ -1,12 +1,15 @@
 ## Default Permission
 
-Media controls in the notification and lock screen, and installing a downloaded update
+Media controls in the notification and lock screen, installing a downloaded update, and picking vault folders on the phone
 
 #### This default permission set includes the following:
 
 - `allow-media-update`
 - `allow-media-stop`
 - `allow-install-apk`
+- `allow-storage-access`
+- `allow-request-storage-access`
+- `allow-pick-folder`
 - `allow-register-listener`
 - `allow-remove-listener`
 
@@ -100,6 +103,32 @@ Denies the media_update command without any pre-configured scope.
 <tr>
 <td>
 
+`nosidian-device:allow-pick-folder`
+
+</td>
+<td>
+
+Enables the pick_folder command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`nosidian-device:deny-pick-folder`
+
+</td>
+<td>
+
+Denies the pick_folder command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
 `nosidian-device:allow-register-listener`
 
 </td>
@@ -145,6 +174,58 @@ Enables the remove_listener command without any pre-configured scope.
 <td>
 
 Denies the remove_listener command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`nosidian-device:allow-request-storage-access`
+
+</td>
+<td>
+
+Enables the request_storage_access command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`nosidian-device:deny-request-storage-access`
+
+</td>
+<td>
+
+Denies the request_storage_access command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`nosidian-device:allow-storage-access`
+
+</td>
+<td>
+
+Enables the storage_access command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`nosidian-device:deny-storage-access`
+
+</td>
+<td>
+
+Denies the storage_access command without any pre-configured scope.
 
 </td>
 </tr>

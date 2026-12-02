@@ -1895,6 +1895,20 @@ export interface MessageArgs {
   "graph-zoom-in": undefined;
   "graph-zoom-out": undefined;
   "graph-zoom-reset": undefined;
+  "cloud-title": undefined;
+  "cloud-desc": undefined;
+  "cloud-drive": undefined;
+  "cloud-github": undefined;
+  "cloud-soon": undefined;
+  "cloud-signin-browser": undefined;
+  "cloud-refresh": undefined;
+  "cloud-none": undefined;
+  "cloud-linked": { name: string | number };
+  "vault-android-access-title": undefined;
+  "vault-android-access-body": undefined;
+  "vault-android-access-allow": undefined;
+  "vault-android-access-denied": undefined;
+  "vault-android-unsupported": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -3793,5 +3807,19 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "graph-zoom",
   "graph-zoom-in",
   "graph-zoom-out",
-  "graph-zoom-reset"
+  "graph-zoom-reset",
+  "cloud-title",
+  "cloud-desc",
+  "cloud-drive",
+  "cloud-github",
+  "cloud-soon",
+  "cloud-signin-browser",
+  "cloud-refresh",
+  "cloud-none",
+  "cloud-linked",
+  "vault-android-access-title",
+  "vault-android-access-body",
+  "vault-android-access-allow",
+  "vault-android-access-denied",
+  "vault-android-unsupported"
 ];

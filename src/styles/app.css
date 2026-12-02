@@ -871,3 +871,15 @@ label.btn:focus-within { box-shadow: var(--focus-ring); }
 .cm-tooltip-autocomplete ul::-webkit-scrollbar { inline-size: 6px; }
 .set-control:has(> .segmented) { max-inline-size: 100%; flex: 0 1 auto; }
 .accent-row.is-off { opacity: 0.4; pointer-events: none; }
+
+/* Cloud card on the vault screen */
+.cloud-providers { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 16px; }
+.cloud-providers .btn { flex: 1 1 160px; justify-content: flex-start; }
+.cloud-providers .btn .muted { margin-inline-start: auto; }
+.cloud-wait { display: flex; align-items: center; gap: 8px; padding: 0 16px 16px; }
+.cloud-wait svg { inline-size: 16px; block-size: 16px; }
+.cloud-list { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 6px; min-inline-size: 0; }
+.cloud-list-head { display: flex; align-items: center; gap: 8px; }
+.cloud-list-head .muted { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cloud-empty { padding: 8px 4px; }
+.vault-card.open .cloud-list .list-row { inline-size: 100%; }

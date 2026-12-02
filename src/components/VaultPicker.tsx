@@ -1,4 +1,4 @@
-// Three ways into a vault (sample, new, existing) plus recently used vaults.
+// Four ways into a vault (sample, new, existing folder, cloud) plus recently used vaults.
 import { For, Show, createResource, createSignal } from "solid-js";
 import { BookOpen, FolderOpen, FolderPlus, Vault as VaultIcon, X } from "lucide-solid";
 import { t } from "../i18n";
@@ -8,6 +8,7 @@ import { settings } from "../state/settings";
 import { closeVault, createVault, openSampleVault, openVaultAt, pickAndOpenVault } from "../state/session";
 import { vault } from "../state/vault";
 import type { Vault } from "../state/types";
+import { CloudVault } from "./CloudVault";
 
 export function VaultPicker(props: { onDone: (v: Vault) => void; showRecent?: boolean }) {
   const [busy, setBusy] = createSignal(false);
@@ -74,6 +75,7 @@ export function VaultPicker(props: { onDone: (v: Vault) => void; showRecent?: bo
           <strong>{t("vault-load-existing")}</strong>
           <span>{t("vault-load-existing-desc")}</span>
         </button>
+        <CloudVault busy={busy()} run={run} />
       </div>
       <Show when={props.showRecent && settings.recentVaults.length}>
         <h3 class="section-title">{t("vault-recent")}</h3>

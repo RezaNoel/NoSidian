@@ -99,6 +99,8 @@ const tauriBackend: VaultBackend = {
   openVault: (path) => invoke("open_vault", { path }),
   defaultVaultParent: () => invoke("default_vault_parent"),
   async pickFolder() {
+    const android = await import("../state/androidFolders");
+    if (android.isAndroid()) return android.pickAndroidFolder();
     const { open } = await import("@tauri-apps/plugin-dialog");
     const res = await open({ directory: true, multiple: false });
     return typeof res === "string" ? res : null;

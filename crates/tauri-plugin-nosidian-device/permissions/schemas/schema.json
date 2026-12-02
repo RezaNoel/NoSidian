@@ -331,6 +331,18 @@
           "markdownDescription": "Denies the media_update command without any pre-configured scope."
         },
         {
+          "description": "Enables the pick_folder command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-pick-folder",
+          "markdownDescription": "Enables the pick_folder command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the pick_folder command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-pick-folder",
+          "markdownDescription": "Denies the pick_folder command without any pre-configured scope."
+        },
+        {
           "description": "Enables the register_listener command without any pre-configured scope.",
           "type": "string",
           "const": "allow-register-listener",
@@ -355,10 +367,34 @@
           "markdownDescription": "Denies the remove_listener command without any pre-configured scope."
         },
         {
-          "description": "Media controls in the notification and lock screen, and installing a downloaded update\n#### This default permission set includes:\n\n- `allow-media-update`\n- `allow-media-stop`\n- `allow-install-apk`\n- `allow-register-listener`\n- `allow-remove-listener`",
+          "description": "Enables the request_storage_access command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-request-storage-access",
+          "markdownDescription": "Enables the request_storage_access command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the request_storage_access command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-request-storage-access",
+          "markdownDescription": "Denies the request_storage_access command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the storage_access command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-storage-access",
+          "markdownDescription": "Enables the storage_access command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the storage_access command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-storage-access",
+          "markdownDescription": "Denies the storage_access command without any pre-configured scope."
+        },
+        {
+          "description": "Media controls in the notification and lock screen, installing a downloaded update, and picking vault folders on the phone\n#### This default permission set includes:\n\n- `allow-media-update`\n- `allow-media-stop`\n- `allow-install-apk`\n- `allow-storage-access`\n- `allow-request-storage-access`\n- `allow-pick-folder`\n- `allow-register-listener`\n- `allow-remove-listener`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Media controls in the notification and lock screen, and installing a downloaded update\n#### This default permission set includes:\n\n- `allow-media-update`\n- `allow-media-stop`\n- `allow-install-apk`\n- `allow-register-listener`\n- `allow-remove-listener`"
+          "markdownDescription": "Media controls in the notification and lock screen, installing a downloaded update, and picking vault folders on the phone\n#### This default permission set includes:\n\n- `allow-media-update`\n- `allow-media-stop`\n- `allow-install-apk`\n- `allow-storage-access`\n- `allow-request-storage-access`\n- `allow-pick-folder`\n- `allow-register-listener`\n- `allow-remove-listener`"
         }
       ]
     }
