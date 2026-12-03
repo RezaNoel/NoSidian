@@ -275,7 +275,12 @@ export type DashboardWidgetType =
   | 'people'
   | 'random-note'
   | 'para'
-  | 'zettel';
+  | 'zettel'
+  | 'meditation'
+  | 'mood'
+  | 'habits'
+  | 'sync'
+  | 'boards';
 
 export interface DashboardShortcutItem {
   id: string;

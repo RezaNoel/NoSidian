@@ -8,6 +8,7 @@ import { backend } from "../backend";
 import { activePath, contents, indexRev, saving } from "../state/vault";
 import { settings } from "../state/settings";
 import { openSettings } from "./settings/SettingsWindow";
+import { SyncProgressBar } from "./SyncProgress";
 import { syncNow, syncMessage, syncPhase, syncReady } from "../state/sync";
 
 export function StatusBar() {
@@ -40,6 +41,7 @@ export function StatusBar() {
         <button class="status-item sync-state" data-phase={syncPhase()} onClick={() => void syncNow(true)} title={syncMessage() || t("sync-status-title")} aria-label={t("sync-status-title")}>
           {syncPhase() === "syncing" ? <RefreshCw class="spin" aria-hidden="true" /> : syncPhase() === "idle" ? <Cloud aria-hidden="true" /> : <CloudOff aria-hidden="true" />}
           <span class="hide-sm">{t(`sync-phase-${syncPhase()}`)}</span>
+          <SyncProgressBar compact />
         </button>
       </Show>
       <span class="status-item save-state" aria-live="off">

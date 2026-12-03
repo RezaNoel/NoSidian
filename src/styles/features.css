@@ -1678,3 +1678,10 @@ button.prop-chip svg { inline-size: 11px; block-size: 11px; }
 
 /* Graph zoom buttons: bottom corner, clear of the phone's bottom bar. */
 .graph-zoom { position: absolute; z-index: 2; inset-block-end: 12px; inset-inline-start: 12px; display: flex; flex-direction: column; gap: 2px; padding: 4px; border-radius: var(--radius-md); }
+
+/* Widget picker: search and sort above the grid. */
+.widget-picker-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-block-end: 12px; }
+.widget-picker-tools .search-field { flex: 1 1 220px; }
+.widget-picker-tools .search-field .input { flex: 1; }
+.widget-group { grid-column: 1 / -1; margin: 8px 0 0; font-size: 0.78em; font-weight: 600; color: var(--text-muted); }
+.widget-group:first-child { margin-block-start: 0; }

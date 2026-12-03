@@ -335,10 +335,43 @@ impl Ctx<'_> {
     }
 }
 
+/// Where a sync run is, for a progress bar.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncProgress {
+    /// "scan" (reading this device), "list" (reading the cloud), "files"
+    /// (sending and fetching) or "finish" (the cloud applies the batch).
+    pub stage: &'static str,
+    /// Files handled so far and in all, during "files".
+    pub done: usize,
+    pub total: usize,
+    /// The file being handled, during "files".
+    pub path: String,
+}
+
+impl SyncProgress {
+    fn stage(stage: &'static str) -> Self {
+        Self { stage, done: 0, total: 0, path: String::new() }
+    }
+}
+
 /// Sync the vault at `root` with `remote`. `state` is updated as files are
 /// handled, so the caller should save it even when this returns an error.
 pub fn sync(root: &Path, remote: &mut dyn Remote, state: &mut SyncState, opts: &SyncOptions) -> Result<SyncReport, SyncError> {
+    sync_with_progress(root, remote, state, opts, &mut |_| {})
+}
+
+/// [`sync`], telling `progress` how far it got.
+pub fn sync_with_progress(
+    root: &Path,
+    remote: &mut dyn Remote,
+    state: &mut SyncState,
+    opts: &SyncOptions,
+    progress: &mut dyn FnMut(SyncProgress),
+) -> Result<SyncReport, SyncError> {
+    progress(SyncProgress::stage("scan"));
     let local = scan_local(root)?;
+    progress(SyncProgress::stage("list"));
     let remote_list = remote.list()?;
     let mut remote_map = BTreeMap::new();
     for f in remote_list {
@@ -402,7 +435,9 @@ pub fn sync(root: &Path, remote: &mut dyn Remote, state: &mut SyncState, opts: &
     // of remote writes when the service fails to apply its batch.
     let before = state.files.clone();
     let mut remote_writes: Vec<String> = Vec::new();
-    for (rel, plan, lhash) in plans {
+    let total = plans.len();
+    for (i, (rel, plan, lhash)) in plans.into_iter().enumerate() {
+        progress(SyncProgress { stage: "files", done: i, total, path: rel.clone() });
         let (writes, copies) = (ctx.report.uploaded + ctx.report.removed_remote, ctx.report.conflicts.len());
         let result = run_one(&mut ctx, state, remote, &rel, plan, lhash);
         if ctx.report.uploaded + ctx.report.removed_remote != writes || ctx.report.conflicts.len() != copies {
@@ -416,6 +451,7 @@ pub fn sync(root: &Path, remote: &mut dyn Remote, state: &mut SyncState, opts: &
             Err(e) => return Err(e),
         }
     }
+    progress(SyncProgress { stage: "finish", done: total, total, path: String::new() });
     if let Err(e) = remote.finish() {
         for rel in remote_writes {
             match before.get(&rel) {
@@ -693,6 +729,18 @@ mod tests {
         assert_eq!(r.downloaded, 1);
         assert_eq!(r.changed, vec!["Notes/one.md".to_string()]);
         assert_eq!(read(a.path(), "Notes/one.md").as_deref(), Some("# One, edited on B"));
+    }
+
+    #[test]
+    fn reports_progress() {
+        let a = tempfile::tempdir().unwrap();
+        let mut remote = Mem::default();
+        let mut sa = SyncState::default();
+        write(a.path(), "one.md", "1");
+        write(a.path(), "two.md", "2");
+        let mut seen = Vec::new();
+        sync_with_progress(a.path(), &mut remote, &mut sa, &opts(), &mut |p| seen.push((p.stage, p.done, p.total))).unwrap();
+        assert_eq!(seen, vec![("scan", 0, 0), ("list", 0, 0), ("files", 0, 2), ("files", 1, 2), ("finish", 2, 2)]);
     }
 
     #[test]

@@ -1493,6 +1493,29 @@ export interface MessageArgs {
   "widget-zettel-count": { n: string | number; orphans: string | number };
   "widget-zettel-refresh": undefined;
   "widget-cat-pkm": undefined;
+  "widget-meditation": undefined;
+  "widget-meditation-start": { n: string | number };
+  "widget-open": undefined;
+  "widget-mood": undefined;
+  "widget-mood-today": { name: string | number };
+  "widget-mood-ask": undefined;
+  "widget-mood-week": undefined;
+  "widget-mood-more": undefined;
+  "widget-habits": undefined;
+  "widget-habits-none": undefined;
+  "widget-sync": undefined;
+  "widget-sync-off": undefined;
+  "widget-sync-setup": undefined;
+  "widget-boards": undefined;
+  "widget-boards-none": undefined;
+  "widget-cat-wellbeing": undefined;
+  "dash-widget-search": undefined;
+  "dash-widget-sort": undefined;
+  "dash-sort-category": undefined;
+  "dash-sort-az": undefined;
+  "dash-sort-za": undefined;
+  "dash-widget-none": undefined;
+  "dash-widget-on-page": undefined;
   "menu-copy-link-as": undefined;
   "copy-link-wiki": undefined;
   "copy-link-markdown": undefined;
@@ -1811,6 +1834,10 @@ export interface MessageArgs {
   "sync-phase-syncing": undefined;
   "sync-phase-offline": undefined;
   "sync-phase-error": undefined;
+  "sync-progress-scan": undefined;
+  "sync-progress-list": undefined;
+  "sync-progress-files": { done: string | number; total: string | number };
+  "sync-progress-finish": undefined;
   "err-sync-failed": undefined;
   "err-sync-offline": undefined;
   "err-sync-signed-out": undefined;
@@ -3443,6 +3470,29 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "widget-zettel-count",
   "widget-zettel-refresh",
   "widget-cat-pkm",
+  "widget-meditation",
+  "widget-meditation-start",
+  "widget-open",
+  "widget-mood",
+  "widget-mood-today",
+  "widget-mood-ask",
+  "widget-mood-week",
+  "widget-mood-more",
+  "widget-habits",
+  "widget-habits-none",
+  "widget-sync",
+  "widget-sync-off",
+  "widget-sync-setup",
+  "widget-boards",
+  "widget-boards-none",
+  "widget-cat-wellbeing",
+  "dash-widget-search",
+  "dash-widget-sort",
+  "dash-sort-category",
+  "dash-sort-az",
+  "dash-sort-za",
+  "dash-widget-none",
+  "dash-widget-on-page",
   "menu-copy-link-as",
   "copy-link-wiki",
   "copy-link-markdown",
@@ -3761,6 +3811,10 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "sync-phase-syncing",
   "sync-phase-offline",
   "sync-phase-error",
+  "sync-progress-scan",
+  "sync-progress-list",
+  "sync-progress-files",
+  "sync-progress-finish",
   "err-sync-failed",
   "err-sync-offline",
   "err-sync-signed-out",

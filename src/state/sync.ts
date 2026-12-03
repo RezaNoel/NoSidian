@@ -7,7 +7,7 @@
 // minutes, and when the app comes back to the front. Offline is normal: the
 // run fails quietly and local edits go up on the next one.
 import { createEffect, createRoot, createSignal, on } from "solid-js";
-import { t } from "../i18n";
+import { locale, t } from "../i18n";
 import { backend } from "../backend";
 import { inTauri } from "./backend";
 import { flushAll } from "./flush";
@@ -58,6 +58,21 @@ export const syncPrefs = appDoc<{ auto: boolean; minutes: number }>("sync-prefs"
 
 export type SyncPhase = "idle" | "syncing" | "offline" | "error";
 
+/** Progress of the sync that is running, as the engine reports it. */
+interface SyncProgressEvent { stage: "scan" | "list" | "files" | "finish"; done: number; total: number; path: string }
+export interface SyncProgressView { percent: number; label: string; done: number; total: number; path: string }
+
+/**
+ * Turn an engine report into a percentage: reading this device and the cloud
+ * is the first 10%, the files 10-95%, and the cloud's final write the rest.
+ */
+export function progressView(p: SyncProgressEvent): SyncProgressView {
+  const files = p.total ? p.done / p.total : 1;
+  const percent = p.stage === "scan" ? 2 : p.stage === "list" ? 6 : p.stage === "files" ? 10 + Math.round(files * 85) : 96;
+  const label = p.stage === "files" ? t("sync-progress-files", { done: p.done + 1, total: p.total }) : t(`sync-progress-${p.stage}`);
+  return { percent: Math.min(100, Math.max(0, percent)), label, done: p.done, total: p.total, path: p.path };
+}
+
 const s = createRoot(() => {
   const [info, setInfo] = createSignal<SyncInfo | null>(null);
   const [drive, setDrive] = createSignal<GoogleStatus>({ configured: false, connected: false, account: null });
@@ -68,7 +83,8 @@ const s = createRoot(() => {
   const [ghCode, setGhCode] = createSignal<GithubCode | null>(null);
   const [authUrl, setAuthUrl] = createSignal("");
   const [last, setLast] = createSignal<SyncReport | null>(null);
-  return { info, setInfo, drive, setDrive, phase, setPhase, message, setMessage, busy, setBusy, authUrl, setAuthUrl, last, setLast, github, setGithub, ghCode, setGhCode };
+  const [progress, setProgress] = createSignal<SyncProgressView | null>(null);
+  return { progress, setProgress, info, setInfo, drive, setDrive, phase, setPhase, message, setMessage, busy, setBusy, authUrl, setAuthUrl, last, setLast, github, setGithub, ghCode, setGhCode };
 });
 
 export const syncInfo = s.info;
@@ -79,6 +95,14 @@ export const syncMessage = s.message;
 export const syncBusy = s.busy;
 export const driveAuthUrl = s.authUrl;
 export const lastReport = s.last;
+/** Progress of the running sync (null when none runs). */
+export const syncProgress = s.progress;
+
+/** "Last synced …" or "Not synced yet". */
+export function lastSyncText(): string {
+  const ms = s.info()?.lastSyncMs ?? 0;
+  return ms ? t("cal-google-last", { time: new Date(ms).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" }) }) : t("sync-never");
+}
 export const githubStatus = s.github;
 /** The sign-in code while a GitHub sign-in waits, else null. */
 export const githubCode = s.ghCode;
@@ -241,9 +265,12 @@ async function run(manual: boolean, allowMassDelete = false): Promise<void> {
     return;
   }
   s.setPhase("syncing");
+  s.setProgress({ percent: 0, label: t("sync-progress-scan"), done: 0, total: 0, path: "" });
+  const { listen } = await import("@tauri-apps/api/event");
+  const stopListen = await listen<SyncProgressEvent>("sync-progress", (ev) => s.setProgress(progressView(ev.payload))).catch(() => () => undefined);
   await flushAll();
   try {
-    const report = await call<SyncReport>("sync_run", { label: conflictLabel(), allowMassDelete });
+    const report = await call<SyncReport>("sync_run", { label: conflictLabel(), allowMassDelete }).finally(() => { stopListen(); s.setProgress(null); });
     s.setLast(report);
     s.setPhase("idle");
     s.setMessage(report.errors.length ? t("sync-some-failed", { count: report.errors.length }) : "");

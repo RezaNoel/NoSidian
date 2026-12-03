@@ -15,6 +15,7 @@ import {
 } from "../../state/sync";
 import { Toggle } from "../controls";
 import { PasteRedirect } from "./PasteRedirect";
+import { SyncProgressBar } from "../SyncProgress";
 
 const PROVIDERS: { id: SyncProvider; icon: typeof Cloud; key: "sync-off" | "sync-drive" | "sync-webdav" | "sync-github" }[] = [
   { id: "", icon: CloudOff, key: "sync-off" },
@@ -232,6 +233,7 @@ function SyncControls() {
         </button>
         <span class="hint" aria-live="polite">{when() ? t("cal-google-last", { time: when() }) : t("sync-never")}</span>
       </div>
+      <SyncProgressBar detail />
       <Show when={syncMessage()}><p class="hint" classList={{ "sync-warn": syncPhase() === "error" }} role="status">{syncMessage()}</p></Show>
       <Show when={report()?.skipped.length}><p class="hint">{t("sync-skipped", { count: report()!.skipped.length, mb: syncInfo()?.config.maxMb ?? 50 })}</p></Show>
       <Toggle label={t("sync-auto")} hint={t("sync-auto-help")} checked={syncPrefs.state.auto} onChange={(v) => syncPrefs.update((p) => { p.auto = v; })} />

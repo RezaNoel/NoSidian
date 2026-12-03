@@ -895,3 +895,14 @@ label.btn:focus-within { box-shadow: var(--focus-ring); }
 .cloud-code strong { font-family: var(--font-mono); font-size: 1.3em; letter-spacing: 0.08em; }
 .cloud-paste { padding: 0 16px 16px; }
 .cloud-paste .row .input { flex: 1; min-inline-size: 0; }
+
+/* Sync progress */
+.sync-progress { display: flex; flex-direction: column; gap: 4px; min-inline-size: 0; inline-size: 100%; }
+.sync-progress-bar { block-size: 6px; border-radius: 3px; background: var(--hover); overflow: hidden; }
+.sync-progress-bar i { display: block; block-size: 100%; background: var(--accent); border-radius: 3px; transition: inline-size 0.2s ease-out; }
+.sync-progress-text { display: flex; gap: 6px; min-inline-size: 0; flex-wrap: wrap; }
+.sync-progress-path { flex: 1 1 100%; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sync-progress.compact { flex-direction: row; align-items: center; gap: 6px; inline-size: auto; }
+.sync-progress.compact .sync-progress-bar { inline-size: 60px; block-size: 4px; }
+.sync-float { position: fixed; z-index: 45; inset-inline: 12px; inset-block-end: calc(var(--mobile-nav-height) + var(--safe-bottom) + 10px); padding: 10px 14px; border-radius: var(--radius-md); }
+@media (prefers-reduced-motion: reduce) { .sync-progress-bar i { transition: none; } }

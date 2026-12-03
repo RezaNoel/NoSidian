@@ -5,7 +5,7 @@ import { For, Match, Show, Switch, createMemo, createResource, createSignal, onM
 import {
   ArrowLeft, ArrowRight, BarChart3, Blocks, BookOpen, Brain, CalendarCheck, CalendarDays, CalendarHeart, Check, Clapperboard, Code2, Download, FilePlus2, FileText, FolderOpen,
   GraduationCap, Hash, History, Hourglass, Image, Inbox, KanbanSquare, Layers, LayoutGrid, ListChecks, Network, PawPrint, PenLine, Pencil, Plus, SquareTerminal,
-  Folders, ListTodo, Shuffle, Star, StickyNote, Tags, Timer, Trash2, Upload, Users, X, Zap,
+  Folders, ListTodo, Shuffle, Star, StickyNote, Tags, Timer, Trash2, Upload, Users, X, Zap, Flower2, Smile, CircleCheck, Cloud, Shapes, Search,
 } from "lucide-solid";
 import { locale, t } from "../../i18n";
 import { backend } from "../../backend";
@@ -28,6 +28,7 @@ import { PRESET_SRC } from "../Banner";
 import { CalendarPanel } from "../Calendar";
 import { CountdownWidget } from "./Countdown";
 import { PluginWidget } from "./PluginWidget";
+import { BoardsWidget, HabitsWidget, MeditationWidget, MoodWidget, SyncWidget } from "./NewWidgets";
 import { KanbanWidget, OpenTasksWidget, ParaWidget, PeopleWidget, RandomNoteWidget, ZettelWidget } from "./MoreWidgets";
 import { dev } from "../../state/devtools";
 import { promptNewNote } from "../FileTree";
@@ -35,6 +36,10 @@ import { MiniTimer } from "../focus/MiniTimer";
 import { PetCard } from "../pet/PetCard";
 import { Modal } from "../Modal";
 import { openMenu, type MenuItem } from "../ContextMenu";
+import { appDoc } from "../../state/persist";
+import { enabledModules } from "../../state/modules";
+import { settings } from "../../state/settings";
+import type { ModuleId } from "../../state/types";
 
 
 type IconC = Component<{ class?: string; "aria-hidden"?: boolean | "true" }>;
@@ -43,6 +48,7 @@ const WIDGET_ICON: Record<DashboardWidgetType, IconC> = {
   scratchpad: StickyNote, "project-spotlight": KanbanSquare, "pet-home": PawPrint, "flashcard-queue": Layers, "pomodoro-timer": Timer, "starred-notes": Star,
   "tag-explorer": Hash, "reading-shelf": BookOpen, watchlist: Clapperboard, "writing-goal": PenLine, "quick-capture": Inbox, countdown: CalendarHeart, plugin: Blocks,
   kanban: KanbanSquare, "open-tasks": ListTodo, people: Users, "random-note": Shuffle, para: Folders, zettel: Network,
+  meditation: Flower2, mood: Smile, habits: CircleCheck, sync: Cloud, boards: Shapes,
 };
 const SHORTCUT_ICON: Record<DashboardShortcutItem["actionType"], IconC> = {
   note: FileText, folder: FolderOpen, daily: CalendarCheck, flashcards: Brain, graph: Network, "new-note": FilePlus2, projects: KanbanSquare, media: Clapperboard, terminal: SquareTerminal,
@@ -250,6 +256,11 @@ function WidgetBody(props: { w: DashboardWidget; edit: boolean }) {
       <Match when={w().type === "random-note"}><RandomNoteWidget /></Match>
       <Match when={w().type === "para"}><ParaWidget /></Match>
       <Match when={w().type === "zettel"}><ZettelWidget /></Match>
+      <Match when={w().type === "meditation"}><MeditationWidget /></Match>
+      <Match when={w().type === "mood"}><MoodWidget /></Match>
+      <Match when={w().type === "habits"}><HabitsWidget /></Match>
+      <Match when={w().type === "sync"}><SyncWidget /></Match>
+      <Match when={w().type === "boards"}><BoardsWidget /></Match>
     </Switch>
   );
 }
@@ -398,16 +409,74 @@ export default function Dashboard() {
           )}
         </For>
       </div>
-      <Show when={adding()}>
-        <Modal title={t("dash-add-widget")} onClose={() => setAdding(false)} class="modal-lg">
-          <div class="choice-grid">
-            <For each={DASHBOARD_WIDGET_CATALOG}>
-              {(c) => { const I = WIDGET_ICON[c.type as DashboardWidgetType] ?? LayoutGrid; return <button class="choice-card widget-choice" onClick={() => { addWidget(c.type as DashboardWidgetType); setAdding(false); }}><I aria-hidden="true" /><strong>{t(`widget-${c.type}`)}</strong><span>{t(`widget-cat-${c.category}`)}</span></button>; }}
-            </For>
-          </div>
-        </Modal>
-      </Show>
+      <Show when={adding()}><WidgetPicker onClose={() => setAdding(false)} /></Show>
       <Show when={newHub()}><NewHub onClose={() => setNewHub(false)} /></Show>
     </div>
+  );
+}
+
+// ---------- Adding widgets ----------
+
+/** Widgets whose section is switched off in Settings › Features are left out. */
+const WIDGET_MODULE: Partial<Record<DashboardWidgetType, ModuleId>> = {
+  meditation: "meditation", mood: "mood-log", habits: "habits", "flashcard-queue": "flashcards", "pet-home": "companion-pet",
+  people: "people", "reading-shelf": "media-shelf", watchlist: "media-shelf", kanban: "kanban", "pomodoro-timer": "zen-focus",
+};
+type WidgetSort = "category" | "az" | "za";
+const widgetPrefs = appDoc<{ sort: WidgetSort }>("widget-picker", () => ({ sort: "category" }));
+
+function WidgetPicker(props: { onClose: () => void }) {
+  const [q, setQ] = createSignal("");
+  const mods = () => enabledModules(settings.experienceLevel, settings.moduleOverrides);
+  const sort = () => widgetPrefs.state.sort ?? "category";
+  const onPage = createMemo(() => new Set(activeHub()?.widgets.map((w) => w.type) ?? []));
+  const norm = (s: string) => s.toLocaleLowerCase(locale()).normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+  const items = createMemo(() => {
+    const needle = norm(q().trim());
+    const list = DASHBOARD_WIDGET_CATALOG
+      .filter((c) => { const m = WIDGET_MODULE[c.type]; return !m || mods().has(m); })
+      .map((c) => ({ ...c, name: t(`widget-${c.type}`), group: t(`widget-cat-${c.category}`) }))
+      .filter((c) => !needle || norm(`${c.name} ${c.group} ${c.titleEn} ${c.titleFa}`).includes(needle));
+    const coll = new Intl.Collator(locale());
+    if (sort() === "az") list.sort((a, b) => coll.compare(a.name, b.name));
+    else if (sort() === "za") list.sort((a, b) => coll.compare(b.name, a.name));
+    else list.sort((a, b) => coll.compare(a.group, b.group) || coll.compare(a.name, b.name));
+    return list;
+  });
+  const add = (type: DashboardWidgetType) => { addWidget(type); props.onClose(); };
+  return (
+    <Modal title={t("dash-add-widget")} onClose={props.onClose} class="modal-lg widget-picker">
+      <div class="widget-picker-tools">
+        <label class="search-field">
+          <Search aria-hidden="true" />
+          <input class="input" type="search" dir="auto" placeholder={t("dash-widget-search")} aria-label={t("dash-widget-search")} value={q()} onInput={(e) => setQ(e.currentTarget.value)} data-autofocus
+            onKeyDown={(e) => { if (e.key === "Enter" && items().length) { e.preventDefault(); add(items()[0].type); } }} />
+        </label>
+        <div class="segmented compact" role="radiogroup" aria-label={t("dash-widget-sort")}>
+          <For each={["category", "az", "za"] as WidgetSort[]}>{(m) => (
+            <button role="radio" aria-checked={sort() === m} onClick={() => widgetPrefs.update((p) => { p.sort = m; })}>{t(m === "category" ? "dash-sort-category" : m === "az" ? "dash-sort-az" : "dash-sort-za")}</button>
+          )}</For>
+        </div>
+      </div>
+      <Show when={items().length} fallback={<p class="empty">{t("dash-widget-none")}</p>}>
+        <div class="choice-grid">
+          <For each={items()}>
+            {(c, i) => {
+              const I = WIDGET_ICON[c.type] ?? LayoutGrid;
+              const head = () => sort() === "category" && (i() === 0 || items()[i() - 1].group !== c.group);
+              return (
+                <>
+                  <Show when={head()}><h3 class="widget-group">{c.group}</h3></Show>
+                  <button class="choice-card widget-choice" onClick={() => add(c.type)}>
+                    <I aria-hidden="true" /><strong>{c.name}</strong>
+                    <span>{onPage().has(c.type) ? t("dash-widget-on-page") : c.group}</span>
+                  </button>
+                </>
+              );
+            }}
+          </For>
+        </div>
+      </Show>
+    </Modal>
   );
 }

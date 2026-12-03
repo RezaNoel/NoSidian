@@ -235,3 +235,30 @@ html[data-activity="away"] .med-ring.breathing .med-breath { animation-play-stat
 .med-session-audio { display: flex; flex-direction: column; gap: 10px; inline-size: min(360px, 86vw); }
 .wb-check-row { display: flex; align-items: center; gap: 10px; font-size: 0.9em; cursor: pointer; }
 .wb-check-row svg { inline-size: 16px; block-size: 16px; color: var(--text-muted); }
+
+/* Home widgets for wellbeing, sync and boards */
+.w-wb { gap: 10px; min-inline-size: 0; }
+.w-wb-row { display: flex; align-items: center; gap: 8px; min-inline-size: 0; }
+.w-wb-row svg { inline-size: 16px; block-size: 16px; color: var(--accent); }
+.w-wb-big { font-size: 1.4em; }
+.w-wb-streak { display: inline-flex; align-items: center; gap: 4px; }
+.w-wb-streak svg { inline-size: 13px; block-size: 13px; color: #d0602f; }
+.w-mood-pick { display: flex; gap: 4px; justify-content: space-between; }
+.w-mood-pick .icon-btn { flex: 1 1 0; min-inline-size: 0; max-inline-size: 44px; block-size: 40px; border-radius: 12px; opacity: 0.6; }
+.w-mood-pick .icon-btn[aria-checked="true"] { opacity: 1; background: var(--accent-soft); }
+.w-mood-pick .icon-btn svg { inline-size: 24px; block-size: 24px; }
+.w-mood-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.w-mood-day { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.w-mood-day svg { inline-size: 18px; block-size: 18px; }
+.w-mood-dot { display: block; inline-size: 18px; block-size: 18px; border-radius: 50%; border: 1px dashed var(--border); }
+.w-habits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.w-habits li { display: flex; align-items: center; gap: 8px; min-inline-size: 0; }
+.w-habit-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9em; }
+.w-habits li.done .w-habit-name { color: var(--text-muted); }
+.habit-icon.sm { inline-size: 28px; block-size: 28px; }
+.habit-icon.sm svg { inline-size: 14px; block-size: 14px; }
+.habit-check.sm { inline-size: 30px; block-size: 30px; }
+.w-habit-count { display: inline-flex; align-items: center; gap: 2px; font-size: 0.85em; }
+.w-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.w-list .link-btn { display: inline-flex; align-items: center; gap: 8px; }
+.w-list .link-btn svg { inline-size: 15px; block-size: 15px; color: var(--accent); flex: none; }

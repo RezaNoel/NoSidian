@@ -29,7 +29,7 @@ use nosidian_core::sync::{self as engine, md5_hex, Remote, RemoteError, RemoteFi
 use nosidian_core::VAULT_DATA_DIR;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::commands::{active_root, internal, CmdResult, CommandError};
 use crate::github::{GitHub, GitHubRemote};
@@ -256,6 +256,17 @@ pub fn sync_run(app: AppHandle, state: State<'_, AppState>, g: State<'_, Google>
         let mut st: SyncState = read_or_default(&state_path);
         let device = label.rsplit(' ').next().unwrap_or("").chars().take(40).collect::<String>();
         let opts = SyncOptions { conflict_label: label, max_bytes: config.max_mb * 1024 * 1024, allow_mass_delete, now_ms: now_ms() };
+        // Progress for the UI's bar: every stage change, and files at most ~8 times a second.
+        let mut last_emit = std::time::Instant::now() - std::time::Duration::from_secs(1);
+        let mut last_stage = "";
+        let mut progress = |p: engine::SyncProgress| {
+            let now = std::time::Instant::now();
+            if p.stage != last_stage || p.done + 1 >= p.total || now.duration_since(last_emit).as_millis() >= 120 {
+                last_stage = p.stage;
+                last_emit = now;
+                let _ = app.emit("sync-progress", &p);
+            }
+        };
         let outcome = match config.provider.as_str() {
             "drive" => {
                 let client = DriveClient { app: &app, g: &g, token: None };
@@ -264,7 +275,7 @@ pub fn sync_run(app: AppHandle, state: State<'_, AppState>, g: State<'_, Google>
                     st = SyncState::default();
                 }
                 write_json_atomic(&dir.join("config.json"), &config)?;
-                engine::sync(&root, &mut remote, &mut st, &opts)
+                engine::sync_with_progress(&root, &mut remote, &mut st, &opts, &mut progress)
             }
             "webdav" => {
                 let account = load_webdav(&app).ok_or_else(|| err("sync-not-configured", "no WebDAV account"))?;
@@ -275,7 +286,7 @@ pub fn sync_run(app: AppHandle, state: State<'_, AppState>, g: State<'_, Google>
                 }
                 let mut remote = Dav::new(&account, &folder);
                 remote.ensure_base().map_err(from_remote)?;
-                engine::sync(&root, &mut remote, &mut st, &opts)
+                engine::sync_with_progress(&root, &mut remote, &mut st, &opts, &mut progress)
             }
             "github" => {
                 let (mut remote, reset) = GitHubRemote::open(&app, &gh, &mut config, &root, &device).map_err(from_remote)?;
@@ -283,7 +294,7 @@ pub fn sync_run(app: AppHandle, state: State<'_, AppState>, g: State<'_, Google>
                     st = SyncState::default();
                 }
                 write_json_atomic(&dir.join("config.json"), &config)?;
-                engine::sync(&root, &mut remote, &mut st, &opts)
+                engine::sync_with_progress(&root, &mut remote, &mut st, &opts, &mut progress)
             }
             _ => return Err(err("sync-not-configured", "sync is off")),
         };
