@@ -3,20 +3,21 @@
 // rows: icon and label at the start, the control at the end.
 import { DatePicker } from "../DatePicker";
 import { FontPicker } from "./FontPicker";
-import { For, Index, Show, type JSX } from "solid-js";
+import { For, Index, Show, createSignal, type JSX } from "solid-js";
 import {
   AlignJustify, ArrowDownUp, Blocks, BookOpenCheck, Brush, CalendarDays, CaseSensitive, Columns2, Contrast, Droplets,
   Eye, FileClock, FilePlus, FileText, FolderOpen, Gauge, Hand, Image, Keyboard, Languages, LayoutPanelLeft, ListOrdered,
   MessageSquareText, Monitor, Music2, Palette, PanelTop, PartyPopper, Play, Plus, Rocket, RotateCcw, Ruler, ScanEye,
-  Sparkles, SpellCheck, SquareRadical, Trash2, User, Vault as VaultIcon, Volume2, VolumeX, RefreshCw, Brackets, Type, Cake,
+  Sparkles, SpellCheck, SquareRadical, Trash2, User, Library as VaultIcon, Volume2, VolumeX, RefreshCw, Brackets, Type, Cake,
   ListChecks, Paperclip, Film, Link2, Users, Network,
-  LayoutGrid,
+  LayoutGrid, Bookmark,
 } from "lucide-solid";
 import { t, type MessageKey } from "../../i18n";
 import { LANGUAGES, type LanguageCode } from "../../i18n/languages";
 import { readOpenNote } from "../../a11y/voice";
 import { stopSpeaking } from "../../a11y/speech";
-import { formatDailyName } from "../../lib/dates";
+import { DAILY_FORMATS, formatDailyName } from "../../lib/dates";
+import { dailyNameContext } from "../../state/daily";
 import { MODULE_MIN_LEVEL, enabledModules } from "../../state/modules";
 import { settings, updateSettings } from "../../state/settings";
 import { START_BUTTONS, startButtonIds } from "../StartPage";
@@ -32,10 +33,12 @@ import { Toggle, changeLanguage, changeTheme } from "../controls";
 import { CssSettings, McpSettings, PetSettings, PluginSettings, PrefToggle, ShellSettings, VaultTools } from "./advanced";
 import { Hotkeys } from "./hotkeys";
 import { CalendarSettings } from "./calendar";
+import { UpdateSettings } from "../UpdateBanner";
+import { SyncSettings } from "./sync";
 
 export type TabId =
   | "you" | "appearance" | "editor" | "files" | "daily" | "organize" | "features" | "calendar" | "companion"
-  | "hotkeys" | "ai" | "advanced" | "access" | "vault";
+  | "hotkeys" | "ai" | "advanced" | "access" | "vault" | "sync";
 
 type Icon = typeof User;
 export interface Entry { tab: TabId; icon?: Icon; keys: MessageKey[]; tags?: string; wide?: boolean; render: () => JSX.Element }
@@ -121,6 +124,7 @@ const MODULE_LABEL: Record<ModuleId, MessageKey> = {
   people: "ribbon-people",
   "knowledge-graph": "ribbon-graph",
   mindmap: "ribbon-mindmap",
+  canvas: "module-canvas",
   kanban: "ribbon-kanban",
   slides: "ribbon-slides",
   "project-mode": "ribbon-projects",
@@ -129,6 +133,10 @@ const MODULE_LABEL: Record<ModuleId, MessageKey> = {
   "mcp-bridge": "module-mcp-bridge",
   "developer-extensions": "module-developer-extensions",
   "advanced-ribbon-tools": "module-advanced-ribbon-tools",
+  meditation: "view-meditation",
+  "mood-log": "view-mood",
+  habits: "view-habits",
+  bookmarks: "view-bookmarks",
 };
 
 const moduleOn = (id: ModuleId) => enabledModules(settings.experienceLevel, settings.moduleOverrides).has(id);
@@ -307,6 +315,9 @@ export const ENTRIES: Entry[] = [
       )}
     </Row>
   ), { tags: "language locale persian farsi english translate rtl" }),
+  e("you", Rocket, ["pref-keep-tabs", "pref-keep-tabs-hint"], () => (
+    <Toggle label={t("pref-keep-tabs")} hint={t("pref-keep-tabs-hint")} checked={pref("keepTabs")} onChange={(v) => setPref("keepTabs", v)} />
+  ), { tags: "tabs restore reopen close start pinned session" }),
   e("you", Rocket, ["startup-screen", "startup-last", "startup-empty", "startup-daily", "startup-dashboard"], () => (
     <Select<StartupScreen> label={t("startup-screen")} value={pref("startup")}
       options={(["last", "empty", "daily", "dashboard"] as const).map((v) => ({ value: v, label: t(`startup-${v}`) }))}
@@ -322,6 +333,7 @@ export const ENTRIES: Entry[] = [
     <Toggle label={t("personal-greet")} checked={personal.state.greet} onChange={(v) => personal.update((p) => { p.greet = v; })} />
   ), { tags: "welcome hello greeting message" }),
   e("you", Volume2, ["pref-ui-sounds"], () => <PrefToggle k="uiSounds" label={t("pref-ui-sounds")} />, { tags: "sound click effect button audio feedback" }),
+  e("you", RefreshCw, ["update-check-title", "update-check"], () => <UpdateSettings />, { tags: "update upgrade new version latest release download install apk" }),
 
   // Appearance
   e("appearance", undefined, ["field-theme", ...THEMES.map((x) => `theme-${x}` as MessageKey)], () => <ThemePicker />, { tags: "dark light color colour mode night", wide: true }),
@@ -433,16 +445,33 @@ export const ENTRIES: Entry[] = [
   e("organize", Users, ["pref-people-folder"], () => (
     <Select<string> label={t("pref-people-folder")} value={pref("peopleFolder")} options={folderOptions(pref("peopleFolder"), false)} onChange={(v) => setPref("peopleFolder", v)} />
   ), { tags: "people persons contacts network friends folder" }),
+  e("organize", Bookmark, ["pref-bookmarks-folder"], () => (
+    <Select<string> label={t("pref-bookmarks-folder")} value={pref("bookmarksFolder")} options={folderOptions(pref("bookmarksFolder"), false)} onChange={(v) => setPref("bookmarksFolder", v)} />
+  ), { tags: "bookmarks links saved web pages read later inbox folder" }),
   e("files", Trash2, ["files-confirm-delete"], () => <Toggle label={t("files-confirm-delete")} checked={pref("confirmDelete")} onChange={(v) => setPref("confirmDelete", v)} />, { tags: "delete trash remove confirm ask" }),
   e("files", FileClock, ["pref-history-auto"], () => <PrefToggle k="historyAuto" label={t("pref-history-auto")} />, { tags: "history versions snapshots backup undo" }),
   e("daily", CalendarDays, ["daily-folder"], () => (
     <Row label={t("daily-folder")}>{(id) => <input id={id} class="input" value={pref("dailyFolder")} dir="auto" onChange={(ev) => setPref("dailyFolder", ev.currentTarget.value.trim())} />}</Row>
   ), { tags: "daily journal diary folder" }),
-  e("daily", CalendarDays, ["daily-format"], () => (
-    <Row label={t("daily-format")} hint={`${formatDailyName(new Date(), pref("dailyFormat"))}.md`}>
-      {(id) => <input id={id} class="input" dir="ltr" value={pref("dailyFormat")} onInput={(ev) => setPref("dailyFormat", ev.currentTarget.value)} />}
-    </Row>
-  ), { tags: "daily date format name journal" }),
+  e("daily", CalendarDays, ["daily-format", "daily-format-custom"], () => {
+    const preset = () => (DAILY_FORMATS as readonly string[]).includes(pref("dailyFormat")) ? pref("dailyFormat") : "custom";
+    const [custom, setCustom] = createSignal(preset() === "custom");
+    const example = (f: string) => `${formatDailyName(new Date(), f, dailyNameContext())}.md`;
+    return (
+      <div class="stack">
+        <Select<string> label={t("daily-format")} value={custom() ? "custom" : preset()}
+          options={[...DAILY_FORMATS.map((f) => ({ value: f as string, label: example(f) })), { value: "custom", label: t("daily-format-custom") }]}
+          onChange={(v) => { if (v === "custom") setCustom(true); else { setCustom(false); setPref("dailyFormat", v); } }} />
+        <Show when={custom()}>
+          <Row label={t("daily-format-pattern")} hint={example(pref("dailyFormat"))}>
+            {(id) => <input id={id} class="input" dir="ltr" value={pref("dailyFormat")} onInput={(ev) => setPref("dailyFormat", ev.currentTarget.value)} />}
+          </Row>
+          <p class="hint">{t("daily-format-tokens")}</p>
+        </Show>
+        <Show when={/LIFE/.test(pref("dailyFormat")) && !personal.state.birthday}><p class="hint">{t("daily-format-need-birthday")}</p></Show>
+      </div>
+    );
+  }, { tags: "daily date format name journal weekday persian jalali life birthday week" }),
   e("daily", FileText, ["daily-template", "daily-template-none"], () => (
     <Select<string> label={t("daily-template")} value={pref("dailyTemplate")}
       options={[{ value: "", label: t("daily-template-none") }, ...tree.notes.filter((n) => n.kind === "markdown").map((n) => ({ value: n.path, label: n.path.replace(/\.md$/i, "") }))]}
@@ -461,6 +490,7 @@ export const ENTRIES: Entry[] = [
 
   // Calendar
   e("calendar", CalendarDays, ["cal-show", "cal-google"], () => <CalendarSettings />, { tags: "calendar google events tasks markers sync", wide: true }),
+  e("sync", undefined, ["sync-provider", "sync-drive", "sync-webdav"], () => <SyncSettings />, { tags: "sync google drive webdav nextcloud cloud backup devices phone computer همگام سازی", wide: true }),
 
   // Companion
   e("companion", undefined, ["onboarding-pet", "pet-open", "pet-floating", "pet-model-upload", "pet-model-title"], () => <PetSettings />, { tags: "pet companion animal model upload 3d", wide: true }),

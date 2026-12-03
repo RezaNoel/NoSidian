@@ -2,7 +2,7 @@ import { Dynamic } from "solid-js/web";
 import { themedIcon } from "./Christmas";
 // Bottom of the left sidebar: vault switcher, ambience (weather, sounds,
 // music) and settings.
-import { CloudSun, Settings, Vault as VaultIcon, X } from "lucide-solid";
+import { CloudSun, LogOut, Settings, Library as VaultIcon } from "lucide-solid";
 import { openMenu } from "./ContextMenu";
 import { closeVault } from "../state/session";
 import { t } from "../i18n";
@@ -17,7 +17,7 @@ export function VaultFooter() {
       <button class="vault-switch" onClick={() => setOverlay("vaults")} title={t("vault-switcher-title")} aria-haspopup="dialog"
         onContextMenu={(e) => openMenu(e, [
           { label: t("vault-switcher-title"), icon: <VaultIcon />, run: () => setOverlay("vaults") },
-          { label: t("vault-close"), icon: <X />, sep: true, run: () => void closeVault() },
+          { label: t("vault-close"), icon: <LogOut class="flip-rtl" />, sep: true, run: () => void closeVault() },
         ])}>
         <VaultIcon aria-hidden="true" />
         <span dir="auto">{vault()?.meta.name ?? t("status-no-vault")}</span>

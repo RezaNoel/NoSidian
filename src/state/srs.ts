@@ -1,12 +1,13 @@
 // Spaced repetition: cards come from note text (see core/flashcards.ts for the
 // syntax), review state lives in `.nosidian/srs.json` so notes stay clean.
 import { createMemo, createRoot } from "solid-js";
-import { extractFlashcardsAdvanced, updateCardLineInNote } from "../core/flashcards";
+import { extractFlashcardsAdvanced, sentenceAround, updateCardLineInNote } from "../core/flashcards";
 import { BUILTIN_PRESETS, DEFAULT_DECK_PRESET, getEndOfDayTs, isCardDue, isCardLockedByDependency, scheduleCardReview } from "../core/srs";
 import type { DeckPreset, ExtractionOptions, Flashcard, FlashcardReviewLog, SRSCardState, SRSRating, StreakFreezeConfig } from "../core/types";
 import { corpus } from "./corpus";
 import { vaultDoc } from "./persist";
 import { appendToNote, contents, ensureLoaded, setContent } from "./vault";
+import { noteBaseName } from "../core/markdown";
 
 export interface SrsDoc {
   states: Record<string, SRSCardState>;
@@ -24,6 +25,10 @@ export interface SrsDoc {
   sessionLimit: number;
   /** Read the question aloud when a card appears. */
   readAloud: boolean;
+  /** Review full screen, with nothing but the card and its buttons (default on). */
+  focusReview?: boolean;
+  /** Folders whose notes give cards; empty means the whole vault. The cards note always counts. */
+  sources?: string[];
 }
 
 export const srs = vaultDoc<SrsDoc>("srs", () => ({
@@ -42,12 +47,120 @@ export const srs = vaultDoc<SrsDoc>("srs", () => ({
 }));
 
 const memo = createRoot(() => ({
-  cards: createMemo<Flashcard[]>(() => extractFlashcardsAdvanced(corpus(), { ...srs.state.extraction })),
+  cards: createMemo<Flashcard[]>(() => extractFlashcardsAdvanced(corpus().filter((n) => inSources(n.path)), { ...srs.state.extraction })),
 }));
 
 /** Every card in the vault. */
 export const allCards = memo.cards;
 export const cardsPath = () => srs.state.cardsNote || "Flashcards.md";
+
+/** Card source folders (empty: the whole vault). */
+export const cardSources = () => srs.state.sources ?? [];
+/** Whether a note gives cards: it sits in a source folder, or it is the cards note. */
+export function inSources(path: string, sources = cardSources()): boolean {
+  if (!sources.length || path === cardsPath()) return true;
+  return sources.some((f) => !f || path === f || path.startsWith(`${f}/`));
+}
+export function setCardSources(list: string[]): void {
+  const clean = [...new Set(list.map((f) => f.replace(/^\/+|\/+$/g, "")).filter(Boolean))].sort();
+  srs.update((s) => { s.sources = clean; });
+}
+
+// ---------- Find words in notes, then mark them or make cards ----------
+
+export interface WordHit {
+  path: string;
+  /** Line index in the note's text. */
+  line: number;
+  start: number;
+  end: number;
+  text: string;
+  /** Already inside ==marks==. */
+  marked: boolean;
+}
+
+/** A line that is already a card in its own syntax. */
+export const isCardLine = (line: string) => /\s(::|:::|<>)\s|\{\{c\d+::|^\s*\|/.test(line.replace(/`[^`]*`/g, ""));
+
+const escapeRx = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Every place `query` appears in the notes (case-insensitive), skipping front matter and code blocks. */
+export function findWords(query: string, opts: { wholeWord: boolean; scope: "sources" | "vault" }, limit = 400): WordHit[] {
+  const q = query.trim();
+  if (!q) return [];
+  const rx = new RegExp(opts.wholeWord ? `(?<![\\p{L}\\p{N}_])${escapeRx(q)}(?![\\p{L}\\p{N}_])` : escapeRx(q), "giu");
+  const out: WordHit[] = [];
+  for (const n of corpus()) {
+    if (opts.scope === "sources" && !inSources(n.path)) continue;
+    if (n.path === cardsPath()) continue;
+    const lines = n.content.split("\n");
+    let i = 0;
+    if (lines[0]?.trim() === "---") { i = lines.findIndex((l, k) => k > 0 && l.trim() === "---") + 1; if (i <= 0) i = 0; }
+    let fence = false;
+    let comment = false;
+    for (; i < lines.length; i++) {
+      const text = lines[i];
+      if (/^\s*(```|~~~)/.test(text)) { fence = !fence; continue; }
+      if (fence) continue;
+      // Comments (image occlusion data, review state) and headings are not prose.
+      if (comment) { if (text.includes("-->")) comment = false; continue; }
+      if (/^\s*<!--/.test(text) && !text.includes("-->")) { comment = true; continue; }
+      if (/^\s*#{1,6}\s/.test(text)) continue;
+      const hidden = [...text.matchAll(/<!--[\s\S]*?-->/g)].map((c) => [c.index!, c.index! + c[0].length] as const);
+      rx.lastIndex = 0;
+      let m: RegExpExecArray | null;
+      while ((m = rx.exec(text)) !== null) {
+        if (hidden.some(([a, b]) => m!.index >= a && m!.index < b)) { if (!m[0].length) rx.lastIndex++; continue; }
+        const before = text.slice(0, m.index);
+        const marked = ((before.match(/==/g) ?? []).length % 2) === 1;
+        out.push({ path: n.path, line: i, start: m.index, end: m.index + m[0].length, text, marked });
+        if (out.length >= limit) return out;
+        if (!m[0].length) rx.lastIndex++;
+      }
+    }
+  }
+  return out;
+}
+
+/** Wrap each hit in ==marks== in its note, so it becomes a card. Returns how many were marked. */
+export async function markWords(hits: WordHit[]): Promise<number> {
+  const byPath = new Map<string, WordHit[]>();
+  for (const h of hits) if (!h.marked) byPath.set(h.path, [...(byPath.get(h.path) ?? []), h]);
+  let count = 0;
+  for (const [path, list] of byPath) {
+    await ensureLoaded(path);
+    const lines = (contents[path] ?? "").split("\n");
+    // From the end, so earlier offsets stay right.
+    for (const h of [...list].sort((a, b) => b.line - a.line || b.start - a.start)) {
+      const line = lines[h.line];
+      if (line === undefined || line.slice(h.start, h.end) !== h.text.slice(h.start, h.end)) continue;
+      // Lines that are cards already (q :: a, cloze, tables) keep their own syntax.
+      if (isCardLine(line)) continue;
+      lines[h.line] = `${line.slice(0, h.start)}==${line.slice(h.start, h.end)}==${line.slice(h.end)}`;
+      count++;
+    }
+    setContent(path, lines.join("\n"));
+  }
+  if (count && !srs.state.extraction.highlights) srs.update((s) => { s.extraction.highlights = true; });
+  return count;
+}
+
+/** One cloze card per hit in the cards note: its sentence with the word hidden, and a link to the note. */
+export async function cardsFromWords(hits: WordHit[], notePath = cardsPath()): Promise<number> {
+  await ensureLoaded(notePath);
+  const have = new Set((contents[notePath] ?? "").split("\n").map((l) => l.trim()));
+  const lines: string[] = [];
+  for (const h of hits) {
+    const s = sentenceAround(h.text, h.start, h.end);
+    const link = h.path === notePath ? "" : ` ([[${noteBaseName(h.path)}]])`;
+    const line = `${s.before}{{c1::${s.word.replace(/==/g, "")}}}${s.after}${link}`.replace(/\s+/g, " ").trim();
+    if (have.has(line)) continue;
+    have.add(line);
+    lines.push(line);
+  }
+  if (lines.length) await appendToNote(notePath, lines.join("\n"));
+  return lines.length;
+}
 
 export const presets = () => [...BUILTIN_PRESETS, ...srs.state.customPresets];
 export function presetFor(deck: string): DeckPreset {

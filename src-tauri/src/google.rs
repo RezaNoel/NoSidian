@@ -1,6 +1,9 @@
-//! Google Calendar: desktop sign-in (loopback redirect with PKCE, as Google
-//! recommends for installed apps) and an authorized request helper that only
-//! reaches the Calendar API.
+//! Google sign-in (loopback redirect with PKCE, as Google recommends for
+//! installed apps) for two separate connections: Calendar, with an authorized
+//! request helper that only reaches the Calendar API, and Drive, used by vault
+//! sync (`sync.rs`) with the `drive.file` scope, which only sees files NoSidian
+//! itself created. Each connection has its own consent and tokens, so turning
+//! on sync never asks for calendar access and the other way round.
 //!
 //! The OAuth client id and secret are compiled in from the build environment
 //! (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`); they never live in the source.
@@ -25,12 +28,20 @@ use crate::commands::{internal, CmdResult, CommandError};
 
 const CLIENT_ID: Option<&str> = option_env!("GOOGLE_CLIENT_ID");
 const CLIENT_SECRET: Option<&str> = option_env!("GOOGLE_CLIENT_SECRET");
-const SCOPE: &str = "https://www.googleapis.com/auth/calendar.events";
+/// Phones: a "Web application" client whose redirect is a page on the
+/// website that shows the result for the person to paste back, because
+/// Android pauses the app while the browser is in front and the loopback
+/// redirect never arrives.
+const WEB_CLIENT_ID: Option<&str> = option_env!("GOOGLE_WEB_CLIENT_ID");
+const WEB_CLIENT_SECRET: Option<&str> = option_env!("GOOGLE_WEB_CLIENT_SECRET");
+const WEB_REDIRECT: &str = "https://rezanoel.ir/nosidian/auth.html";
+const CALENDAR_SCOPE: &str = "https://www.googleapis.com/auth/calendar.events";
+const DRIVE_SCOPE: &str = "https://www.googleapis.com/auth/drive.file";
 const AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 const REVOKE_URL: &str = "https://oauth2.googleapis.com/revoke";
 const API: &str = "https://www.googleapis.com/calendar/v3/";
-const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(300);
+const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(600);
 
 #[derive(Serialize, Deserialize, Clone, Default)]
 struct Tokens {
@@ -39,14 +50,63 @@ struct Tokens {
     /// Seconds since the epoch.
     expires_at: u64,
     account: Option<String>,
+    /// Issued to the web client (phone sign-in); refreshes must use it too.
+    #[serde(default)]
+    web: bool,
+}
+
+#[derive(Default)]
+struct Slot {
+    tokens: Mutex<Option<Tokens>>,
+    loaded: AtomicBool,
 }
 
 #[derive(Default)]
 pub struct Google {
-    tokens: Mutex<Option<Tokens>>,
-    loaded: AtomicBool,
+    calendar: Slot,
+    drive: Slot,
     signing_in: AtomicBool,
     cancel: AtomicBool,
+    /// The address the browser ended on, pasted by hand when the redirect
+    /// cannot reach the app (phones often pause the app in the background).
+    pasted: Mutex<Option<String>>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Service {
+    Calendar,
+    Drive,
+}
+
+impl Service {
+    fn parse(s: Option<&str>) -> CmdResult<Service> {
+        match s.unwrap_or("calendar") {
+            "calendar" => Ok(Service::Calendar),
+            "drive" => Ok(Service::Drive),
+            other => Err(err("google-failed", format!("unknown service {other}"))),
+        }
+    }
+    fn scope(self) -> &'static str {
+        match self {
+            Service::Calendar => CALENDAR_SCOPE,
+            Service::Drive => DRIVE_SCOPE,
+        }
+    }
+    fn file(self) -> &'static str {
+        match self {
+            Service::Calendar => "google.json",
+            Service::Drive => "google-drive.json",
+        }
+    }
+}
+
+impl Google {
+    fn slot(&self, s: Service) -> &Slot {
+        match s {
+            Service::Calendar => &self.calendar,
+            Service::Drive => &self.drive,
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -58,6 +118,25 @@ pub struct GoogleStatus {
 
 fn err(code: &'static str, detail: impl ToString) -> CommandError {
     CommandError { code, detail: detail.to_string() }
+}
+
+fn web_credentials() -> Option<(&'static str, &'static str)> {
+    match (WEB_CLIENT_ID, WEB_CLIENT_SECRET) {
+        (Some(id), Some(secret)) if !id.is_empty() && !secret.is_empty() => Some((id, secret)),
+        _ => None,
+    }
+}
+
+/// Phone builds with a web client sign in through the website page.
+fn use_web_flow() -> bool {
+    cfg!(any(target_os = "android", target_os = "ios")) && web_credentials().is_some()
+}
+
+fn credentials_for(web: bool) -> CmdResult<(&'static str, &'static str)> {
+    if web {
+        return web_credentials().ok_or_else(|| err("google-not-configured", "this build has no Google web client"));
+    }
+    credentials()
 }
 
 fn credentials() -> CmdResult<(&'static str, &'static str)> {
@@ -74,31 +153,34 @@ fn now() -> u64 {
 /// Kept in its own folder: the app's JSON documents live next to it as
 /// `<name>.json`, and the calendar settings document is also called "google",
 /// which used to overwrite the sign-in and sign the user out on every restart.
-fn token_file(app: &AppHandle) -> CmdResult<PathBuf> {
-    Ok(app.path().app_config_dir().map_err(internal)?.join("auth").join("google.json"))
+fn token_file(app: &AppHandle, s: Service) -> CmdResult<PathBuf> {
+    Ok(app.path().app_config_dir().map_err(internal)?.join("auth").join(s.file()))
 }
 
-fn load(app: &AppHandle, g: &Google) -> CmdResult<()> {
-    if g.loaded.swap(true, Ordering::SeqCst) {
+fn load(app: &AppHandle, g: &Google, s: Service) -> CmdResult<()> {
+    let slot = g.slot(s);
+    if slot.loaded.swap(true, Ordering::SeqCst) {
         return Ok(());
     }
-    let path = token_file(app)?;
+    let path = token_file(app, s)?;
     if let Ok(text) = std::fs::read_to_string(&path) {
         if let Ok(t) = serde_json::from_str::<Tokens>(&text) {
-            *g.tokens.lock().map_err(internal)? = Some(t);
+            *slot.tokens.lock().map_err(internal)? = Some(t);
         }
-    } else if let Ok(text) = std::fs::read_to_string(app.path().app_config_dir().map_err(internal)?.join("google.json")) {
-        // Sign-in saved by an older version, if the settings document hasn't replaced it yet.
-        if let Ok(t) = serde_json::from_str::<Tokens>(&text) {
-            save(app, Some(&t))?;
-            *g.tokens.lock().map_err(internal)? = Some(t);
+    } else if s == Service::Calendar {
+        if let Ok(text) = std::fs::read_to_string(app.path().app_config_dir().map_err(internal)?.join("google.json")) {
+            // Sign-in saved by an older version, if the settings document hasn't replaced it yet.
+            if let Ok(t) = serde_json::from_str::<Tokens>(&text) {
+                save(app, s, Some(&t))?;
+                *slot.tokens.lock().map_err(internal)? = Some(t);
+            }
         }
     }
     Ok(())
 }
 
-fn save(app: &AppHandle, t: Option<&Tokens>) -> CmdResult<()> {
-    let path = token_file(app)?;
+fn save(app: &AppHandle, s: Service, t: Option<&Tokens>) -> CmdResult<()> {
+    let path = token_file(app, s)?;
     match t {
         Some(t) => {
             if let Some(dir) = path.parent() {
@@ -197,8 +279,10 @@ fn token_request(form: &[(&str, &str)]) -> CmdResult<Value> {
 
 /// Wait for Google to redirect the browser back to the loopback listener and
 /// return the query string of that request.
-fn wait_for_redirect(listener: &TcpListener, done_html: &str, cancel: &AtomicBool) -> CmdResult<String> {
-    listener.set_nonblocking(true).map_err(internal)?;
+fn wait_for_redirect(listener: Option<&TcpListener>, done_html: &str, cancel: &AtomicBool, pasted: &Mutex<Option<String>>) -> CmdResult<String> {
+    if let Some(l) = listener {
+        l.set_nonblocking(true).map_err(internal)?;
+    }
     let deadline = Instant::now() + SIGN_IN_TIMEOUT;
     loop {
         if cancel.swap(false, Ordering::SeqCst) {
@@ -207,6 +291,13 @@ fn wait_for_redirect(listener: &TcpListener, done_html: &str, cancel: &AtomicBoo
         if Instant::now() > deadline {
             return Err(err("google-timeout", "sign-in took too long"));
         }
+        if let Some(q) = pasted.lock().map_err(internal)?.take() {
+            return Ok(q);
+        }
+        let Some(listener) = listener else {
+            std::thread::sleep(Duration::from_millis(250));
+            continue;
+        };
         let (mut stream, _) = match listener.accept() {
             Ok(s) => s,
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
@@ -243,8 +334,8 @@ fn wait_for_redirect(listener: &TcpListener, done_html: &str, cancel: &AtomicBoo
     }
 }
 
-fn status_of(g: &Google) -> CmdResult<GoogleStatus> {
-    let t = g.tokens.lock().map_err(internal)?;
+fn status_of(g: &Google, s: Service) -> CmdResult<GoogleStatus> {
+    let t = g.slot(s).tokens.lock().map_err(internal)?;
     Ok(GoogleStatus {
         configured: credentials().is_ok(),
         connected: t.is_some(),
@@ -253,22 +344,28 @@ fn status_of(g: &Google) -> CmdResult<GoogleStatus> {
 }
 
 #[tauri::command]
-pub fn google_status(app: AppHandle, g: State<'_, Google>) -> CmdResult<GoogleStatus> {
-    load(&app, &g)?;
-    status_of(&g)
+pub fn google_status(app: AppHandle, g: State<'_, Google>, service: Option<String>) -> CmdResult<GoogleStatus> {
+    let s = Service::parse(service.as_deref())?;
+    load(&app, &g, s)?;
+    status_of(&g, s)
 }
 
 /// Sign in: open the browser at Google's consent page and wait for the
 /// redirect to 127.0.0.1. `done_text` is shown in the browser afterwards.
 #[tauri::command(async)]
-pub fn google_connect(app: AppHandle, g: State<'_, Google>, done_text: String) -> CmdResult<GoogleStatus> {
-    let (id, secret) = credentials()?;
+pub fn google_connect(app: AppHandle, g: State<'_, Google>, done_text: String, service: Option<String>) -> CmdResult<GoogleStatus> {
+    let s = Service::parse(service.as_deref())?;
+    let web = use_web_flow();
+    let (id, secret) = credentials_for(web)?;
     if g.signing_in.swap(true, Ordering::SeqCst) {
         return Err(err("google-busy", "sign-in already open"));
     }
     let result = (|| {
-        let listener = TcpListener::bind("127.0.0.1:0").map_err(internal)?;
-        let redirect = format!("http://127.0.0.1:{}", listener.local_addr().map_err(internal)?.port());
+        let listener = if web { None } else { Some(TcpListener::bind("127.0.0.1:0").map_err(internal)?) };
+        let redirect = match &listener {
+            Some(l) => format!("http://127.0.0.1:{}", l.local_addr().map_err(internal)?.port()),
+            None => WEB_REDIRECT.to_string(),
+        };
         let verifier = random_token();
         let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()));
         let state = random_token();
@@ -276,14 +373,15 @@ pub fn google_connect(app: AppHandle, g: State<'_, Google>, done_text: String) -
             "{AUTH_URL}?client_id={}&redirect_uri={}&response_type=code&scope={}&code_challenge={challenge}&code_challenge_method=S256&access_type=offline&prompt=consent&state={state}",
             enc(id),
             enc(&redirect),
-            enc(SCOPE)
+            enc(s.scope())
         );
         // The page also gets the link, so it can offer it when no browser opens
         // (phones, locked-down PCs): sign-in still finishes through the loopback.
         let _ = app.emit("google-auth-url", &url);
         let _ = open_browser(&url);
         g.cancel.store(false, Ordering::SeqCst);
-        let query = wait_for_redirect(&listener, &done_text, &g.cancel)?;
+        *g.pasted.lock().map_err(internal)? = None;
+        let query = wait_for_redirect(listener.as_ref(), &done_text, &g.cancel, &g.pasted)?;
         if let Some(e) = query_param(&query, "error") {
             return Err(err("google-denied", e));
         }
@@ -304,27 +402,48 @@ pub fn google_connect(app: AppHandle, g: State<'_, Google>, done_text: String) -
             access_token: res.get("access_token").and_then(|v| v.as_str()).unwrap_or_default().to_string(),
             expires_at: now() + res.get("expires_in").and_then(|v| v.as_u64()).unwrap_or(3600),
             account: None,
+            web,
         };
         if tokens.refresh_token.is_empty() || tokens.access_token.is_empty() {
             return Err(err("google-failed", "no token"));
         }
-        save(&app, Some(&tokens))?;
-        g.loaded.store(true, Ordering::SeqCst);
-        *g.tokens.lock().map_err(internal)? = Some(tokens);
-        // The primary calendar's name is the account's address.
-        if let Ok(v) = request(&app, &g, "GET", "calendars/primary/events", &[("maxResults".into(), "1".into())], None) {
-            if let Some(acc) = v.get("summary").and_then(|s| s.as_str()) {
-                let mut lock = g.tokens.lock().map_err(internal)?;
-                if let Some(t) = lock.as_mut() {
-                    t.account = Some(acc.to_string());
-                    save(&app, Some(t))?;
-                }
+        save(&app, s, Some(&tokens))?;
+        let slot = g.slot(s);
+        slot.loaded.store(true, Ordering::SeqCst);
+        *slot.tokens.lock().map_err(internal)? = Some(tokens);
+        let account = match s {
+            // The primary calendar's name is the account's address.
+            Service::Calendar => request(&app, &g, "GET", "calendars/primary/events", &[("maxResults".into(), "1".into())], None)
+                .ok()
+                .and_then(|v| v.get("summary").and_then(|x| x.as_str()).map(str::to_string)),
+            Service::Drive => drive_account(&app, &g),
+        };
+        if let Some(acc) = account {
+            let mut lock = slot.tokens.lock().map_err(internal)?;
+            if let Some(t) = lock.as_mut() {
+                t.account = Some(acc);
+                save(&app, s, Some(t))?;
             }
         }
-        status_of(&g)
+        status_of(&g, s)
     })();
     g.signing_in.store(false, Ordering::SeqCst);
     result
+}
+
+/// Finish a waiting sign-in with the address the browser shows after
+/// approving (`http://127.0.0.1:<port>/?state=...&code=...`).
+#[tauri::command]
+pub fn google_paste_redirect(g: State<'_, Google>, url: String) -> CmdResult<()> {
+    let query = url.trim().split_once('?').map(|(_, q)| q.split('#').next().unwrap_or("").to_string()).unwrap_or_default();
+    if query_param(&query, "code").is_none() && query_param(&query, "error").is_none() {
+        return Err(err("google-bad-paste", "no code in the address"));
+    }
+    if !g.signing_in.load(Ordering::SeqCst) {
+        return Err(err("google-failed", "no sign-in is waiting"));
+    }
+    *g.pasted.lock().map_err(internal)? = Some(query);
+    Ok(())
 }
 
 /// Stop waiting for a sign-in the person gave up on.
@@ -336,22 +455,44 @@ pub fn google_cancel(g: State<'_, Google>) {
 }
 
 #[tauri::command(async)]
-pub fn google_disconnect(app: AppHandle, g: State<'_, Google>) -> CmdResult<GoogleStatus> {
-    load(&app, &g)?;
-    let old = g.tokens.lock().map_err(internal)?.take();
+pub fn google_disconnect(app: AppHandle, g: State<'_, Google>, service: Option<String>) -> CmdResult<GoogleStatus> {
+    let s = Service::parse(service.as_deref())?;
+    load(&app, &g, s)?;
+    let old = g.slot(s).tokens.lock().map_err(internal)?.take();
     if let Some(t) = old {
         let _ = ureq::post(REVOKE_URL).timeout(Duration::from_secs(10)).send_form(&[("token", &t.refresh_token)]);
     }
-    save(&app, None)?;
-    status_of(&g)
+    save(&app, s, None)?;
+    status_of(&g, s)
 }
 
-fn access_token(app: &AppHandle, g: &Google, force: bool) -> CmdResult<String> {
-    let current = g.tokens.lock().map_err(internal)?.clone().ok_or_else(|| err("google-signed-out", "not connected"))?;
+/// The signed-in Drive account's address, for the settings page.
+fn drive_account(app: &AppHandle, g: &Google) -> Option<String> {
+    let token = access_token(app, g, Service::Drive, false).ok()?;
+    let v: Value = ureq::get("https://www.googleapis.com/drive/v3/about")
+        .query("fields", "user(emailAddress)")
+        .set("Authorization", &format!("Bearer {token}"))
+        .timeout(Duration::from_secs(20))
+        .call()
+        .ok()?
+        .into_json()
+        .ok()?;
+    v.pointer("/user/emailAddress").and_then(|x| x.as_str()).map(str::to_string)
+}
+
+/// A Drive access token for vault sync, refreshed when needed (`force` after a 401).
+pub(crate) fn drive_token(app: &AppHandle, g: &Google, force: bool) -> CmdResult<String> {
+    load(app, g, Service::Drive)?;
+    access_token(app, g, Service::Drive, force)
+}
+
+fn access_token(app: &AppHandle, g: &Google, s: Service, force: bool) -> CmdResult<String> {
+    let slot = g.slot(s);
+    let current = slot.tokens.lock().map_err(internal)?.clone().ok_or_else(|| err("google-signed-out", "not connected"))?;
     if !force && current.expires_at > now() + 60 {
         return Ok(current.access_token);
     }
-    let (id, secret) = credentials()?;
+    let (id, secret) = credentials_for(current.web)?;
     let res = match token_request(&[
         ("client_id", id),
         ("client_secret", secret),
@@ -361,18 +502,18 @@ fn access_token(app: &AppHandle, g: &Google, force: bool) -> CmdResult<String> {
         Ok(v) => v,
         Err(e) => {
             if e.code == "google-signed-out" {
-                *g.tokens.lock().map_err(internal)? = None;
-                save(app, None)?;
+                *slot.tokens.lock().map_err(internal)? = None;
+                save(app, s, None)?;
             }
             return Err(e);
         }
     };
     let token = res.get("access_token").and_then(|v| v.as_str()).unwrap_or_default().to_string();
-    let mut lock = g.tokens.lock().map_err(internal)?;
+    let mut lock = slot.tokens.lock().map_err(internal)?;
     if let Some(t) = lock.as_mut() {
         t.access_token = token.clone();
         t.expires_at = now() + res.get("expires_in").and_then(|v| v.as_u64()).unwrap_or(3600);
-        save(app, Some(t))?;
+        save(app, s, Some(t))?;
     }
     Ok(token)
 }
@@ -390,7 +531,7 @@ fn request(app: &AppHandle, g: &Google, method: &str, path: &str, query: &[(Stri
     }
     let mut retried = false;
     loop {
-        let token = access_token(app, g, retried)?;
+        let token = access_token(app, g, Service::Calendar, retried)?;
         let mut req = ureq::request(method, &format!("{API}{path}"))
             .timeout(Duration::from_secs(30))
             .set("Authorization", &format!("Bearer {token}"));
@@ -428,7 +569,7 @@ pub fn google_request(
     query: Option<Vec<(String, String)>>,
     body: Option<Value>,
 ) -> CmdResult<Value> {
-    load(&app, &g)?;
+    load(&app, &g, Service::Calendar)?;
     request(&app, &g, &method, &path, &query.unwrap_or_default(), body.as_ref())
 }
 

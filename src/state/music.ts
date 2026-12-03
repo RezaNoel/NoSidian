@@ -1,5 +1,5 @@
 // Music: built-in generated tracks, online radio, the user's own files and
-// playlist links (YouTube, Spotify, SoundCloud). Files and radio play through
+// playlist links (YouTube, Spotify, SoundCloud, Castbox, Apple Podcasts, Deezer). Files and radio play through
 // one <audio> element; links play in an embedded player (see MusicDock).
 import { createRoot, createSignal } from "solid-js";
 import { t } from "../i18n";
@@ -9,8 +9,10 @@ import { appDoc } from "./persist";
 import { ambient, syncMusic } from "./focus";
 import { toast } from "./ui";
 import Hls from "hls.js";
+import { backend } from "../backend";
+import { parseEmbed } from "../lib/mediaEmbeds";
 
-export type MusicKind = "file" | "stream" | "youtube" | "spotify" | "soundcloud";
+export type MusicKind = "file" | "stream" | "youtube" | "spotify" | "soundcloud" | "castbox" | "apple" | "deezer";
 export interface MusicItem { id: string; kind: MusicKind; name: string; /** File: storage key; stream: URL; embeds: embed URL. */ ref: string; source?: string; /** Other addresses for the same stream, tried in turn. */ alts?: string[] }
 
 export const musicLibrary = appDoc<{ items: MusicItem[] }>("music", () => ({ items: [] }));
@@ -21,7 +23,7 @@ const station = (id: string, name: string, source: string, urls: string[]): Musi
 /** Free internet radio (needs a connection). */
 export const RADIO: MusicItem[] = [
   station("radio-javan", "Radio Javan", "Radio Javan", ["https://radio.sr-api.ir/hls/stream.m3u8", "https://radio2.sr-api.ir/hls/stream.m3u8", "https://51.254.225.31/hls/stream.m3u8", "https://rjtvhls.wns.live/hls/stream.m3u8"]),
-  station("radio-faaz", "Radio Faaz", "Radio Faaz", ["http://www.radiofaaz.com:8000/radiofaaz.m3u"]),
+  station("radio-faaz", "Radio Faaz", "Radio Faaz", ["http://www.radiofaaz.com:8000/radiofaaz", "http://radiofaaz.com:8000/radiofaaz", "http://www.radiofaaz.com:8000/radiofaaz.m3u", "http://www.radiofaaz.com:8000/radiofaaz.mp3"]),
   station("radio-rp-mellow", "Mellow mix", "Radio Paradise", ["https://stream.radioparadise.com/mellow-128", "http://stream.radioparadise.com/mellow-128", "https://stream.radioparadise.com/mellow-64"]),
   station("radio-rp-main", "Main mix", "Radio Paradise", ["https://stream.radioparadise.com/mp3-128", "http://stream.radioparadise.com/mp3-128", "https://stream.radioparadise.com/aac-64"]),
   station("radio-nightride", "Nightride", "Nightride FM", ["https://stream.nightride.fm/nightride.mp3", "https://stream.nightride.fm/nightride.m4a"]),
@@ -75,13 +77,14 @@ function stopAudio() {
 }
 
 let attempt = 0;
-/** A .m3u link is a text playlist: return the first real stream address in it. */
+/**
+ * A .m3u or .pls link is a text playlist: return the first real stream address
+ * in it. The app reads it (radio servers rarely allow the page to), the
+ * browser version tries a direct fetch.
+ */
 async function resolveStream(url: string): Promise<string | null> {
-  if (!/\.m3u(\?|$)/i.test(url)) return url;
-  const res = await fetch(url, { cache: "no-store" });
-  if (!res.ok) return null;
-  const line = (await res.text()).split(/\r?\n/).map((l) => l.trim()).find((l) => /^https?:\/\//i.test(l));
-  return line ?? null;
+  if (!/\.(m3u|pls)(\?|$)/i.test(url)) return url;
+  return backend.streamResolve(url);
 }
 function attachStream(el: HTMLAudioElement, url: string) {
   hls?.destroy();
@@ -189,6 +192,7 @@ export function stopMusic(): void {
   sig.setEmbed(null);
   syncMusic(false);
   ambient.update((a) => { a.musicPlaying = false; });
+  window.dispatchEvent(new Event("nosidian:music-stopped"));
 }
 
 /** Next file in the library (wraps), or the next built-in track. */
@@ -245,14 +249,9 @@ export function parseMusicLink(raw: string): Omit<MusicItem, "id" | "name"> & { 
     if (safe(list)) return { kind: "youtube", name: "YouTube", ref: `https://www.youtube-nocookie.com/embed/videoseries?list=${list}&autoplay=1`, source: raw };
     return null;
   }
-  if (host === "open.spotify.com") {
-    const m = /^\/(?:intl-[a-z-]+\/)?(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]+)/.exec(u.pathname);
-    return m ? { kind: "spotify", name: "Spotify", ref: `https://open.spotify.com/embed/${m[1]}/${m[2]}`, source: raw } : null;
-  }
-  if (host === "soundcloud.com" || host === "on.soundcloud.com") {
-    return { kind: "soundcloud", name: "SoundCloud", ref: `https://w.soundcloud.com/player/?url=${encodeURIComponent(`https://soundcloud.com${u.pathname}`)}&auto_play=true&visual=false&hide_related=true`, source: raw };
-  }
-  if ((u.protocol === "https:" || u.protocol === "http:") && /\.(mp3|aac|m4a|ogg|opus|wav|flac)$|\/(stream|listen|live)\b|;stream/i.test(u.pathname + u.search)) {
+  const embed = parseEmbed(raw, true);
+  if (embed) return { kind: embed.kind, name: embed.service, ref: embed.src, source: raw };
+  if ((u.protocol === "https:" || u.protocol === "http:") && /\.(mp3|aac|m4a|ogg|opus|wav|flac|m3u8?|pls)$|\/(stream|listen|live)\b|;stream/i.test(u.pathname + u.search)) {
     return { kind: "stream", name: u.hostname, ref: u.toString(), source: raw };
   }
   return null;

@@ -9,6 +9,7 @@ import { pref } from "../state/prefs";
 import { attachFromComputer } from "../state/dropFiles";
 import { contents, ensureLoaded, markdownPaths } from "../state/vault";
 import { openMenu, type MenuItem } from "./ContextMenu";
+import { parseEmbed } from "../lib/mediaEmbeds";
 
 type Ctx = { path: string; editable: boolean; get: () => string; set: (text: string) => void };
 
@@ -89,6 +90,37 @@ export function youtubeEmbeds(root: HTMLElement): void {
       box.querySelector(".yt-channel")!.textContent = info.author;
       thumb.setAttribute("aria-label", `${t(card ? "yt-open" : "yt-play")}: ${info.title}`);
     });
+    p.replaceWith(box);
+  }
+}
+
+// ---------- Music and podcast players ----------
+
+/**
+ * A bare Spotify, SoundCloud, Castbox, Apple Podcasts or Deezer link becomes
+ * the service's player, with the service name and a link to open it in its app.
+ */
+export function audioEmbeds(root: HTMLElement): void {
+  for (const a of [...root.querySelectorAll<HTMLAnchorElement>("a[href]")]) {
+    const href = a.getAttribute("href") ?? "";
+    if (!/^https?:/i.test(href)) continue;
+    const p = alone(a);
+    if (!p || a.textContent!.trim().replace(/\/$/, "") !== href.replace(/\/$/, "")) continue;
+    const embed = parseEmbed(href);
+    if (!embed) continue;
+    const box = document.createElement("div");
+    box.className = `audio-embed k-${embed.kind}`;
+    const frame = document.createElement("iframe");
+    frame.src = embed.src;
+    frame.title = embed.service;
+    frame.loading = "lazy";
+    frame.allow = "autoplay; encrypted-media; clipboard-write; picture-in-picture";
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+    frame.style.blockSize = `${embed.height}px`;
+    const meta = document.createElement("div");
+    meta.className = "audio-embed-meta";
+    meta.innerHTML = `<span class="audio-embed-service">${esc(embed.service)}</span><a class="audio-embed-link" href="${esc(href)}">${esc(t("embed-open-in-app", { name: embed.service }))}</a>`;
+    box.append(frame, meta);
     p.replaceWith(box);
   }
 }

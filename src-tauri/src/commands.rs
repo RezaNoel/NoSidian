@@ -428,6 +428,31 @@ pub async fn youtube_info(id: String) -> CmdResult<String> {
     .map_err(internal)?
 }
 
+/// A web page's HTML (at most 1.5 MB) and the address it ended up at, for
+/// bookmark previews and saved page text. The page cannot fetch other sites
+/// itself (no CORS), so the app does it.
+#[tauri::command]
+pub async fn page_fetch(url: String) -> CmdResult<(String, String)> {
+    if !(url.starts_with("http://") || url.starts_with("https://")) {
+        return Err(CommandError { code: "invalid-path", detail: url });
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        use std::io::Read;
+        let res = ureq::get(&url)
+            .set("User-Agent", "Mozilla/5.0 (compatible; NoSidian bookmarks)")
+            .set("Accept", "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5")
+            .timeout(std::time::Duration::from_secs(15))
+            .call()
+            .map_err(internal)?;
+        let at = res.get_url().to_string();
+        let mut bytes = Vec::new();
+        res.into_reader().take(1_500_000).read_to_end(&mut bytes).map_err(internal)?;
+        Ok((at, String::from_utf8_lossy(&bytes).into_owned()))
+    })
+    .await
+    .map_err(internal)?
+}
+
 /// Write a generated image to the app's cache so the system share sheet can send it.
 #[tauri::command]
 pub fn share_temp_file(app: tauri::AppHandle, name: String, data: String) -> CmdResult<String> {
@@ -448,4 +473,54 @@ pub fn entry_abs_path(state: State<'_, AppState>, path: String) -> CmdResult<Str
     let root = active_root(&state)?;
     let target = if path.trim().is_empty() { root } else { notes::resolve(&root, &path)? };
     Ok(target.to_string_lossy().into_owned())
+}
+
+/// Radio playlists (.m3u, .pls) are small text files that list the real stream
+/// address. The page cannot read them itself (most radio servers send no CORS
+/// headers), so the app reads them and returns the first stream address.
+#[tauri::command]
+pub async fn stream_resolve(url: String) -> CmdResult<Option<String>> {
+    if !(url.starts_with("http://") || url.starts_with("https://")) {
+        return Err(CommandError { code: "invalid-path", detail: url });
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut text = String::new();
+        use std::io::Read;
+        ureq::get(&url)
+            .timeout(std::time::Duration::from_secs(12))
+            .call()
+            .map_err(internal)?
+            .into_reader()
+            .take(64 * 1024)
+            .read_to_string(&mut text)
+            .map_err(internal)?;
+        Ok(first_stream(&text))
+    })
+    .await
+    .map_err(internal)?
+}
+
+/// The first http(s) address in an .m3u or .pls playlist.
+fn first_stream(text: &str) -> Option<String> {
+    text.lines()
+        .map(|l| l.trim())
+        .map(|l| match l.split_once('=') {
+            // .pls: File1=http://...
+            Some((k, v)) if k.to_ascii_lowercase().starts_with("file") => v.trim(),
+            _ => l,
+        })
+        .find(|l| l.starts_with("http://") || l.starts_with("https://"))
+        .map(str::to_string)
+}
+
+#[cfg(test)]
+mod stream_tests {
+    use super::first_stream;
+
+    #[test]
+    fn reads_m3u_and_pls() {
+        assert_eq!(first_stream("#EXTM3U\n#EXTINF:-1,Faaz\nhttp://a.example:8000/live\n").as_deref(), Some("http://a.example:8000/live"));
+        assert_eq!(first_stream("[playlist]\nNumberOfEntries=1\nFile1=https://b.example/s.mp3\n").as_deref(), Some("https://b.example/s.mp3"));
+        assert_eq!(first_stream("nothing here"), None);
+    }
 }

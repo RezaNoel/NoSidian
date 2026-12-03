@@ -66,7 +66,11 @@ export async function connectGoogle(): Promise<void> {
   if (sig.busy()) return;
   sig.setBusy("connect");
   const { listen } = await import("@tauri-apps/api/event");
-  const stop = await listen<string>("google-auth-url", (ev) => setAuthUrl(ev.payload)).catch(() => () => undefined);
+  const stop = await listen<string>("google-auth-url", (ev) => {
+    setAuthUrl(ev.payload);
+    // Phones: the Rust side cannot open a browser, so open the sign-in page here.
+    if (/Android|iPhone|iPad/i.test(navigator.userAgent)) void import("../backend").then(({ backend }) => backend.openUrl(ev.payload));
+  }).catch(() => () => undefined);
   try {
     sig.setStatus(await call<GoogleStatus>("google_connect", { doneText: t("cal-google-done") }));
     toast(t("cal-google-connected"));

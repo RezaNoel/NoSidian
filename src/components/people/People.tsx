@@ -3,8 +3,14 @@ import { backend } from "../../backend";
 // person (photo, contact details, socials, traits, places, connections) and
 // everything in the vault that points at them: notes that link to them and
 // books or films they recommended. Edits go straight to the person's note.
-import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
-import { ArrowLeft, AtSign, BookOpen, Camera, Clapperboard, ExternalLink, FileText, Globe, Mail, MapPin, Phone, Plus, Search, Sparkles, UserPlus, Users, X } from "lucide-solid";
+import { For, Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js";
+import { Portal } from "solid-js/web";
+import { ArrowLeft, AtSign, BookOpen, Camera, Clapperboard, ExternalLink, FileText, Globe, Mail, MapPin, Phone, Plus, Search, Sparkles, UserPlus, Users, X, Contact, RefreshCw } from "lucide-solid";
+import { Modal } from "../Modal";
+import { inTauri } from "../../state/backend";
+import { isAndroid } from "../../state/androidFolders";
+import type { ContactDirection } from "../../core/contacts";
+import type { ContactSyncResult } from "../../state/contacts";
 import { t } from "../../i18n";
 import { backlinks } from "../../lib/links";
 import { resolveLink } from "../../lib/markdown";
@@ -12,14 +18,17 @@ import { copyDroppedFiles } from "../../state/dropFiles";
 import { media } from "../../state/media";
 import { PERSON_FIELDS, createPerson, linkTo, peoplePaths, personFrontmatter, readPerson, type Person, type PersonField } from "../../state/people";
 import { pref } from "../../state/prefs";
-import { askText } from "../../state/ui";
+import { askText, toast } from "../../state/ui";
 import { contents, ensureLoaded, markdownPaths, openNote, setContent } from "../../state/vault";
 import { Avatar } from "./Avatar";
 import { DatePicker } from "../DatePicker";
+import { mapUrl, telUrl } from "../../lib/platformLinks";
 
 const SOCIAL: Partial<Record<PersonField, (v: string) => string>> = {
-  phone: (v) => `tel:${v.replace(/[^\d+]/g, "")}`,
-  email: (v) => `mailto:${v}`,
+  phone: telUrl,
+  email: (v) => `mailto:${v.trim()}`,
+  address: mapUrl,
+  city: mapUrl,
   website: (v) => (/^https?:/i.test(v) ? v : `https://${v}`),
   instagram: (v) => `https://instagram.com/${v.replace(/^@/, "")}`,
   telegram: (v) => `https://t.me/${v.replace(/^@/, "")}`,
@@ -27,15 +36,16 @@ const SOCIAL: Partial<Record<PersonField, (v: string) => string>> = {
   x: (v) => `https://x.com/${v.replace(/^@/, "")}`,
   linkedin: (v) => `https://linkedin.com/in/${v.replace(/^@/, "")}`,
   github: (v) => `https://github.com/${v.replace(/^@/, "")}`,
+  youtube: (v) => `https://www.youtube.com/${v.startsWith("@") ? v : `@${v}`}`,
 };
-const urlOf = (f: PersonField, v: string) => (/^https?:/i.test(v) && f !== "phone" && f !== "email" ? v : SOCIAL[f]?.(v));
+const urlOf = (f: PersonField, v: string) => (/^https?:/i.test(v.trim()) && f !== "phone" && f !== "email" ? v.trim() : SOCIAL[f]?.(v.trim()));
 const nameOf = (p: string) => p.split("/").pop()!.replace(/\.md$/i, "");
 
 function fieldIcon(f: PersonField) {
   if (f === "phone" || f === "whatsapp") return <Phone aria-hidden="true" />;
   if (f === "email") return <Mail aria-hidden="true" />;
   if (f === "address" || f === "city") return <MapPin aria-hidden="true" />;
-  if (f === "website" || f === "linkedin" || f === "github") return <Globe aria-hidden="true" />;
+  if (f === "website" || f === "linkedin" || f === "github" || f === "youtube") return <Globe aria-hidden="true" />;
   if (f === "instagram" || f === "telegram" || f === "x") return <AtSign aria-hidden="true" />;
   return <Sparkles aria-hidden="true" />;
 }
@@ -120,6 +130,80 @@ function ChipList(props: { items: string[]; label: string; onRemove: (x: string)
   );
 }
 
+/**
+ * "Link a person": a button that opens a themed list of everyone in the
+ * People folder with a search box. Typing a new name offers to create that
+ * person. Works with mouse, touch and keyboard.
+ */
+export function PersonPicker(props: { exclude: string[]; onPick: (name: string) => void; label?: string }) {
+  const [open, setOpen] = createSignal(false);
+  const [q, setQ] = createSignal("");
+  const [hi, setHi] = createSignal(0);
+  let box!: HTMLDivElement;
+  let field: HTMLInputElement | undefined;
+  const list = createMemo(() => {
+    const s = q().trim().toLowerCase();
+    const skip = new Set(props.exclude);
+    return peoplePaths().filter((p) => !skip.has(p) && (!s || nameOf(p).toLowerCase().includes(s)));
+  });
+  const exact = () => peoplePaths().some((p) => nameOf(p).toLowerCase() === q().trim().toLowerCase());
+  const options = () => [...list().map((p) => ({ name: nameOf(p), path: p as string | null })), ...(q().trim() && !exact() ? [{ name: q().trim(), path: null }] : [])];
+  const choose = (name: string) => { props.onPick(name); setQ(""); setHi(0); setOpen(false); };
+  let pop: HTMLDivElement | undefined;
+  const onDoc = (e: PointerEvent) => { if (!box.contains(e.target as Node) && !pop?.contains(e.target as Node)) setOpen(false); };
+  createEffect(() => {
+    if (open()) { document.addEventListener("pointerdown", onDoc, true); queueMicrotask(() => field?.focus()); }
+    else document.removeEventListener("pointerdown", onDoc, true);
+  });
+  onCleanup(() => document.removeEventListener("pointerdown", onDoc, true));
+  const key = (e: KeyboardEvent) => {
+    const n = options().length;
+    if (e.key === "ArrowDown" && n) { e.preventDefault(); setHi((i) => (i + 1) % n); }
+    else if (e.key === "ArrowUp" && n) { e.preventDefault(); setHi((i) => (i - 1 + n) % n); }
+    else if (e.key === "Enter") { e.preventDefault(); const o = options()[hi()]; if (o) choose(o.name); }
+    else if (e.key === "Escape") { e.preventDefault(); setOpen(false); }
+  };
+  // The list floats over the page (never clipped by a scrolling panel), below the
+  // button or above it when there is no room below.
+  let btn!: HTMLButtonElement;
+  const [pos, setPos] = createSignal<Record<string, string>>({});
+  const place = () => {
+    const r = btn.getBoundingClientRect();
+    const w = Math.min(300, window.innerWidth - 24);
+    const left = Math.max(12, Math.min(r.left, window.innerWidth - w - 12));
+    const below = window.innerHeight - r.bottom;
+    setPos(below >= 300 || below >= r.top
+      ? { left: `${left}px`, top: `${r.bottom + 4}px`, width: `${w}px`, "max-height": `${Math.max(160, below - 16)}px` }
+      : { left: `${left}px`, bottom: `${window.innerHeight - r.top + 4}px`, width: `${w}px`, "max-height": `${Math.max(160, r.top - 16)}px` });
+  };
+  return (
+    <div class="person-picker" ref={box}>
+      <button ref={btn} type="button" class="btn sm" aria-haspopup="listbox" aria-expanded={open()} onClick={() => { place(); setOpen(!open()); }}><UserPlus />{props.label ?? t("people-add-connection")}</button>
+      <Show when={open()}>
+        <Portal><div class="person-suggest person-picker-pop" style={pos()} ref={(el) => { pop = el; }} role="dialog" aria-label={props.label ?? t("people-add-connection")}>
+          <label class="search-field"><Search aria-hidden="true" />
+            <input ref={field} class="input sm" dir="auto" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="person-picker-list"
+              placeholder={t("people-picker-search")} aria-label={t("people-picker-search")} value={q()}
+              onInput={(e) => { setQ(e.currentTarget.value); setHi(0); }} onKeyDown={key} />
+          </label>
+          <ul id="person-picker-list" role="listbox">
+            <For each={options()} fallback={<li class="muted sm person-picker-empty">{peoplePaths().length > 1 ? t("no-results") : t("people-picker-empty")}</li>}>
+              {(o, i) => (
+                <li role="option" aria-selected={i() === hi()} classList={{ hi: i() === hi() }}
+                  onPointerDown={(e) => e.preventDefault()} onClick={() => choose(o.name)} onMouseEnter={() => setHi(i())}>
+                  <Show when={o.path} fallback={<><Plus aria-hidden="true" /><span dir="auto">{t("people-picker-create", { name: o.name })}</span></>}>
+                    {(p) => <><Avatar path={p()} photo={readPerson(p()).photo} size="sm" /><span dir="auto">{o.name}</span></>}
+                  </Show>
+                </li>
+              )}
+            </For>
+          </ul>
+        </div></Portal>
+      </Show>
+    </div>
+  );
+}
+
 function Profile(props: { path: string; onBack: () => void; select: (p: string) => void }) {
   const person = createMemo<Person>(() => readPerson(props.path));
   const paths = () => markdownPaths();
@@ -136,6 +220,12 @@ function Profile(props: { path: string; onBack: () => void; select: (p: string) 
   const placeVal = (y: string) => (resolveLink(y, paths()) ? `"[[${y}]]"` : y);
   // Handles are stored without "@" (it would break the note's YAML front matter).
   const setField = (f: PersonField, v: string) => patchPerson(props.path, { [f]: ["instagram", "telegram", "x", "github", "linkedin"].includes(f) ? v.trim().replace(/^@+/, "") : v.trim() });
+  // Remove the link from both notes, whichever side listed it.
+  const unlink = (p: string) => {
+    if (person().related.includes(p)) setRelated(person().related.filter((y) => y !== p));
+    const other = readPerson(p);
+    if (other.related.includes(props.path)) patchPerson(p, { related: other.related.filter((y) => y !== props.path).map(linkTo) });
+  };
   const addRelated = async (name: string) => {
     let p = peoplePaths().find((x) => nameOf(x).toLowerCase() === name.toLowerCase()) ?? null;
     if (!p) p = await createPerson(name, false);
@@ -181,15 +271,15 @@ function Profile(props: { path: string; onBack: () => void; select: (p: string) 
 
       <section class="person-section">
         <h2 class="section-title"><Users aria-hidden="true" />{t("people-connections")}</h2>
-        <ChipList
-          items={connected()}
-          label={t("people-add-connection")}
-          options={peoplePaths().filter((p) => p !== props.path).map(nameOf)}
-          option={(n) => { const p = peoplePaths().find((x) => nameOf(x) === n)!; return <><Avatar path={p} photo={readPerson(p).photo} size="sm" /><span dir="auto">{n}</span></>; }}
-          render={(p) => <button class="link-btn" onClick={() => props.select(p)}><Avatar path={p} photo={readPerson(p).photo} size="sm" /><span dir="auto">{nameOf(p)}</span></button>}
-          onAdd={(x) => void addRelated(x)}
-          onRemove={(p) => setRelated(person().related.filter((y) => y !== p))}
-        />
+        <div class="person-chips">
+          <For each={connected()}>{(p) => (
+            <span class="chip person-chip">
+              <button class="link-btn" onClick={() => props.select(p)}><Avatar path={p} photo={readPerson(p).photo} size="sm" /><span dir="auto">{nameOf(p)}</span></button>
+              <button class="icon-btn xs" aria-label={t("action-delete")} onClick={() => unlink(p)}><X /></button>
+            </span>
+          )}</For>
+          <PersonPicker exclude={[props.path, ...connected()]} onPick={(name) => void addRelated(name)} />
+        </div>
       </section>
 
       <section class="person-section">
@@ -229,6 +319,7 @@ function Profile(props: { path: string; onBack: () => void; select: (p: string) 
 export default function People() {
   const [q, setQ] = createSignal("");
   const [sel, setSel] = createSignal<string | null>(null);
+  const [contactsOpen, setContactsOpen] = createSignal(false);
   // Person notes must be loaded to read their profiles.
   createEffect(() => { for (const p of peoplePaths()) void ensureLoaded(p); });
   const people = createMemo(() => {
@@ -248,8 +339,12 @@ export default function People() {
       <header class="page-head">
         <h1>{t("view-people")}</h1>
         <span class="tb-fill" />
+        <Show when={inTauri() && isAndroid()}>
+          <button class="btn" onClick={() => setContactsOpen(true)}><Contact />{t("contacts-sync")}</button>
+        </Show>
         <button class="btn primary" onClick={() => void add()}><UserPlus />{t("people-new")}</button>
       </header>
+      <Show when={contactsOpen()}><ContactsDialog onClose={() => setContactsOpen(false)} /></Show>
       <div class="people-layout">
         <aside class="people-list">
           <label class="search-field"><Search aria-hidden="true" /><input class="input sm" type="search" dir="auto" placeholder={t("people-search")} aria-label={t("people-search")} value={q()} onInput={(e) => setQ(e.currentTarget.value)} /></label>
@@ -269,5 +364,55 @@ export default function People() {
         </Show>
       </div>
     </div>
+  );
+}
+
+/** Sync People with the phone's address book (Android). */
+function ContactsDialog(props: { onClose: () => void }) {
+  const [dir, setDir] = createSignal<ContactDirection>("both");
+  const [busy, setBusy] = createSignal(false);
+  const [done, setDone] = createSignal<ContactSyncResult | null>(null);
+  const run = async () => {
+    setBusy(true);
+    try {
+      const { syncPhoneContacts } = await import("../../state/contacts");
+      setDone(await syncPhoneContacts(dir()));
+    } catch (e) {
+      toast(String((e as { message?: string })?.message ?? e).includes("denied") ? t("contacts-denied") : t("contacts-failed"), true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal title={t("contacts-sync")} onClose={props.onClose} class="wb-modal">
+      <Show when={done()} fallback={
+        <div class="stack">
+          <p class="hint">{t("contacts-about")}</p>
+          <div class="choice-list" role="radiogroup" aria-label={t("contacts-direction")}>
+            <For each={["both", "to-notes", "to-phone"] as ContactDirection[]}>{(d) => (
+              <label class="choice-row"><input type="radio" name="contacts-dir" checked={dir() === d} onChange={() => setDir(d)} />
+                <span class="stack"><strong>{t(`contacts-dir-${d}`)}</strong><span class="muted xs">{t(`contacts-dir-${d}-hint`)}</span></span>
+              </label>
+            )}</For>
+          </div>
+          <div class="modal-actions">
+            <button class="btn" onClick={props.onClose}>{t("action-cancel")}</button>
+            <button class="btn primary" disabled={busy()} onClick={() => void run()}><RefreshCw classList={{ spin: busy() }} />{t("contacts-run")}</button>
+          </div>
+        </div>
+      }>
+        {(r) => (
+          <div class="stack">
+            <ul class="wb-list">
+              <li class="wb-list-row"><span class="wb-grow">{t("contacts-notes-added")}</span><strong>{r().notesAdded}</strong></li>
+              <li class="wb-list-row"><span class="wb-grow">{t("contacts-notes-updated")}</span><strong>{r().notesUpdated}</strong></li>
+              <li class="wb-list-row"><span class="wb-grow">{t("contacts-phone-added")}</span><strong>{r().contactsAdded}</strong></li>
+              <li class="wb-list-row"><span class="wb-grow">{t("contacts-phone-updated")}</span><strong>{r().contactsUpdated}</strong></li>
+            </ul>
+            <div class="modal-actions"><button class="btn primary" onClick={props.onClose}>{t("action-done")}</button></div>
+          </div>
+        )}
+      </Show>
+    </Modal>
   );
 }

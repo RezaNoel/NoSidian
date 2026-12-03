@@ -316,6 +316,57 @@ function findDelimitedBlockAhead(
   return { delimIdx, endIdx, hasPlusEnd };
 }
 
+/** The sentence of `line` around the span start..end, split into before, the span and after. */
+export function sentenceAround(line: string, start: number, end: number): { before: string; word: string; after: string } {
+  const stop = /[.!?؟。！？]\s/g;
+  let from = 0;
+  let s: RegExpExecArray | null;
+  while ((s = stop.exec(line)) !== null && s.index < start) from = s.index + s[0].length;
+  stop.lastIndex = end;
+  const next = stop.exec(line);
+  const to = next ? next.index + 1 : line.length;
+  const strip = (x: string) => x.replace(/==([^=\n]+?)==/g, '$1');
+  const lead = line.slice(from, start).replace(/^\s*(?:[-*+]|\d+[.)])\s+(?:\[.\]\s+)?/, '').replace(/^\s*>\s?/, '').trimStart();
+  return { before: strip(lead), word: line.slice(start, end), after: strip(line.slice(end, to)).replace(/\s*\^[\w-]+\s*$/, '').trimEnd() };
+}
+
+/**
+ * Cards from ==highlights== in one line: each mark is hidden in the sentence
+ * around it. Lines that are already cards (`::`, `:::`, `<>`) are skipped.
+ */
+export function highlightCards(line: string): { question: string; answer: string; sentence: string; full: string }[] {
+  const text = line.replace(/`[^`]*`/g, (m) => ' '.repeat(m.length)).replace(/<!--[\s\S]*?-->/g, '');
+  if (/\s(::|:::|<>)\s/.test(text) || /\{\{c\d+::/.test(text)) return [];
+  const clean = line.replace(/^\s*(?:[-*+]|\d+[.)])\s+(?:\[.\]\s+)?/, '').replace(/^\s*>\s?/, '').replace(/\s*\^[\w-]+\s*$/, '').trim();
+  const out: { question: string; answer: string; sentence: string; full: string }[] = [];
+  const rx = /==([^=\n]+?)==/g;
+  let m: RegExpExecArray | null;
+  while ((m = rx.exec(clean)) !== null) {
+    // The sentence around the mark: from the last stop before it to the next stop after it.
+    const stop = /[.!?؟。！？]\s/g;
+    let start = 0;
+    let s: RegExpExecArray | null;
+    while ((s = stop.exec(clean)) !== null && s.index < m.index) start = s.index + s[0].length;
+    stop.lastIndex = m.index + m[0].length;
+    const next = stop.exec(clean);
+    const end = next ? next.index + 1 : clean.length;
+    const sentence = clean.slice(start, end).trim();
+    const local = m.index - start;
+    const plainText = (str: string) => str.replace(/==([^=\n]+?)==/g, '$1');
+    let at = sentence.indexOf(m[0], Math.max(0, local - 3));
+    if (at < 0) at = sentence.indexOf(m[0]);
+    const before = plainText(sentence.slice(0, at));
+    const after = plainText(sentence.slice(at + m[0].length));
+    out.push({
+      question: `${before}[...]${after}`,
+      answer: m[1].trim(),
+      sentence: `${before}==${m[1].trim()}==${after}`,
+      full: plainText(clean),
+    });
+  }
+  return out;
+}
+
 export function extractFlashcardsAdvanced(
   notes: Note[],
   options: ExtractionOptions = { headers: false, bullets: false, tables: true }
@@ -675,6 +726,36 @@ export function extractFlashcardsAdvanced(
         });
         i += 1 + consumedLines;
         continue;
+      }
+
+      // 5b. Highlighted words or phrases (==mark==) hide in their sentence.
+      if (options.highlights && !/^\s*\|/.test(rawLine)) {
+        const marks = highlightCards(rawLine);
+        if (marks.length) {
+          marks.forEach((h, k) => {
+            const { id, siblingKey } = makeCardId(undefined, n.path, 'cloze', h.sentence, `h${k}:${h.answer}`);
+            pushCard({
+              id,
+              siblingKey,
+              kind: 'cloze',
+              question: h.question,
+              answer: h.answer,
+              extra: h.sentence,
+              context: buildContext(i),
+              sourcePath: n.path,
+              sourceName: noteName,
+              lineNumber: lineNum,
+              endLineNumber: lineNum,
+              tags: [...noteTags],
+              folder,
+              dependencies: [],
+              clozeIndex: k + 1,
+              clozeTotal: marks.length,
+            });
+          });
+          i++;
+          continue;
+        }
       }
 
       // 6. Reversible Inline (::: or <>) and Single-Sided Inline (::)

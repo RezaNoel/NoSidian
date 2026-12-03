@@ -15,10 +15,12 @@ import { BannerSettings } from "./components/Banner";
 import { ContextMenu, installContextMenuGuard, installSelectEnhancer } from "./components/ContextMenu";
 import { installUiSounds } from "./state/uiSound";
 import { installActivityTracking } from "./state/activity";
+import { installReminders } from "./state/reminders";
 import { backend } from "./backend";
 import { XmasDecor } from "./components/Christmas";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { checkForUpdate } from "./state/updater";
+import { installNativeMedia } from "./state/nativeMedia";
 import "./state/mediaSync";
 import { Dialogs } from "./components/Dialogs";
 import { Modal } from "./components/Modal";
@@ -56,16 +58,18 @@ export function App() {
   installSelectEnhancer();
   installUiSounds();
   installActivityTracking();
+  installReminders();
   // Any other web, mail or phone link opens outside the app (the app window never navigates away).
   document.addEventListener("click", (e) => {
     if (e.defaultPrevented) return;
     const a = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
     const href = a?.getAttribute("href") ?? "";
-    if (!/^(https?|mailto|tel):/i.test(href)) return;
+    if (!/^(https?|mailto|tel|sms|geo):/i.test(href)) return;
     e.preventDefault();
     void backend.openUrl(href);
   });
   if (isMobile()) installBackNav();
+  installNativeMedia();
 
   const mods = createMemo(() => enabledModules(settings.experienceLevel, settings.moduleOverrides));
   const inWorkspace = () => phase() === "workspace" && !!vault();
@@ -79,6 +83,8 @@ export function App() {
   startPetTalk();
   // Google Calendar: sync as soon as the workspace is open.
   createEffect(() => { if (inWorkspace()) void import("./state/google").then((g) => g.startGoogleSync()); });
+  // Vault sync between devices (off until chosen in Settings › Sync).
+  createEffect(() => { if (inWorkspace()) void import("./state/sync").then((m) => m.startVaultSync()); });
   // The companion notices a new theme (not the one the app opened with).
   createEffect(on(() => settings.appearance.theme, () => petEvent("theme"), { defer: true }));
   let pluginsStarted = false;

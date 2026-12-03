@@ -15,6 +15,9 @@ export async function flushAll(): Promise<void> {
 if (typeof window !== "undefined") {
   // Browser fallback; in the desktop app the close request below waits for the writes.
   window.addEventListener("pagehide", () => void flushAll());
+  // Phones: the back button or the home button sends the app to the
+  // background, where the system may end it without a close event.
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") void flushAll(); });
   if ("__TAURI_INTERNALS__" in window) {
     void import("@tauri-apps/api/window").then(({ getCurrentWindow }) =>
       // Tauri waits for this handler, then closes the window.

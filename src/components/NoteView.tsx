@@ -1,10 +1,11 @@
 // The open note: header (path, title, star, view mode) and the editor/reader panes.
-import { For, Match, Show, Switch } from "solid-js";
-import { BookOpen, Columns2, Ellipsis, Kanban,  SquarePen, Star, Workflow } from "lucide-solid";
+import { For, Match, Show, Switch, createMemo, lazy } from "solid-js";
+import { BookOpen, Columns2, Ellipsis, GitMerge, Kanban, SquarePen, Star, Workflow } from "lucide-solid";
+import { groupConflicts } from "../core/merge";
 import { t } from "../i18n";
 import { rovingKeydown } from "../a11y/roving";
 import { noteTitle } from "../lib/markdown";
-import { activePath, toggleStar } from "../state/vault";
+import { activePath, toggleStar, tree } from "../state/vault";
 import { profile, updateProfile } from "../state/workspace";
 import { isMobile } from "../state/ui";
 import type { ViewMode } from "../state/types";
@@ -16,7 +17,7 @@ import { contents } from "../state/vault";
 import { pref } from "../state/prefs";
 import { enabledModules } from "../state/modules";
 import { settings } from "../state/settings";
-import { isAppView, tabTitle } from "../state/views";
+import { isAppView, openView, tabTitle } from "../state/views";
 import { setSlidesFor } from "../state/ui";
 import { exportHtml, exportMarkdown, printNote } from "../state/export";
 import { openMenu, type MenuItem } from "./ContextMenu";
@@ -29,6 +30,9 @@ import { FormatBar } from "./FormatBar";
 import { Properties } from "./Properties";
 import { MediaNoteHero } from "./media/MediaNoteHero";
 import { PersonNoteHero } from "./people/PersonNoteHero";
+
+const CanvasView = lazy(() => import("./canvas/CanvasView"));
+const mods = () => enabledModules(settings.experienceLevel, settings.moduleOverrides);
 
 setNoteSource(() => (activePath() ? contents[activePath()!] ?? null : null));
 
@@ -54,7 +58,7 @@ const modeAllowed = (m: PaneMode) => {
 /** Editor / split / reader switch for a note (in the title bar on desktop). */
 export function ModeSwitch(props: { path: string; compact?: boolean }) {
   const mode = () => modeOf(props.path);
-  if (isAppView(props.path) || /\.pdf$/i.test(props.path)) return null;
+  if (isAppView(props.path) || /\.(pdf|canvas)$/i.test(props.path)) return null;
   const setMode = (m: PaneMode) => updateProfile((p) => { p.noteModes[props.path] = m; });
   return (
     <div class="segmented" classList={{ compact: props.compact }} role="radiogroup" aria-label={t("view-mode-label")} onKeyDown={rovingKeydown("[role=radio]", "horizontal")}>
@@ -105,7 +109,7 @@ function NoteBody(props: { path: string }) {
             <Star class={starred() ? "filled" : ""} />
           </button>
         </Show>
-        <Show when={!/\.pdf$/i.test(path)}>
+        <Show when={!/\.(pdf|canvas)$/i.test(path)}>
           <Show when={isMobile()}>
             <button class="icon-btn mode-flip" title={editing() ? t("mode-reader") : t("mode-editor")} aria-label={editing() ? t("mode-reader") : t("mode-editor")} onClick={() => updateProfile((p) => { p.noteModes[path] = editing() ? "reader" : "editor"; })}>
               <Show when={editing()} fallback={<SquarePen />}><BookOpen /></Show>
@@ -115,9 +119,10 @@ function NoteBody(props: { path: string }) {
           <Show when={!hasTitleBar() && !isMobile()}><ModeSwitch path={path} /></Show>
         </Show>
       </header>
-      <Show when={/\.pdf$/i.test(path)} fallback={
+      <Show when={/\.(pdf|canvas)$/i.test(path)} fallback={
         <>
           <Show when={editing() && pref("formatBar")}><FormatBar /></Show>
+          <ConflictBanner path={path} />
           <Show when={mode() !== "mindmap" && mode() !== "kanban"}><MediaNoteHero path={path} /><PersonNoteHero path={path} /></Show>
           <div class="panes" data-mode={mode()}>
             <Switch>
@@ -133,9 +138,29 @@ function NoteBody(props: { path: string }) {
           </div>
         </>
       }>
-        <PdfView path={path} />
+        <Show when={/\.canvas$/i.test(path)} fallback={<PdfView path={path} />}>
+          <Show when={mods().has("canvas")} fallback={<div class="empty-state"><p>{t("canvas-module-off")}</p></div>}>
+            <CanvasView path={path} />
+          </Show>
+        </Show>
       </Show>
     </>
+  );
+}
+
+/** A note with versions from another device waiting to be settled. */
+function ConflictBanner(props: { path: string }) {
+  const group = createMemo(() => groupConflicts(tree.notes.map((n) => n.path)).find((g) => g.original === props.path || g.copies.some((c) => c.path === props.path)));
+  return (
+    <Show when={group()}>
+      {(g) => (
+        <div class="conflict-banner" role="status">
+          <GitMerge aria-hidden="true" />
+          <span class="wb-grow">{t("conflict-banner", { count: g().copies.length })}</span>
+          <button class="btn sm primary" onClick={() => void openView("conflicts")}>{t("conflict-resolve")}</button>
+        </div>
+      )}
+    </Show>
   );
 }
 

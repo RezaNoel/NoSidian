@@ -21,6 +21,8 @@ const HIDDEN_DIRS: &[&str] = &[VAULT_DATA_DIR, ".git", ".obsidian", ".trash", "n
 pub enum EntryKind {
     Markdown,
     Pdf,
+    /// JSON Canvas board (`.canvas`), the format Obsidian uses.
+    Canvas,
 }
 
 impl EntryKind {
@@ -28,6 +30,7 @@ impl EntryKind {
         match p.extension()?.to_str()?.to_ascii_lowercase().as_str() {
             "md" | "markdown" => Some(EntryKind::Markdown),
             "pdf" => Some(EntryKind::Pdf),
+            "canvas" => Some(EntryKind::Canvas),
             _ => None,
         }
     }

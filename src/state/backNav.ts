@@ -7,6 +7,8 @@ import { t } from "../i18n";
 import { drawer, setDrawer, setZenPage, toast, zenPage } from "./ui";
 import { profile } from "./workspace";
 import { openNote, tree } from "./vault";
+import { inTauri } from "./backend";
+import { isAndroid } from "./androidFolders";
 
 const visible = (el: Element | null): el is HTMLElement => !!el && (el as HTMLElement).offsetParent !== null;
 const escape = (el: HTMLElement) => el.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
@@ -62,7 +64,20 @@ export function installBackNav(): void {
     if (visited[visited.length - 1] !== p) visited.push(p);
     if (visited.length > 50) visited.shift();
   })));
-  // One guard entry: each back press lands on it being popped, and we put it back.
+  // Android: the system back button comes straight to us. Going through the
+  // web view's history is not reliable there (history entries added without a
+  // tap are skipped, so back left the app from settings and other layers).
+  if (inTauri() && isAndroid()) {
+    void import("@tauri-apps/api/app").then(({ onBackButtonPress, exit }) => onBackButtonPress(() => {
+      if (closeTop() || previousPage()) return;
+      const now = Date.now();
+      if (now - lastBack < 2000) { void exit(0); return; }
+      lastBack = now;
+      toast(t("back-again-to-exit"));
+    })).catch(() => undefined);
+    return;
+  }
+  // Browsers: one guard entry; each back press lands on it being popped, and we put it back.
   history.replaceState({ nosidian: "root" }, "");
   history.pushState({ nosidian: "guard" }, "");
   window.addEventListener("popstate", () => {

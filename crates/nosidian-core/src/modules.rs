@@ -24,6 +24,7 @@ pub enum ModuleId {
     People,
     KnowledgeGraph,
     Mindmap,
+    Canvas,
     Kanban,
     Slides,
     DailyCalendar,
@@ -38,16 +39,21 @@ pub enum ModuleId {
     McpBridge,
     DeveloperExtensions,
     AdvancedRibbonTools,
+    Meditation,
+    MoodLog,
+    Habits,
+    Bookmarks,
 }
 
 impl ModuleId {
-    pub const ALL: [ModuleId; 20] = [
+    pub const ALL: [ModuleId; 25] = [
         ModuleId::Dashboard,
         ModuleId::Flashcards,
         ModuleId::MediaShelf,
         ModuleId::People,
         ModuleId::KnowledgeGraph,
         ModuleId::Mindmap,
+        ModuleId::Canvas,
         ModuleId::Kanban,
         ModuleId::Slides,
         ModuleId::DailyCalendar,
@@ -62,6 +68,10 @@ impl ModuleId {
         ModuleId::McpBridge,
         ModuleId::DeveloperExtensions,
         ModuleId::AdvancedRibbonTools,
+        ModuleId::Meditation,
+        ModuleId::MoodLog,
+        ModuleId::Habits,
+        ModuleId::Bookmarks,
     ];
 
     /// Lowest experience level at which this module is on by default.
@@ -70,9 +80,9 @@ impl ModuleId {
         match self {
             // Calm essentials: writing, reading, PDFs, daily notes, focus.
             DailyCalendar | RecentFiles | PdfSupport | ZenFocus | AmbientEffects
-            | CompanionPet => ExperienceLevel::Beginner,
+            | CompanionPet | Meditation | MoodLog | Habits | Bookmarks => ExperienceLevel::Beginner,
             // Core PKM and study tools.
-            Dashboard | Flashcards | MediaShelf | People | KnowledgeGraph | Mindmap | Kanban | Slides => {
+            Dashboard | Flashcards | MediaShelf | People | KnowledgeGraph | Mindmap | Canvas | Kanban | Slides => {
                 ExperienceLevel::Intermediate
             }
             // Power and developer surfaces.
@@ -136,5 +146,6 @@ mod tests {
             serde_json::to_string(&ModuleId::McpBridge).unwrap(),
             "\"mcp-bridge\""
         );
+        assert_eq!(serde_json::to_string(&ModuleId::MoodLog).unwrap(), "\"mood-log\"");
     }
 }

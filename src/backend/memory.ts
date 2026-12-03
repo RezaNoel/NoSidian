@@ -81,7 +81,7 @@ export const memoryBackend: VaultBackend = {
   async scan(): Promise<VaultTree> {
     const s = need();
     const notes = Object.entries(s.files)
-      .map(([path, f]) => ({ path, kind: path.endsWith(".pdf") ? ("pdf" as const) : ("markdown" as const), size: f.content.length, modified: f.modified, created: f.created }))
+      .map(([path, f]) => ({ path, kind: path.endsWith(".pdf") ? ("pdf" as const) : path.endsWith(".canvas") ? ("canvas" as const) : ("markdown" as const), size: f.content.length, modified: f.modified, created: f.created }))
       .sort((a, b) => a.path.localeCompare(b.path));
     return { notes, folders: [...s.folders].sort() };
   },
@@ -230,6 +230,25 @@ export const memoryBackend: VaultBackend = {
   },
   async openExternalFile() {},
   async openUrl(url) { window.open(url, "_blank", "noopener"); },
+  async fetchPage(url) {
+    // Most sites send no CORS headers, so this works only for a few.
+    try {
+      const res = await fetch(url);
+      return res.ok ? { url: res.url || url, html: await res.text() } : null;
+    } catch { return null; }
+  },
+  async streamResolve(url) {
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) return null;
+      const text = await res.text();
+      for (const raw of text.split(/\r?\n/)) {
+        const line = raw.trim().replace(/^file\d*=/i, "");
+        if (/^https?:\/\//i.test(line)) return line;
+      }
+      return null;
+    } catch { return null; }
+  },
   async youtubeInfo(id: string) {
     try {
       const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}`);

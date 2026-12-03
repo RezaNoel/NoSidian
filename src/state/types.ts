@@ -26,11 +26,12 @@ export type RadiusScale = "sharp" | "balanced" | "soft";
 export type Density = "compact" | "comfortable";
 
 export type ModuleId =
-  | "dashboard" | "flashcards" | "media-shelf" | "people" | "knowledge-graph" | "mindmap"
+  | "dashboard" | "flashcards" | "media-shelf" | "people" | "knowledge-graph" | "mindmap" | "canvas"
   | "kanban" | "slides" | "daily-calendar" | "recent-files" | "pdf-support"
   | "zen-focus" | "ambient-effects" | "companion-pet" | "project-mode"
   | "dependency-graph" | "integrated-terminal" | "mcp-bridge"
-  | "developer-extensions" | "advanced-ribbon-tools";
+  | "developer-extensions" | "advanced-ribbon-tools"
+  | "meditation" | "mood-log" | "habits" | "bookmarks";
 
 export interface Appearance {
   theme: ThemeId;
@@ -109,7 +110,7 @@ export function defaultConfig(): AppConfig {
 }
 
 // ---------- Vault contents (mirrors crates/nosidian-core/src/notes.rs) ----------
-export type EntryKind = "markdown" | "pdf";
+export type EntryKind = "markdown" | "pdf" | "canvas";
 export interface NoteMeta { path: string; kind: EntryKind; size: number; modified: number; created: number }
 export interface VaultTree { notes: NoteMeta[]; folders: string[] }
 
@@ -129,6 +130,8 @@ export interface WorkspaceProfile {
   rightWidth: number;
   uiButtons: Record<string, boolean>;
   openTabs: string[];
+  /** Tabs kept at the start of the bar; they stay open when others close. */
+  pinnedTabs?: string[];
   activeTab: string | null;
   starred: string[];
   recent: { path: string; openedAt: number }[];

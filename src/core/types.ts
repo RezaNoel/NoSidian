@@ -275,7 +275,13 @@ export type DashboardWidgetType =
   | 'people'
   | 'random-note'
   | 'para'
-  | 'zettel';
+  | 'zettel'
+  | 'meditation'
+  | 'mood'
+  | 'habits'
+  | 'sync'
+  | 'boards'
+  | 'bookmarks';
 
 export interface DashboardShortcutItem {
   id: string;
@@ -637,6 +643,8 @@ export interface ExtractionOptions {
   headers: boolean;
   bullets: boolean;
   tables: boolean;
+  /** Each ==highlighted== word or phrase becomes a card that hides it in its sentence. */
+  highlights?: boolean;
 }
 
 export interface StreakFreezeConfig {

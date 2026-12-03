@@ -1,14 +1,19 @@
 // Daily notes: one note per day in the daily folder, named with the chosen
 // format and created from an optional template note.
 import { backend } from "../backend";
-import { formatDailyName, isoDate } from "../lib/dates";
+import { formatDailyName, isoDate, type DailyNameContext } from "../lib/dates";
+import { settings } from "./settings";
+import { personal } from "./personal";
 import { pref } from "./prefs";
 import { contents, createNote, ensureLoaded, openNote, setContent, tree } from "./vault";
 import { updateProfile } from "./workspace";
 
+/** Language and birthday for names like "Thursday" or "day 12,000 of life". */
+export const dailyNameContext = (): DailyNameContext => ({ lang: settings.language ?? "en", birthday: personal.state.birthday });
+
 export function dailyPath(date: Date): string {
   const folder = pref("dailyFolder").replace(/^\/+|\/+$/g, "");
-  const name = `${formatDailyName(date, pref("dailyFormat"))}.md`;
+  const name = `${formatDailyName(date, pref("dailyFormat"), dailyNameContext())}.md`;
   return folder ? `${folder}/${name}` : name;
 }
 

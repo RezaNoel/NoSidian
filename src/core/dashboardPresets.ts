@@ -37,7 +37,7 @@ export const DASHBOARD_TEMPLATES: DashboardTemplateMeta[] = [
   }
 ];
 
-export type DashboardWidgetCategory = 'core' | 'study' | 'writing' | 'projects' | 'media' | 'pkm';
+export type DashboardWidgetCategory = 'core' | 'study' | 'writing' | 'projects' | 'media' | 'pkm' | 'wellbeing';
 
 export interface DashboardWidgetCatalogItem {
   type: DashboardWidgetType;
@@ -74,7 +74,13 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetCatalogItem[] = [
   { type: 'para', defaultSpan: 1, category: 'pkm', iconKey: 'folders', titleEn: 'PARA', titleFa: 'PARA' },
   { type: 'zettel', defaultSpan: 1, category: 'pkm', iconKey: 'network', titleEn: 'Zettelkasten', titleFa: 'زتل‌کاستن' },
   { type: 'plugin', defaultSpan: 1, category: 'core', iconKey: 'blocks', titleEn: 'Plugin', titleFa: 'افزونه' },
-  { type: 'pet-home', defaultSpan: 2, category: 'study', iconKey: 'sparkles', titleEn: 'Companion Sanctuary', titleFa: 'خانه ۳بعدی پت' }
+  { type: 'pet-home', defaultSpan: 2, category: 'study', iconKey: 'sparkles', titleEn: 'Companion Sanctuary', titleFa: 'خانه ۳بعدی پت' },
+  { type: 'meditation', defaultSpan: 2, category: 'wellbeing', iconKey: 'flower', titleEn: 'Meditation', titleFa: 'مدیتیشن' },
+  { type: 'mood', defaultSpan: 1, category: 'wellbeing', iconKey: 'smile', titleEn: 'Mood', titleFa: 'حال روز' },
+  { type: 'habits', defaultSpan: 1, category: 'wellbeing', iconKey: 'check', titleEn: 'Habits today', titleFa: 'عادت‌های امروز' },
+  { type: 'sync', defaultSpan: 1, category: 'core', iconKey: 'cloud', titleEn: 'Sync', titleFa: 'همگام‌سازی' },
+  { type: 'boards', defaultSpan: 1, category: 'pkm', iconKey: 'shapes', titleEn: 'Boards and mind maps', titleFa: 'بوردها و نقشه‌های ذهنی' },
+  { type: 'bookmarks', defaultSpan: 2, category: 'pkm', iconKey: 'bookmark', titleEn: 'Bookmarks', titleFa: 'بوکمارک‌ها' }
 ];
 
 export function buildWidgetFromType(

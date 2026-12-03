@@ -4,6 +4,9 @@
 pub mod bridge;
 mod commands;
 mod google;
+mod updates;
+mod github;
+mod sync;
 
 use std::sync::Mutex;
 
@@ -21,20 +24,23 @@ pub struct AppState {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init()).plugin(tauri_plugin_opener::init());
+    let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init()).plugin(tauri_plugin_opener::init()).plugin(tauri_plugin_notification::init());
     #[cfg(target_os = "android")]
-    let builder = builder.plugin(tauri_plugin_sharekit::init());
+    let builder = builder.plugin(tauri_plugin_sharekit::init()).plugin(tauri_plugin_nosidian_device::init());
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     let builder = builder.plugin(tauri_plugin_updater::Builder::new().build()).plugin(tauri_plugin_process::init());
     builder
         .manage(bridge::McpBridge::default())
         .manage(google::Google::default())
+        .manage(sync::SyncRunner::default())
+        .manage(github::GitHub::default())
         .setup(|app| {
             let dir = app.path().app_config_dir()?;
             app.manage(AppState {
                 config: Mutex::new(ConfigStore::new(dir)),
                 index: Mutex::new(None),
             });
+            open_main_window(app)?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -79,13 +85,29 @@ pub fn run() {
             google::google_status,
             google::google_connect,
             google::google_cancel,
+            google::google_paste_redirect,
             google::google_disconnect,
             google::google_request,
+            sync::sync_info,
+            sync::sync_configure,
+            sync::sync_run,
+            sync::sync_remote_vaults,
+            sync::webdav_connect,
+            sync::webdav_disconnect,
+            github::github_status,
+            github::github_start,
+            github::github_wait,
+            github::github_cancel,
+            github::github_disconnect,
             commands::vault_backup,
             commands::reveal_in_os,
             commands::files_move_in,
             commands::open_external_file,
             commands::youtube_info,
+            commands::page_fetch,
+            commands::stream_resolve,
+            updates::update_latest_release,
+            updates::update_download_apk,
             commands::share_temp_file,
             commands::entry_abs_path,
             bridge::terminal_exec,
@@ -95,4 +117,33 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running NoSidian");
+}
+
+/// The main window is built here rather than from the config alone, so that
+/// links an embedded player opens in a new window (YouTube's "Watch on
+/// YouTube", Spotify's "Open app") go to the system browser or app instead of
+/// being dropped.
+fn open_main_window(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    let config = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|w| w.label == "main")
+        .cloned()
+        .ok_or("the main window is missing from tauri.conf.json")?;
+    let builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?;
+    #[cfg(desktop)]
+    let builder = {
+        let handle = app.handle().clone();
+        builder.on_new_window(move |url, _features| {
+            if matches!(url.scheme(), "http" | "https" | "mailto" | "tel") {
+                use tauri_plugin_opener::OpenerExt;
+                let _ = handle.opener().open_url(url.as_str(), None::<&str>);
+            }
+            tauri::webview::NewWindowResponse::Deny
+        })
+    };
+    builder.build()?;
+    Ok(())
 }

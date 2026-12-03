@@ -66,6 +66,10 @@ export interface VaultBackend {
   openExternalFile(path: string): Promise<void>;
   /** Open a web, mail or phone link in the system browser or app. */
   openUrl(url: string): Promise<void>;
+  /** The first stream address in a radio playlist (.m3u, .pls), or null. */
+  streamResolve(url: string): Promise<string | null>;
+  /** A web page's HTML and final address, or null when it cannot be read. */
+  fetchPage(url: string): Promise<{ url: string; html: string } | null>;
   /** Title and channel of a YouTube video, or null when offline. */
   youtubeInfo(id: string): Promise<{ title: string; author: string } | null>;
   /** Ask where to save and write text there. Returns false if cancelled. */
@@ -97,6 +101,8 @@ const tauriBackend: VaultBackend = {
   openVault: (path) => invoke("open_vault", { path }),
   defaultVaultParent: () => invoke("default_vault_parent"),
   async pickFolder() {
+    const android = await import("../state/androidFolders");
+    if (android.isAndroid()) return android.pickAndroidFolder();
     const { open } = await import("@tauri-apps/plugin-dialog");
     const res = await open({ directory: true, multiple: false });
     return typeof res === "string" ? res : null;
@@ -152,6 +158,8 @@ const tauriBackend: VaultBackend = {
   },
   openExternalFile: (path) => invoke("open_external_file", { path }),
   openUrl: (url) => invoke("plugin:opener|open_url", { url }),
+  streamResolve: (url) => invoke<string | null>("stream_resolve", { url }).catch(() => null),
+  fetchPage: (url) => invoke<[string, string]>("page_fetch", { url }).then(([at, html]) => ({ url: at, html })).catch(() => null),
   async youtubeInfo(id) {
     try {
       const j = JSON.parse(await invoke<string>("youtube_info", { id })) as { title?: string; author_name?: string };

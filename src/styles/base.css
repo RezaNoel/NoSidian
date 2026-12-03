@@ -146,11 +146,15 @@ input[type="checkbox"]:not([role="switch"]) { border-radius: 4px; }
 input[type="radio"] { border-radius: 50%; }
 input[type="checkbox"]:not([role="switch"]):hover, input[type="radio"]:hover { border-color: var(--accent-border); }
 input[type="checkbox"]:not([role="switch"]):checked, input[type="radio"]:checked { background: var(--accent); border-color: var(--accent); }
+/* The tick is a drawn SVG, not a rotated border box: rotated borders depend on
+   the writing direction and on how a WebView rounds tiny boxes, which made the
+   tick look flat or sideways on Android. The same glyph is used in every
+   direction, since a check mark is not mirrored in right-to-left scripts. */
 input[type="checkbox"]:not([role="switch"]):checked::after {
-  content: ""; inline-size: 9px; block-size: 5px; border: 2px solid var(--accent-ink); border-block-start: 0; border-inline-end: 0;
-  transform: translateY(-1px) rotate(-45deg);
+  content: ""; inline-size: 100%; block-size: 100%; background: var(--accent-ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
-[dir="rtl"] input[type="checkbox"]:not([role="switch"]):checked::after { transform: translateY(-1px) rotate(45deg) scaleX(-1); }
 input[type="radio"]:checked::after { content: ""; inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--accent-ink); }
 input[type="checkbox"]:not([role="switch"]):disabled, input[type="radio"]:disabled { opacity: 0.45; cursor: default; }
 input[type="range"] {

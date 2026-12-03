@@ -3,6 +3,10 @@
    Layout uses logical properties only, so RTL is a single <html dir> flip. */
 
 :root {
+  /* Safe areas: the reported inset, or a fallback set by lib/safeArea.ts on
+     Android web views that draw under the system bars but report 0. */
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--safe-top-min, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-bottom-min, 0px));
   --font-ui: "Plus Jakarta Sans", "Vazirmatn", system-ui, -apple-system, "Segoe UI", "Noto Sans",
     "Noto Sans Arabic", "Noto Sans CJK SC", "Noto Sans Devanagari", sans-serif;
   --font-editor: var(--font-ui);
