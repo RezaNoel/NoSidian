@@ -5,7 +5,12 @@ import { backend } from "../../backend";
 // books or films they recommended. Edits go straight to the person's note.
 import { For, Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 import { Portal } from "solid-js/web";
-import { ArrowLeft, AtSign, BookOpen, Camera, Clapperboard, ExternalLink, FileText, Globe, Mail, MapPin, Phone, Plus, Search, Sparkles, UserPlus, Users, X } from "lucide-solid";
+import { ArrowLeft, AtSign, BookOpen, Camera, Clapperboard, ExternalLink, FileText, Globe, Mail, MapPin, Phone, Plus, Search, Sparkles, UserPlus, Users, X, Contact, RefreshCw } from "lucide-solid";
+import { Modal } from "../Modal";
+import { inTauri } from "../../state/backend";
+import { isAndroid } from "../../state/androidFolders";
+import type { ContactDirection } from "../../core/contacts";
+import type { ContactSyncResult } from "../../state/contacts";
 import { t } from "../../i18n";
 import { backlinks } from "../../lib/links";
 import { resolveLink } from "../../lib/markdown";
@@ -13,7 +18,7 @@ import { copyDroppedFiles } from "../../state/dropFiles";
 import { media } from "../../state/media";
 import { PERSON_FIELDS, createPerson, linkTo, peoplePaths, personFrontmatter, readPerson, type Person, type PersonField } from "../../state/people";
 import { pref } from "../../state/prefs";
-import { askText } from "../../state/ui";
+import { askText, toast } from "../../state/ui";
 import { contents, ensureLoaded, markdownPaths, openNote, setContent } from "../../state/vault";
 import { Avatar } from "./Avatar";
 import { DatePicker } from "../DatePicker";
@@ -314,6 +319,7 @@ function Profile(props: { path: string; onBack: () => void; select: (p: string) 
 export default function People() {
   const [q, setQ] = createSignal("");
   const [sel, setSel] = createSignal<string | null>(null);
+  const [contactsOpen, setContactsOpen] = createSignal(false);
   // Person notes must be loaded to read their profiles.
   createEffect(() => { for (const p of peoplePaths()) void ensureLoaded(p); });
   const people = createMemo(() => {
@@ -333,8 +339,12 @@ export default function People() {
       <header class="page-head">
         <h1>{t("view-people")}</h1>
         <span class="tb-fill" />
+        <Show when={inTauri() && isAndroid()}>
+          <button class="btn" onClick={() => setContactsOpen(true)}><Contact />{t("contacts-sync")}</button>
+        </Show>
         <button class="btn primary" onClick={() => void add()}><UserPlus />{t("people-new")}</button>
       </header>
+      <Show when={contactsOpen()}><ContactsDialog onClose={() => setContactsOpen(false)} /></Show>
       <div class="people-layout">
         <aside class="people-list">
           <label class="search-field"><Search aria-hidden="true" /><input class="input sm" type="search" dir="auto" placeholder={t("people-search")} aria-label={t("people-search")} value={q()} onInput={(e) => setQ(e.currentTarget.value)} /></label>
@@ -354,5 +364,55 @@ export default function People() {
         </Show>
       </div>
     </div>
+  );
+}
+
+/** Sync People with the phone's address book (Android). */
+function ContactsDialog(props: { onClose: () => void }) {
+  const [dir, setDir] = createSignal<ContactDirection>("both");
+  const [busy, setBusy] = createSignal(false);
+  const [done, setDone] = createSignal<ContactSyncResult | null>(null);
+  const run = async () => {
+    setBusy(true);
+    try {
+      const { syncPhoneContacts } = await import("../../state/contacts");
+      setDone(await syncPhoneContacts(dir()));
+    } catch (e) {
+      toast(String((e as { message?: string })?.message ?? e).includes("denied") ? t("contacts-denied") : t("contacts-failed"), true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal title={t("contacts-sync")} onClose={props.onClose} class="wb-modal">
+      <Show when={done()} fallback={
+        <div class="stack">
+          <p class="hint">{t("contacts-about")}</p>
+          <div class="choice-list" role="radiogroup" aria-label={t("contacts-direction")}>
+            <For each={["both", "to-notes", "to-phone"] as ContactDirection[]}>{(d) => (
+              <label class="choice-row"><input type="radio" name="contacts-dir" checked={dir() === d} onChange={() => setDir(d)} />
+                <span class="stack"><strong>{t(`contacts-dir-${d}`)}</strong><span class="muted xs">{t(`contacts-dir-${d}-hint`)}</span></span>
+              </label>
+            )}</For>
+          </div>
+          <div class="modal-actions">
+            <button class="btn" onClick={props.onClose}>{t("action-cancel")}</button>
+            <button class="btn primary" disabled={busy()} onClick={() => void run()}><RefreshCw classList={{ spin: busy() }} />{t("contacts-run")}</button>
+          </div>
+        </div>
+      }>
+        {(r) => (
+          <div class="stack">
+            <ul class="wb-list">
+              <li class="wb-list-row"><span class="wb-grow">{t("contacts-notes-added")}</span><strong>{r().notesAdded}</strong></li>
+              <li class="wb-list-row"><span class="wb-grow">{t("contacts-notes-updated")}</span><strong>{r().notesUpdated}</strong></li>
+              <li class="wb-list-row"><span class="wb-grow">{t("contacts-phone-added")}</span><strong>{r().contactsAdded}</strong></li>
+              <li class="wb-list-row"><span class="wb-grow">{t("contacts-phone-updated")}</span><strong>{r().contactsUpdated}</strong></li>
+            </ul>
+            <div class="modal-actions"><button class="btn primary" onClick={props.onClose}>{t("action-done")}</button></div>
+          </div>
+        )}
+      </Show>
+    </Modal>
   );
 }

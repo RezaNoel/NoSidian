@@ -1720,3 +1720,9 @@ button.prop-chip svg { inline-size: 11px; block-size: 11px; }
   .conflict-layout.detail .conflict-list { display: none; }
   .cd-sides { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Radio rows with a title and a hint (contacts sync direction). */
+.choice-list { display: flex; flex-direction: column; gap: 6px; }
+.choice-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--border); cursor: pointer; }
+.choice-row:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.choice-row input { margin-block-start: 3px; flex: none; }

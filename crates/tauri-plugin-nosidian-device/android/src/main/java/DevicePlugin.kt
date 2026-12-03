@@ -21,6 +21,12 @@ import androidx.core.content.FileProvider
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.TauriPlugin
+import app.tauri.annotation.Permission
+import app.tauri.annotation.PermissionCallback
+import app.tauri.PermissionState
+import android.content.ContentProviderOperation
+import android.provider.ContactsContract
+import org.json.JSONArray
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
@@ -39,12 +45,42 @@ class ApkArgs {
     lateinit var path: String
 }
 
+@InvokeArg
+class NewContact {
+    var name: String = ""
+    var phone: String? = null
+    var email: String? = null
+    /** YYYY-MM-DD */
+    var birthday: String? = null
+}
+
+@InvokeArg
+class NewContactsArgs {
+    var contacts: Array<NewContact> = arrayOf()
+}
+
+@InvokeArg
+class ContactData {
+    var contactId: String = ""
+    var phone: String? = null
+    var email: String? = null
+}
+
+@InvokeArg
+class ContactDataArgs {
+    var items: Array<ContactData> = arrayOf()
+}
+
 /**
  * The UI side of [MediaService] and the update installer.
  * Media buttons (notification, lock screen, headset) come back to the page as
  * a "media" event with { action: play | pause | next | stop }.
  */
-@TauriPlugin
+@TauriPlugin(
+    permissions = [
+        Permission(strings = [Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS], alias = "contacts")
+    ]
+)
 class DevicePlugin(private val activity: Activity) : Plugin(activity) {
     private var webView: WebView? = null
 
@@ -191,6 +227,172 @@ class DevicePlugin(private val activity: Activity) : Plugin(activity) {
             else -> "/storage/$volume"
         }
         return if (rel.isEmpty()) base else "$base/$rel"
+    }
+
+    // ---------- Phone contacts ----------
+    // People notes and the phone's address book: read every contact, add new
+    // ones, and add a missing phone number or e-mail to a contact.
+
+    private fun withContacts(invoke: Invoke, then: String, run: () -> Unit) {
+        if (getPermissionState("contacts") == PermissionState.GRANTED) run()
+        else requestPermissionForAlias("contacts", invoke, then)
+    }
+
+    @Command
+    fun contactsList(invoke: Invoke) = withContacts(invoke, "contactsListAllowed") { readContacts(invoke) }
+
+    @PermissionCallback
+    fun contactsListAllowed(invoke: Invoke) {
+        if (getPermissionState("contacts") == PermissionState.GRANTED) readContacts(invoke) else invoke.reject("denied")
+    }
+
+    private fun readContacts(invoke: Invoke) {
+        Thread {
+            try {
+                val byId = LinkedHashMap<String, JSObject>()
+                val phones = HashMap<String, JSONArray>()
+                val emails = HashMap<String, JSONArray>()
+                val projection = arrayOf(
+                    ContactsContract.Data.CONTACT_ID, ContactsContract.Data.MIMETYPE, ContactsContract.Data.DATA1,
+                    ContactsContract.Data.DATA2, ContactsContract.Data.DISPLAY_NAME
+                )
+                activity.contentResolver.query(ContactsContract.Data.CONTENT_URI, projection, null, null, ContactsContract.Data.DISPLAY_NAME + " ASC")?.use { c ->
+                    while (c.moveToNext()) {
+                        val id = c.getString(0) ?: continue
+                        val mime = c.getString(1) ?: ""
+                        val data = c.getString(2) ?: ""
+                        val obj = byId.getOrPut(id) {
+                            val o = JSObject(); o.put("id", id); o.put("name", c.getString(4) ?: ""); o
+                        }
+                        when (mime) {
+                            ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE -> if (data.isNotBlank()) phones.getOrPut(id) { JSONArray() }.put(data)
+                            ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE -> if (data.isNotBlank()) emails.getOrPut(id) { JSONArray() }.put(data)
+                            ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE ->
+                                if (c.getInt(3) == ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY && data.isNotBlank()) obj.put("birthday", data)
+                            ContactsContract.CommonDataKinds.Organization.CONTENT_ITEM_TYPE -> if (data.isNotBlank()) obj.put("org", data)
+                            ContactsContract.CommonDataKinds.StructuredPostal.CONTENT_ITEM_TYPE -> if (data.isNotBlank()) obj.put("address", data)
+                        }
+                    }
+                }
+                val list = JSONArray()
+                for ((id, o) in byId) {
+                    if ((o.getString("name") ?: "").isBlank()) continue
+                    o.put("phones", phones[id] ?: JSONArray())
+                    o.put("emails", emails[id] ?: JSONArray())
+                    list.put(o)
+                }
+                val out = JSObject(); out.put("contacts", list)
+                invoke.resolve(out)
+            } catch (ex: Exception) {
+                invoke.reject(ex.message)
+            }
+        }.start()
+    }
+
+    @Command
+    fun contactsAdd(invoke: Invoke) = withContacts(invoke, "contactsAddAllowed") { addContacts(invoke) }
+
+    @PermissionCallback
+    fun contactsAddAllowed(invoke: Invoke) {
+        if (getPermissionState("contacts") == PermissionState.GRANTED) addContacts(invoke) else invoke.reject("denied")
+    }
+
+    private fun addContacts(invoke: Invoke) {
+        val args = try { invoke.parseArgs(NewContactsArgs::class.java) } catch (ex: Exception) { invoke.reject(ex.message); return }
+        Thread {
+            try {
+                val ids = JSONArray()
+                for (n in args.contacts) {
+                    if (n.name.isBlank()) { ids.put(org.json.JSONObject.NULL); continue }
+                    val ops = ArrayList<ContentProviderOperation>()
+                    ops.add(ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI)
+                        .withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, null)
+                        .withValue(ContactsContract.RawContacts.ACCOUNT_NAME, null).build())
+                    ops.add(ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                        .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+                        .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE)
+                        .withValue(ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, n.name).build())
+                    n.phone?.takeIf { it.isNotBlank() }?.let {
+                        ops.add(ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                            .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+                            .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
+                            .withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, it)
+                            .withValue(ContactsContract.CommonDataKinds.Phone.TYPE, ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE).build())
+                    }
+                    n.email?.takeIf { it.isNotBlank() }?.let {
+                        ops.add(ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                            .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+                            .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE)
+                            .withValue(ContactsContract.CommonDataKinds.Email.ADDRESS, it)
+                            .withValue(ContactsContract.CommonDataKinds.Email.TYPE, ContactsContract.CommonDataKinds.Email.TYPE_HOME).build())
+                    }
+                    n.birthday?.takeIf { it.isNotBlank() }?.let {
+                        ops.add(ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                            .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+                            .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE)
+                            .withValue(ContactsContract.CommonDataKinds.Event.START_DATE, it)
+                            .withValue(ContactsContract.CommonDataKinds.Event.TYPE, ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY).build())
+                    }
+                    val res = activity.contentResolver.applyBatch(ContactsContract.AUTHORITY, ops)
+                    val rawId = res.firstOrNull()?.uri?.lastPathSegment
+                    var contactId: String? = null
+                    if (rawId != null) {
+                        activity.contentResolver.query(ContactsContract.RawContacts.CONTENT_URI, arrayOf(ContactsContract.RawContacts.CONTACT_ID),
+                            ContactsContract.RawContacts._ID + "=?", arrayOf(rawId), null)?.use { c -> if (c.moveToFirst()) contactId = c.getString(0) }
+                    }
+                    ids.put(contactId ?: org.json.JSONObject.NULL)
+                }
+                val out = JSObject(); out.put("ids", ids)
+                invoke.resolve(out)
+            } catch (ex: Exception) {
+                invoke.reject(ex.message)
+            }
+        }.start()
+    }
+
+    @Command
+    fun contactsAddData(invoke: Invoke) = withContacts(invoke, "contactsAddDataAllowed") { addContactData(invoke) }
+
+    @PermissionCallback
+    fun contactsAddDataAllowed(invoke: Invoke) {
+        if (getPermissionState("contacts") == PermissionState.GRANTED) addContactData(invoke) else invoke.reject("denied")
+    }
+
+    private fun addContactData(invoke: Invoke) {
+        val args = try { invoke.parseArgs(ContactDataArgs::class.java) } catch (ex: Exception) { invoke.reject(ex.message); return }
+        Thread {
+            try {
+                var added = 0
+                for (item in args.items) {
+                    var rawId: String? = null
+                    activity.contentResolver.query(ContactsContract.RawContacts.CONTENT_URI, arrayOf(ContactsContract.RawContacts._ID),
+                        ContactsContract.RawContacts.CONTACT_ID + "=?", arrayOf(item.contactId), null)?.use { c -> if (c.moveToFirst()) rawId = c.getString(0) }
+                    val raw = rawId ?: continue
+                    val ops = ArrayList<ContentProviderOperation>()
+                    item.phone?.takeIf { it.isNotBlank() }?.let {
+                        ops.add(ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                            .withValue(ContactsContract.Data.RAW_CONTACT_ID, raw)
+                            .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
+                            .withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, it)
+                            .withValue(ContactsContract.CommonDataKinds.Phone.TYPE, ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE).build())
+                    }
+                    item.email?.takeIf { it.isNotBlank() }?.let {
+                        ops.add(ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                            .withValue(ContactsContract.Data.RAW_CONTACT_ID, raw)
+                            .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE)
+                            .withValue(ContactsContract.CommonDataKinds.Email.ADDRESS, it)
+                            .withValue(ContactsContract.CommonDataKinds.Email.TYPE, ContactsContract.CommonDataKinds.Email.TYPE_HOME).build())
+                    }
+                    if (ops.isEmpty()) continue
+                    activity.contentResolver.applyBatch(ContactsContract.AUTHORITY, ops)
+                    added++
+                }
+                val out = JSObject(); out.put("updated", added)
+                invoke.resolve(out)
+            } catch (ex: Exception) {
+                invoke.reject(ex.message)
+            }
+        }.start()
     }
 
     companion object {

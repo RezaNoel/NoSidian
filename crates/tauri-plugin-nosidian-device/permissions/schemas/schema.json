@@ -295,6 +295,42 @@
       "type": "string",
       "oneOf": [
         {
+          "description": "Enables the contacts_add command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-contacts-add",
+          "markdownDescription": "Enables the contacts_add command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the contacts_add command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-contacts-add",
+          "markdownDescription": "Denies the contacts_add command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the contacts_add_data command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-contacts-add-data",
+          "markdownDescription": "Enables the contacts_add_data command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the contacts_add_data command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-contacts-add-data",
+          "markdownDescription": "Denies the contacts_add_data command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the contacts_list command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-contacts-list",
+          "markdownDescription": "Enables the contacts_list command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the contacts_list command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-contacts-list",
+          "markdownDescription": "Denies the contacts_list command without any pre-configured scope."
+        },
+        {
           "description": "Enables the install_apk command without any pre-configured scope.",
           "type": "string",
           "const": "allow-install-apk",
@@ -391,10 +427,10 @@
           "markdownDescription": "Denies the storage_access command without any pre-configured scope."
         },
         {
-          "description": "Media controls in the notification and lock screen, installing a downloaded update, and picking vault folders on the phone\n#### This default permission set includes:\n\n- `allow-media-update`\n- `allow-media-stop`\n- `allow-install-apk`\n- `allow-storage-access`\n- `allow-request-storage-access`\n- `allow-pick-folder`\n- `allow-register-listener`\n- `allow-remove-listener`",
+          "description": "Media controls in the notification and lock screen, installing a downloaded update, picking vault folders on the phone, and reading or adding phone contacts\n#### This default permission set includes:\n\n- `allow-media-update`\n- `allow-media-stop`\n- `allow-install-apk`\n- `allow-storage-access`\n- `allow-request-storage-access`\n- `allow-pick-folder`\n- `allow-contacts-list`\n- `allow-contacts-add`\n- `allow-contacts-add-data`\n- `allow-register-listener`\n- `allow-remove-listener`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Media controls in the notification and lock screen, installing a downloaded update, and picking vault folders on the phone\n#### This default permission set includes:\n\n- `allow-media-update`\n- `allow-media-stop`\n- `allow-install-apk`\n- `allow-storage-access`\n- `allow-request-storage-access`\n- `allow-pick-folder`\n- `allow-register-listener`\n- `allow-remove-listener`"
+          "markdownDescription": "Media controls in the notification and lock screen, installing a downloaded update, picking vault folders on the phone, and reading or adding phone contacts\n#### This default permission set includes:\n\n- `allow-media-update`\n- `allow-media-stop`\n- `allow-install-apk`\n- `allow-storage-access`\n- `allow-request-storage-access`\n- `allow-pick-folder`\n- `allow-contacts-list`\n- `allow-contacts-add`\n- `allow-contacts-add-data`\n- `allow-register-listener`\n- `allow-remove-listener`"
         }
       ]
     }

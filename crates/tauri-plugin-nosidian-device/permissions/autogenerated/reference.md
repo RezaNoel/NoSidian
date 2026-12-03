@@ -1,6 +1,6 @@
 ## Default Permission
 
-Media controls in the notification and lock screen, installing a downloaded update, and picking vault folders on the phone
+Media controls in the notification and lock screen, installing a downloaded update, picking vault folders on the phone, and reading or adding phone contacts
 
 #### This default permission set includes the following:
 
@@ -10,6 +10,9 @@ Media controls in the notification and lock screen, installing a downloaded upda
 - `allow-storage-access`
 - `allow-request-storage-access`
 - `allow-pick-folder`
+- `allow-contacts-list`
+- `allow-contacts-add`
+- `allow-contacts-add-data`
 - `allow-register-listener`
 - `allow-remove-listener`
 
@@ -21,6 +24,84 @@ Media controls in the notification and lock screen, installing a downloaded upda
 <th>Description</th>
 </tr>
 
+
+<tr>
+<td>
+
+`nosidian-device:allow-contacts-add`
+
+</td>
+<td>
+
+Enables the contacts_add command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`nosidian-device:deny-contacts-add`
+
+</td>
+<td>
+
+Denies the contacts_add command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`nosidian-device:allow-contacts-add-data`
+
+</td>
+<td>
+
+Enables the contacts_add_data command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`nosidian-device:deny-contacts-add-data`
+
+</td>
+<td>
+
+Denies the contacts_add_data command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`nosidian-device:allow-contacts-list`
+
+</td>
+<td>
+
+Enables the contacts_list command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`nosidian-device:deny-contacts-list`
+
+</td>
+<td>
+
+Denies the contacts_list command without any pre-configured scope.
+
+</td>
+</tr>
 
 <tr>
 <td>

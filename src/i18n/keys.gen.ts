@@ -1448,6 +1448,22 @@ export interface MessageArgs {
   "media-pick-empty": undefined;
   "view-people": undefined;
   "ribbon-people": undefined;
+  "contacts-sync": undefined;
+  "contacts-about": undefined;
+  "contacts-direction": undefined;
+  "contacts-dir-both": undefined;
+  "contacts-dir-both-hint": undefined;
+  "contacts-dir-to-notes": undefined;
+  "contacts-dir-to-notes-hint": undefined;
+  "contacts-dir-to-phone": undefined;
+  "contacts-dir-to-phone-hint": undefined;
+  "contacts-run": undefined;
+  "contacts-notes-added": undefined;
+  "contacts-notes-updated": undefined;
+  "contacts-phone-added": undefined;
+  "contacts-phone-updated": undefined;
+  "contacts-denied": undefined;
+  "contacts-failed": undefined;
   "people-new": undefined;
   "people-search": undefined;
   "people-empty": undefined;
@@ -3474,6 +3490,22 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "media-pick-empty",
   "view-people",
   "ribbon-people",
+  "contacts-sync",
+  "contacts-about",
+  "contacts-direction",
+  "contacts-dir-both",
+  "contacts-dir-both-hint",
+  "contacts-dir-to-notes",
+  "contacts-dir-to-notes-hint",
+  "contacts-dir-to-phone",
+  "contacts-dir-to-phone-hint",
+  "contacts-run",
+  "contacts-notes-added",
+  "contacts-notes-updated",
+  "contacts-phone-added",
+  "contacts-phone-updated",
+  "contacts-denied",
+  "contacts-failed",
   "people-new",
   "people-search",
   "people-empty",
