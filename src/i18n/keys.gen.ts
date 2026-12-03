@@ -1838,6 +1838,45 @@ export interface MessageArgs {
   "sync-progress-list": undefined;
   "sync-progress-files": { done: string | number; total: string | number };
   "sync-progress-finish": undefined;
+  "view-conflicts": undefined;
+  "conflict-none": undefined;
+  "conflict-resolve": undefined;
+  "conflict-count": { count: string | number };
+  "conflict-banner": { count: string | number };
+  "conflict-versions": { count: string | number };
+  "conflict-this-device": undefined;
+  "conflict-from": { name: string | number; time: string | number };
+  "conflict-how": undefined;
+  "conflict-mode-lines": undefined;
+  "conflict-mode-pick": undefined;
+  "conflict-mode-join": undefined;
+  "conflict-help-lines": undefined;
+  "conflict-help-pick": undefined;
+  "conflict-help-join": undefined;
+  "conflict-lines": { count: string | number };
+  "conflict-compare-with": undefined;
+  "conflict-changes": { count: string | number };
+  "conflict-all-ours": undefined;
+  "conflict-all-theirs": undefined;
+  "conflict-all-both": undefined;
+  "conflict-change-n": { n: string | number };
+  "conflict-nothing": undefined;
+  "conflict-pick-ours": undefined;
+  "conflict-pick-theirs": undefined;
+  "conflict-pick-both": undefined;
+  "conflict-pick-both-theirs-first": undefined;
+  "conflict-pick-none": undefined;
+  "conflict-headings": undefined;
+  "conflict-result": undefined;
+  "conflict-reset": undefined;
+  "conflict-keep-both": undefined;
+  "conflict-save": undefined;
+  "conflict-save-title": undefined;
+  "conflict-save-body": { count: string | number };
+  "conflict-saved": { name: string | number };
+  "conflict-kept-both": undefined;
+  "conflict-discard": undefined;
+  "conflict-discard-body": { count: string | number };
   "err-sync-failed": undefined;
   "err-sync-offline": undefined;
   "err-sync-signed-out": undefined;
@@ -3815,6 +3854,45 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "sync-progress-list",
   "sync-progress-files",
   "sync-progress-finish",
+  "view-conflicts",
+  "conflict-none",
+  "conflict-resolve",
+  "conflict-count",
+  "conflict-banner",
+  "conflict-versions",
+  "conflict-this-device",
+  "conflict-from",
+  "conflict-how",
+  "conflict-mode-lines",
+  "conflict-mode-pick",
+  "conflict-mode-join",
+  "conflict-help-lines",
+  "conflict-help-pick",
+  "conflict-help-join",
+  "conflict-lines",
+  "conflict-compare-with",
+  "conflict-changes",
+  "conflict-all-ours",
+  "conflict-all-theirs",
+  "conflict-all-both",
+  "conflict-change-n",
+  "conflict-nothing",
+  "conflict-pick-ours",
+  "conflict-pick-theirs",
+  "conflict-pick-both",
+  "conflict-pick-both-theirs-first",
+  "conflict-pick-none",
+  "conflict-headings",
+  "conflict-result",
+  "conflict-reset",
+  "conflict-keep-both",
+  "conflict-save",
+  "conflict-save-title",
+  "conflict-save-body",
+  "conflict-saved",
+  "conflict-kept-both",
+  "conflict-discard",
+  "conflict-discard-body",
   "err-sync-failed",
   "err-sync-offline",
   "err-sync-signed-out",

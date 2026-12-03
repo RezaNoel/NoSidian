@@ -1913,6 +1913,63 @@ sync-progress-scan = Reading this device
 sync-progress-list = Reading the cloud
 sync-progress-files = Files { $done } of { $total }
 sync-progress-finish = Saving in the cloud
+view-conflicts = Sync conflicts
+conflict-none = No conflicts. Every note has one version.
+conflict-resolve = Resolve conflict
+conflict-count = { $count ->
+    [one] { $count } conflict
+   *[other] { $count } conflicts
+}
+conflict-banner = { $count ->
+    [one] This note has another version from sync.
+   *[other] This note has { $count } other versions from sync.
+}
+conflict-versions = { $count } versions
+conflict-this-device = This device
+conflict-from = { $name }, { $time }
+conflict-how = How to settle it
+conflict-mode-lines = Change by change
+conflict-mode-pick = Keep one version
+conflict-mode-join = All, one after another
+conflict-help-lines = For each change, keep this device's lines, the other version's, both, or neither.
+conflict-help-pick = Choose the version to keep. The others go to the trash.
+conflict-help-join = Every version goes into the note, in the order below. Move them up or down.
+conflict-lines = { $count ->
+    [one] { $count } line
+   *[other] { $count } lines
+}
+conflict-compare-with = Compare with
+conflict-changes = { $count ->
+    [one] { $count } change
+   *[other] { $count } changes
+}
+conflict-all-ours = All from this device
+conflict-all-theirs = All from the other
+conflict-all-both = Both everywhere
+conflict-change-n = Change { $n }
+conflict-nothing = (nothing)
+conflict-pick-ours = This device
+conflict-pick-theirs = Other version
+conflict-pick-both = Both
+conflict-pick-both-theirs-first = Both, other first
+conflict-pick-none = Neither
+conflict-headings = Start each part with its device and time
+conflict-result = Result
+conflict-reset = Undo my edits
+conflict-keep-both = Keep both as separate notes
+conflict-save = Save the result
+conflict-save-title = Save the merged note?
+conflict-save-body = { $count ->
+    [one] The note gets the result, and the other version goes to the trash.
+   *[other] The note gets the result, and the { $count } other versions go to the trash.
+}
+conflict-saved = { $name } is settled
+conflict-kept-both = Both versions are kept as separate notes
+conflict-discard = Delete the other versions
+conflict-discard-body = { $count ->
+    [one] Keep this device's note and move the other version to the trash?
+   *[other] Keep this device's note and move the { $count } other versions to the trash?
+}
 err-sync-failed = Sync did not finish. Try again later.
 err-sync-offline = No internet connection. Changes will sync when you are back online.
 err-sync-signed-out = The sync sign-in expired. Sign in again in Settings › Sync.

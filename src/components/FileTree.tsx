@@ -3,7 +3,7 @@
 import { For, Show, createMemo, createResource, createSignal } from "solid-js";
 import {
   ArrowUpDown, ChevronDown, ChevronRight, ChevronsDownUp, Crosshair, FilePlus, FileText, FileType,
-  Copy, CopyPlus, ExternalLink, Folder, FolderInput, FolderOpen, FolderPlus, FolderSearch, Link, Palette, Pencil, SlidersHorizontal, Star, Trash2, LayoutDashboard, PenLine, Workflow } from "lucide-solid";
+  Copy, CopyPlus, ExternalLink, Folder, FolderInput, FolderOpen, FolderPlus, FolderSearch, Link, Palette, Pencil, SlidersHorizontal, Star, Trash2, LayoutDashboard, PenLine, Workflow, GitMerge } from "lucide-solid";
 import { inTauri } from "../state/backend";
 import { locale, t } from "../i18n";
 import { buildTree, relativeTime, visibleNodes, type TreeNode } from "../lib/tree";
@@ -20,6 +20,8 @@ import { ENTRY_ICONS, EntryStyleDialog, entryStyle, openEntryStyle } from "./Ent
 import { pref } from "../state/prefs";
 import { copyDroppedFiles, hasOsFiles } from "../state/dropFiles";
 import { PARA, moveToPara, newNoteFolder } from "../state/pkm";
+import { parseConflictPath } from "../core/merge";
+import { openView } from "../state/views";
 import { canvasOn, mindmapOn, newCanvasFile, newMindmapFile } from "../state/boards";
 
 const newBoardItems = (folder: string) => [
@@ -149,6 +151,7 @@ export function FileTree() {
             { label: starred ? t("action-unstar") : t("action-star"), icon: <Star />, run: () => toggleStar(n.path) },
           ]),
       ...(n.kind === "markdown" ? [{ label: t("menu-duplicate"), icon: <CopyPlus />, run: () => void duplicate(n.path) }] : []),
+      ...(!isFolder && parseConflictPath(n.path) ? [{ label: t("conflict-resolve"), icon: <GitMerge />, run: () => void openView("conflicts") }] : []),
       { label: t("menu-copy-link-as"), icon: <Link />, sep: true, run: () => queueMicrotask(() => copyMenu(e, n)) },
       ...(pref("pkmMethod") === "para" && !isFolder ? [{ label: t("menu-move-para"), icon: <FolderInput />, run: () => queueMicrotask(() => openMenu(e, PARA.map((f) => ({ label: t(`para-${f.slice(2).toLowerCase()}` as "para-projects"), icon: <Folder />, run: () => void moveToPara(n.path, f) })))) }] : []),
       ...(desktop ? [{ label: t("menu-reveal-os"), icon: <FolderSearch />, run: () => void backend.revealInOs(n.path).catch(() => toast(t("menu-failed"))) }] : []),

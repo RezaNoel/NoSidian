@@ -1,10 +1,11 @@
 // The open note: header (path, title, star, view mode) and the editor/reader panes.
-import { For, Match, Show, Switch, lazy } from "solid-js";
-import { BookOpen, Columns2, Ellipsis, Kanban,  SquarePen, Star, Workflow } from "lucide-solid";
+import { For, Match, Show, Switch, createMemo, lazy } from "solid-js";
+import { BookOpen, Columns2, Ellipsis, GitMerge, Kanban, SquarePen, Star, Workflow } from "lucide-solid";
+import { groupConflicts } from "../core/merge";
 import { t } from "../i18n";
 import { rovingKeydown } from "../a11y/roving";
 import { noteTitle } from "../lib/markdown";
-import { activePath, toggleStar } from "../state/vault";
+import { activePath, toggleStar, tree } from "../state/vault";
 import { profile, updateProfile } from "../state/workspace";
 import { isMobile } from "../state/ui";
 import type { ViewMode } from "../state/types";
@@ -16,7 +17,7 @@ import { contents } from "../state/vault";
 import { pref } from "../state/prefs";
 import { enabledModules } from "../state/modules";
 import { settings } from "../state/settings";
-import { isAppView, tabTitle } from "../state/views";
+import { isAppView, openView, tabTitle } from "../state/views";
 import { setSlidesFor } from "../state/ui";
 import { exportHtml, exportMarkdown, printNote } from "../state/export";
 import { openMenu, type MenuItem } from "./ContextMenu";
@@ -121,6 +122,7 @@ function NoteBody(props: { path: string }) {
       <Show when={/\.(pdf|canvas)$/i.test(path)} fallback={
         <>
           <Show when={editing() && pref("formatBar")}><FormatBar /></Show>
+          <ConflictBanner path={path} />
           <Show when={mode() !== "mindmap" && mode() !== "kanban"}><MediaNoteHero path={path} /><PersonNoteHero path={path} /></Show>
           <div class="panes" data-mode={mode()}>
             <Switch>
@@ -143,6 +145,22 @@ function NoteBody(props: { path: string }) {
         </Show>
       </Show>
     </>
+  );
+}
+
+/** A note with versions from another device waiting to be settled. */
+function ConflictBanner(props: { path: string }) {
+  const group = createMemo(() => groupConflicts(tree.notes.map((n) => n.path)).find((g) => g.original === props.path || g.copies.some((c) => c.path === props.path)));
+  return (
+    <Show when={group()}>
+      {(g) => (
+        <div class="conflict-banner" role="status">
+          <GitMerge aria-hidden="true" />
+          <span class="wb-grow">{t("conflict-banner", { count: g().copies.length })}</span>
+          <button class="btn sm primary" onClick={() => void openView("conflicts")}>{t("conflict-resolve")}</button>
+        </div>
+      )}
+    </Show>
   );
 }
 

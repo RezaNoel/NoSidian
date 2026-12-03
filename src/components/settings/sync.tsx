@@ -2,11 +2,11 @@
 // Drive, a WebDAV server or a private GitHub repository, or leave it off
 // (folder sync tools work too).
 import { For, Show, createSignal, onMount } from "solid-js";
-import { Cloud, CloudOff, FolderSync, GitBranch, HardDrive, LogIn, LogOut, RefreshCw, Server } from "lucide-solid";
+import { Cloud, CloudOff, FolderSync, GitBranch, GitMerge, HardDrive, LogIn, LogOut, RefreshCw, Server } from "lucide-solid";
 import { locale, t } from "../../i18n";
 import { backend } from "../../backend";
 import { inTauri } from "../../state/backend";
-import { toast } from "../../state/ui";
+import { setOverlay, toast } from "../../state/ui";
 import {
   cancelDriveSignIn, cancelGithubSignIn, configureSync, connectDrive, connectGithub, connectWebdav, disconnectDrive, disconnectGithub, disconnectWebdav,
   driveAuthUrl, driveStatus, githubCode, githubStatus,
@@ -16,6 +16,9 @@ import {
 import { Toggle } from "../controls";
 import { PasteRedirect } from "./PasteRedirect";
 import { SyncProgressBar } from "../SyncProgress";
+import { groupConflicts } from "../../core/merge";
+import { openView } from "../../state/views";
+import { tree } from "../../state/vault";
 
 const PROVIDERS: { id: SyncProvider; icon: typeof Cloud; key: "sync-off" | "sync-drive" | "sync-webdav" | "sync-github" }[] = [
   { id: "", icon: CloudOff, key: "sync-off" },
@@ -234,6 +237,9 @@ function SyncControls() {
         <span class="hint" aria-live="polite">{when() ? t("cal-google-last", { time: when() }) : t("sync-never")}</span>
       </div>
       <SyncProgressBar detail />
+      <Show when={groupConflicts(tree.notes.map((n) => n.path)).length}>
+        {(n) => <button class="btn sm wb-self-start" onClick={() => { void openView("conflicts"); setOverlay("none"); }}><GitMerge />{t("conflict-count", { count: n() })}</button>}
+      </Show>
       <Show when={syncMessage()}><p class="hint" classList={{ "sync-warn": syncPhase() === "error" }} role="status">{syncMessage()}</p></Show>
       <Show when={report()?.skipped.length}><p class="hint">{t("sync-skipped", { count: report()!.skipped.length, mb: syncInfo()?.config.maxMb ?? 50 })}</p></Show>
       <Toggle label={t("sync-auto")} hint={t("sync-auto-help")} checked={syncPrefs.state.auto} onChange={(v) => syncPrefs.update((p) => { p.auto = v; })} />
