@@ -2,7 +2,7 @@
 // the UI language and in English plus extra keywords, tolerates typos and
 // partial words, and lists related settings from the same section.
 import { For, Match, Show, Switch, createMemo, createSignal } from "solid-js";
-import { Bot, Blocks, Cloud, CalendarCheck, CalendarDays, Network, ChevronLeft, Code2, FileText, FolderTree, Keyboard, Palette, PawPrint, PersonStanding, Search, User, Vault as VaultIcon, X } from "lucide-solid";
+import { Bot, Blocks, Cloud, CalendarCheck, CalendarDays, Network, ChevronLeft, Code2, FileText, FolderTree, Keyboard, Palette, PawPrint, PersonStanding, Search, User, Library as VaultIcon, X } from "lucide-solid";
 import { format, locale, t, type MessageKey } from "../../i18n";
 import { rovingKeydown } from "../../a11y/roving";
 import { isMobile, setOverlay } from "../../state/ui";

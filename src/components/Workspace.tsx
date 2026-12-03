@@ -1,7 +1,7 @@
 // The main workspace: ribbon | left sidebar | note area | context panel, with a
 // status bar. On phones the sidebars become drawers and a bottom bar appears.
 import { For, Show, createEffect, createSignal, on, onCleanup } from "solid-js";
-import { Check, Pencil, Settings, Vault as VaultIcon, X } from "lucide-solid";
+import { Check, Pencil, Settings, Library as VaultIcon, X } from "lucide-solid";
 import { t } from "../i18n";
 import { profile, updateProfile } from "../state/workspace";
 import { drawer, isMobile, setDrawer, setOverlay } from "../state/ui";

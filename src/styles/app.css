@@ -56,18 +56,22 @@ body.resizing { cursor: col-resize; user-select: none; }
   padding: 10px 10px 6px 14px; padding-inline: 14px 8px;
 }
 /* Tool strips (the file tree's buttons) stay in reach; titles scroll away with the list. */
-.panel-head.tools-only { position: sticky; inset-block-start: 0; z-index: 2; background: linear-gradient(rgb(var(--l1) / 0.85), rgb(var(--l1) / 0)); }
+.panel-head.tools-only { position: sticky; inset-block-start: 0; z-index: 2; background: rgb(var(--l1)); border-block-end: 1px solid var(--border); }
+/* Explorer buttons sit on their own solid chips so they never blend into the file list. */
+.panel-head.tools-only .panel-tools { gap: 4px; }
+.panel-head.tools-only .icon-btn { background: rgb(var(--l2) / 0.95); border: 1px solid var(--border); inline-size: 30px; block-size: 30px; }
+.panel-head.tools-only .icon-btn:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent-border); color: var(--text-primary); }
 .panel-tools { display: flex; gap: 1px; }
 .panel-pad { padding: 4px 10px 8px; }
 .sidebar-footer {
   display: flex; align-items: center; gap: 4px; padding: 8px; border-block-start: 1px solid var(--border); flex: none;
 }
 .vault-switch {
-  flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 8px; padding: 6px 10px;
-  border: 1px solid var(--border); background: rgb(var(--l2) / 0.5); border-radius: var(--radius-sm);
-  font-weight: 600; font-size: 0.88em; text-align: start;
+  flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+  border: 0; background: transparent; border-radius: var(--radius-sm); box-shadow: none;
+  font-weight: 600; font-size: 0.88em; text-align: start; color: var(--text-secondary);
 }
-.vault-switch:hover { border-color: var(--accent-border); }
+.vault-switch:hover, .vault-switch:focus-visible { background: rgb(var(--l2) / 0.6); color: var(--text-primary); }
 .vault-switch svg { inline-size: 16px; block-size: 16px; color: var(--accent); flex: none; }
 .vault-switch span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -380,6 +384,10 @@ input[type="range"] { accent-color: var(--accent); inline-size: 100%; }
 .vault-card:has(.vault-card-main) { padding: 0; display: flex; }
 .vault-card-main { flex-direction: column; justify-content: flex-start; gap: 6px; padding: 16px; border: 0; background: transparent; border-radius: inherit; inline-size: 100%; flex: 1; }
 .vault-card.open { grid-column: 1 / -1; }
+/* Cloud spans the whole row above the other three. */
+.vault-card.cloud-wide { grid-column: 1 / -1; }
+.cloud-wide .vault-card-main { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 2px; align-items: center; }
+.cloud-wide .vault-card-main .vault-card-icon { grid-row: span 2; margin: 0; }
 .vault-card span:not(.vault-card-icon), .vault-card-main span:not(.vault-card-icon) { font-size: 0.85em; color: var(--text-muted); }
 .vault-card-icon { display: grid; place-items: center; inline-size: 36px; block-size: 36px; border-radius: 10px; background: rgb(var(--l2) / 0.9); color: var(--accent); margin-block-end: 4px; }
 .vault-card-icon.accent { background: var(--accent); color: var(--accent-ink); }
@@ -885,3 +893,5 @@ label.btn:focus-within { box-shadow: var(--focus-ring); }
 .vault-card.open .cloud-list .list-row { inline-size: 100%; }
 .cloud-code { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 0 16px 16px; }
 .cloud-code strong { font-family: var(--font-mono); font-size: 1.3em; letter-spacing: 0.08em; }
+.cloud-paste { padding: 0 16px 16px; }
+.cloud-paste .row .input { flex: 1; min-inline-size: 0; }

@@ -1,6 +1,6 @@
 // Four ways into a vault (sample, new, existing folder, cloud) plus recently used vaults.
 import { For, Show, createResource, createSignal } from "solid-js";
-import { BookOpen, FolderOpen, FolderPlus, Vault as VaultIcon, X } from "lucide-solid";
+import { BookOpen, FolderOpen, FolderPlus, Library as VaultIcon, LogOut } from "lucide-solid";
 import { t } from "../i18n";
 import { backend } from "../backend";
 import { inTauri } from "../state/backend";
@@ -41,11 +41,12 @@ export function VaultPicker(props: { onDone: (v: Vault) => void; showRecent?: bo
           <div class="vault-current">
             <VaultIcon aria-hidden="true" />
             <span class="list-title" dir="auto">{v().meta.name}</span>
-            <button class="btn sm" disabled={busy()} onClick={() => void closeVault()}><X aria-hidden="true" />{t("vault-close")}</button>
+            <button class="btn sm" disabled={busy()} onClick={() => void closeVault()}><LogOut class="flip-rtl" aria-hidden="true" />{t("vault-close")}</button>
           </div>
         )}
       </Show>
       <div class="vault-cards">
+        <CloudVault busy={busy()} run={run} />
         <button class="vault-card glass-card" disabled={busy()} onClick={() => void run(openSampleVault)}>
           <span class="vault-card-icon accent"><BookOpen /></span>
           <strong>{t("vault-open-default")}</strong>
@@ -75,7 +76,6 @@ export function VaultPicker(props: { onDone: (v: Vault) => void; showRecent?: bo
           <strong>{t("vault-load-existing")}</strong>
           <span>{t("vault-load-existing-desc")}</span>
         </button>
-        <CloudVault busy={busy()} run={run} />
       </div>
       <Show when={props.showRecent && settings.recentVaults.length}>
         <h3 class="section-title">{t("vault-recent")}</h3>

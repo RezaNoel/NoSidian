@@ -6,8 +6,9 @@ import { t } from "../i18n";
 import { backend } from "../backend";
 import { inTauri } from "../state/backend";
 import { createVault, openVaultAt } from "../state/session";
-import { cancelGithubSignIn, configureSync, connectDrive, connectGithub, driveAuthUrl, driveStatus, githubCode, githubStatus, refreshSyncInfo, remoteVaults, syncNow, type RemoteVault } from "../state/sync";
+import { cancelDriveSignIn, cancelGithubSignIn, configureSync, connectDrive, connectGithub, driveAuthUrl, driveStatus, githubCode, githubStatus, refreshSyncInfo, remoteVaults, syncNow, type RemoteVault } from "../state/sync";
 import { toast } from "../state/ui";
+import { PasteRedirect } from "./settings/PasteRedirect";
 import type { Vault } from "../state/types";
 
 type Step = "closed" | "providers" | "loading" | "list";
@@ -76,7 +77,7 @@ export function CloudVault(props: { busy: boolean; run: (op: () => Promise<Vault
   });
 
   return (
-    <div class="vault-card glass-card" classList={{ open: step() !== "closed" }}>
+    <div class="vault-card glass-card cloud-wide" classList={{ open: step() !== "closed" }}>
       <button class="vault-card-main" disabled={props.busy || !inTauri()} aria-expanded={step() !== "closed"} onClick={() => setStep(step() === "closed" ? "providers" : "closed")}>
         <span class="vault-card-icon"><Cloud /></span>
         <strong>{t("cloud-title")}</strong>
@@ -95,6 +96,18 @@ export function CloudVault(props: { busy: boolean; run: (op: () => Promise<Vault
           <LoaderCircle class="spin" aria-hidden="true" />
           <span>{driveAuthUrl() || githubCode() ? t("cloud-signin-browser") : t("loading")}</span>
         </div>
+        {/* Phones: the browser's answer often can't reach the paused app, so the
+            address (with its code) can be pasted here, as in Settings > Sync. */}
+        <Show when={provider() === "drive" && driveAuthUrl()}>
+          <div class="cloud-paste stack">
+            <div class="row wrap">
+              <button class="btn sm" onClick={() => void backend.openUrl(driveAuthUrl())}>{t("cal-google-open-link")}</button>
+              <button class="btn sm" onClick={() => void navigator.clipboard?.writeText(driveAuthUrl()).then(() => toast(t("copied")))}>{t("cal-google-copy-link")}</button>
+              <button class="btn sm" onClick={() => { void cancelDriveSignIn(); setStep("providers"); }}>{t("action-cancel")}</button>
+            </div>
+            <PasteRedirect />
+          </div>
+        </Show>
         <Show when={provider() === "github" && githubCode()}>
           {(c) => (
             <div class="cloud-code">

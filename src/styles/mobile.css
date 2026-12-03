@@ -58,6 +58,8 @@
   html:not([data-desktop]) .settings-scroll select, html:not([data-desktop]) .settings-scroll .input { min-block-size: 44px; }
   /* Context menus become a sheet at the bottom with rows large enough for a thumb. */
   html:not([data-desktop]) .context-menu.sheet {
+    /* Above its scrim: the shared .sheet rule (z-index 40, block) must not win here. */
+    z-index: 111; display: flex; flex-direction: column;
     inset-inline: 8px; inset-block-end: calc(var(--safe-bottom) + 8px); inset-block-start: auto; min-inline-size: 0 !important;
     max-block-size: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 48px); padding: 8px; border-radius: var(--radius-lg);
     animation: sheet-up 160ms ease-out;
