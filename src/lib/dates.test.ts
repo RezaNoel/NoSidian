@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDailyName, fromJalali, jalaliMonthLength, monthGrid, shiftMonth, toJalali } from "./dates";
+import { dayOfLife, formatDailyName, isoWeek, fromJalali, jalaliMonthLength, monthGrid, shiftMonth, toJalali } from "./dates";
 
 describe("jalali", () => {
   it("converts known dates both ways", () => {
@@ -41,5 +41,14 @@ describe("daily names", () => {
     expect(formatDailyName(d, "YYYY-MM-DD")).toBe("2026-01-05");
     expect(formatDailyName(d, "DD.MM.YY")).toBe("05.01.26");
     expect(formatDailyName(d, "YYYY/MM/DD")).toBe("2026-01-05");
+    expect(formatDailyName(d, "YYYY-MM-DD dddd")).toBe("2026-01-05 Monday");
+    expect(formatDailyName(d, "dddd, D MMMM YYYY")).toBe("Monday, 5 January 2026");
+    expect(formatDailyName(d, "YYYY-[W]WW-ddd")).toBe("2026-W02-Mon");
+    expect(formatDailyName(d, "jYYYY-jMM-jDD")).toBe("1404-10-15");
+    expect(formatDailyName(d, "YYYY-MM-DD [Day] LIFE", { birthday: "2026-01-01" })).toBe("2026-01-05 Day 5");
+    expect(formatDailyName(d, "YYYY-MM-DD [Day] LIFE")).toBe("2026-01-05 Day");
+    expect(formatDailyName(d, "DDDD")).toBe("5");
+    expect(isoWeek(new Date(2026, 0, 1))).toBe(1);
+    expect(dayOfLife(new Date(2026, 0, 1), "2026-01-02")).toBeNull();
   });
 });

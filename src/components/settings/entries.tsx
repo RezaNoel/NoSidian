@@ -3,7 +3,7 @@
 // rows: icon and label at the start, the control at the end.
 import { DatePicker } from "../DatePicker";
 import { FontPicker } from "./FontPicker";
-import { For, Index, Show, type JSX } from "solid-js";
+import { For, Index, Show, createSignal, type JSX } from "solid-js";
 import {
   AlignJustify, ArrowDownUp, Blocks, BookOpenCheck, Brush, CalendarDays, CaseSensitive, Columns2, Contrast, Droplets,
   Eye, FileClock, FilePlus, FileText, FolderOpen, Gauge, Hand, Image, Keyboard, Languages, LayoutPanelLeft, ListOrdered,
@@ -16,7 +16,8 @@ import { t, type MessageKey } from "../../i18n";
 import { LANGUAGES, type LanguageCode } from "../../i18n/languages";
 import { readOpenNote } from "../../a11y/voice";
 import { stopSpeaking } from "../../a11y/speech";
-import { formatDailyName } from "../../lib/dates";
+import { DAILY_FORMATS, formatDailyName } from "../../lib/dates";
+import { dailyNameContext } from "../../state/daily";
 import { MODULE_MIN_LEVEL, enabledModules } from "../../state/modules";
 import { settings, updateSettings } from "../../state/settings";
 import { START_BUTTONS, startButtonIds } from "../StartPage";
@@ -445,11 +446,25 @@ export const ENTRIES: Entry[] = [
   e("daily", CalendarDays, ["daily-folder"], () => (
     <Row label={t("daily-folder")}>{(id) => <input id={id} class="input" value={pref("dailyFolder")} dir="auto" onChange={(ev) => setPref("dailyFolder", ev.currentTarget.value.trim())} />}</Row>
   ), { tags: "daily journal diary folder" }),
-  e("daily", CalendarDays, ["daily-format"], () => (
-    <Row label={t("daily-format")} hint={`${formatDailyName(new Date(), pref("dailyFormat"))}.md`}>
-      {(id) => <input id={id} class="input" dir="ltr" value={pref("dailyFormat")} onInput={(ev) => setPref("dailyFormat", ev.currentTarget.value)} />}
-    </Row>
-  ), { tags: "daily date format name journal" }),
+  e("daily", CalendarDays, ["daily-format", "daily-format-custom"], () => {
+    const preset = () => (DAILY_FORMATS as readonly string[]).includes(pref("dailyFormat")) ? pref("dailyFormat") : "custom";
+    const [custom, setCustom] = createSignal(preset() === "custom");
+    const example = (f: string) => `${formatDailyName(new Date(), f, dailyNameContext())}.md`;
+    return (
+      <div class="stack">
+        <Select<string> label={t("daily-format")} value={custom() ? "custom" : preset()}
+          options={[...DAILY_FORMATS.map((f) => ({ value: f as string, label: example(f) })), { value: "custom", label: t("daily-format-custom") }]}
+          onChange={(v) => { if (v === "custom") setCustom(true); else { setCustom(false); setPref("dailyFormat", v); } }} />
+        <Show when={custom()}>
+          <Row label={t("daily-format-pattern")} hint={example(pref("dailyFormat"))}>
+            {(id) => <input id={id} class="input" dir="ltr" value={pref("dailyFormat")} onInput={(ev) => setPref("dailyFormat", ev.currentTarget.value)} />}
+          </Row>
+          <p class="hint">{t("daily-format-tokens")}</p>
+        </Show>
+        <Show when={/LIFE/.test(pref("dailyFormat")) && !personal.state.birthday}><p class="hint">{t("daily-format-need-birthday")}</p></Show>
+      </div>
+    );
+  }, { tags: "daily date format name journal weekday persian jalali life birthday week" }),
   e("daily", FileText, ["daily-template", "daily-template-none"], () => (
     <Select<string> label={t("daily-template")} value={pref("dailyTemplate")}
       options={[{ value: "", label: t("daily-template-none") }, ...tree.notes.filter((n) => n.kind === "markdown").map((n) => ({ value: n.path, label: n.path.replace(/\.md$/i, "") }))]}

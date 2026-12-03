@@ -143,15 +143,73 @@ export const sameDay = (a: Date, b: Date) =>
 const pad = (n: number, w = 2) => String(n).padStart(w, "0");
 
 /** Format a date with YYYY, YY, MM, M, DD, D tokens; anything else is literal. */
-export function formatDailyName(date: Date, pattern: string): string {
+/** Extra facts some daily-note name formats use. */
+export interface DailyNameContext {
+  /** Language for weekday and month names (default English). */
+  lang?: string;
+  /** Birthday "YYYY-MM-DD", for the day-of-life number. */
+  birthday?: string;
+}
+
+const DAY_MS = 86_400_000;
+const utcDay = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d) / DAY_MS;
+
+/** ISO week number (weeks start on Monday; week 1 holds the first Thursday). */
+export function isoWeek(date: Date): number {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const start = Date.UTC(d.getUTCFullYear(), 0, 1);
+  return Math.ceil(((d.getTime() - start) / DAY_MS + 1) / 7);
+}
+
+/** Days since the birthday, counting the birthday itself as day 1; null without one. */
+export function dayOfLife(date: Date, birthday?: string): number | null {
+  const m = birthday?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const n = utcDay(date.getFullYear(), date.getMonth() + 1, date.getDate()) - utcDay(+m[1], +m[2], +m[3]) + 1;
+  return n > 0 ? n : null;
+}
+
+/**
+ * Daily note name from a pattern. Tokens: YYYY YY MM M DD D (Gregorian),
+ * jYYYY jMM jM jDD jD (Persian solar calendar), dddd ddd (weekday), MMMM MMM
+ * (month name), WW W (ISO week), DDDD (day of the year), LIFE (day of life,
+ * needs the birthday). Text in [brackets] is kept as it is.
+ */
+export function formatDailyName(date: Date, pattern: string, ctx: DailyNameContext = {}): string {
   const y = date.getFullYear();
   const mo = date.getMonth() + 1;
   const d = date.getDate();
-  const tokens: Record<string, string> = { YYYY: String(y), YY: pad(y % 100), MM: pad(mo), M: String(mo), DD: pad(d), D: String(d) };
-  const out = (pattern || "YYYY-MM-DD").replace(/YYYY|YY|MM|M|DD|D/g, (tok) => tokens[tok]);
+  const lang = ctx.lang || "en";
+  const name = (opts: Intl.DateTimeFormatOptions) => { try { return new Intl.DateTimeFormat(lang, opts).format(date); } catch { return new Intl.DateTimeFormat("en", opts).format(date); } };
+  const j = toJalali(y, mo, d);
+  const doy = utcDay(y, mo, d) - utcDay(y, 1, 1) + 1;
+  const life = dayOfLife(date, ctx.birthday);
+  const tokens: Record<string, () => string> = {
+    jYYYY: () => String(j.jy), jMM: () => pad(j.jm), jM: () => String(j.jm), jDD: () => pad(j.jd), jD: () => String(j.jd),
+    YYYY: () => String(y), YY: () => pad(y % 100),
+    MMMM: () => name({ month: "long" }), MMM: () => name({ month: "short" }), MM: () => pad(mo), M: () => String(mo),
+    dddd: () => name({ weekday: "long" }), ddd: () => name({ weekday: "short" }),
+    DDDD: () => String(doy), DD: () => pad(d), D: () => String(d),
+    WW: () => pad(isoWeek(date)), W: () => String(isoWeek(date)),
+    LIFE: () => (life === null ? "" : String(life)),
+  };
+  const out = (pattern || "YYYY-MM-DD").replace(/\[([^\]]*)\]|jYYYY|jMM|jM|jDD|jD|YYYY|YY|MMMM|MMM|MM|M|dddd|ddd|DDDD|DD|D|WW|W|LIFE/g, (tok, lit?: string) => (lit !== undefined ? lit : tokens[tok]()));
   // Never let a format produce path separators or reserved characters.
-  return out.replace(/[\\/:*?"<>|]/g, "-").trim() || `${y}-${pad(mo)}-${pad(d)}`;
+  return out.replace(/[\\/:*?"<>|]/g, "-").replace(/\s+/g, " ").trim() || `${y}-${pad(mo)}-${pad(d)}`;
 }
+
+/** Ready-made daily note name formats for Settings. */
+export const DAILY_FORMATS = [
+  "YYYY-MM-DD",
+  "YYYY-MM-DD dddd",
+  "dddd, D MMMM YYYY",
+  "YYYY-MM-DD [·] LIFE",
+  "YYYY-[W]WW-ddd",
+  "jYYYY-jMM-jDD",
+  "jYYYY-jMM-jDD dddd",
+] as const;
 
 export function isoDate(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;

@@ -253,6 +253,10 @@ export interface MessageArgs {
   "calendar-has-note": undefined;
   "daily-folder": undefined;
   "daily-format": undefined;
+  "daily-format-custom": undefined;
+  "daily-format-pattern": undefined;
+  "daily-format-tokens": undefined;
+  "daily-format-need-birthday": undefined;
   "daily-template": undefined;
   "daily-template-none": undefined;
   "daily-open-startup": undefined;
@@ -2270,6 +2274,10 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "calendar-has-note",
   "daily-folder",
   "daily-format",
+  "daily-format-custom",
+  "daily-format-pattern",
+  "daily-format-tokens",
+  "daily-format-need-birthday",
   "daily-template",
   "daily-template-none",
   "daily-open-startup",
