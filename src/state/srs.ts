@@ -3,7 +3,7 @@
 import { createMemo, createRoot } from "solid-js";
 import { extractFlashcardsAdvanced, sentenceAround, updateCardLineInNote } from "../core/flashcards";
 import { BUILTIN_PRESETS, DEFAULT_DECK_PRESET, getEndOfDayTs, isCardDue, isCardLockedByDependency, scheduleCardReview } from "../core/srs";
-import type { DeckPreset, ExtractionOptions, Flashcard, FlashcardReviewLog, SRSCardState, SRSRating, StreakFreezeConfig } from "../core/types";
+import type { DeckPreset, ExtractionOptions, Flashcard, Note, FlashcardReviewLog, SRSCardState, SRSRating, StreakFreezeConfig } from "../core/types";
 import { corpus } from "./corpus";
 import { vaultDoc } from "./persist";
 import { appendToNote, contents, ensureLoaded, setContent } from "./vault";
@@ -46,8 +46,25 @@ export const srs = vaultDoc<SrsDoc>("srs", () => ({
   readAloud: false,
 }));
 
+// Cards per note, cached by the corpus's Note object (it stays the same
+// object until the note's text changes), so only edited notes are re-read.
+const perNote = new WeakMap<Note, { key: string; cards: Flashcard[] }>();
+function cardsOf(n: Note, opts: ExtractionOptions, key: string): Flashcard[] {
+  const hit = perNote.get(n);
+  if (hit && hit.key === key) return hit.cards;
+  const cards = extractFlashcardsAdvanced([n], opts);
+  perNote.set(n, { key, cards });
+  return cards;
+}
+
 const memo = createRoot(() => ({
-  cards: createMemo<Flashcard[]>(() => extractFlashcardsAdvanced(corpus().filter((n) => inSources(n.path)), { ...srs.state.extraction })),
+  cards: createMemo<Flashcard[]>(() => {
+    const opts = { ...srs.state.extraction };
+    const key = JSON.stringify(opts);
+    const out: Flashcard[] = [];
+    for (const n of corpus()) if (inSources(n.path)) for (const c of cardsOf(n, opts, key)) out.push(c);
+    return out;
+  }),
 }));
 
 /** Every card in the vault. */

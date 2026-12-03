@@ -23,8 +23,11 @@ const v = createRoot(() => {
   const [error, setError] = createSignal<string | null>(null);
   // Bumped after every change on disk so index-backed views refetch.
   const [rev, setRev] = createSignal(0);
+  // Bumped when note texts change, so vault-wide views (flashcards, graph,
+  // dashboard, projects) recompute once per batch, not once per note or key.
+  const [textRev, setTextRev] = createSignal(0);
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
-  return { vault, setVault, tree, setTree, contents, setContents, saving, setSaving, error, setError, timers, rev, setRev };
+  return { vault, setVault, tree, setTree, contents, setContents, saving, setSaving, error, setError, timers, rev, setRev, textRev, setTextRev };
 });
 
 export const vault = v.vault;
@@ -39,6 +42,20 @@ export function bumpIndex(delay = 0) {
   clearTimeout(revTimer);
   revTimer = setTimeout(() => v.setRev((n) => n + 1), delay);
 }
+
+/** Note text revision: vault-wide features read texts untracked and follow this. */
+export const textRev = v.textRev;
+let textTimer: ReturnType<typeof setTimeout> | undefined;
+let textDue = Infinity;
+/** Tell vault-wide views that note texts changed (coalesced; typing waits for a pause). */
+export function bumpTexts(delay = 0) {
+  const at = Date.now() + delay;
+  if (textTimer !== undefined && at >= textDue && delay === 0) return;
+  clearTimeout(textTimer);
+  textDue = at;
+  textTimer = setTimeout(() => { textTimer = undefined; textDue = Infinity; v.setTextRev((n) => n + 1); }, delay);
+}
+const TYPING_SETTLE_MS = 700;
 
 export const activePath = () => profile.activeTab;
 export const markdownPaths = () => tree.notes.filter((n) => n.kind === "markdown").map((n) => n.path);
@@ -69,13 +86,29 @@ export async function reloadChanged(paths: string[]): Promise<void> {
     const text = await backend.read(p).catch(() => null);
     if (text !== null && text !== v.contents[p]) v.setContents(p, text);
   }
+  bumpTexts();
 }
 
 /** Load a note's text into memory (the editor, reader and outline use it). */
 export async function ensureLoaded(path: string): Promise<void> {
   if (v.contents[path] !== undefined || !/\.(md|canvas)$/i.test(path)) return;
   const text = await backend.read(path).catch(() => "");
-  if (v.contents[path] === undefined) v.setContents(path, text);
+  if (v.contents[path] === undefined) { v.setContents(path, text); bumpTexts(); }
+}
+
+/** Load many notes' texts with one backend call and one store update. */
+export async function ensureLoadedMany(paths: string[]): Promise<void> {
+  const need = paths.filter((p) => v.contents[p] === undefined && /\.(md|canvas)$/i.test(p));
+  if (!need.length) return;
+  const CHUNK = 400;
+  for (let i = 0; i < need.length; i += CHUNK) {
+    const part = need.slice(i, i + CHUNK);
+    const got = backend.readMany
+      ? await backend.readMany(part).catch(() => ({} as Record<string, string>))
+      : Object.fromEntries(await Promise.all(part.map(async (p) => [p, await backend.read(p).catch(() => "")] as const)));
+    v.setContents(produce((c) => { for (const p of part) if (c[p] === undefined) c[p] = got[p] ?? ""; }));
+  }
+  bumpTexts();
 }
 
 /** Leave the open vault (after its pending changes are written). */
@@ -85,6 +118,7 @@ export function leaveVault(): void {
     v.setContents(reconcile({}));
     v.setTree(reconcile({ notes: [], folders: [] }));
   });
+  bumpTexts();
 }
 
 /** Switch to a vault: load its profile, files and last open tabs. */
@@ -93,6 +127,7 @@ export async function enterVault(next: Vault): Promise<void> {
     v.setVault(next);
     v.setContents(reconcile({}));
   });
+  bumpTexts();
   await Promise.all([loadProfile(), loadVaultDocs()]);
   await refresh();
   const existing = new Set(tree.notes.map((n) => n.path));
@@ -111,7 +146,7 @@ export async function enterVault(next: Vault): Promise<void> {
       p.activeTab = "Welcome to NoSidian.md";
     }
   });
-  await Promise.all(profile.openTabs.map(ensureLoaded));
+  await ensureLoadedMany(profile.openTabs);
 }
 
 export function openNote(path: string): void {
@@ -169,6 +204,7 @@ onFlush(() => Promise.all([...pendingText.keys()].map(writeNow)).then(() => unde
 
 export function setContent(path: string, text: string): void {
   v.setContents(path, text);
+  bumpTexts(TYPING_SETTLE_MS);
   v.setSaving(true);
   pendingText.set(path, text);
   clearTimeout(v.timers.get(path));
@@ -195,6 +231,7 @@ export async function createNote(name: string, folder?: string, body?: string, o
     if (folder && !tree.folders.includes(folder)) await backend.createFolder(folder).catch(() => undefined);
     await backend.createNote(path, text);
     v.setContents(path, text);
+    bumpTexts();
     await refresh();
     if (open) openNote(path);
     window.dispatchEvent(new CustomEvent("nosidian:activity", { detail: "create-note" }));
@@ -227,6 +264,7 @@ async function relocate(from: string, to: string): Promise<boolean> {
       v.setContents(produce((c) => {
         for (const k of Object.keys(c)) if (move(k) !== k) { c[move(k)] = c[k]; delete c[k]; }
       }));
+      bumpTexts();
       updateProfile((p) => {
         p.openTabs = p.openTabs.map(move);
         if (p.pinnedTabs) p.pinnedTabs = p.pinnedTabs.map(move);
@@ -288,6 +326,7 @@ export async function trashEntry(path: string): Promise<void> {
       p.recent = p.recent.filter((r) => !gone(r.path));
     });
     v.setContents(produce((c) => { for (const k of Object.keys(c)) if (gone(k)) delete c[k]; }));
+    bumpTexts();
     await refresh();
     for (const fn of trashListeners) void fn(gone);
   } catch (e) {

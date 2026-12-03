@@ -52,11 +52,36 @@ export function noteTitle(path: string): string {
 /** Resolve a wikilink target to a vault path (exact path, then by title). */
 export function resolveLink(target: string, paths: string[]): string | null {
   const t = target.replace(/\.md$/i, "").toLowerCase();
+  // The same path list is often used for many links (backlinks of a note
+  // scan every link in the vault): look those up in maps instead of
+  // searching the whole list each time.
+  const seen = linkMaps.get(paths);
+  if (seen === undefined) linkMaps.set(paths, null);
+  else {
+    const maps = seen ?? buildLinkMaps(paths);
+    return maps.byPath.get(t) ?? maps.byTitle.get(t.split("/").pop()!) ?? null;
+  }
   return (
     paths.find((p) => p.replace(/\.md$/i, "").toLowerCase() === t) ??
     paths.find((p) => noteTitle(p).toLowerCase() === t.split("/").pop()) ??
     null
   );
+}
+
+interface LinkMaps { byPath: Map<string, string>; byTitle: Map<string, string> }
+const linkMaps = new WeakMap<string[], LinkMaps | null>();
+function buildLinkMaps(paths: string[]): LinkMaps {
+  const byPath = new Map<string, string>();
+  const byTitle = new Map<string, string>();
+  for (const p of paths) {
+    const k = p.replace(/\.md$/i, "").toLowerCase();
+    if (!byPath.has(k)) byPath.set(k, p);
+    const n = noteTitle(p).toLowerCase();
+    if (!byTitle.has(n)) byTitle.set(n, p);
+  }
+  const maps = { byPath, byTitle };
+  linkMaps.set(paths, maps);
+  return maps;
 }
 
 export interface Stats { words: number; chars: number; minutes: number }

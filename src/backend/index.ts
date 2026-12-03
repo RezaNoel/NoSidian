@@ -23,6 +23,8 @@ export interface VaultBackend {
   pickFolder(): Promise<string | null>;
   scan(): Promise<VaultTree>;
   read(path: string): Promise<string>;
+  /** Read many notes in one call; unreadable ones are left out. */
+  readMany?(paths: string[]): Promise<Record<string, string>>;
   write(path: string, content: string): Promise<void>;
   createNote(path: string, content: string): Promise<void>;
   createFolder(path: string): Promise<void>;
@@ -109,6 +111,7 @@ const tauriBackend: VaultBackend = {
   },
   scan: () => invoke("vault_scan"),
   read: (path) => invoke("note_read", { path }),
+  readMany: (paths) => invoke("notes_read_many", { paths }),
   write: (path, content) => invoke("note_write", { path, content }),
   createNote: (path, content) => invoke("note_create", { path, content }),
   createFolder: (path) => invoke("folder_create", { path }),

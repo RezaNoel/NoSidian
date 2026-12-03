@@ -9,7 +9,7 @@ import {
 import { t } from "../i18n";
 import { PARA, ZETTEL_PARTS, zettelFolder } from "./pkm";
 import { pref } from "./prefs";
-import { contents, createNote, ensureLoaded, markdownPaths, openNote, renameEntry, setContent, trashEntry, tree } from "./vault";
+import { contents, createNote, ensureLoaded, ensureLoadedMany, markdownPaths, openNote, renameEntry, setContent, trashEntry, tree } from "./vault";
 
 export const bookmarksFolder = () => pref("bookmarksFolder").trim().replace(/^\/+|\/+$/g, "") || "Bookmarks";
 const inFolder = (p: string) => p.toLowerCase().startsWith(`${bookmarksFolder().toLowerCase()}/`) && p.toLowerCase().endsWith(".md");
@@ -25,7 +25,7 @@ const memo = createRoot(() => {
 
 /** Every bookmark, newest first (load them first with `loadBookmarks`). */
 export const bookmarks = memo.list;
-export const loadBookmarks = () => Promise.all(memo.paths().map(ensureLoaded));
+export const loadBookmarks = () => ensureLoadedMany(memo.paths());
 export const bookmarkAt = (path: string) => bookmarks().find((b) => b.path === path);
 
 /** The bookmark whose details are open is not renamed under the person's hands. */
