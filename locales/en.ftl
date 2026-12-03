@@ -88,6 +88,7 @@ tab-files = Files
 tab-recent = Recent
 tab-search = Search
 tab-tags = Tags
+search-mode-notes = Notes
 tab-starred = Starred
 tab-calendar = Calendar
 tab-links = Links

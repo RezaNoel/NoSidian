@@ -1,4 +1,4 @@
-// Left sidebar: six section tabs (files, recent, search, tags, starred, calendar).
+// Left sidebar: section tabs (files, recent, search with tags, starred, calendar).
 import { For, Match, Show, Switch, createMemo, createResource, createSignal, onCleanup } from "solid-js";
 import { Calendar, ChevronRight, Clock, Files, Hash, Search, Star, Tags } from "lucide-solid";
 import { locale, t } from "../i18n";
@@ -24,7 +24,6 @@ const TABS: { id: LeftTab; icon: typeof Files; label: () => string }[] = [
   { id: "files", icon: Files, label: () => t("tab-files") },
   { id: "recent", icon: Clock, label: () => t("tab-recent") },
   { id: "search", icon: Search, label: () => t("tab-search") },
-  { id: "tags", icon: Tags, label: () => t("tab-tags") },
   { id: "starred", icon: Star, label: () => t("tab-starred") },
   { id: "calendar", icon: Calendar, label: () => t("tab-calendar") },
 ];
@@ -67,9 +66,12 @@ function RecentPanel() {
 const SEARCH_SORTS: SearchSort[] = ["relevance", "title", "modified"];
 const [searchQuery, setSearchQuery] = createSignal("");
 const [searchSort, setSearchSort] = createSignal<SearchSort>("relevance");
+/** The search panel shows note search or the vault's tags. */
+const [searchMode, setSearchMode] = createSignal<"notes" | "tags">("notes");
 // Tag clicks in notes, the dashboard and the graph search the vault for that tag.
 if (typeof window !== "undefined") window.addEventListener("nosidian:search", (e) => {
   setSearchQuery((e as CustomEvent<string>).detail);
+  setSearchMode("notes");
   updateProfile((p) => { p.panels.left = true; p.leftTab = "search"; });
 });
 
@@ -116,7 +118,11 @@ function SearchPanel() {
   };
   return (
     <div class="panel">
-      <div class="panel-head"><h2 class="section-title">{t("tab-search")}</h2></div>
+      <div class="panel-head">
+        <h2 class="section-title">{t("tab-search")}</h2>
+        <SearchModeSwitch />
+      </div>
+      <Show when={searchMode() === "notes"} fallback={<TagsPanel embedded />}>
       <div class="panel-pad search-bar">
         <input id="search-input" class="input" type="search" placeholder={t("search-placeholder")} aria-label={t("tab-search")} aria-describedby="search-help"
           value={searchQuery()} onInput={(e) => onInput(e.currentTarget.value)} dir="auto" autofocus />
@@ -156,6 +162,17 @@ function SearchPanel() {
           </ul>
         </Show>
       </Show>
+      </Show>
+    </div>
+  );
+}
+
+/** Notes or tags, at the top of the search panel. */
+function SearchModeSwitch() {
+  return (
+    <div class="segmented compact search-mode" role="radiogroup" aria-label={t("tab-search")}>
+      <button role="radio" aria-checked={searchMode() === "notes"} title={t("search-mode-notes")} onClick={() => setSearchMode("notes")}><Search /><span class="seg-label">{t("search-mode-notes")}</span></button>
+      <button role="radio" aria-checked={searchMode() === "tags"} title={t("tab-tags")} onClick={() => setSearchMode("tags")}><Tags /><span class="seg-label">{t("tab-tags")}</span></button>
     </div>
   );
 }
@@ -164,7 +181,7 @@ type TagSort = "count" | "name";
 const TAG_PAGE = 40;
 
 /** Tags as a searchable list; each tag opens in place to show its notes, so the list never grows above the notes you are looking at. */
-function TagsPanel() {
+function TagsPanel(props: { embedded?: boolean }) {
   const [open, setOpen] = createSignal<string | null>(null);
   const [q, setQ] = createSignal("");
   const [sort, setSort] = createSignal<TagSort>("count");
@@ -178,8 +195,8 @@ function TagsPanel() {
   });
   const shown = () => (all() || q().trim() ? list() : list().slice(0, TAG_PAGE));
   return (
-    <div class="panel">
-      <div class="panel-head"><h2 class="section-title">{t("tab-tags")}</h2><span class="muted sm">{tags().length}</span></div>
+    <div classList={{ panel: !props.embedded }}>
+      <Show when={!props.embedded}><div class="panel-head"><h2 class="section-title">{t("tab-tags")}</h2><span class="muted sm">{tags().length}</span></div></Show>
       <Show when={tags().length} fallback={<p class="empty">{t("no-tags")}</p>}>
         <div class="panel-pad search-bar">
           <input class="input" type="search" dir="auto" placeholder={t("tags-filter")} aria-label={t("tags-filter")} value={q()} onInput={(e) => setQ(e.currentTarget.value)} />
@@ -254,7 +271,7 @@ export function LeftSidebar() {
           <Match when={profile.leftTab === "files"}><FileTree /></Match>
           <Match when={profile.leftTab === "recent"}><RecentPanel /></Match>
           <Match when={profile.leftTab === "search"}><SearchPanel /></Match>
-          <Match when={profile.leftTab === "tags"}><TagsPanel /></Match>
+          <Match when={profile.leftTab === "tags"}>{(() => { queueMicrotask(() => { setSearchMode("tags"); updateProfile((p) => { p.leftTab = "search"; }); }); return null; })()}</Match>
           <Match when={profile.leftTab === "starred"}><StarredPanel /></Match>
           <Match when={profile.leftTab === "calendar"}><CalendarPanel /></Match>
         </Switch>
