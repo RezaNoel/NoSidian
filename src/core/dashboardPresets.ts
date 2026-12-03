@@ -79,7 +79,8 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetCatalogItem[] = [
   { type: 'mood', defaultSpan: 1, category: 'wellbeing', iconKey: 'smile', titleEn: 'Mood', titleFa: 'حال روز' },
   { type: 'habits', defaultSpan: 1, category: 'wellbeing', iconKey: 'check', titleEn: 'Habits today', titleFa: 'عادت‌های امروز' },
   { type: 'sync', defaultSpan: 1, category: 'core', iconKey: 'cloud', titleEn: 'Sync', titleFa: 'همگام‌سازی' },
-  { type: 'boards', defaultSpan: 1, category: 'pkm', iconKey: 'shapes', titleEn: 'Boards and mind maps', titleFa: 'بوردها و نقشه‌های ذهنی' }
+  { type: 'boards', defaultSpan: 1, category: 'pkm', iconKey: 'shapes', titleEn: 'Boards and mind maps', titleFa: 'بوردها و نقشه‌های ذهنی' },
+  { type: 'bookmarks', defaultSpan: 2, category: 'pkm', iconKey: 'bookmark', titleEn: 'Bookmarks', titleFa: 'بوکمارک‌ها' }
 ];
 
 export function buildWidgetFromType(

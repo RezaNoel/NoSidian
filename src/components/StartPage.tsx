@@ -2,7 +2,7 @@
 // companion running around it, clock and date, shortcuts and recent files.
 import { For, Show, createMemo, createSignal, onCleanup } from "solid-js";
 import { Dynamic } from "solid-js/web";
-import { Brain, CalendarDays, Command, FilePlus, FileSearch, FileText, Film, FolderKanban, Flower2, LayoutDashboard, ListChecks, Network, SmilePlus, Timer, Users } from "lucide-solid";
+import { Bookmark, Brain, CalendarDays, Command, FilePlus, FileSearch, FileText, Film, FolderKanban, Flower2, LayoutDashboard, ListChecks, Network, SmilePlus, Timer, Users } from "lucide-solid";
 import { pref } from "../state/prefs";
 import { locale, t, type MessageKey } from "../i18n";
 import { noteTitle } from "../lib/markdown";
@@ -44,6 +44,7 @@ export const START_BUTTONS: Shortcut[] = [
   { id: "meditation", key: "view-meditation", icon: Flower2, module: "meditation", run: () => void openView("meditation") },
   { id: "mood", key: "view-mood", icon: SmilePlus, module: "mood-log", run: () => void openView("mood") },
   { id: "habits", key: "view-habits", icon: ListChecks, module: "habits", run: () => void openView("habits") },
+  { id: "bookmarks", key: "view-bookmarks", icon: Bookmark, module: "bookmarks", run: () => void openView("bookmarks") },
   { id: "graph", key: "ribbon-graph", icon: Network, module: "knowledge-graph", run: () => void openView("graph") },
   { id: "projects", key: "ribbon-projects", icon: FolderKanban, module: "project-mode", run: () => void openView("projects") },
 ];

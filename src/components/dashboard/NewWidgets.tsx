@@ -1,8 +1,10 @@
 // Home widgets for the newer sections: meditation, mood, habits, sync and
 // boards (canvas and mind maps).
-import { For, Show, createMemo } from "solid-js";
+import { For, Show, createMemo, onMount } from "solid-js";
 import { Dynamic } from "solid-js/web";
-import { Check, Cloud, CloudOff, Flame, Minus, Play, Plus, RefreshCw, Shapes, Workflow } from "lucide-solid";
+import { Check, Cloud, CloudOff, Flame, Link2, Minus, Play, Plus, RefreshCw, Shapes, StickyNote, Workflow } from "lucide-solid";
+import { bookmarks, loadBookmarks } from "../../state/bookmarks";
+import { CaptureBar, openBookmark } from "../BookmarkCapture";
 import { dayKey, currentStreak, habitStreak, habitTarget, isDone, isDue } from "../../core/wellbeing";
 import { locale, t } from "../../i18n";
 import { noteTitle } from "../../lib/markdown";
@@ -157,6 +159,34 @@ export function BoardsWidget() {
         <Show when={canvasOn()}><button class="btn sm" onClick={() => void newCanvasFile()}><Shapes />{t("canvas-new")}</button></Show>
         <Show when={mindmapOn()}><button class="btn sm" onClick={() => void newMindmapFile()}><Workflow />{t("mindmap-new")}</button></Show>
       </div>
+    </div>
+  );
+}
+
+/** Save a link or idea, and the newest unread bookmarks. */
+export function BookmarksWidget() {
+  onMount(() => void loadBookmarks());
+  const inbox = createMemo(() => bookmarks().filter((b) => !b.archived && b.unread).slice(0, 5));
+  const open = (path: string) => { void openView("bookmarks"); openBookmark(path); };
+  return (
+    <div class="stack w-bm">
+      <CaptureBar compact />
+      <Show when={inbox().length} fallback={<p class="empty sm">{t("bm-inbox-empty")}</p>}>
+        <ul class="w-bm-list">
+          <For each={inbox()}>
+            {(b) => (
+              <li>
+                <button class="w-bm-item" onClick={() => open(b.path)}>
+                  <span class="w-bm-icon" aria-hidden="true">{b.kind === "text" ? <StickyNote /> : <Link2 />}</span>
+                  <span class="w-bm-title" dir="auto">{b.title}</span>
+                  <Show when={b.site}><span class="muted xs" dir="ltr">{b.site}</span></Show>
+                </button>
+              </li>
+            )}
+          </For>
+        </ul>
+      </Show>
+      <button class="btn sm wb-self-start" onClick={() => void openView("bookmarks")}>{t("widget-open")}</button>
     </div>
   );
 }

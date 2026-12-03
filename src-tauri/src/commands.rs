@@ -428,6 +428,31 @@ pub async fn youtube_info(id: String) -> CmdResult<String> {
     .map_err(internal)?
 }
 
+/// A web page's HTML (at most 1.5 MB) and the address it ended up at, for
+/// bookmark previews and saved page text. The page cannot fetch other sites
+/// itself (no CORS), so the app does it.
+#[tauri::command]
+pub async fn page_fetch(url: String) -> CmdResult<(String, String)> {
+    if !(url.starts_with("http://") || url.starts_with("https://")) {
+        return Err(CommandError { code: "invalid-path", detail: url });
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        use std::io::Read;
+        let res = ureq::get(&url)
+            .set("User-Agent", "Mozilla/5.0 (compatible; NoSidian bookmarks)")
+            .set("Accept", "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5")
+            .timeout(std::time::Duration::from_secs(15))
+            .call()
+            .map_err(internal)?;
+        let at = res.get_url().to_string();
+        let mut bytes = Vec::new();
+        res.into_reader().take(1_500_000).read_to_end(&mut bytes).map_err(internal)?;
+        Ok((at, String::from_utf8_lossy(&bytes).into_owned()))
+    })
+    .await
+    .map_err(internal)?
+}
+
 /// Write a generated image to the app's cache so the system share sheet can send it.
 #[tauri::command]
 pub fn share_temp_file(app: tauri::AppHandle, name: String, data: String) -> CmdResult<String> {

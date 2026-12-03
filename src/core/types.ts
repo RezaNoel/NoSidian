@@ -280,7 +280,8 @@ export type DashboardWidgetType =
   | 'mood'
   | 'habits'
   | 'sync'
-  | 'boards';
+  | 'boards'
+  | 'bookmarks';
 
 export interface DashboardShortcutItem {
   id: string;
@@ -642,6 +643,8 @@ export interface ExtractionOptions {
   headers: boolean;
   bullets: boolean;
   tables: boolean;
+  /** Each ==highlighted== word or phrase becomes a card that hides it in its sentence. */
+  highlights?: boolean;
 }
 
 export interface StreakFreezeConfig {

@@ -8,7 +8,7 @@ import { Portal } from "solid-js/web";
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
 import {
   BarChart3, Brain, CircleCheck, CircleX, Clock, Download, Ellipsis, EyeOff, FileText, GraduationCap, Layers, LayoutGrid, List, ListChecks,
-  Pause, Pencil, Play, Plus, Repeat, RotateCcw, Settings2, Sparkles, Undo2, Upload, Volume2, X, Zap,
+  Folder, Highlighter, Pause, Pencil, Play, Plus, Repeat, RotateCcw, Settings2, Sparkles, Undo2, Upload, Volume2, X, Zap,
 } from "lucide-solid";
 import { locale, t, type MessageKey } from "../../i18n";
 import { backend } from "../../backend";
@@ -17,11 +17,13 @@ import { computeContributionHeatmap, computeStreakWithFreeze, computeTrueRetenti
 import { exportCardsToApkgBlob, exportCardsToCsv, importApkgArrayBuffer, importCsvToMarkdownNote } from "../../core/flashcards";
 import type { Flashcard, SRSRating } from "../../core/types";
 import {
-  addCard, allCards, buildQueue, cardsInDeck, cardsPath, countDeck, editCard, isLeech, presetFor, presets, resetCard, review, setCardFlag, srs, stageOf,
+  addCard, allCards, buildQueue, cardSources, cardsInDeck, cardsPath, countDeck, editCard, inSources, isLeech, presetFor, presets, resetCard, review, setCardFlag, setCardSources, srs, stageOf,
   stateOf, undoReview, type CardStage, type NewCardKind, type ReviewUndo,
 } from "../../state/srs";
 import { loadAllNotes } from "../../state/corpus";
-import { createNote, openNote } from "../../state/vault";
+import { createNote, openNote, tree } from "../../state/vault";
+import { corpus } from "../../state/corpus";
+import { FindMark } from "./FindMark";
 import { toast } from "../../state/ui";
 import { announce } from "../../a11y/announcer";
 import { revealLine } from "../Editor";
@@ -30,7 +32,7 @@ import { Toggle } from "../controls";
 import { openMenu } from "../ContextMenu";
 import { clearPendingStudy, pendingStudy } from "./study-state";
 
-type Tab = "decks" | "study" | "browse" | "stats" | "settings";
+type Tab = "decks" | "study" | "mark" | "browse" | "stats" | "settings";
 type Mode = "review" | "cram" | "reverse" | "quiz";
 const RATINGS: SRSRating[] = [1, 2, 3, 4];
 const num = (n: number) => n.toLocaleString(locale());
@@ -84,7 +86,7 @@ function CardEditor() {
   const [front, setFront] = createSignal(card()?.question ?? "");
   const [back, setBack] = createSignal(card()?.answer ?? "");
   const [note, setNote] = createSignal(cardsPath());
-  const notes = createMemo(() => [...new Set([cardsPath(), ...allCards().map((c) => c.sourcePath)])].sort());
+  const notes = createMemo(() => [...new Set([cardsPath(), ...allCards().map((c) => c.sourcePath), ...(cardSources().length ? corpus().map((n) => n.path).filter((p) => inSources(p)) : [])])].sort());
   const save = async (again: boolean) => {
     if (!front().trim() || (kind() !== "cloze" && !back().trim())) return;
     if (card()) {
@@ -525,6 +527,38 @@ function Stats() {
 
 // ---------- Settings ----------
 
+/** Folders whose notes give cards (none: the whole vault). */
+function SourceFolders() {
+  const [adding, setAdding] = createSignal("");
+  const left = createMemo(() => tree.folders.filter((f) => !cardSources().includes(f)).sort((a, b) => a.localeCompare(b)));
+  return (
+    <section class="stack srs-sources">
+      <h3 class="section-title">{t("srs-sources")}</h3>
+      <p class="muted sm">{cardSources().length ? t("srs-sources-hint") : t("srs-sources-all")}</p>
+      <Show when={cardSources().length}>
+        <div class="row wrap">
+          <For each={cardSources()}>
+            {(f) => (
+              <span class="chip srs-source">
+                <Folder aria-hidden="true" /><span dir="auto">{f}</span>
+                <button class="chip-x" aria-label={t("srs-sources-remove", { name: f })} title={t("srs-sources-remove", { name: f })} onClick={() => setCardSources(cardSources().filter((x) => x !== f))}><X /></button>
+              </span>
+            )}
+          </For>
+        </div>
+      </Show>
+      <div class="row">
+        <select class="select" value={adding()} onChange={(e) => setAdding(e.currentTarget.value)} aria-label={t("srs-sources-add")}>
+          <option value="">{t("srs-sources-pick")}</option>
+          <For each={left()}>{(f) => <option value={f}>{f}</option>}</For>
+        </select>
+        <button class="btn sm" disabled={!adding()} onClick={() => { setCardSources([...cardSources(), adding()]); setAdding(""); }}><Plus />{t("srs-sources-add")}</button>
+        <Show when={cardSources().length}><button class="btn ghost sm" onClick={() => setCardSources([])}>{t("srs-sources-clear")}</button></Show>
+      </div>
+    </section>
+  );
+}
+
 function Settings() {
   const exportCsv = async () => { if (await backend.saveText("flashcards.csv", exportCardsToCsv(allCards()), "csv")) toast(t("export-done")); };
   const exportApkg = async () => {
@@ -577,6 +611,7 @@ function Settings() {
           <For each={[0, 10, 20, 30, 50, 100]}>{(n) => <option value={n}>{n ? num(n) : t("srs-no-limit")}</option>}</For>
         </select>
       </label>
+      <SourceFolders />
       <label class="field inline"><span>{t("srs-cards-note")}</span><input class="input sm" value={srs.state.cardsNote} onChange={(e) => { const v = e.currentTarget.value.trim() || "Flashcards.md"; srs.update((s) => { s.cardsNote = v.endsWith(".md") ? v : `${v}.md`; }); }} /></label>
       <Toggle label={t("srs-focus-review")} checked={srs.state.focusReview !== false} onChange={(v) => srs.update((s) => { s.focusReview = v; })} />
       <Toggle label={t("srs-type-answers")} checked={srs.state.typeAnswers} onChange={(v) => srs.update((s) => { s.typeAnswers = v; })} />
@@ -585,6 +620,7 @@ function Settings() {
       <Toggle label={t("srs-extract-headers")} checked={srs.state.extraction.headers} onChange={(v) => srs.update((s) => { s.extraction.headers = v; })} />
       <Toggle label={t("srs-extract-bullets")} checked={srs.state.extraction.bullets} onChange={(v) => srs.update((s) => { s.extraction.bullets = v; })} />
       <Toggle label={t("srs-extract-tables")} checked={srs.state.extraction.tables} onChange={(v) => srs.update((s) => { s.extraction.tables = v; })} />
+      <Toggle label={t("srs-extract-highlights")} checked={!!srs.state.extraction.highlights} onChange={(v) => srs.update((s) => { s.extraction.highlights = v; })} />
       <p class="muted sm">{t("srs-syntax-help")}</p>
       <h3 class="section-title">{t("srs-import-export")}</h3>
       <div class="row wrap">
@@ -611,7 +647,7 @@ export default function Flashcards() {
   });
   const study = (d: string | null, m: Mode = "review") => { setDeck(d); setMode(m); setSession((n) => n + 1); setTab("study"); };
   const TABS: { id: Tab; icon: typeof Brain }[] = [
-    { id: "decks", icon: LayoutGrid }, { id: "study", icon: GraduationCap }, { id: "browse", icon: List }, { id: "stats", icon: BarChart3 }, { id: "settings", icon: Settings2 },
+    { id: "decks", icon: LayoutGrid }, { id: "study", icon: GraduationCap }, { id: "mark", icon: Highlighter }, { id: "browse", icon: List }, { id: "stats", icon: BarChart3 }, { id: "settings", icon: Settings2 },
   ];
   const reviewedToday = createMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return srs.state.logs.filter((l) => l.timestamp >= d.getTime() && !l.cram).length; });
   return (
@@ -670,6 +706,7 @@ export default function Flashcards() {
             <div class="empty-state"><GraduationCap /><p>{t("srs-pick-deck")}</p><button class="btn primary" onClick={() => study(null)}><Play />{t("srs-study-all")}</button></div>
           </Show>
         </Match>
+        <Match when={tab() === "mark"}><FindMark /></Match>
         <Match when={tab() === "browse"}><Browse /></Match>
         <Match when={tab() === "stats"}><Stats /></Match>
         <Match when={tab() === "settings"}><Settings /></Match>

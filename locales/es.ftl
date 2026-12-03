@@ -2115,3 +2115,92 @@ contacts-phone-added = Añadidos al teléfono
 contacts-phone-updated = Contactos del teléfono actualizados
 contacts-denied = NoSidian necesita permiso para usar tus contactos. Permítelo en los ajustes del teléfono.
 contacts-failed = No se pudieron leer los contactos.
+srs-tab-mark = Buscar y marcar
+srs-mark-about = Busca una palabra o frase en tus notas. Al marcarla, se vuelve una tarjeta en la misma nota que la oculta en su oración; o copia cada aparición como tarjeta en la nota de tarjetas, con un enlace de vuelta.
+srs-mark-placeholder = Palabra o frase
+srs-mark-find = Buscar
+srs-mark-where = Dónde buscar
+srs-mark-in-sources = Carpetas de tarjetas
+srs-mark-in-vault = Toda la bóveda
+srs-mark-whole-word = Solo palabras completas
+srs-mark-no-hits = No aparece en estas notas.
+srs-mark-select-all = Seleccionar todo
+srs-mark-count = { $count } encontrados, { $done } seleccionados
+srs-mark-mark = Marcar en la nota
+srs-mark-mark-hint = Resalta la palabra en su nota. Cada palabra resaltada es una tarjeta que la oculta en su oración.
+srs-mark-cards = Crear tarjetas
+srs-mark-cards-hint = Añade cada oración como tarjeta a { $name }, con la palabra oculta y un enlace a su nota.
+srs-mark-pick = Seleccionar
+srs-mark-already = Ya marcada
+srs-mark-done = { $count ->
+    [one] { $count } palabra marcada. Ya es una tarjeta.
+   *[other] { $count } palabras marcadas. Ya son tarjetas.
+}
+srs-mark-none = Nada nuevo que añadir.
+srs-cards-made = { $count ->
+    [one] { $count } tarjeta añadida a { $name }
+   *[other] { $count } tarjetas añadidas a { $name }
+}
+srs-extract-highlights = Palabras resaltadas (==palabra== se oculta en su oración)
+srs-sources = Carpetas de tarjetas
+srs-sources-all = Las tarjetas salen de todas las notas de la bóveda. Elige carpetas para usar solo esas, por ejemplo una de idiomas.
+srs-sources-hint = Solo las notas de estas carpetas y la nota de tarjetas dan tarjetas.
+srs-sources-pick = Elige una carpeta…
+srs-sources-add = Añadir carpeta
+srs-sources-remove = Quitar { $name }
+srs-sources-clear = Usar toda la bóveda
+view-bookmarks = Marcadores
+widget-bookmarks = Marcadores
+pref-bookmarks-folder = Carpeta de marcadores
+bm-capture-placeholder = Pega un enlace o escribe una idea. Añade #etiquetas si quieres.
+bm-save = Guardar
+bm-saved = { $count ->
+    [one] Guardado
+   *[other] { $count } enlaces guardados
+}
+bm-untitled = Idea
+bm-show = Mostrar
+bm-filter-inbox = Bandeja
+bm-filter-favorites = Destacados
+bm-filter-all = Todos
+bm-filter-archive = Archivo
+bm-layout = Vista
+bm-layout-grid = Tarjetas
+bm-layout-list = Lista
+bm-search = Buscar en marcadores, notas y páginas guardadas
+bm-tags = Etiquetas
+bm-add-tag = Añadir etiqueta
+bm-remove-tag = Quitar { $name }
+bm-empty = Aún no hay nada guardado. Pega un enlace arriba para guardarlo para después.
+bm-none-here = No hay nada aquí.
+bm-folder-hint = Los marcadores son notas en la carpeta { $name }, así que se sincronizan y siguen siendo tuyos.
+bm-inbox-empty = Tu bandeja está vacía.
+bm-details = Detalles y notas
+bm-open-link = Abrir enlace
+bm-star = Destacar
+bm-unstar = Quitar destacado
+bm-archive = Archivar
+bm-unarchive = Volver a la bandeja
+bm-more = Más
+bm-refresh = Leer la vista previa otra vez
+bm-refreshed = Vista previa actualizada
+bm-keep-text = Guardar el texto de la página
+bm-keep-again = Guardar otra vez el texto
+bm-kept = Texto guardado para leer sin conexión
+bm-read-text = Leer la página guardada
+bm-hide-text = Ocultar la página guardada
+bm-working = Leyendo la página…
+bm-offline = No se pudo leer la página. Revisa la conexión e inténtalo de nuevo.
+bm-title = Título
+bm-notes = Mis notas
+bm-notes-placeholder = Por qué lo guardaste, qué hacer con ello, citas…
+bm-into-note = Convertir en nota
+bm-into-note-hint = Crea una nota con el enlace, su descripción y tus notas, archiva el marcador y enlaza ambos.
+bm-into-folder = Carpeta de la nota
+bm-vault-root = Raíz de la bóveda
+bm-make-note = Crear nota
+bm-made-note = Nota creada y marcador archivado
+bm-source = Fuente
+bm-delete-title = ¿Borrar este marcador?
+bm-delete-body = { $name } irá a la papelera.
+srs-mark-is-card = Ya es una tarjeta. Marcar no cambia esta línea.

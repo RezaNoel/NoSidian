@@ -10,7 +10,7 @@ import {
   MessageSquareText, Monitor, Music2, Palette, PanelTop, PartyPopper, Play, Plus, Rocket, RotateCcw, Ruler, ScanEye,
   Sparkles, SpellCheck, SquareRadical, Trash2, User, Library as VaultIcon, Volume2, VolumeX, RefreshCw, Brackets, Type, Cake,
   ListChecks, Paperclip, Film, Link2, Users, Network,
-  LayoutGrid,
+  LayoutGrid, Bookmark,
 } from "lucide-solid";
 import { t, type MessageKey } from "../../i18n";
 import { LANGUAGES, type LanguageCode } from "../../i18n/languages";
@@ -136,6 +136,7 @@ const MODULE_LABEL: Record<ModuleId, MessageKey> = {
   meditation: "view-meditation",
   "mood-log": "view-mood",
   habits: "view-habits",
+  bookmarks: "view-bookmarks",
 };
 
 const moduleOn = (id: ModuleId) => enabledModules(settings.experienceLevel, settings.moduleOverrides).has(id);
@@ -444,6 +445,9 @@ export const ENTRIES: Entry[] = [
   e("organize", Users, ["pref-people-folder"], () => (
     <Select<string> label={t("pref-people-folder")} value={pref("peopleFolder")} options={folderOptions(pref("peopleFolder"), false)} onChange={(v) => setPref("peopleFolder", v)} />
   ), { tags: "people persons contacts network friends folder" }),
+  e("organize", Bookmark, ["pref-bookmarks-folder"], () => (
+    <Select<string> label={t("pref-bookmarks-folder")} value={pref("bookmarksFolder")} options={folderOptions(pref("bookmarksFolder"), false)} onChange={(v) => setPref("bookmarksFolder", v)} />
+  ), { tags: "bookmarks links saved web pages read later inbox folder" }),
   e("files", Trash2, ["files-confirm-delete"], () => <Toggle label={t("files-confirm-delete")} checked={pref("confirmDelete")} onChange={(v) => setPref("confirmDelete", v)} />, { tags: "delete trash remove confirm ask" }),
   e("files", FileClock, ["pref-history-auto"], () => <PrefToggle k="historyAuto" label={t("pref-history-auto")} />, { tags: "history versions snapshots backup undo" }),
   e("daily", CalendarDays, ["daily-folder"], () => (

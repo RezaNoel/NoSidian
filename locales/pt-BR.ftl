@@ -2115,3 +2115,92 @@ contacts-phone-added = Adicionados ao telefone
 contacts-phone-updated = Contatos do telefone atualizados
 contacts-denied = O NoSidian precisa de permissão para usar seus contatos. Permita nas configurações do telefone.
 contacts-failed = Não foi possível ler os contatos.
+srs-tab-mark = Buscar e marcar
+srs-mark-about = Encontre uma palavra ou frase nas suas notas. Marcada, ela vira na própria nota um cartão que a esconde na frase; ou copie cada ocorrência como cartão na nota de cartões, com um link de volta.
+srs-mark-placeholder = Palavra ou frase
+srs-mark-find = Buscar
+srs-mark-where = Onde buscar
+srs-mark-in-sources = Pastas de cartões
+srs-mark-in-vault = Cofre inteiro
+srs-mark-whole-word = Só palavras inteiras
+srs-mark-no-hits = Não encontrada nestas notas.
+srs-mark-select-all = Selecionar tudo
+srs-mark-count = { $count } encontrados, { $done } selecionados
+srs-mark-mark = Marcar na nota
+srs-mark-mark-hint = Destaca a palavra na nota. Cada palavra destacada vira um cartão que a esconde na frase.
+srs-mark-cards = Criar cartões
+srs-mark-cards-hint = Adiciona cada frase como cartão a { $name }, com a palavra escondida e um link para a nota.
+srs-mark-pick = Selecionar
+srs-mark-already = Já marcada
+srs-mark-done = { $count ->
+    [one] { $count } palavra marcada. Agora é um cartão.
+   *[other] { $count } palavras marcadas. Agora são cartões.
+}
+srs-mark-none = Nada novo para adicionar.
+srs-cards-made = { $count ->
+    [one] { $count } cartão adicionado a { $name }
+   *[other] { $count } cartões adicionados a { $name }
+}
+srs-extract-highlights = Palavras destacadas (==palavra== fica escondida na frase)
+srs-sources = Pastas de cartões
+srs-sources-all = Os cartões vêm de todas as notas do cofre. Escolha pastas para usar só elas, por exemplo uma de idiomas.
+srs-sources-hint = Só as notas destas pastas, e a nota de cartões, geram cartões.
+srs-sources-pick = Escolha uma pasta…
+srs-sources-add = Adicionar pasta
+srs-sources-remove = Remover { $name }
+srs-sources-clear = Usar o cofre inteiro
+view-bookmarks = Favoritos
+widget-bookmarks = Favoritos
+pref-bookmarks-folder = Pasta de favoritos
+bm-capture-placeholder = Cole um link ou escreva uma ideia. Use #tags se quiser.
+bm-save = Salvar
+bm-saved = { $count ->
+    [one] Salvo
+   *[other] { $count } links salvos
+}
+bm-untitled = Ideia
+bm-show = Mostrar
+bm-filter-inbox = Caixa
+bm-filter-favorites = Com estrela
+bm-filter-all = Todos
+bm-filter-archive = Arquivo
+bm-layout = Exibição
+bm-layout-grid = Cartões
+bm-layout-list = Lista
+bm-search = Buscar em favoritos, notas e páginas salvas
+bm-tags = Tags
+bm-add-tag = Adicionar tag
+bm-remove-tag = Remover { $name }
+bm-empty = Nada salvo ainda. Cole um link acima para guardar para depois.
+bm-none-here = Nada aqui.
+bm-folder-hint = Favoritos são notas na pasta { $name }, então sincronizam e continuam sendo seus.
+bm-inbox-empty = Sua caixa está vazia.
+bm-details = Detalhes e notas
+bm-open-link = Abrir link
+bm-star = Dar estrela
+bm-unstar = Tirar estrela
+bm-archive = Arquivar
+bm-unarchive = Voltar para a caixa
+bm-more = Mais
+bm-refresh = Ler a prévia de novo
+bm-refreshed = Prévia atualizada
+bm-keep-text = Guardar o texto da página
+bm-keep-again = Salvar o texto de novo
+bm-kept = Texto guardado para ler offline
+bm-read-text = Ler a página guardada
+bm-hide-text = Esconder a página guardada
+bm-working = Lendo a página…
+bm-offline = Não foi possível ler a página. Verifique a conexão e tente de novo.
+bm-title = Título
+bm-notes = Minhas notas
+bm-notes-placeholder = Por que salvou, o que fazer com isso, citações…
+bm-into-note = Transformar em nota
+bm-into-note-hint = Cria uma nota com o link, a descrição e suas notas, depois arquiva o favorito e liga os dois.
+bm-into-folder = Pasta da nota
+bm-vault-root = Raiz do cofre
+bm-make-note = Criar nota
+bm-made-note = Nota criada e favorito arquivado
+bm-source = Fonte
+bm-delete-title = Excluir este favorito?
+bm-delete-body = { $name } vai para a lixeira.
+srs-mark-is-card = Já é um cartão. Marcar não muda esta linha.

@@ -14,6 +14,7 @@ const Projects = lazy(() => import("./projects/Projects"));
 const MediaShelf = lazy(() => import("./media/MediaShelf"));
 const People = lazy(() => import("./people/People"));
 const Meditation = lazy(() => import("./wellbeing/Meditation"));
+const Bookmarks = lazy(() => import("./Bookmarks"));
 const Mood = lazy(() => import("./wellbeing/Mood"));
 const Habits = lazy(() => import("./wellbeing/Habits"));
 const ConflictView = lazy(() => import("./ConflictView"));
@@ -38,6 +39,7 @@ export function AppViewHost(props: { path: string }) {
           <Match when={viewOf(props.path) === "meditation"}><Meditation /></Match>
           <Match when={viewOf(props.path) === "mood"}><Mood /></Match>
           <Match when={viewOf(props.path) === "habits"}><Habits /></Match>
+          <Match when={viewOf(props.path) === "bookmarks"}><Bookmarks /></Match>
           <Match when={viewOf(props.path) === "conflicts"}><ConflictView /></Match>
           <Match when={viewOf(props.path) === "zen"}><ZenRedirect path={props.path} /></Match>
         </Switch>

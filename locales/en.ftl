@@ -2132,3 +2132,92 @@ err-github-expired = The GitHub code expired. Sign in again.
 err-github-failed = GitHub sign-in did not finish. Try again.
 cloud-github-unset = Not set up in this build yet
 cloud-github-code = Enter this code on the GitHub page:
+srs-tab-mark = Find and mark
+srs-mark-about = Find a word or phrase in your notes. Mark it to hide it in its sentence as a card, right in the note, or copy each place as a card into the cards note with a link back.
+srs-mark-placeholder = Word or phrase
+srs-mark-find = Find
+srs-mark-where = Where to look
+srs-mark-in-sources = Card folders
+srs-mark-in-vault = Whole vault
+srs-mark-whole-word = Whole words only
+srs-mark-no-hits = Not found in these notes.
+srs-mark-select-all = Select all
+srs-mark-count = { $count } found, { $done } selected
+srs-mark-mark = Mark in the note
+srs-mark-mark-hint = Highlights the word in its note. Each highlighted word becomes a card that hides it in its sentence.
+srs-mark-cards = Make cards
+srs-mark-cards-hint = Adds each sentence as a card to { $name }, with the word hidden and a link to its note.
+srs-mark-pick = Select
+srs-mark-already = Already marked
+srs-mark-done = { $count ->
+    [one] { $count } word marked. It is now a card.
+   *[other] { $count } words marked. They are now cards.
+}
+srs-mark-none = Nothing new to add.
+srs-cards-made = { $count ->
+    [one] { $count } card added to { $name }
+   *[other] { $count } cards added to { $name }
+}
+srs-extract-highlights = Highlighted words (==word== hides in its sentence)
+srs-sources = Card folders
+srs-sources-all = Cards come from every note in the vault. Pick folders to use only those, for example a language folder.
+srs-sources-hint = Only notes in these folders, and the cards note, give cards.
+srs-sources-pick = Choose a folder…
+srs-sources-add = Add folder
+srs-sources-remove = Remove { $name }
+srs-sources-clear = Use the whole vault
+view-bookmarks = Bookmarks
+widget-bookmarks = Bookmarks
+pref-bookmarks-folder = Bookmarks folder
+bm-capture-placeholder = Paste a link or write an idea. Add #tags if you like.
+bm-save = Save
+bm-saved = { $count ->
+    [one] Saved
+   *[other] { $count } links saved
+}
+bm-untitled = Idea
+bm-show = Show
+bm-filter-inbox = Inbox
+bm-filter-favorites = Starred
+bm-filter-all = All
+bm-filter-archive = Archive
+bm-layout = Layout
+bm-layout-grid = Cards
+bm-layout-list = List
+bm-search = Search bookmarks, notes and saved pages
+bm-tags = Tags
+bm-add-tag = Add a tag
+bm-remove-tag = Remove { $name }
+bm-empty = Nothing saved yet. Paste a link above to keep it for later.
+bm-none-here = Nothing here.
+bm-folder-hint = Bookmarks are notes in the { $name } folder, so they sync and stay yours.
+bm-inbox-empty = Your inbox is empty.
+bm-details = Details and notes
+bm-open-link = Open link
+bm-star = Star
+bm-unstar = Remove star
+bm-archive = Archive
+bm-unarchive = Back to the inbox
+bm-more = More
+bm-refresh = Read the preview again
+bm-refreshed = Preview updated
+bm-keep-text = Keep the page text
+bm-keep-again = Save the page text again
+bm-kept = Page text kept for reading offline
+bm-read-text = Read the saved page
+bm-hide-text = Hide the saved page
+bm-working = Reading the page…
+bm-offline = The page could not be read. Check the connection and try again.
+bm-title = Title
+bm-notes = My notes
+bm-notes-placeholder = Why you saved it, what to do with it, quotes…
+bm-into-note = Make it a note
+bm-into-note-hint = Creates a note with the link, its description and your notes, then archives the bookmark and links the two.
+bm-into-folder = Folder for the note
+bm-vault-root = Vault root
+bm-make-note = Make note
+bm-made-note = Note made and bookmark archived
+bm-source = Source
+bm-delete-title = Delete this bookmark?
+bm-delete-body = { $name } moves to the trash.
+srs-mark-is-card = Already a card. Marking leaves this line as it is.

@@ -68,6 +68,8 @@ export interface VaultBackend {
   openUrl(url: string): Promise<void>;
   /** The first stream address in a radio playlist (.m3u, .pls), or null. */
   streamResolve(url: string): Promise<string | null>;
+  /** A web page's HTML and final address, or null when it cannot be read. */
+  fetchPage(url: string): Promise<{ url: string; html: string } | null>;
   /** Title and channel of a YouTube video, or null when offline. */
   youtubeInfo(id: string): Promise<{ title: string; author: string } | null>;
   /** Ask where to save and write text there. Returns false if cancelled. */
@@ -157,6 +159,7 @@ const tauriBackend: VaultBackend = {
   openExternalFile: (path) => invoke("open_external_file", { path }),
   openUrl: (url) => invoke("plugin:opener|open_url", { url }),
   streamResolve: (url) => invoke<string | null>("stream_resolve", { url }).catch(() => null),
+  fetchPage: (url) => invoke<[string, string]>("page_fetch", { url }).then(([at, html]) => ({ url: at, html })).catch(() => null),
   async youtubeInfo(id) {
     try {
       const j = JSON.parse(await invoke<string>("youtube_info", { id })) as { title?: string; author_name?: string };

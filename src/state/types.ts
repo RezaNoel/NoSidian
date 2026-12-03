@@ -31,7 +31,7 @@ export type ModuleId =
   | "zen-focus" | "ambient-effects" | "companion-pet" | "project-mode"
   | "dependency-graph" | "integrated-terminal" | "mcp-bridge"
   | "developer-extensions" | "advanced-ribbon-tools"
-  | "meditation" | "mood-log" | "habits";
+  | "meditation" | "mood-log" | "habits" | "bookmarks";
 
 export interface Appearance {
   theme: ThemeId;

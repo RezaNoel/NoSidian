@@ -42,10 +42,11 @@ pub enum ModuleId {
     Meditation,
     MoodLog,
     Habits,
+    Bookmarks,
 }
 
 impl ModuleId {
-    pub const ALL: [ModuleId; 24] = [
+    pub const ALL: [ModuleId; 25] = [
         ModuleId::Dashboard,
         ModuleId::Flashcards,
         ModuleId::MediaShelf,
@@ -70,6 +71,7 @@ impl ModuleId {
         ModuleId::Meditation,
         ModuleId::MoodLog,
         ModuleId::Habits,
+        ModuleId::Bookmarks,
     ];
 
     /// Lowest experience level at which this module is on by default.
@@ -78,7 +80,7 @@ impl ModuleId {
         match self {
             // Calm essentials: writing, reading, PDFs, daily notes, focus.
             DailyCalendar | RecentFiles | PdfSupport | ZenFocus | AmbientEffects
-            | CompanionPet | Meditation | MoodLog | Habits => ExperienceLevel::Beginner,
+            | CompanionPet | Meditation | MoodLog | Habits | Bookmarks => ExperienceLevel::Beginner,
             // Core PKM and study tools.
             Dashboard | Flashcards | MediaShelf | People | KnowledgeGraph | Mindmap | Canvas | Kanban | Slides => {
                 ExperienceLevel::Intermediate

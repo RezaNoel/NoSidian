@@ -14,6 +14,7 @@ export const MODULE_MIN_LEVEL: Record<ModuleId, ExperienceLevel> = {
   meditation: "beginner",
   "mood-log": "beginner",
   habits: "beginner",
+  bookmarks: "beginner",
   dashboard: "intermediate",
   flashcards: "intermediate",
   "media-shelf": "intermediate",

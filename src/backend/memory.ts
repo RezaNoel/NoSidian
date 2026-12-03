@@ -230,6 +230,13 @@ export const memoryBackend: VaultBackend = {
   },
   async openExternalFile() {},
   async openUrl(url) { window.open(url, "_blank", "noopener"); },
+  async fetchPage(url) {
+    // Most sites send no CORS headers, so this works only for a few.
+    try {
+      const res = await fetch(url);
+      return res.ok ? { url: res.url || url, html: await res.text() } : null;
+    } catch { return null; }
+  },
   async streamResolve(url) {
     try {
       const res = await fetch(url, { cache: "no-store" });

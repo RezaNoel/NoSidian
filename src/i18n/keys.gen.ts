@@ -2038,6 +2038,86 @@ export interface MessageArgs {
   "err-github-failed": undefined;
   "cloud-github-unset": undefined;
   "cloud-github-code": undefined;
+  "srs-tab-mark": undefined;
+  "srs-mark-about": undefined;
+  "srs-mark-placeholder": undefined;
+  "srs-mark-find": undefined;
+  "srs-mark-where": undefined;
+  "srs-mark-in-sources": undefined;
+  "srs-mark-in-vault": undefined;
+  "srs-mark-whole-word": undefined;
+  "srs-mark-no-hits": undefined;
+  "srs-mark-select-all": undefined;
+  "srs-mark-count": { count: string | number; done: string | number };
+  "srs-mark-mark": undefined;
+  "srs-mark-mark-hint": undefined;
+  "srs-mark-cards": undefined;
+  "srs-mark-cards-hint": { name: string | number };
+  "srs-mark-pick": undefined;
+  "srs-mark-already": undefined;
+  "srs-mark-done": { count: string | number };
+  "srs-mark-none": undefined;
+  "srs-cards-made": { count: string | number; name: string | number };
+  "srs-extract-highlights": undefined;
+  "srs-sources": undefined;
+  "srs-sources-all": undefined;
+  "srs-sources-hint": undefined;
+  "srs-sources-pick": undefined;
+  "srs-sources-add": undefined;
+  "srs-sources-remove": { name: string | number };
+  "srs-sources-clear": undefined;
+  "view-bookmarks": undefined;
+  "widget-bookmarks": undefined;
+  "pref-bookmarks-folder": undefined;
+  "bm-capture-placeholder": undefined;
+  "bm-save": undefined;
+  "bm-saved": { count: string | number };
+  "bm-untitled": undefined;
+  "bm-show": undefined;
+  "bm-filter-inbox": undefined;
+  "bm-filter-favorites": undefined;
+  "bm-filter-all": undefined;
+  "bm-filter-archive": undefined;
+  "bm-layout": undefined;
+  "bm-layout-grid": undefined;
+  "bm-layout-list": undefined;
+  "bm-search": undefined;
+  "bm-tags": undefined;
+  "bm-add-tag": undefined;
+  "bm-remove-tag": { name: string | number };
+  "bm-empty": undefined;
+  "bm-none-here": undefined;
+  "bm-folder-hint": { name: string | number };
+  "bm-inbox-empty": undefined;
+  "bm-details": undefined;
+  "bm-open-link": undefined;
+  "bm-star": undefined;
+  "bm-unstar": undefined;
+  "bm-archive": undefined;
+  "bm-unarchive": undefined;
+  "bm-more": undefined;
+  "bm-refresh": undefined;
+  "bm-refreshed": undefined;
+  "bm-keep-text": undefined;
+  "bm-keep-again": undefined;
+  "bm-kept": undefined;
+  "bm-read-text": undefined;
+  "bm-hide-text": undefined;
+  "bm-working": undefined;
+  "bm-offline": undefined;
+  "bm-title": undefined;
+  "bm-notes": undefined;
+  "bm-notes-placeholder": undefined;
+  "bm-into-note": undefined;
+  "bm-into-note-hint": undefined;
+  "bm-into-folder": undefined;
+  "bm-vault-root": undefined;
+  "bm-make-note": undefined;
+  "bm-made-note": undefined;
+  "bm-source": undefined;
+  "bm-delete-title": undefined;
+  "bm-delete-body": { name: string | number };
+  "srs-mark-is-card": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -4079,5 +4159,85 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "err-github-expired",
   "err-github-failed",
   "cloud-github-unset",
-  "cloud-github-code"
+  "cloud-github-code",
+  "srs-tab-mark",
+  "srs-mark-about",
+  "srs-mark-placeholder",
+  "srs-mark-find",
+  "srs-mark-where",
+  "srs-mark-in-sources",
+  "srs-mark-in-vault",
+  "srs-mark-whole-word",
+  "srs-mark-no-hits",
+  "srs-mark-select-all",
+  "srs-mark-count",
+  "srs-mark-mark",
+  "srs-mark-mark-hint",
+  "srs-mark-cards",
+  "srs-mark-cards-hint",
+  "srs-mark-pick",
+  "srs-mark-already",
+  "srs-mark-done",
+  "srs-mark-none",
+  "srs-cards-made",
+  "srs-extract-highlights",
+  "srs-sources",
+  "srs-sources-all",
+  "srs-sources-hint",
+  "srs-sources-pick",
+  "srs-sources-add",
+  "srs-sources-remove",
+  "srs-sources-clear",
+  "view-bookmarks",
+  "widget-bookmarks",
+  "pref-bookmarks-folder",
+  "bm-capture-placeholder",
+  "bm-save",
+  "bm-saved",
+  "bm-untitled",
+  "bm-show",
+  "bm-filter-inbox",
+  "bm-filter-favorites",
+  "bm-filter-all",
+  "bm-filter-archive",
+  "bm-layout",
+  "bm-layout-grid",
+  "bm-layout-list",
+  "bm-search",
+  "bm-tags",
+  "bm-add-tag",
+  "bm-remove-tag",
+  "bm-empty",
+  "bm-none-here",
+  "bm-folder-hint",
+  "bm-inbox-empty",
+  "bm-details",
+  "bm-open-link",
+  "bm-star",
+  "bm-unstar",
+  "bm-archive",
+  "bm-unarchive",
+  "bm-more",
+  "bm-refresh",
+  "bm-refreshed",
+  "bm-keep-text",
+  "bm-keep-again",
+  "bm-kept",
+  "bm-read-text",
+  "bm-hide-text",
+  "bm-working",
+  "bm-offline",
+  "bm-title",
+  "bm-notes",
+  "bm-notes-placeholder",
+  "bm-into-note",
+  "bm-into-note-hint",
+  "bm-into-folder",
+  "bm-vault-root",
+  "bm-make-note",
+  "bm-made-note",
+  "bm-source",
+  "bm-delete-title",
+  "bm-delete-body",
+  "srs-mark-is-card"
 ];

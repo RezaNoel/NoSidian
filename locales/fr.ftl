@@ -2115,3 +2115,92 @@ contacts-phone-added = Ajoutés au téléphone
 contacts-phone-updated = Contacts du téléphone mis à jour
 contacts-denied = NoSidian a besoin de l'autorisation d'accéder à vos contacts. Autorisez-la dans les réglages du téléphone.
 contacts-failed = Impossible de lire les contacts.
+srs-tab-mark = Chercher et marquer
+srs-mark-about = Cherchez un mot ou une expression dans vos notes. Marqué, il devient dans la note même une carte qui le cache dans sa phrase ; ou copiez chaque occurrence comme carte dans la note des cartes, avec un lien retour.
+srs-mark-placeholder = Mot ou expression
+srs-mark-find = Chercher
+srs-mark-where = Où chercher
+srs-mark-in-sources = Dossiers de cartes
+srs-mark-in-vault = Tout le coffre
+srs-mark-whole-word = Mots entiers seulement
+srs-mark-no-hits = Introuvable dans ces notes.
+srs-mark-select-all = Tout sélectionner
+srs-mark-count = { $count } trouvés, { $done } sélectionnés
+srs-mark-mark = Marquer dans la note
+srs-mark-mark-hint = Surligne le mot dans sa note. Chaque mot surligné devient une carte qui le cache dans sa phrase.
+srs-mark-cards = Créer des cartes
+srs-mark-cards-hint = Ajoute chaque phrase comme carte à { $name }, mot caché et lien vers sa note.
+srs-mark-pick = Sélectionner
+srs-mark-already = Déjà marqué
+srs-mark-done = { $count ->
+    [one] { $count } mot marqué. C'est maintenant une carte.
+   *[other] { $count } mots marqués. Ce sont maintenant des cartes.
+}
+srs-mark-none = Rien de nouveau à ajouter.
+srs-cards-made = { $count ->
+    [one] { $count } carte ajoutée à { $name }
+   *[other] { $count } cartes ajoutées à { $name }
+}
+srs-extract-highlights = Mots surlignés (==mot== caché dans sa phrase)
+srs-sources = Dossiers de cartes
+srs-sources-all = Les cartes viennent de toutes les notes du coffre. Choisissez des dossiers pour n'utiliser qu'eux, par exemple un dossier de langue.
+srs-sources-hint = Seules les notes de ces dossiers, et la note des cartes, donnent des cartes.
+srs-sources-pick = Choisir un dossier…
+srs-sources-add = Ajouter le dossier
+srs-sources-remove = Retirer { $name }
+srs-sources-clear = Utiliser tout le coffre
+view-bookmarks = Signets
+widget-bookmarks = Signets
+pref-bookmarks-folder = Dossier des signets
+bm-capture-placeholder = Collez un lien ou notez une idée. Ajoutez des #tags si vous voulez.
+bm-save = Enregistrer
+bm-saved = { $count ->
+    [one] Enregistré
+   *[other] { $count } liens enregistrés
+}
+bm-untitled = Idée
+bm-show = Afficher
+bm-filter-inbox = Boîte
+bm-filter-favorites = Favoris
+bm-filter-all = Tous
+bm-filter-archive = Archives
+bm-layout = Affichage
+bm-layout-grid = Cartes
+bm-layout-list = Liste
+bm-search = Chercher dans les signets, notes et pages gardées
+bm-tags = Tags
+bm-add-tag = Ajouter un tag
+bm-remove-tag = Retirer { $name }
+bm-empty = Rien d'enregistré. Collez un lien ci-dessus pour le garder pour plus tard.
+bm-none-here = Rien ici.
+bm-folder-hint = Les signets sont des notes du dossier { $name } : ils se synchronisent et restent à vous.
+bm-inbox-empty = Votre boîte est vide.
+bm-details = Détails et notes
+bm-open-link = Ouvrir le lien
+bm-star = Mettre en favori
+bm-unstar = Retirer des favoris
+bm-archive = Archiver
+bm-unarchive = Remettre dans la boîte
+bm-more = Plus
+bm-refresh = Relire l'aperçu
+bm-refreshed = Aperçu mis à jour
+bm-keep-text = Garder le texte de la page
+bm-keep-again = Regarder le texte de la page
+bm-kept = Texte de la page gardé pour lire hors ligne
+bm-read-text = Lire la page gardée
+bm-hide-text = Masquer la page gardée
+bm-working = Lecture de la page…
+bm-offline = Impossible de lire la page. Vérifiez la connexion et réessayez.
+bm-title = Titre
+bm-notes = Mes notes
+bm-notes-placeholder = Pourquoi vous l'avez gardé, quoi en faire, citations…
+bm-into-note = En faire une note
+bm-into-note-hint = Crée une note avec le lien, sa description et vos notes, puis archive le signet et relie les deux.
+bm-into-folder = Dossier de la note
+bm-vault-root = Racine du coffre
+bm-make-note = Créer la note
+bm-made-note = Note créée et signet archivé
+bm-source = Source
+bm-delete-title = Supprimer ce signet ?
+bm-delete-body = { $name } va à la corbeille.
+srs-mark-is-card = Déjà une carte. Marquer ne change pas cette ligne.

@@ -2115,3 +2115,92 @@ contacts-phone-added = Zum Telefon hinzugefügt
 contacts-phone-updated = Aktualisierte Telefonkontakte
 contacts-denied = NoSidian braucht die Berechtigung für deine Kontakte. Erlaube sie in den Telefoneinstellungen.
 contacts-failed = Die Kontakte konnten nicht gelesen werden.
+srs-tab-mark = Suchen und markieren
+srs-mark-about = Finde ein Wort oder eine Wendung in deinen Notizen. Markiert wird es direkt in der Notiz zu einer Karte, die es in seinem Satz verbirgt, oder jede Fundstelle wird als Karte mit Rücklink in die Kartennotiz kopiert.
+srs-mark-placeholder = Wort oder Wendung
+srs-mark-find = Suchen
+srs-mark-where = Wo suchen
+srs-mark-in-sources = Kartenordner
+srs-mark-in-vault = Ganzer Tresor
+srs-mark-whole-word = Nur ganze Wörter
+srs-mark-no-hits = In diesen Notizen nicht gefunden.
+srs-mark-select-all = Alle auswählen
+srs-mark-count = { $count } gefunden, { $done } ausgewählt
+srs-mark-mark = In der Notiz markieren
+srs-mark-mark-hint = Hebt das Wort in seiner Notiz hervor. Jedes hervorgehobene Wort wird zu einer Karte, die es in seinem Satz verbirgt.
+srs-mark-cards = Karten erstellen
+srs-mark-cards-hint = Fügt jeden Satz als Karte zu { $name } hinzu, mit verborgenem Wort und Link zu seiner Notiz.
+srs-mark-pick = Auswählen
+srs-mark-already = Schon markiert
+srs-mark-done = { $count ->
+    [one] { $count } Wort markiert. Es ist jetzt eine Karte.
+   *[other] { $count } Wörter markiert. Sie sind jetzt Karten.
+}
+srs-mark-none = Nichts Neues hinzuzufügen.
+srs-cards-made = { $count ->
+    [one] { $count } Karte zu { $name } hinzugefügt
+   *[other] { $count } Karten zu { $name } hinzugefügt
+}
+srs-extract-highlights = Hervorgehobene Wörter (==Wort== wird im Satz verborgen)
+srs-sources = Kartenordner
+srs-sources-all = Karten kommen aus allen Notizen des Tresors. Wähle Ordner, um nur diese zu nutzen, etwa einen Sprachordner.
+srs-sources-hint = Nur Notizen in diesen Ordnern und die Kartennotiz ergeben Karten.
+srs-sources-pick = Ordner wählen…
+srs-sources-add = Ordner hinzufügen
+srs-sources-remove = { $name } entfernen
+srs-sources-clear = Ganzen Tresor verwenden
+view-bookmarks = Lesezeichen
+widget-bookmarks = Lesezeichen
+pref-bookmarks-folder = Ordner für Lesezeichen
+bm-capture-placeholder = Link einfügen oder Idee notieren. Gern mit #Tags.
+bm-save = Speichern
+bm-saved = { $count ->
+    [one] Gespeichert
+   *[other] { $count } Links gespeichert
+}
+bm-untitled = Idee
+bm-show = Anzeigen
+bm-filter-inbox = Eingang
+bm-filter-favorites = Markiert
+bm-filter-all = Alle
+bm-filter-archive = Archiv
+bm-layout = Ansicht
+bm-layout-grid = Karten
+bm-layout-list = Liste
+bm-search = Lesezeichen, Notizen und gespeicherte Seiten durchsuchen
+bm-tags = Tags
+bm-add-tag = Tag hinzufügen
+bm-remove-tag = { $name } entfernen
+bm-empty = Noch nichts gespeichert. Füge oben einen Link ein, um ihn für später aufzuheben.
+bm-none-here = Hier ist nichts.
+bm-folder-hint = Lesezeichen sind Notizen im Ordner { $name }, sie werden also synchronisiert und bleiben deine.
+bm-inbox-empty = Dein Eingang ist leer.
+bm-details = Details und Notizen
+bm-open-link = Link öffnen
+bm-star = Markieren
+bm-unstar = Markierung entfernen
+bm-archive = Archivieren
+bm-unarchive = Zurück in den Eingang
+bm-more = Mehr
+bm-refresh = Vorschau neu laden
+bm-refreshed = Vorschau aktualisiert
+bm-keep-text = Seitentext behalten
+bm-keep-again = Seitentext neu speichern
+bm-kept = Seitentext zum Offline-Lesen gespeichert
+bm-read-text = Gespeicherte Seite lesen
+bm-hide-text = Gespeicherte Seite ausblenden
+bm-working = Seite wird gelesen…
+bm-offline = Die Seite konnte nicht gelesen werden. Prüfe die Verbindung und versuche es erneut.
+bm-title = Titel
+bm-notes = Meine Notizen
+bm-notes-placeholder = Warum du es gespeichert hast, was du damit vorhast, Zitate…
+bm-into-note = Zur Notiz machen
+bm-into-note-hint = Erstellt eine Notiz mit Link, Beschreibung und deinen Notizen, archiviert dann das Lesezeichen und verlinkt beide.
+bm-into-folder = Ordner für die Notiz
+bm-vault-root = Tresor-Hauptordner
+bm-make-note = Notiz erstellen
+bm-made-note = Notiz erstellt und Lesezeichen archiviert
+bm-source = Quelle
+bm-delete-title = Dieses Lesezeichen löschen?
+bm-delete-body = { $name } kommt in den Papierkorb.
+srs-mark-is-card = Schon eine Karte. Markieren ändert diese Zeile nicht.

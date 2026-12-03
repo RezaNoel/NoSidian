@@ -5,7 +5,7 @@ import { For, Match, Show, Switch, createMemo, createResource, createSignal, onM
 import {
   ArrowLeft, ArrowRight, BarChart3, Blocks, BookOpen, Brain, CalendarCheck, CalendarDays, CalendarHeart, Check, Clapperboard, Code2, Download, FilePlus2, FileText, FolderOpen,
   GraduationCap, Hash, History, Hourglass, Image, Inbox, KanbanSquare, Layers, LayoutGrid, ListChecks, Network, PawPrint, PenLine, Pencil, Plus, SquareTerminal,
-  Folders, ListTodo, Shuffle, Star, StickyNote, Tags, Timer, Trash2, Upload, Users, X, Zap, Flower2, Smile, CircleCheck, Cloud, Shapes, Search,
+  Folders, ListTodo, Shuffle, Star, StickyNote, Tags, Timer, Trash2, Upload, Users, X, Zap, Flower2, Smile, CircleCheck, Cloud, Shapes, Search, Bookmark as BookmarkIcon,
 } from "lucide-solid";
 import { locale, t } from "../../i18n";
 import { backend } from "../../backend";
@@ -28,7 +28,7 @@ import { PRESET_SRC } from "../Banner";
 import { CalendarPanel } from "../Calendar";
 import { CountdownWidget } from "./Countdown";
 import { PluginWidget } from "./PluginWidget";
-import { BoardsWidget, HabitsWidget, MeditationWidget, MoodWidget, SyncWidget } from "./NewWidgets";
+import { BoardsWidget, BookmarksWidget, HabitsWidget, MeditationWidget, MoodWidget, SyncWidget } from "./NewWidgets";
 import { KanbanWidget, OpenTasksWidget, ParaWidget, PeopleWidget, RandomNoteWidget, ZettelWidget } from "./MoreWidgets";
 import { dev } from "../../state/devtools";
 import { promptNewNote } from "../FileTree";
@@ -48,7 +48,7 @@ const WIDGET_ICON: Record<DashboardWidgetType, IconC> = {
   scratchpad: StickyNote, "project-spotlight": KanbanSquare, "pet-home": PawPrint, "flashcard-queue": Layers, "pomodoro-timer": Timer, "starred-notes": Star,
   "tag-explorer": Hash, "reading-shelf": BookOpen, watchlist: Clapperboard, "writing-goal": PenLine, "quick-capture": Inbox, countdown: CalendarHeart, plugin: Blocks,
   kanban: KanbanSquare, "open-tasks": ListTodo, people: Users, "random-note": Shuffle, para: Folders, zettel: Network,
-  meditation: Flower2, mood: Smile, habits: CircleCheck, sync: Cloud, boards: Shapes,
+  meditation: Flower2, mood: Smile, habits: CircleCheck, sync: Cloud, boards: Shapes, bookmarks: BookmarkIcon,
 };
 const SHORTCUT_ICON: Record<DashboardShortcutItem["actionType"], IconC> = {
   note: FileText, folder: FolderOpen, daily: CalendarCheck, flashcards: Brain, graph: Network, "new-note": FilePlus2, projects: KanbanSquare, media: Clapperboard, terminal: SquareTerminal,
@@ -259,6 +259,7 @@ function WidgetBody(props: { w: DashboardWidget; edit: boolean }) {
       <Match when={w().type === "meditation"}><MeditationWidget /></Match>
       <Match when={w().type === "mood"}><MoodWidget /></Match>
       <Match when={w().type === "habits"}><HabitsWidget /></Match>
+      <Match when={w().type === "bookmarks"}><BookmarksWidget /></Match>
       <Match when={w().type === "sync"}><SyncWidget /></Match>
       <Match when={w().type === "boards"}><BoardsWidget /></Match>
     </Switch>
@@ -419,7 +420,7 @@ export default function Dashboard() {
 
 /** Widgets whose section is switched off in Settings › Features are left out. */
 const WIDGET_MODULE: Partial<Record<DashboardWidgetType, ModuleId>> = {
-  meditation: "meditation", mood: "mood-log", habits: "habits", "flashcard-queue": "flashcards", "pet-home": "companion-pet",
+  meditation: "meditation", mood: "mood-log", habits: "habits", bookmarks: "bookmarks", "flashcard-queue": "flashcards", "pet-home": "companion-pet",
   people: "people", "reading-shelf": "media-shelf", watchlist: "media-shelf", kanban: "kanban", "pomodoro-timer": "zen-focus",
 };
 type WidgetSort = "category" | "az" | "za";

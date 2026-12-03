@@ -2115,3 +2115,92 @@ contacts-phone-added = Aggiunti al telefono
 contacts-phone-updated = Contatti del telefono aggiornati
 contacts-denied = NoSidian ha bisogno del permesso per usare i contatti. Concedilo nelle impostazioni del telefono.
 contacts-failed = Impossibile leggere i contatti.
+srs-tab-mark = Cerca e segna
+srs-mark-about = Trova una parola o frase nelle note. Segnandola diventa, nella nota stessa, una scheda che la nasconde nella sua frase; oppure copia ogni punto come scheda nella nota delle schede, con un link di ritorno.
+srs-mark-placeholder = Parola o frase
+srs-mark-find = Cerca
+srs-mark-where = Dove cercare
+srs-mark-in-sources = Cartelle delle schede
+srs-mark-in-vault = Tutto il vault
+srs-mark-whole-word = Solo parole intere
+srs-mark-no-hits = Non trovata in queste note.
+srs-mark-select-all = Seleziona tutto
+srs-mark-count = { $count } trovati, { $done } selezionati
+srs-mark-mark = Segna nella nota
+srs-mark-mark-hint = Evidenzia la parola nella sua nota. Ogni parola evidenziata diventa una scheda che la nasconde nella frase.
+srs-mark-cards = Crea schede
+srs-mark-cards-hint = Aggiunge ogni frase come scheda a { $name }, con la parola nascosta e un link alla sua nota.
+srs-mark-pick = Seleziona
+srs-mark-already = Già segnata
+srs-mark-done = { $count ->
+    [one] { $count } parola segnata. Ora è una scheda.
+   *[other] { $count } parole segnate. Ora sono schede.
+}
+srs-mark-none = Niente di nuovo da aggiungere.
+srs-cards-made = { $count ->
+    [one] { $count } scheda aggiunta a { $name }
+   *[other] { $count } schede aggiunte a { $name }
+}
+srs-extract-highlights = Parole evidenziate (==parola== nascosta nella frase)
+srs-sources = Cartelle delle schede
+srs-sources-all = Le schede vengono da tutte le note del vault. Scegli delle cartelle per usare solo quelle, per esempio una di lingue.
+srs-sources-hint = Solo le note di queste cartelle, e la nota delle schede, danno schede.
+srs-sources-pick = Scegli una cartella…
+srs-sources-add = Aggiungi cartella
+srs-sources-remove = Rimuovi { $name }
+srs-sources-clear = Usa tutto il vault
+view-bookmarks = Segnalibri
+widget-bookmarks = Segnalibri
+pref-bookmarks-folder = Cartella dei segnalibri
+bm-capture-placeholder = Incolla un link o scrivi un'idea. Aggiungi #tag se vuoi.
+bm-save = Salva
+bm-saved = { $count ->
+    [one] Salvato
+   *[other] { $count } link salvati
+}
+bm-untitled = Idea
+bm-show = Mostra
+bm-filter-inbox = In arrivo
+bm-filter-favorites = Preferiti
+bm-filter-all = Tutti
+bm-filter-archive = Archivio
+bm-layout = Vista
+bm-layout-grid = Schede
+bm-layout-list = Elenco
+bm-search = Cerca in segnalibri, note e pagine salvate
+bm-tags = Tag
+bm-add-tag = Aggiungi tag
+bm-remove-tag = Rimuovi { $name }
+bm-empty = Ancora niente. Incolla un link qui sopra per tenerlo per dopo.
+bm-none-here = Niente qui.
+bm-folder-hint = I segnalibri sono note nella cartella { $name }: si sincronizzano e restano tuoi.
+bm-inbox-empty = Niente in arrivo.
+bm-details = Dettagli e note
+bm-open-link = Apri link
+bm-star = Aggiungi ai preferiti
+bm-unstar = Togli dai preferiti
+bm-archive = Archivia
+bm-unarchive = Rimetti in arrivo
+bm-more = Altro
+bm-refresh = Rileggi l'anteprima
+bm-refreshed = Anteprima aggiornata
+bm-keep-text = Conserva il testo della pagina
+bm-keep-again = Salva di nuovo il testo
+bm-kept = Testo conservato per leggerlo offline
+bm-read-text = Leggi la pagina salvata
+bm-hide-text = Nascondi la pagina salvata
+bm-working = Lettura della pagina…
+bm-offline = Impossibile leggere la pagina. Controlla la connessione e riprova.
+bm-title = Titolo
+bm-notes = Le mie note
+bm-notes-placeholder = Perché l'hai salvato, cosa farne, citazioni…
+bm-into-note = Trasforma in nota
+bm-into-note-hint = Crea una nota con il link, la descrizione e le tue note, poi archivia il segnalibro e collega i due.
+bm-into-folder = Cartella della nota
+bm-vault-root = Radice del vault
+bm-make-note = Crea nota
+bm-made-note = Nota creata e segnalibro archiviato
+bm-source = Fonte
+bm-delete-title = Eliminare questo segnalibro?
+bm-delete-body = { $name } va nel cestino.
+srs-mark-is-card = È già una scheda. Segnare non cambia questa riga.

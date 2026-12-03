@@ -61,6 +61,7 @@ export interface Prefs {
   mediaMoviesFolder: string;
   /** Folder holding one note per person (the people network). */
   peopleFolder: string;
+  bookmarksFolder: string;
   /** Note-taking method the app helps with: PARA folders, Zettelkasten notes, or neither. */
   pkmMethod: "none" | "para" | "zettel";
   /** Folder for Zettelkasten notes. */
@@ -115,6 +116,7 @@ export const DEFAULT_PREFS: Prefs = {
   mediaBooksFolder: "Books",
   mediaMoviesFolder: "Movies",
   peopleFolder: "People",
+  bookmarksFolder: "Bookmarks",
   pkmMethod: "none",
   zettelFolder: "Zettelkasten",
   youtubeStyle: "player",

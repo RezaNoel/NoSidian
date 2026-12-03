@@ -199,3 +199,9 @@ zh:cloud-github
 fr:conflict-versions
 fr:search-mode-notes
 de:widget-meditation
+fr:bm-source
+fr:bm-tags
+de:bm-tags
+pt-BR:bm-tags
+es:bm-untitled
+it:bm-untitled

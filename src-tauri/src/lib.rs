@@ -104,6 +104,7 @@ pub fn run() {
             commands::files_move_in,
             commands::open_external_file,
             commands::youtube_info,
+            commands::page_fetch,
             commands::stream_resolve,
             updates::update_latest_release,
             updates::update_download_apk,
