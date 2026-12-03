@@ -68,6 +68,11 @@ export interface MessageArgs {
   "tab-recent": undefined;
   "tab-search": undefined;
   "tab-tags": undefined;
+  "tab-pin": undefined;
+  "tab-unpin": undefined;
+  "tab-pinned": undefined;
+  "pref-keep-tabs": undefined;
+  "pref-keep-tabs-hint": undefined;
   "search-mode-notes": undefined;
   "tab-starred": undefined;
   "tab-calendar": undefined;
@@ -2089,6 +2094,11 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "tab-recent",
   "tab-search",
   "tab-tags",
+  "tab-pin",
+  "tab-unpin",
+  "tab-pinned",
+  "pref-keep-tabs",
+  "pref-keep-tabs-hint",
   "search-mode-notes",
   "tab-starred",
   "tab-calendar",

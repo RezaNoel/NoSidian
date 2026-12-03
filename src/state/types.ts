@@ -130,6 +130,8 @@ export interface WorkspaceProfile {
   rightWidth: number;
   uiButtons: Record<string, boolean>;
   openTabs: string[];
+  /** Tabs kept at the start of the bar; they stay open when others close. */
+  pinnedTabs?: string[];
   activeTab: string | null;
   starred: string[];
   recent: { path: string; openedAt: number }[];

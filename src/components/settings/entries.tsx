@@ -314,6 +314,9 @@ export const ENTRIES: Entry[] = [
       )}
     </Row>
   ), { tags: "language locale persian farsi english translate rtl" }),
+  e("you", Rocket, ["pref-keep-tabs", "pref-keep-tabs-hint"], () => (
+    <Toggle label={t("pref-keep-tabs")} hint={t("pref-keep-tabs-hint")} checked={pref("keepTabs")} onChange={(v) => setPref("keepTabs", v)} />
+  ), { tags: "tabs restore reopen close start pinned session" }),
   e("you", Rocket, ["startup-screen", "startup-last", "startup-empty", "startup-daily", "startup-dashboard"], () => (
     <Select<StartupScreen> label={t("startup-screen")} value={pref("startup")}
       options={(["last", "empty", "daily", "dashboard"] as const).map((v) => ({ value: v, label: t(`startup-${v}`) }))}

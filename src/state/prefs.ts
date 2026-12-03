@@ -48,6 +48,8 @@ export interface Prefs {
   hotkeys: Record<string, string>;
   /** Short click sounds on important buttons. */
   uiSounds: boolean;
+  /** Reopen the tabs that were open last time; off closes all but pinned tabs. */
+  keepTabs: boolean;
   /** How a bare link to another note shows in reading view: its name, or a preview card. */
   linkStyle: "name" | "card";
   /** Where pasted or dropped attachments are stored ("" = vault root). */
@@ -106,6 +108,7 @@ export const DEFAULT_PREFS: Prefs = {
   terminalShell: "powershell",
   hotkeys: {},
   uiSounds: true,
+  keepTabs: true,
   linkStyle: "name",
   attachmentFolder: "",
   attachmentMode: "copy",

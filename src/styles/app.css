@@ -906,3 +906,8 @@ label.btn:focus-within { box-shadow: var(--focus-ring); }
 .sync-progress.compact .sync-progress-bar { inline-size: 60px; block-size: 4px; }
 .sync-float { position: fixed; z-index: 45; inset-inline: 12px; inset-block-end: calc(var(--mobile-nav-height) + var(--safe-bottom) + 10px); padding: 10px 14px; border-radius: var(--radius-md); }
 @media (prefers-reduced-motion: reduce) { .sync-progress-bar i { transition: none; } }
+
+/* Pinned tabs: first in the bar, shorter, no close button. */
+.tab.pinned { flex: none; min-inline-size: 0; max-inline-size: 150px; }
+.tab.pinned .tab-main { padding-inline: 10px 12px; }
+.tab.pinned .tab-pin { color: var(--accent); opacity: 1; transform: rotate(45deg); }

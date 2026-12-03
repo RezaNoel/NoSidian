@@ -97,9 +97,16 @@ export async function enterVault(next: Vault): Promise<void> {
   await refresh();
   const existing = new Set(tree.notes.map((n) => n.path));
   updateProfile((p) => {
-    p.openTabs = p.openTabs.filter((x) => existing.has(x) || isAppView(x));
+    const ok = (x: string) => existing.has(x) || isAppView(x);
+    p.pinnedTabs = (p.pinnedTabs ?? []).filter(ok);
+    // "Keep tabs" off: start with only the pinned tabs.
+    if (!pref("keepTabs")) {
+      p.openTabs = [...p.pinnedTabs];
+      if (!p.activeTab || !p.pinnedTabs.includes(p.activeTab)) p.activeTab = p.pinnedTabs[0] ?? null;
+    }
+    p.openTabs = [...p.pinnedTabs, ...p.openTabs.filter((x) => ok(x) && !p.pinnedTabs!.includes(x))];
     if (!p.activeTab || !(existing.has(p.activeTab) || isAppView(p.activeTab))) p.activeTab = p.openTabs[0] ?? null;
-    if (!p.activeTab && existing.has("Welcome to NoSidian.md")) {
+    if (!p.activeTab && pref("keepTabs") && existing.has("Welcome to NoSidian.md")) {
       p.openTabs = ["Welcome to NoSidian.md"];
       p.activeTab = "Welcome to NoSidian.md";
     }
@@ -117,7 +124,19 @@ export function openNote(path: string): void {
   announce(t("announce-opened", { name: tabTitle(path) }));
 }
 
+/** Pin or unpin a tab; pinned tabs sit first and stay when others close. */
+export function togglePinTab(path: string): void {
+  updateProfile((p) => {
+    const pins = p.pinnedTabs ?? [];
+    p.pinnedTabs = pins.includes(path) ? pins.filter((x) => x !== path) : [...pins, path];
+    if (!p.openTabs.includes(path)) p.openTabs.push(path);
+    p.openTabs = [...p.pinnedTabs, ...p.openTabs.filter((x) => !p.pinnedTabs!.includes(x))];
+  });
+}
+export const isPinned = (path: string) => (profile.pinnedTabs ?? []).includes(path);
+
 export function closeTab(path: string): void {
+  if (isPinned(path)) return;
   updateProfile((p) => {
     const i = p.openTabs.indexOf(path);
     if (i < 0) return;
@@ -210,6 +229,7 @@ async function relocate(from: string, to: string): Promise<boolean> {
       }));
       updateProfile((p) => {
         p.openTabs = p.openTabs.map(move);
+        if (p.pinnedTabs) p.pinnedTabs = p.pinnedTabs.map(move);
         p.activeTab = p.activeTab && move(p.activeTab);
         p.starred = p.starred.map(move);
         p.recent = p.recent.map((r) => ({ ...r, path: move(r.path) }));
@@ -262,6 +282,7 @@ export async function trashEntry(path: string): Promise<void> {
     const gone = (p: string) => p === path || p.startsWith(path + "/");
     updateProfile((p) => {
       p.openTabs = p.openTabs.filter((x) => !gone(x));
+      if (p.pinnedTabs) p.pinnedTabs = p.pinnedTabs.filter((x) => !gone(x));
       if (p.activeTab && gone(p.activeTab)) p.activeTab = p.openTabs[0] ?? null;
       p.starred = p.starred.filter((x) => !gone(x));
       p.recent = p.recent.filter((r) => !gone(r.path));
