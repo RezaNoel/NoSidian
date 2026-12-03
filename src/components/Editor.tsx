@@ -13,7 +13,7 @@ import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
 import { tags as tg } from "@lezer/highlight";
 import { t } from "../i18n";
 import { noteTitle } from "../lib/markdown";
-import { contents, markdownPaths, setContent, indexRev } from "../state/vault";
+import { contents, markdownPaths, setContent, indexRev, tree } from "../state/vault";
 import { backend } from "../backend";
 import { formatDailyName } from "../lib/dates";
 import { createResource } from "solid-js";
@@ -193,6 +193,23 @@ export function insertBlockAtCursor(md: string): boolean {
 }
 
 /** Imperative handle used by the outline panel. */
+/** Set by the file list when a note or file is dragged. */
+const TREE_DRAG = "application/x-nosidian-path";
+
+/**
+ * A link to `target` for a note at `from`: [[Name]] for notes (with the
+ * folder when two notes share the name), ![[file]] for images and PDFs.
+ */
+export function internalLink(target: string, _from: string): string {
+  const name = target.split("/").pop()!;
+  const isNote = /\.md$/i.test(target);
+  const bare = isNote ? name.replace(/\.md$/i, "") : name;
+  const clash = tree.notes.filter((n) => n.path.split("/").pop()!.toLowerCase() === name.toLowerCase()).length > 1;
+  const ref = clash ? (isNote ? target.replace(/\.md$/i, "") : target) : bare;
+  const embed = /\.(png|jpe?g|gif|webp|svg|avif|bmp|pdf|mp3|wav|ogg|m4a|mp4|webm|mov)$/i.test(name);
+  return `${embed ? "!" : ""}[[${ref}]]`;
+}
+
 let activeView: EditorView | null = null;
 export function editorGotoLine(line: number): boolean {
   const view = activeView;
@@ -248,13 +265,31 @@ export function Editor(props: { path: string }) {
           EditorView.domEventHandlers({
             scroll: (_e, v) => { syncReaderScroll(v.scrollDOM); },
             // Files from the system: save them under attachments/ and embed them where they land.
-            dragover: (e) => {
+            dragover: (e, v) => {
+              if (e.dataTransfer?.types.includes(TREE_DRAG)) {
+                // Show where the link will go.
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "link";
+                const pos = v.posAtCoords({ x: e.clientX, y: e.clientY });
+                if (pos !== null && pos !== v.state.selection.main.head) v.dispatch({ selection: { anchor: pos } });
+                return true;
+              }
               if (!hasOsFiles(e)) return false;
               e.preventDefault();
               if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
               return true;
             },
             drop: (e, v) => {
+              // A note or file dragged from the file list: link to it where it lands.
+              const from = e.dataTransfer?.getData(TREE_DRAG);
+              if (from) {
+                e.preventDefault();
+                const at = v.posAtCoords({ x: e.clientX, y: e.clientY }) ?? v.state.selection.main.head;
+                const text = internalLink(from, props.path);
+                v.dispatch({ changes: { from: at, insert: text }, selection: { anchor: at + text.length } });
+                v.focus();
+                return true;
+              }
               if (!e.dataTransfer?.files.length) return false;
               e.preventDefault();
               const at = v.posAtCoords({ x: e.clientX, y: e.clientY }) ?? v.state.selection.main.head;
