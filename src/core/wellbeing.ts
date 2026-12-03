@@ -235,3 +235,55 @@ export function summarizeMood(entries: Record<string, MoodEntry>, fromKey: strin
 
 /** A short random id for habits and sessions. */
 export const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+// ---------- Habit statistics ----------
+
+/** What one day looks like for a habit. */
+export type HabitDayState = "done" | "partial" | "missed" | "off" | "today" | "future" | "before";
+
+export function habitDayState(h: Habit, log: Record<string, number>, d: Date, today: Date): HabitDayState {
+  const k = dayKey(d);
+  const tk = dayKey(today);
+  const v = log[k] ?? 0;
+  if (k > tk) return "future";
+  if (isDone(h, v)) return "done";
+  if (k < h.created) return "before";
+  if (!isDue(h, d)) return "off";
+  if (v > 0) return "partial";
+  return k === tk ? "today" : "missed";
+}
+
+/** Share (0..1) of the habits due on each day that were done, for the heat map of all habits. */
+export function habitsDoneShare(list: Habit[], logs: Record<string, Record<string, number>>, today: Date, days: number): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (let i = 0; i < days; i++) {
+    const d = addDays(today, -i);
+    const k = dayKey(d);
+    let due = 0;
+    let done = 0;
+    for (const h of list) {
+      const s = habitDayState(h, logs[h.id] ?? {}, d, today);
+      if (s === "before" || s === "off" || s === "future") continue;
+      if (s === "today") continue;
+      due++;
+      if (s === "done") done++;
+    }
+    if (due) out[k] = done / due;
+  }
+  return out;
+}
+
+/** Done share (0..1) per weekday (0 = Sunday) over the last `days` days; -1 when never due. */
+export function habitWeekdayRates(h: Habit, log: Record<string, number>, today: Date, days = 90): number[] {
+  const due = [0, 0, 0, 0, 0, 0, 0];
+  const done = [0, 0, 0, 0, 0, 0, 0];
+  for (let i = 0; i < days; i++) {
+    const d = addDays(today, -i);
+    const s = habitDayState(h, log, d, today);
+    if (s === "before") break;
+    if (s === "off" || s === "today" || s === "future") continue;
+    due[d.getDay()]++;
+    if (s === "done") done[d.getDay()]++;
+  }
+  return due.map((n, i) => (n ? done[i] / n : -1));
+}

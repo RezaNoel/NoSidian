@@ -2,7 +2,9 @@
 // minutes add up per day on a heat map.
 import { For, Show, createEffect, createMemo, createSignal, on, onMount } from "solid-js";
 import { Portal } from "solid-js/web";
-import { Bell, Flower2, Pause, Play, Plus, Settings2, Square, Trash2 } from "lucide-solid";
+import { Bell, BellOff, Flower2, Music, Pause, Play, Plus, Radio, Settings2, Square, Trash2, Volume2, Waves } from "lucide-solid";
+import { AMBIENT_MUSIC_TRACKS } from "../../core/utils/ambientMusic";
+import { RADIO, musicLibrary } from "../../state/music";
 import { SOUND_CHANNELS } from "../../core/utils/audio";
 import type { SoundChannel } from "../../core/types";
 import { currentStreak, dayKey, longestStreak } from "../../core/wellbeing";
@@ -10,7 +12,7 @@ import { locale, t } from "../../i18n";
 import { intlLocale } from "../../lib/dates";
 import {
   deleteSession, dismissFinished, justFinished, logManual, meditation, meditationMinutes, pauseMeditation, resumeMeditation,
-  session, sessionLeft, startMeditation, stopMeditation,
+  session, sessionLeft, setMeditationMusic, setMeditationMusicVolume, setMeditationSound, setMeditationSoundVolume, startMeditation, stopMeditation,
 } from "../../state/meditation";
 import { ensureNotifyPermission } from "../../state/reminders";
 import { settings } from "../../state/settings";
@@ -37,6 +39,52 @@ function Ring(props: { fraction: number; children: any; breathing?: boolean }) {
   );
 }
 
+/** A themed volume slider with an icon. */
+function Volume(props: { label: string; value: number; icon?: typeof Volume2; onInput: (v: number) => void }) {
+  const Icon = props.icon ?? Volume2;
+  return (
+    <label class="med-volume">
+      <Icon aria-hidden="true" />
+      <input type="range" min="0" max="1" step="0.05" value={props.value} aria-label={props.label} onInput={(e) => props.onInput(Number(e.currentTarget.value))} />
+      <span class="muted xs" dir="ltr">{fmtNum(Math.round(props.value * 100))}%</span>
+    </label>
+  );
+}
+
+/** Music choices: none, the built-in tracks, radio stations and the person's own music. */
+function MusicPicker() {
+  const cur = () => meditation.state.music ?? "";
+  return (
+    <div class="med-music">
+      <div class="chip-grid" role="radiogroup" aria-label={t("med-music")}>
+        <button class="chip" role="radio" aria-checked={cur() === ""} onClick={() => setMeditationMusic("")}>{t("med-sound-none")}</button>
+        <For each={AMBIENT_MUSIC_TRACKS}>{(tr) => (
+          <button class="chip" role="radio" aria-checked={cur() === `track:${tr.id}`} onClick={() => setMeditationMusic(`track:${tr.id}`)}><Music aria-hidden="true" />{t(`music-${tr.id}`)}</button>
+        )}</For>
+        <For each={RADIO}>{(r) => (
+          <button class="chip" role="radio" aria-checked={cur() === r.id} onClick={() => setMeditationMusic(r.id)}><Radio aria-hidden="true" /><span dir="auto">{r.name}</span></button>
+        )}</For>
+        <For each={musicLibrary.state.items}>{(it) => (
+          <button class="chip" role="radio" aria-checked={cur() === it.id} onClick={() => setMeditationMusic(it.id)}><Music aria-hidden="true" /><span dir="auto">{it.name}</span></button>
+        )}</For>
+      </div>
+    </div>
+  );
+}
+
+/** Volume controls shown during a session, for what is set to play. */
+function SessionAudio() {
+  const d = () => meditation.state;
+  return (
+    <Show when={d().sound !== "none" || d().music}>
+      <div class="med-session-audio">
+        <Show when={d().sound !== "none"}><Volume label={t("med-sound-volume")} icon={Waves} value={d().soundVolume} onInput={setMeditationSoundVolume} /></Show>
+        <Show when={d().music}><Volume label={t("med-music-volume")} icon={Music} value={d().musicVolume ?? 0.35} onInput={setMeditationMusicVolume} /></Show>
+      </div>
+    </Show>
+  );
+}
+
 /** The session itself: a quiet page over the whole window. */
 function SessionPage() {
   const r = () => session()!;
@@ -55,6 +103,7 @@ function SessionPage() {
           <span class="med-clock" dir="ltr" role="timer" aria-live="off">{clock(left())}</span>
           <span class="muted sm">{paused() ? t("med-paused") : t("med-breathe")}</span>
         </Ring>
+        <SessionAudio />
         <div class="med-session-actions">
           <button class="btn" onClick={() => stopMeditation(true)}><Square />{t("med-end")}</button>
           <Show when={paused()} fallback={<button class="btn primary" onClick={pauseMeditation}><Pause />{t("med-pause")}</button>}>
@@ -95,14 +144,25 @@ function SettingsModal(props: { onClose: () => void }) {
         <div class="wb-field"><span>{t("med-interval")}</span>
           <Stepper value={d().intervalBell} min={0} max={60} label={t("med-interval")} suffix={t("wb-min-unit")} onChange={(v) => meditation.update((x) => { x.intervalBell = v; })} />
         </div>
-        <div class="wb-field"><span>{t("med-sound")}</span>
+        <div class="wb-field"><span><Waves aria-hidden="true" />{t("med-sound")}</span>
           <div class="chip-grid">
-            <button class="chip" aria-pressed={d().sound === "none"} onClick={() => meditation.update((x) => { x.sound = "none"; })}>{t("med-sound-none")}</button>
+            <button class="chip" aria-pressed={d().sound === "none"} onClick={() => setMeditationSound("none")}>{t("med-sound-none")}</button>
             <For each={SOUND_CHANNELS}>{(ch: SoundChannel) => (
-              <button class="chip" aria-pressed={d().sound === ch} onClick={() => meditation.update((x) => { x.sound = ch; })}>{t(`sound-${ch}`)}</button>
+              <button class="chip" aria-pressed={d().sound === ch} onClick={() => setMeditationSound(ch)}>{t(`sound-${ch}`)}</button>
             )}</For>
           </div>
+          <Show when={d().sound !== "none"}><Volume label={t("med-sound-volume")} value={d().soundVolume} onInput={setMeditationSoundVolume} /></Show>
         </div>
+        <div class="wb-field"><span><Music aria-hidden="true" />{t("med-music")}</span>
+          <MusicPicker />
+          <Show when={d().music}><Volume label={t("med-music-volume")} value={d().musicVolume ?? 0.35} onInput={setMeditationMusicVolume} /></Show>
+          <span class="muted xs">{t("med-music-hint")}</span>
+        </div>
+        <label class="wb-check-row">
+          <input type="checkbox" checked={d().bells ?? true} onChange={(e) => { const v = e.currentTarget.checked; meditation.update((x) => { x.bells = v; }); }} />
+          <Show when={d().bells ?? true} fallback={<BellOff aria-hidden="true" />}><Bell aria-hidden="true" /></Show>
+          <span>{t("med-bells")}</span>
+        </label>
         <div class="wb-field"><span><Bell aria-hidden="true" />{t("med-reminder")}</span>
           <TimeField value={d().reminder} label={t("med-reminder")} clearable onChange={(v) => { meditation.update((x) => { x.reminder = v; }); if (v) void ensureNotifyPermission(); }} />
         </div>

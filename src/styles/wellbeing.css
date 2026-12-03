@@ -185,3 +185,53 @@ html[data-activity="away"] .med-ring.breathing .med-breath { animation-play-stat
 .mood-overview .segmented { flex-wrap: wrap; max-inline-size: 100%; }
 .habit-list + .wb-sub { margin-block-start: 16px; }
 @media (max-width: 520px) { .mood-btn { padding: 8px 2px; font-size: 0.64em; } .mood-btn svg { inline-size: 26px; block-size: 26px; } }
+
+/* Habit statistics */
+.habit-stats { display: flex; flex-direction: column; gap: 14px; min-inline-size: 0; }
+.habit-stats .wb-section-head { flex-wrap: wrap; row-gap: 8px; }
+.habit-dot { display: inline-block; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--hc, var(--accent)); flex: none; }
+.habit-stats .chip { gap: 6px; }
+.hs-month { display: flex; flex-direction: column; gap: 8px; max-inline-size: 460px; }
+.hs-month-head { display: flex; align-items: center; gap: 8px; text-align: center; }
+.hs-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.hs-wd { text-align: center; font-size: 0.72em; color: var(--text-muted); }
+.hs-day { display: grid; place-items: center; aspect-ratio: 1; border-radius: 8px; font-size: 0.8em; background: var(--hover); color: var(--text-secondary); }
+.hs-day.s-done { background: var(--hc); color: #fff; }
+.hs-day.s-partial { background: color-mix(in srgb, var(--hc) var(--share, 45%), var(--hover)); color: var(--text-primary); }
+.hs-day.s-missed { background: color-mix(in srgb, #d0602f 22%, transparent); color: var(--text-primary); }
+.hs-day.s-off, .hs-day.s-before { background: transparent; border: 1px dashed var(--border); }
+.hs-day.s-today { outline: 2px solid var(--hc); outline-offset: -2px; }
+.hs-day.s-future { background: transparent; opacity: 0.4; }
+.hs-legend { display: flex; flex-wrap: wrap; gap: 12px; }
+.hs-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.hs-legend .hs-day { inline-size: 12px; block-size: 12px; border-radius: 3px; aspect-ratio: auto; }
+.hs-table { display: flex; flex-direction: column; gap: 4px; min-inline-size: 0; }
+.hs-row { display: grid; grid-template-columns: minmax(80px, 1.6fr) repeat(14, minmax(0, 1fr)); gap: 3px; align-items: center; }
+.hs-name { display: flex; align-items: center; gap: 6px; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85em; }
+.hs-col { display: grid; place-items: center; font-size: 0.72em; color: var(--text-muted); line-height: 1.1; text-align: center; }
+.hs-col small { display: block; font-size: 0.9em; }
+.hs-mark { block-size: 26px; border-radius: 6px; background: var(--hover); }
+.hs-mark svg { inline-size: 14px; block-size: 14px; }
+.hs-mark.s-done { background: var(--hc); color: #fff; }
+.hs-mark.s-partial { background: color-mix(in srgb, var(--hc) 40%, transparent); color: var(--text-primary); }
+.hs-mark.s-missed { background: color-mix(in srgb, #d0602f 22%, transparent); color: #d0602f; }
+.hs-mark.s-off, .hs-mark.s-before, .hs-mark.s-future { background: transparent; border: 1px dashed var(--border); }
+.hs-mark.s-today { outline: 2px solid var(--hc); outline-offset: -2px; }
+@media (max-width: 640px) {
+  .hs-row { grid-template-columns: minmax(70px, 1.4fr) repeat(7, minmax(0, 1fr)); }
+  .hs-col.old { display: none; }
+}
+.hs-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: end; max-inline-size: 520px; }
+.hs-bar { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.85em; }
+.hs-bar-track { display: flex; align-items: flex-end; inline-size: 100%; max-inline-size: 36px; block-size: 120px; border-radius: 8px; background: var(--hover); overflow: hidden; }
+.hs-bar-track i { display: block; inline-size: 100%; background: var(--hc); border-radius: 8px; }
+
+/* Meditation audio */
+.med-volume { display: flex; align-items: center; gap: 10px; inline-size: 100%; max-inline-size: 360px; }
+.med-volume svg { inline-size: 16px; block-size: 16px; color: var(--text-muted); flex: none; }
+.med-volume input[type="range"] { flex: 1; min-inline-size: 0; accent-color: var(--accent); }
+.med-volume span { min-inline-size: 3.2em; text-align: end; }
+.med-music .chip svg { inline-size: 13px; block-size: 13px; }
+.med-session-audio { display: flex; flex-direction: column; gap: 10px; inline-size: min(360px, 86vw); }
+.wb-check-row { display: flex; align-items: center; gap: 10px; font-size: 0.9em; cursor: pointer; }
+.wb-check-row svg { inline-size: 16px; block-size: 16px; color: var(--text-muted); }

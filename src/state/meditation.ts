@@ -9,6 +9,9 @@ import { t } from "../i18n";
 import { vaultDoc } from "./persist";
 import { toast } from "./ui";
 import { cancelAt, notifyAt } from "./reminders";
+import { ambient } from "./focus";
+import { playItem, playTrack, setVolume as setMusicVolume, stopMusic } from "./music";
+import type { AmbientMusicTrack } from "../core/types";
 
 export interface MeditationDoc {
   /** Last chosen length, minutes. */
@@ -21,6 +24,11 @@ export interface MeditationDoc {
   soundVolume: number;
   /** Daily reminder, "HH:MM" or "". */
   reminder: string;
+  /** Music during a session: "" none, "track:<id>" a built-in track, or a music library / radio item id. */
+  music?: string;
+  musicVolume?: number;
+  /** Bells at the start and the end of a session. */
+  bells?: boolean;
   sessions: MeditationSession[];
 }
 
@@ -54,6 +62,54 @@ const END_NOTE = 0x4d454400; // id of the "session over" notification on phones
 function soundOn(on: boolean) {
   const ch = meditation.state.sound;
   if (ch !== "none") focusAudio.setVolume(ch, on ? meditation.state.soundVolume : 0);
+  musicOn(on);
+}
+
+// Music started by a session is stopped by it; music already playing is left alone.
+let startedMusic = false;
+function musicOn(on: boolean) {
+  const m = meditation.state.music ?? "";
+  if (on) {
+    if (!m || ambient.state.musicPlaying) return;
+    setMusicVolume(meditation.state.musicVolume ?? 0.35);
+    if (m.startsWith("track:")) playTrack(m.slice(6) as AmbientMusicTrack);
+    else playItem(m);
+    startedMusic = true;
+  } else if (startedMusic) {
+    startedMusic = false;
+    stopMusic();
+  }
+}
+
+const bell = () => { if (meditation.state.bells ?? true) focusAudio.playChime(); };
+
+/** Change the background sound's volume, live when a session is running. */
+export function setMeditationSoundVolume(v: number): void {
+  meditation.update((d) => { d.soundVolume = v; });
+  const r = live.run();
+  if (r && r.pausedLeft === null && meditation.state.sound !== "none") focusAudio.setVolume(meditation.state.sound, v);
+}
+
+/** Change the music volume, live when it is playing. */
+export function setMeditationMusicVolume(v: number): void {
+  meditation.update((d) => { d.musicVolume = v; });
+  if (startedMusic || live.run()) setMusicVolume(v);
+}
+
+/** Switch the background sound; a running session switches with it. */
+export function setMeditationSound(ch: SoundChannel | "none"): void {
+  const running = !!live.run() && live.run()!.pausedLeft === null;
+  if (running && meditation.state.sound !== "none") focusAudio.setVolume(meditation.state.sound, 0);
+  meditation.update((d) => { d.sound = ch; });
+  if (running && ch !== "none") focusAudio.setVolume(ch, meditation.state.soundVolume);
+}
+
+/** Switch the music; a running session switches with it. */
+export function setMeditationMusic(id: string): void {
+  const running = !!live.run() && live.run()!.pausedLeft === null;
+  if (running && startedMusic) { startedMusic = false; stopMusic(); }
+  meditation.update((d) => { d.music = id; });
+  if (running) musicOn(true);
 }
 
 function tick() {
@@ -78,7 +134,7 @@ export function startMeditation(minutes: number): void {
   live.setLeft(m * 60);
   live.setDone(null);
   lastBell = 0;
-  focusAudio.playChime();
+  bell();
   soundOn(true);
   clearInterval(handle);
   // The end time is fixed, so a phone that sleeps through the session still
@@ -114,7 +170,7 @@ function finish(seconds: number) {
   soundOn(false);
   live.setRun(null);
   if (!r) return;
-  focusAudio.playChime();
+  bell();
   record(seconds, r.startedAt);
   live.setDone(Math.round(seconds / 60));
 }

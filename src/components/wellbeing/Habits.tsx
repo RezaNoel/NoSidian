@@ -14,6 +14,7 @@ import { ensureNotifyPermission } from "../../state/reminders";
 import { askConfirm } from "../../state/ui";
 import { Modal } from "../Modal";
 import { Heatmap } from "./Heatmap";
+import { HabitStats } from "./HabitStats";
 import { Stat, Stepper, TimeField, fmtNum } from "./parts";
 
 export const HABIT_ICONS: Record<string, typeof Check> = {
@@ -248,6 +249,8 @@ export default function Habits() {
           </Show>
         </Show>
       </section>
+
+      <Show when={active().length}><HabitStats list={active()} /></Show>
 
       <Show when={archived().length}>
         <button class="btn sm wb-self-start" aria-expanded={showArchived()} onClick={() => setShowArchived(!showArchived())}><Archive />{t("habit-archived", { count: archived().length })}</button>

@@ -1619,6 +1619,11 @@ export interface MessageArgs {
   "heat-less": undefined;
   "heat-more": undefined;
   "heat-active-days": { count: string | number };
+  "med-music": undefined;
+  "med-music-volume": undefined;
+  "med-sound-volume": undefined;
+  "med-music-hint": undefined;
+  "med-bells": undefined;
   "med-start": undefined;
   "med-length": undefined;
   "med-pause": undefined;
@@ -1735,6 +1740,20 @@ export interface MessageArgs {
   "habit-tpl-sleep": undefined;
   "habit-tpl-vitamins": undefined;
   "habit-tpl-journal": undefined;
+  "habit-stats": undefined;
+  "habit-stats-view": undefined;
+  "habit-stats-heatmap": undefined;
+  "habit-stats-month": undefined;
+  "habit-stats-week": undefined;
+  "habit-stats-weekday": undefined;
+  "habit-stats-which": undefined;
+  "habit-stats-all": undefined;
+  "habit-stats-partial": undefined;
+  "habit-stats-off": undefined;
+  "habit-stats-7": undefined;
+  "habit-stats-90": undefined;
+  "habit-stats-best-day": undefined;
+  "habit-stats-weekday-hint": undefined;
   "update-allow-install": undefined;
   "update-open-page": undefined;
   "update-check-title": undefined;
@@ -3550,6 +3569,11 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "heat-less",
   "heat-more",
   "heat-active-days",
+  "med-music",
+  "med-music-volume",
+  "med-sound-volume",
+  "med-music-hint",
+  "med-bells",
   "med-start",
   "med-length",
   "med-pause",
@@ -3666,6 +3690,20 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "habit-tpl-sleep",
   "habit-tpl-vitamins",
   "habit-tpl-journal",
+  "habit-stats",
+  "habit-stats-view",
+  "habit-stats-heatmap",
+  "habit-stats-month",
+  "habit-stats-week",
+  "habit-stats-weekday",
+  "habit-stats-which",
+  "habit-stats-all",
+  "habit-stats-partial",
+  "habit-stats-off",
+  "habit-stats-7",
+  "habit-stats-90",
+  "habit-stats-best-day",
+  "habit-stats-weekday-hint",
   "update-allow-install",
   "update-open-page",
   "update-check-title",

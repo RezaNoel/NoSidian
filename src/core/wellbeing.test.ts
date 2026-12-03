@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  currentStreak, dayKey, habitBestStreak, habitRate, habitStreak, heatGrid, heatLevel, keyDate, longestStreak,
+  currentStreak, dayKey, habitBestStreak, habitDayState, habitsDoneShare, habitWeekdayRates, habitRate, habitStreak, heatGrid, heatLevel, keyDate, longestStreak,
   minutesByDay, secondsLeft, summarizeMood, timeCrossed, type Habit, type MoodEntry,
 } from "./wellbeing";
 
@@ -114,5 +114,30 @@ describe("mood summary", () => {
     expect(s.counts).toEqual([0, 1, 0, 1, 1]);
     expect(s.reasons[0]).toEqual({ id: "friends", count: 2, average: 4.5 });
     expect(s.feelings[0]).toEqual({ id: "happy", count: 2 });
+  });
+});
+
+describe("habit statistics", () => {
+  const today = new Date(2026, 11, 3); // a Thursday
+  const base = { id: "a", name: "A", icon: "check", color: "#000", kind: "check" as const, target: 1, unit: "", days: [] as number[], reminders: [], archived: false, created: "2026-11-01" };
+  it("tells each day's state", () => {
+    const log = { "2026-12-02": 1 };
+    expect(habitDayState(base, log, new Date(2026, 11, 2), today)).toBe("done");
+    expect(habitDayState(base, log, new Date(2026, 11, 1), today)).toBe("missed");
+    expect(habitDayState(base, log, today, today)).toBe("today");
+    expect(habitDayState(base, log, new Date(2026, 11, 4), today)).toBe("future");
+    expect(habitDayState(base, log, new Date(2026, 9, 1), today)).toBe("before");
+    expect(habitDayState({ ...base, days: [1] }, log, new Date(2026, 11, 1), today)).toBe("off");
+    expect(habitDayState({ ...base, kind: "count", target: 3 }, { "2026-12-01": 1 }, new Date(2026, 11, 1), today)).toBe("partial");
+  });
+  it("shares done habits per day and per weekday", () => {
+    const b = { ...base, id: "b" };
+    const share = habitsDoneShare([base, b], { a: { "2026-12-02": 1 }, b: {} }, today, 3);
+    expect(share["2026-12-02"]).toBe(0.5);
+    expect(share["2026-12-03"]).toBeUndefined();
+    const rates = habitWeekdayRates(base, { "2026-12-02": 1 }, today, 7);
+    expect(rates[3]).toBe(1); // Wednesday
+    expect(rates[2]).toBe(0);
+    expect(rates[4]).toBe(-1); // today does not count yet
   });
 });

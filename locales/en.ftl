@@ -1675,6 +1675,11 @@ heat-active-days = { $count ->
     [one] { $count } active day
    *[other] { $count } active days
 }
+med-music = Music
+med-music-volume = Music volume
+med-sound-volume = Sound volume
+med-music-hint = Plays while you meditate and stops when the session ends.
+med-bells = Bell at the start and the end
 med-start = Begin
 med-length = Length
 med-pause = Pause
@@ -1797,6 +1802,20 @@ habit-tpl-walk = Walk
 habit-tpl-sleep = Sleep on time
 habit-tpl-vitamins = Take vitamins
 habit-tpl-journal = Write in the journal
+habit-stats = Statistics
+habit-stats-view = Chart type
+habit-stats-heatmap = Heat map
+habit-stats-month = Month
+habit-stats-week = Two weeks
+habit-stats-weekday = By weekday
+habit-stats-which = Habit
+habit-stats-all = All habits
+habit-stats-partial = Partly done
+habit-stats-off = Not due
+habit-stats-7 = Last 7 days
+habit-stats-90 = Last 90 days
+habit-stats-best-day = Best day
+habit-stats-weekday-hint = How often each weekday was done, over the last 90 days.
 update-allow-install = Allow NoSidian to install apps in the screen that opened, then tap the button again.
 update-open-page = Open the download page
 update-check-title = App updates
