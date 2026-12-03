@@ -195,3 +195,7 @@ ko:cloud-drive
 ko:cloud-github
 zh:cloud-drive
 zh:cloud-github
+*:conflict-from
+fr:conflict-versions
+fr:search-mode-notes
+de:widget-meditation

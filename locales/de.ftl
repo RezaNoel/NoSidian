@@ -1986,3 +1986,132 @@ err-github-expired = Der GitHub-Code ist abgelaufen. Melde dich erneut an.
 err-github-failed = Die GitHub-Anmeldung wurde nicht abgeschlossen. Versuche es noch einmal.
 cloud-github-unset = In diesem Build noch nicht eingerichtet
 cloud-github-code = Gib diesen Code auf der GitHub-Seite ein:
+habit-stats = Statistik
+habit-stats-view = Diagrammart
+habit-stats-heatmap = Heatmap
+habit-stats-month = Monat
+habit-stats-week = Zwei Wochen
+habit-stats-weekday = Nach Wochentag
+habit-stats-which = Gewohnheit
+habit-stats-all = Alle Gewohnheiten
+habit-stats-partial = Teilweise erledigt
+habit-stats-off = Nicht fällig
+habit-stats-7 = Letzte 7 Tage
+habit-stats-90 = Letzte 90 Tage
+habit-stats-best-day = Bester Tag
+habit-stats-weekday-hint = Wie oft jeder Wochentag erledigt wurde, in den letzten 90 Tagen.
+med-music = Musik
+med-music-volume = Musiklautstärke
+med-sound-volume = Klanglautstärke
+med-music-hint = Läuft während der Meditation und endet mit der Sitzung.
+med-bells = Glocke zu Beginn und am Ende
+sync-progress-scan = Dieses Gerät wird gelesen
+sync-progress-list = Die Cloud wird gelesen
+sync-progress-files = Datei { $done } von { $total }
+sync-progress-finish = Speichern in der Cloud
+widget-meditation = Meditation
+widget-meditation-start = { $n } Min. sitzen
+widget-open = Öffnen
+widget-mood = Stimmung
+widget-mood-today = Heute: { $name }
+widget-mood-ask = Wie läuft der Tag?
+widget-mood-week = Die letzten sieben Tage
+widget-mood-more = Gefühle und Gründe
+widget-habits = Gewohnheiten heute
+widget-habits-none = Heute ist nichts fällig.
+widget-sync = Synchronisierung
+widget-sync-off = Die Synchronisierung ist für diesen Tresor aus.
+widget-sync-setup = Synchronisierung einrichten
+widget-boards = Boards und Mindmaps
+widget-boards-none = Noch keine Boards oder Mindmaps.
+widget-cat-wellbeing = Wohlbefinden
+dash-widget-search = Widgets suchen
+dash-widget-sort = Sortieren
+dash-sort-category = Nach Gruppe
+dash-sort-az = A bis Z
+dash-sort-za = Z bis A
+dash-widget-none = Kein Widget passt.
+dash-widget-on-page = Auf dieser Seite
+view-conflicts = Sync-Konflikte
+conflict-none = Keine Konflikte. Jede Notiz hat nur eine Version.
+conflict-resolve = Konflikt lösen
+conflict-count = { $count ->
+    [one] { $count } Konflikt
+   *[other] { $count } Konflikte
+}
+conflict-banner = { $count ->
+    [one] Diese Notiz hat eine weitere Version aus der Synchronisierung.
+   *[other] Diese Notiz hat { $count } weitere Versionen aus der Synchronisierung.
+}
+conflict-versions = { $count } Versionen
+conflict-this-device = Dieses Gerät
+conflict-from = { $name }, { $time }
+conflict-how = So wird es gelöst
+conflict-mode-lines = Änderung für Änderung
+conflict-mode-pick = Eine Version behalten
+conflict-mode-join = Alle nacheinander
+conflict-help-lines = Behalte bei jeder Änderung die Zeilen dieses Geräts, die der anderen Version, beide oder keine.
+conflict-help-pick = Wähle die Version, die bleibt. Die anderen kommen in den Papierkorb.
+conflict-help-join = Alle Versionen kommen in die Notiz, in der Reihenfolge unten. Verschiebe sie nach oben oder unten.
+conflict-lines = { $count ->
+    [one] { $count } Zeile
+   *[other] { $count } Zeilen
+}
+conflict-compare-with = Vergleichen mit
+conflict-changes = { $count ->
+    [one] { $count } Änderung
+   *[other] { $count } Änderungen
+}
+conflict-all-ours = Alles von diesem Gerät
+conflict-all-theirs = Alles von der anderen
+conflict-all-both = Überall beide
+conflict-change-n = Änderung { $n }
+conflict-nothing = (nichts)
+conflict-pick-ours = Dieses Gerät
+conflict-pick-theirs = Andere Version
+conflict-pick-both = Beide
+conflict-pick-both-theirs-first = Beide, andere zuerst
+conflict-pick-none = Keine
+conflict-headings = Jeden Teil mit Gerät und Uhrzeit beginnen
+conflict-result = Ergebnis
+conflict-reset = Meine Änderungen verwerfen
+conflict-keep-both = Beide als eigene Notizen behalten
+conflict-save = Ergebnis speichern
+conflict-save-title = Zusammengeführte Notiz speichern?
+conflict-save-body = { $count ->
+    [one] Die Notiz erhält das Ergebnis, die andere Version kommt in den Papierkorb.
+   *[other] Die Notiz erhält das Ergebnis, die { $count } anderen Versionen kommen in den Papierkorb.
+}
+conflict-saved = { $name } ist gelöst
+conflict-kept-both = Beide Versionen bleiben als eigene Notizen
+conflict-discard = Andere Versionen löschen
+conflict-discard-body = { $count ->
+    [one] Die Notiz dieses Geräts behalten und die andere Version in den Papierkorb legen?
+   *[other] Die Notiz dieses Geräts behalten und die { $count } anderen Versionen in den Papierkorb legen?
+}
+search-mode-notes = Notizen
+daily-format-custom = Eigenes Format
+daily-format-pattern = Muster
+daily-format-tokens = YYYY MM DD: Jahr, Monat, Tag. jYYYY jMM jDD: persischer Kalender. dddd: Wochentag. MMMM: Monatsname. WW: Woche. DDDD: Tag des Jahres. LIFE: Tag deines Lebens. Normale Wörter in [Klammern] setzen.
+daily-format-need-birthday = Trage deinen Geburtstag unter Einstellungen › Du ein, um die Tage deines Lebens zu zählen.
+tab-pin = Tab anheften
+tab-unpin = Tab lösen
+tab-pinned = Angeheftet
+pref-keep-tabs = Tabs beim Start wieder öffnen
+pref-keep-tabs-hint = Aus: Beim Verlassen schließen alle Tabs außer den angehefteten.
+contacts-sync = Telefonkontakte
+contacts-about = Halte Personen mit den Kontakten deines Telefons abgestimmt. Nichts, was du geschrieben hast, wird überschrieben: Nur leere Felder werden gefüllt, und fehlende Nummern oder E-Mails werden auf beiden Seiten ergänzt.
+contacts-direction = Richtung
+contacts-dir-both = In beide Richtungen
+contacts-dir-both-hint = Neue Kontakte werden zu Personen, und Personen mit Nummer oder E-Mail kommen aufs Telefon.
+contacts-dir-to-notes = Telefon zu NoSidian
+contacts-dir-to-notes-hint = Kontakte in Personen übernehmen. Das Telefon bleibt unverändert.
+contacts-dir-to-phone = NoSidian zum Telefon
+contacts-dir-to-phone-hint = Personen zu den Telefonkontakten hinzufügen. Notizen bleiben unverändert.
+contacts-run = Jetzt synchronisieren
+contacts-notes-added = Neue Personen
+contacts-notes-updated = Aktualisierte Personen
+contacts-phone-added = Zum Telefon hinzugefügt
+contacts-phone-updated = Aktualisierte Telefonkontakte
+contacts-denied = NoSidian braucht die Berechtigung für deine Kontakte. Erlaube sie in den Telefoneinstellungen.
+contacts-failed = Die Kontakte konnten nicht gelesen werden.
