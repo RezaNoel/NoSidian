@@ -50,6 +50,8 @@ export interface SyncReport {
   changed: string[];
   skipped: string[];
   errors: string[];
+  /** Stopped with the cancel button before every file was handled. */
+  cancelled?: boolean;
 }
 
 export interface RemoteVault { id: string; name: string; detail: string }
@@ -280,12 +282,24 @@ function conflictLabel(): string {
 }
 
 let running: Promise<void> | null = null;
+const [stopping, setStopping] = createSignal(false);
+/** True from the cancel press until the run ends. */
+export const syncStopping = stopping;
+
+/** Stop the running sync after the file in hand; files already sent or fetched stay done. */
+export async function cancelSync(): Promise<void> {
+  if (!running || stopping()) return;
+  setStopping(true);
+  const p = syncProgress();
+  if (p) s.setProgress({ ...p, label: t("sync-stopping") });
+  try { await call("sync_cancel"); } catch { /* the run already ended */ }
+}
 let lastFinished = 0;
 
 /** Sync the open vault. `manual` shows the outcome; automatic runs stay quiet unless something needs attention. */
 export function syncNow(manual = true): Promise<void> {
   if (running) return running;
-  running = run(manual).finally(() => { running = null; lastFinished = Date.now(); });
+  running = run(manual).finally(() => { running = null; lastFinished = Date.now(); setStopping(false); });
   return running;
 }
 
@@ -312,7 +326,8 @@ async function run(manual: boolean, allowMassDelete = false): Promise<void> {
       await reloadChanged(report.changed);
       if (report.changed.some((p) => p.startsWith(".nosidian/"))) await loadVaultDocs();
     }
-    if (report.conflicts.length) toast(t("sync-conflicts", { count: report.conflicts.length }));
+    if (report.cancelled) toast(t("sync-cancelled"));
+    else if (report.conflicts.length) toast(t("sync-conflicts", { count: report.conflicts.length }));
     else if (manual) toast(summary(report));
   } catch (e) {
     const code = (e as { code?: string })?.code ?? "";

@@ -5,13 +5,14 @@ import { backend } from "../../backend";
 // books or films they recommended. Edits go straight to the person's note.
 import { For, Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 import { Portal } from "solid-js/web";
-import { ArrowLeft, AtSign, BookOpen, Camera, Clapperboard, ExternalLink, FileText, Globe, Mail, MapPin, Phone, Plus, Search, Sparkles, UserPlus, Users, X, Contact, RefreshCw } from "lucide-solid";
+import { ArrowLeft, AtSign, BookOpen, Camera, Clapperboard, ExternalLink, FileText, Globe, Mail, MapPin, Phone, Plus, Search, Sparkles, UserPlus, Users, X, Contact, RefreshCw, Briefcase } from "lucide-solid";
 import { Modal } from "../Modal";
 import { inTauri } from "../../state/backend";
 import { isAndroid } from "../../state/androidFolders";
 import type { ContactDirection } from "../../core/contacts";
-import type { ContactSyncResult } from "../../state/contacts";
-import { t } from "../../i18n";
+import type { ContactProgress, ContactSyncResult } from "../../state/contacts";
+import { parseFrontmatter } from "../../core/markdown";
+import { t, type MessageKey } from "../../i18n";
 import { backlinks } from "../../lib/links";
 import { resolveLink } from "../../lib/markdown";
 import { copyDroppedFiles } from "../../state/dropFiles";
@@ -47,8 +48,11 @@ function fieldIcon(f: PersonField) {
   if (f === "address" || f === "city") return <MapPin aria-hidden="true" />;
   if (f === "website" || f === "linkedin" || f === "github" || f === "youtube") return <Globe aria-hidden="true" />;
   if (f === "instagram" || f === "telegram" || f === "x") return <AtSign aria-hidden="true" />;
+  if (f === "work" || f === "title") return <Briefcase aria-hidden="true" />;
   return <Sparkles aria-hidden="true" />;
 }
+
+const EXTRA_KEYS = ["other-phones", "other-emails", "other-websites", "messengers", "relatives", "dates"] as const;
 
 function patchPerson(path: string, patch: Record<string, string | string[]>) {
   setContent(path, personFrontmatter(contents[path] ?? "", patch));
@@ -217,6 +221,11 @@ function Profile(props: { path: string; onBack: () => void; select: (p: string) 
     return [...out];
   });
   const setRelated = (list: string[]) => patchPerson(props.path, { related: list.map(linkTo) });
+  /** Details brought over from the phone that have no field of their own. */
+  const extras = createMemo(() => {
+    const { props: fm } = parseFrontmatter(contents[props.path] ?? "");
+    return EXTRA_KEYS.map((k) => [k, Array.isArray(fm[k]) ? (fm[k] as string[]).map(String) : fm[k] ? [String(fm[k])] : []] as [string, string[]]).filter(([, v]) => v.length && v.some((x) => x.trim()));
+  });
   const placeVal = (y: string) => (resolveLink(y, paths()) ? `"[[${y}]]"` : y);
   // Handles are stored without "@" (it would break the note's YAML front matter).
   const setField = (f: PersonField, v: string) => patchPerson(props.path, { [f]: ["instagram", "telegram", "x", "github", "linkedin"].includes(f) ? v.trim().replace(/^@+/, "") : v.trim() });
@@ -263,6 +272,15 @@ function Profile(props: { path: string; onBack: () => void; select: (p: string) 
           )}</For>
         </div>
       </section>
+
+      <Show when={extras().length}>
+        <section class="person-section">
+          <h2 class="section-title">{t("people-more-details")}</h2>
+          <dl class="person-extras">
+            <For each={extras()}>{([k, v]) => (<><dt>{t(`people-extra-${k}` as MessageKey)}</dt><dd dir="auto">{v.join(" · ")}</dd></>)}</For>
+          </dl>
+        </section>
+      </Show>
 
       <section class="person-section">
         <h2 class="section-title">{t("people-traits")}</h2>
@@ -372,15 +390,26 @@ function ContactsDialog(props: { onClose: () => void }) {
   const [dir, setDir] = createSignal<ContactDirection>("both");
   const [busy, setBusy] = createSignal(false);
   const [done, setDone] = createSignal<ContactSyncResult | null>(null);
+  const [prog, setProg] = createSignal<ContactProgress | null>(null);
+  const percent = () => {
+    const p = prog();
+    if (!p) return 0;
+    // Reading 0-10%, notes 10-70%, photos 70-95%, phone 95-100%.
+    const span: Record<ContactProgress["stage"], [number, number]> = { read: [0, 10], notes: [10, 70], photos: [70, 95], phone: [95, 100] };
+    const [a, b] = span[p.stage];
+    return Math.round(a + (p.total ? (p.done / p.total) * (b - a) : 0));
+  };
   const run = async () => {
     setBusy(true);
+    setProg({ stage: "read", done: 0, total: 0 });
     try {
       const { syncPhoneContacts } = await import("../../state/contacts");
-      setDone(await syncPhoneContacts(dir()));
+      setDone(await syncPhoneContacts(dir(), setProg));
     } catch (e) {
       toast(String((e as { message?: string })?.message ?? e).includes("denied") ? t("contacts-denied") : t("contacts-failed"), true);
     } finally {
       setBusy(false);
+      setProg(null);
     }
   };
   return (
@@ -395,6 +424,15 @@ function ContactsDialog(props: { onClose: () => void }) {
               </label>
             )}</For>
           </div>
+          <Show when={busy() && prog()}>
+            {(p) => (
+              <div class="sync-progress" role="progressbar" aria-label={t("contacts-sync")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent()}>
+                <div class="sync-progress-bar"><i style={{ "inline-size": `${percent()}%` }} /></div>
+                <span class="muted xs sync-progress-text"><strong dir="ltr">{percent()}%</strong>
+                  <span>{t(`contacts-stage-${p().stage}`)}{p().total ? ` · ${p().done} / ${p().total}` : ""}</span></span>
+              </div>
+            )}
+          </Show>
           <div class="modal-actions">
             <button class="btn" onClick={props.onClose}>{t("action-cancel")}</button>
             <button class="btn primary" disabled={busy()} onClick={() => void run()}><RefreshCw classList={{ spin: busy() }} />{t("contacts-run")}</button>
@@ -408,6 +446,7 @@ function ContactsDialog(props: { onClose: () => void }) {
               <li class="wb-list-row"><span class="wb-grow">{t("contacts-notes-updated")}</span><strong>{r().notesUpdated}</strong></li>
               <li class="wb-list-row"><span class="wb-grow">{t("contacts-phone-added")}</span><strong>{r().contactsAdded}</strong></li>
               <li class="wb-list-row"><span class="wb-grow">{t("contacts-phone-updated")}</span><strong>{r().contactsUpdated}</strong></li>
+              <li class="wb-list-row"><span class="wb-grow">{t("contacts-photos-saved")}</span><strong>{r().photos}</strong></li>
             </ul>
             <div class="modal-actions"><button class="btn primary" onClick={props.onClose}>{t("action-done")}</button></div>
           </div>

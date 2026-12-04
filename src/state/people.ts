@@ -15,7 +15,7 @@ export const peoplePaths = () => memo();
 
 /** Contact and profile fields, in the order the profile shows them. */
 export const PERSON_FIELDS = [
-  "relation", "birthday", "phone", "email", "address", "city", "work", "website",
+  "relation", "nickname", "birthday", "phone", "email", "address", "city", "work", "title", "website",
   "instagram", "telegram", "whatsapp", "x", "linkedin", "github", "youtube",
 ] as const;
 export type PersonField = (typeof PERSON_FIELDS)[number];

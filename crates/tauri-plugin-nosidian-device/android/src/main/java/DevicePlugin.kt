@@ -67,6 +67,11 @@ class ContactData {
 }
 
 @InvokeArg
+class ContactIdsArgs {
+    var ids: Array<String> = arrayOf()
+}
+
+@InvokeArg
 class ContactDataArgs {
     var items: Array<ContactData> = arrayOf()
 }
@@ -252,9 +257,15 @@ class DevicePlugin(private val activity: Activity) : Plugin(activity) {
                 val byId = LinkedHashMap<String, JSObject>()
                 val phones = HashMap<String, JSONArray>()
                 val emails = HashMap<String, JSONArray>()
+                val websites = HashMap<String, JSONArray>()
+                val relations = HashMap<String, JSONArray>()
+                val events = HashMap<String, JSONArray>()
+                val ims = HashMap<String, JSONArray>()
                 val projection = arrayOf(
                     ContactsContract.Data.CONTACT_ID, ContactsContract.Data.MIMETYPE, ContactsContract.Data.DATA1,
-                    ContactsContract.Data.DATA2, ContactsContract.Data.DISPLAY_NAME
+                    ContactsContract.Data.DATA2, ContactsContract.Data.DISPLAY_NAME,
+                    ContactsContract.Data.DATA4, ContactsContract.Data.DATA5, ContactsContract.Data.DATA6,
+                    ContactsContract.Data.PHOTO_URI, ContactsContract.Data.DATA3
                 )
                 activity.contentResolver.query(ContactsContract.Data.CONTENT_URI, projection, null, null, ContactsContract.Data.DISPLAY_NAME + " ASC")?.use { c ->
                     while (c.moveToNext()) {
@@ -264,12 +275,36 @@ class DevicePlugin(private val activity: Activity) : Plugin(activity) {
                         val obj = byId.getOrPut(id) {
                             val o = JSObject(); o.put("id", id); o.put("name", c.getString(4) ?: ""); o
                         }
+                        if (!c.isNull(8)) obj.put("hasPhoto", true)
                         when (mime) {
                             ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE -> if (data.isNotBlank()) phones.getOrPut(id) { JSONArray() }.put(data)
                             ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE -> if (data.isNotBlank()) emails.getOrPut(id) { JSONArray() }.put(data)
                             ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE ->
                                 if (c.getInt(3) == ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY && data.isNotBlank()) obj.put("birthday", data)
-                            ContactsContract.CommonDataKinds.Organization.CONTENT_ITEM_TYPE -> if (data.isNotBlank()) obj.put("org", data)
+                                else if (data.isNotBlank()) {
+                                    val r = JSObject(); r.put("date", data)
+                                    r.put("type", ContactsContract.CommonDataKinds.Event.getTypeLabel(activity.resources, c.getInt(3), c.getString(9) ?: "").toString())
+                                    events.getOrPut(id) { JSONArray() }.put(r)
+                                }
+                            ContactsContract.CommonDataKinds.Organization.CONTENT_ITEM_TYPE -> {
+                                if (data.isNotBlank()) obj.put("org", data)
+                                c.getString(5)?.takeIf { it.isNotBlank() }?.let { obj.put("title", it) }
+                                c.getString(6)?.takeIf { it.isNotBlank() }?.let { obj.put("department", it) }
+                            }
+                            ContactsContract.CommonDataKinds.Nickname.CONTENT_ITEM_TYPE -> if (data.isNotBlank()) obj.put("nickname", data)
+                            ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE -> if (data.isNotBlank()) obj.put("note", data)
+                            ContactsContract.CommonDataKinds.Website.CONTENT_ITEM_TYPE -> if (data.isNotBlank()) websites.getOrPut(id) { JSONArray() }.put(data)
+                            ContactsContract.CommonDataKinds.Relation.CONTENT_ITEM_TYPE -> if (data.isNotBlank()) {
+                                val r = JSObject(); r.put("name", data)
+                                r.put("type", ContactsContract.CommonDataKinds.Relation.getTypeLabel(activity.resources, c.getInt(3), c.getString(9) ?: "").toString())
+                                relations.getOrPut(id) { JSONArray() }.put(r)
+                            }
+                            ContactsContract.CommonDataKinds.Im.CONTENT_ITEM_TYPE -> if (data.isNotBlank()) {
+                                val r = JSObject(); r.put("handle", data)
+                                val proto = if (c.isNull(6)) -1 else c.getInt(6)
+                                r.put("service", if (proto == ContactsContract.CommonDataKinds.Im.PROTOCOL_CUSTOM) (c.getString(7) ?: "") else ContactsContract.CommonDataKinds.Im.getProtocolLabel(activity.resources, proto, "").toString())
+                                ims.getOrPut(id) { JSONArray() }.put(r)
+                            }
                             ContactsContract.CommonDataKinds.StructuredPostal.CONTENT_ITEM_TYPE -> if (data.isNotBlank()) obj.put("address", data)
                         }
                     }
@@ -279,10 +314,43 @@ class DevicePlugin(private val activity: Activity) : Plugin(activity) {
                     if ((o.getString("name") ?: "").isBlank()) continue
                     o.put("phones", phones[id] ?: JSONArray())
                     o.put("emails", emails[id] ?: JSONArray())
+                    o.put("websites", websites[id] ?: JSONArray())
+                    o.put("relations", relations[id] ?: JSONArray())
+                    o.put("events", events[id] ?: JSONArray())
+                    o.put("ims", ims[id] ?: JSONArray())
                     list.put(o)
                 }
                 val out = JSObject(); out.put("contacts", list)
                 invoke.resolve(out)
+            } catch (ex: Exception) {
+                invoke.reject(ex.message)
+            }
+        }.start()
+    }
+
+    /** Each contact's photo (the large one when there is one) as base64 JPEG, or null. */
+    @Command
+    fun contactsPhotos(invoke: Invoke) = withContacts(invoke, "contactsPhotosAllowed") { readPhotos(invoke) }
+
+    @PermissionCallback
+    fun contactsPhotosAllowed(invoke: Invoke) {
+        if (getPermissionState("contacts") == PermissionState.GRANTED) readPhotos(invoke) else invoke.reject("denied")
+    }
+
+    private fun readPhotos(invoke: Invoke) {
+        val args = try { invoke.parseArgs(ContactIdsArgs::class.java) } catch (ex: Exception) { invoke.reject(ex.message); return }
+        Thread {
+            try {
+                val out = JSONArray()
+                for (id in args.ids) {
+                    val uri = android.content.ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, id.toLongOrNull() ?: -1)
+                    val bytes = try {
+                        ContactsContract.Contacts.openContactPhotoInputStream(activity.contentResolver, uri, true)?.use { it.readBytes() }
+                    } catch (_: Exception) { null }
+                    out.put(if (bytes != null && bytes.size < 4 * 1024 * 1024) android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP) else org.json.JSONObject.NULL)
+                }
+                val res = JSObject(); res.put("photos", out)
+                invoke.resolve(res)
             } catch (ex: Exception) {
                 invoke.reject(ex.message)
             }

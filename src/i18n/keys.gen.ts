@@ -2150,6 +2150,23 @@ export interface MessageArgs {
   "type-sample-item": undefined;
   "pref-live-preview": undefined;
   "pref-live-preview-hint": undefined;
+  "sync-cancel": undefined;
+  "sync-stopping": undefined;
+  "sync-cancelled": undefined;
+  "people-field-nickname": undefined;
+  "people-field-title": undefined;
+  "people-more-details": undefined;
+  "people-extra-other-phones": undefined;
+  "people-extra-other-emails": undefined;
+  "people-extra-other-websites": undefined;
+  "people-extra-messengers": undefined;
+  "people-extra-relatives": undefined;
+  "people-extra-dates": undefined;
+  "contacts-stage-read": undefined;
+  "contacts-stage-notes": undefined;
+  "contacts-stage-photos": undefined;
+  "contacts-stage-phone": undefined;
+  "contacts-photos-saved": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -4303,5 +4320,22 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "type-sample-text",
   "type-sample-item",
   "pref-live-preview",
-  "pref-live-preview-hint"
+  "pref-live-preview-hint",
+  "sync-cancel",
+  "sync-stopping",
+  "sync-cancelled",
+  "people-field-nickname",
+  "people-field-title",
+  "people-more-details",
+  "people-extra-other-phones",
+  "people-extra-other-emails",
+  "people-extra-other-websites",
+  "people-extra-messengers",
+  "people-extra-relatives",
+  "people-extra-dates",
+  "contacts-stage-read",
+  "contacts-stage-notes",
+  "contacts-stage-photos",
+  "contacts-stage-phone",
+  "contacts-photos-saved"
 ];

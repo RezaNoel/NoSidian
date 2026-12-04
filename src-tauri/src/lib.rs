@@ -99,6 +99,7 @@ pub fn run() {
             github::github_start,
             github::github_wait,
             github::github_cancel,
+            sync::sync_cancel,
             github::github_disconnect,
             commands::vault_backup,
             commands::reveal_in_os,

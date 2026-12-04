@@ -12,6 +12,54 @@ export interface PhoneContact {
   birthday?: string;
   org?: string;
   address?: string;
+  nickname?: string;
+  /** Job title and department. */
+  title?: string;
+  department?: string;
+  note?: string;
+  websites?: string[];
+  /** People named in the contact ("Mother", "Spouse"...). */
+  relations?: { name: string; type: string }[];
+  /** Dates other than the birthday (anniversary...). */
+  events?: { date: string; type: string }[];
+  /** Messenger handles. */
+  ims?: { handle: string; service: string }[];
+  hasPhoto?: boolean;
+}
+
+/** Social fields a messenger handle can fill, by service name. */
+const IM_FIELDS: [RegExp, string][] = [[/telegram/i, "telegram"], [/whats\s*app/i, "whatsapp"], [/instagram/i, "instagram"], [/linkedin/i, "linkedin"], [/github/i, "github"], [/^(x|twitter)$/i, "x"]];
+
+/**
+ * Note properties for everything the phone knows about a contact. Only the
+ * keys in `empty` are filled (pass every key for a new note).
+ */
+export function contactProps(c: PhoneContact, has: (key: string) => boolean): Record<string, string | string[]> {
+  const out: Record<string, string | string[]> = {};
+  const put = (k: string, v: string | string[] | undefined) => {
+    if (v === undefined || (Array.isArray(v) ? !v.length : !v.trim())) return;
+    if (!has(k)) out[k] = v;
+  };
+  put("phone", c.phones[0]);
+  put("email", c.emails[0]);
+  put("other-phones", c.phones.slice(1));
+  put("other-emails", c.emails.slice(1));
+  put("birthday", contactBirthday(c.birthday));
+  put("work", c.org);
+  put("title", [c.title, c.department].filter(Boolean).join(", ") || undefined);
+  put("nickname", c.nickname);
+  put("address", c.address);
+  put("website", c.websites?.[0]);
+  put("other-websites", c.websites?.slice(1));
+  const ims = [...(c.ims ?? [])];
+  for (const [re, field] of IM_FIELDS) {
+    const i = ims.findIndex((x) => re.test(x.service.trim()));
+    if (i >= 0) { put(field, ims[i].handle); ims.splice(i, 1); }
+  }
+  put("messengers", ims.map((x) => (x.service ? `${x.service}: ${x.handle}` : x.handle)));
+  put("relatives", (c.relations ?? []).map((r) => (r.type ? `${r.name} (${r.type})` : r.name)));
+  put("dates", (c.events ?? []).map((e) => (e.type ? `${e.type}: ${contactBirthday(e.date) ?? e.date}` : contactBirthday(e.date) ?? e.date)));
+  return out;
 }
 
 export interface PersonInfo {
@@ -23,6 +71,8 @@ export interface PersonInfo {
   birthday?: string;
   work?: string;
   address?: string;
+  /** Every property the note already has a value for. */
+  filled?: Set<string>;
 }
 
 export type ContactDirection = "both" | "to-notes" | "to-phone";
@@ -31,7 +81,7 @@ export interface ContactPlan {
   /** Phone contacts with no note yet. */
   newNotes: PhoneContact[];
   /** Notes to update: fields to fill and the contact id to remember. */
-  patches: { path: string; patch: Record<string, string> }[];
+  patches: { path: string; patch: Record<string, string | string[]>; contact?: PhoneContact }[];
   /** People with no contact on the phone yet. */
   newContacts: { path: string; name: string; phone?: string; email?: string; birthday?: string }[];
   /** Numbers or e-mails the phone contact is missing. */
@@ -79,15 +129,10 @@ export function planContactSync(people: PersonInfo[], contacts: PhoneContact[], 
     }
     used.add(c.id);
     if (toNotes) {
-      const patch: Record<string, string> = {};
+      const filled = p.filled ?? new Set(Object.entries({ phone: p.phone, email: p.email, birthday: p.birthday, work: p.work, address: p.address }).filter(([, v]) => v).map(([k]) => k));
+      const patch: Record<string, string | string[]> = contactProps(c, (k) => filled.has(k));
       if (p.contactId !== c.id) patch["contact-id"] = c.id;
-      if (!p.phone && c.phones[0]) patch.phone = c.phones[0];
-      if (!p.email && c.emails[0]) patch.email = c.emails[0];
-      const b = contactBirthday(c.birthday);
-      if (!p.birthday && b) patch.birthday = b;
-      if (!p.work && c.org) patch.work = c.org;
-      if (!p.address && c.address) patch.address = c.address;
-      if (Object.keys(patch).length) plan.patches.push({ path: p.path, patch });
+      if (Object.keys(patch).length || c.hasPhoto) plan.patches.push({ path: p.path, patch, contact: c });
     } else if (p.contactId !== c.id) {
       plan.patches.push({ path: p.path, patch: { "contact-id": c.id } });
     }

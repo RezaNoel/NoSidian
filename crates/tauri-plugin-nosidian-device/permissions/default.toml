@@ -2,4 +2,4 @@
 
 [default]
 description = "Media controls in the notification and lock screen, installing a downloaded update, picking vault folders on the phone, and reading or adding phone contacts"
-permissions = ["allow-media-update", "allow-media-stop", "allow-install-apk", "allow-storage-access", "allow-request-storage-access", "allow-pick-folder", "allow-contacts-list", "allow-contacts-add", "allow-contacts-add-data", "allow-register-listener", "allow-remove-listener"]
+permissions = ["allow-media-update", "allow-media-stop", "allow-install-apk", "allow-storage-access", "allow-request-storage-access", "allow-pick-folder", "allow-contacts-list", "allow-contacts-add", "allow-contacts-add-data", "allow-contacts-photos", "allow-register-listener", "allow-remove-listener"]

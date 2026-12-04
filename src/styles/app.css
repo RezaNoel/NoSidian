@@ -1016,3 +1016,11 @@ label.btn:focus-within { box-shadow: var(--focus-ring); }
 .type-sample span { font-family: var(--tile-b); font-size: 0.8em; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .type-bullet em { font-style: normal; margin-inline-end: 6px; }
 .type-name { font-size: 0.85em; font-weight: 600; padding-inline: 2px; }
+
+/* Sync progress: bar and its cancel button */
+.sync-progress-row { display: flex; align-items: center; gap: 6px; min-inline-size: 0; }
+.sync-progress-row .sync-progress-bar { flex: 1; min-inline-size: 0; }
+.sync-cancel { inline-size: 22px; block-size: 22px; flex: none; }
+.sync-cancel svg { inline-size: 13px; block-size: 13px; }
+.sync-cancel:hover { color: #e5484d; background: color-mix(in srgb, #e5484d 14%, transparent); }
+.sync-progress.compact .sync-cancel { inline-size: 18px; block-size: 18px; }

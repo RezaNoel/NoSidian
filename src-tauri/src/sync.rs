@@ -46,6 +46,7 @@ const MULTIPART_LIMIT: usize = 5 * 1024 * 1024;
 #[derive(Default)]
 pub struct SyncRunner {
     busy: AtomicBool,
+    cancel: std::sync::Arc<AtomicBool>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -242,6 +243,12 @@ pub fn sync_remote_vaults(app: AppHandle, g: State<'_, Google>, gh: State<'_, Gi
     }
 }
 
+/// Stop the running sync after the file in hand.
+#[tauri::command]
+pub fn sync_cancel(runner: State<'_, SyncRunner>) {
+    runner.cancel.store(true, Ordering::SeqCst);
+}
+
 /// Sync the open vault now. `label` names conflict copies ("2026-11-28 2040 Phone").
 #[tauri::command(async)]
 pub fn sync_run(app: AppHandle, state: State<'_, AppState>, g: State<'_, Google>, gh: State<'_, GitHub>, runner: State<'_, SyncRunner>, label: String, allow_mass_delete: bool) -> CmdResult<SyncReport> {
@@ -255,7 +262,8 @@ pub fn sync_run(app: AppHandle, state: State<'_, AppState>, g: State<'_, Google>
         let state_path = dir.join("state.json");
         let mut st: SyncState = read_or_default(&state_path);
         let device = label.rsplit(' ').next().unwrap_or("").chars().take(40).collect::<String>();
-        let opts = SyncOptions { conflict_label: label, max_bytes: config.max_mb * 1024 * 1024, allow_mass_delete, now_ms: now_ms() };
+        runner.cancel.store(false, Ordering::SeqCst);
+        let opts = SyncOptions { conflict_label: label, max_bytes: config.max_mb * 1024 * 1024, allow_mass_delete, now_ms: now_ms(), cancel: Some(runner.cancel.clone()) };
         // Progress for the UI's bar: every stage change, and files at most ~8 times a second.
         let mut last_emit = std::time::Instant::now() - std::time::Duration::from_secs(1);
         let mut last_stage = "";

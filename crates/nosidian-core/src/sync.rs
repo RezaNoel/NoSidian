@@ -101,6 +101,15 @@ pub struct SyncOptions {
     /// Run even when it would delete many files (after the person confirmed).
     pub allow_mass_delete: bool,
     pub now_ms: u64,
+    /// Set from another thread to stop the run after the file in hand. Files
+    /// already handled stay recorded, so the next run picks up the rest.
+    pub cancel: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+}
+
+impl SyncOptions {
+    fn cancelled(&self) -> bool {
+        self.cancel.as_ref().map(|c| c.load(std::sync::atomic::Ordering::SeqCst)).unwrap_or(false)
+    }
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -116,6 +125,8 @@ pub struct SyncReport {
     pub changed: Vec<String>,
     pub skipped: Vec<String>,
     pub errors: Vec<String>,
+    /// The person stopped the run before every file was handled.
+    pub cancelled: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -371,8 +382,14 @@ pub fn sync_with_progress(
 ) -> Result<SyncReport, SyncError> {
     progress(SyncProgress::stage("scan"));
     let local = scan_local(root)?;
+    if opts.cancelled() {
+        return Ok(SyncReport { cancelled: true, ..SyncReport::default() });
+    }
     progress(SyncProgress::stage("list"));
     let remote_list = remote.list()?;
+    if opts.cancelled() {
+        return Ok(SyncReport { cancelled: true, ..SyncReport::default() });
+    }
     let mut remote_map = BTreeMap::new();
     for f in remote_list {
         if is_synced_path(&f.path) {
@@ -437,6 +454,10 @@ pub fn sync_with_progress(
     let mut remote_writes: Vec<String> = Vec::new();
     let total = plans.len();
     for (i, (rel, plan, lhash)) in plans.into_iter().enumerate() {
+        if opts.cancelled() {
+            ctx.report.cancelled = true;
+            break;
+        }
         progress(SyncProgress { stage: "files", done: i, total, path: rel.clone() });
         let (writes, copies) = (ctx.report.uploaded + ctx.report.removed_remote, ctx.report.conflicts.len());
         let result = run_one(&mut ctx, state, remote, &rel, plan, lhash);
@@ -660,7 +681,7 @@ mod tests {
     }
 
     fn opts() -> SyncOptions {
-        SyncOptions { conflict_label: "2026-11-28 2040 Phone".into(), max_bytes: 1 << 20, allow_mass_delete: false, now_ms: 1 }
+        SyncOptions { conflict_label: "2026-11-28 2040 Phone".into(), max_bytes: 1 << 20, allow_mass_delete: false, now_ms: 1, cancel: None }
     }
 
     fn write(root: &Path, rel: &str, body: &str) {
