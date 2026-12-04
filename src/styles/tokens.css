@@ -117,8 +117,10 @@
 [data-radius="sharp"] { --radius-unit: 4px; }
 [data-radius="balanced"] { --radius-unit: 11px; }
 [data-radius="soft"] { --radius-unit: 16px; }
-[data-density="compact"] { --space: 6px; font-size: 13.5px; }
-[data-density="comfortable"] { --space: 8px; font-size: 14.5px; }
+/* Density: spacing of rows, buttons and panels (the text size has its own setting). */
+[data-density="compact"] { --space: 6px; --gap: 4px; }
+[data-density="comfortable"] { --space: 8px; }
+[data-density="spacious"] { --space: 11px; --gap: 9px; }
 
 /* Accessibility mode: stronger focus, opaque panels for contrast, no motion. */
 [data-a11y="true"] {

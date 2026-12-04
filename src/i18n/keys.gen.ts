@@ -2134,6 +2134,22 @@ export interface MessageArgs {
   "toptabs-move-later": undefined;
   "ribbon-shutter-close": undefined;
   "ribbon-shutter-open": undefined;
+  "density-spacious": undefined;
+  "type-style": undefined;
+  "type-style-hint": undefined;
+  "type-style-default": undefined;
+  "type-style-editorial": undefined;
+  "type-style-book": undefined;
+  "type-style-modern": undefined;
+  "type-style-academic": undefined;
+  "type-style-friendly": undefined;
+  "type-style-technical": undefined;
+  "type-style-persian": undefined;
+  "type-sample-heading": undefined;
+  "type-sample-text": undefined;
+  "type-sample-item": undefined;
+  "pref-live-preview": undefined;
+  "pref-live-preview-hint": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -4271,5 +4287,21 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "toptabs-move-earlier",
   "toptabs-move-later",
   "ribbon-shutter-close",
-  "ribbon-shutter-open"
+  "ribbon-shutter-open",
+  "density-spacious",
+  "type-style",
+  "type-style-hint",
+  "type-style-default",
+  "type-style-editorial",
+  "type-style-book",
+  "type-style-modern",
+  "type-style-academic",
+  "type-style-friendly",
+  "type-style-technical",
+  "type-style-persian",
+  "type-sample-heading",
+  "type-sample-text",
+  "type-sample-item",
+  "pref-live-preview",
+  "pref-live-preview-hint"
 ];

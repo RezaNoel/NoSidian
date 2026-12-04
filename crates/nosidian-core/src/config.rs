@@ -46,6 +46,7 @@ pub enum Density {
     Compact,
     #[default]
     Comfortable,
+    Spacious,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

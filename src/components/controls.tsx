@@ -36,13 +36,15 @@ export function Choice<T extends string>(props: { legend: string; options: { val
   );
 }
 
-export function Toggle(props: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {
+export function Toggle(props: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void; /** Shown right after the label, such as a play button. */ after?: JSX.Element }) {
   return (
-    <label class="toggle">
+    <label class="toggle" classList={{ "has-after": !!props.after }}>
       <span class="toggle-text">
         <strong>{props.label}</strong>
         {props.hint && <span class="hint">{props.hint}</span>}
       </span>
+      {props.after}
+      {props.after && <span class="toggle-fill" />}
       <input type="checkbox" role="switch" checked={props.checked} onChange={(e) => { props.onChange(e.currentTarget.checked); announce(t("announce-setting-saved")); }} />
     </label>
   );

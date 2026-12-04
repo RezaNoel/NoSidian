@@ -256,7 +256,9 @@ export function FileTree() {
   const onDragStart = (e: DragEvent, n: TreeNode) => {
     e.dataTransfer?.setData(DRAG_TYPE, n.path);
     e.dataTransfer?.setData("text/plain", n.path);
-    if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+    // "all": folders take it as a move, an open note as a link. With "move"
+    // only, the editor's link drop was refused and nothing happened.
+    if (e.dataTransfer) e.dataTransfer.effectAllowed = "all";
     setDragging(n.path);
   };
   const onDragOver = (e: DragEvent, folder: string) => {

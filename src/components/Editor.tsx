@@ -19,29 +19,30 @@ import { formatDailyName } from "../lib/dates";
 import { createResource } from "solid-js";
 import { pref } from "../state/prefs";
 import { embedDroppedFiles, hasOsFiles } from "../state/dropFiles";
+import { livePreview, sourceLines } from "./livePreview";
+import { followLink } from "./Reader";
 
 const highlight = HighlightStyle.define([
-  { tag: tg.heading1, fontSize: "1.4em", fontWeight: "700", color: "var(--text-primary)" },
-  { tag: tg.heading2, fontSize: "1.22em", fontWeight: "700", color: "var(--text-primary)" },
-  { tag: tg.heading3, fontSize: "1.08em", fontWeight: "650", color: "var(--text-primary)" },
-  { tag: [tg.heading4, tg.heading5, tg.heading6], fontWeight: "650" },
+  // Heading size, face and colour come from the line classes (livePreview.ts) and the type style.
+  { tag: [tg.heading1, tg.heading2, tg.heading3, tg.heading4, tg.heading5, tg.heading6], fontWeight: "inherit", color: "inherit" },
   { tag: tg.strong, fontWeight: "700" },
   { tag: tg.emphasis, fontStyle: "italic" },
   { tag: tg.strikethrough, textDecoration: "line-through" },
   { tag: [tg.link, tg.url], color: "var(--accent)" },
   { tag: tg.monospace, fontFamily: "var(--font-mono)", color: "var(--code-fg)" },
   { tag: [tg.processingInstruction, tg.meta, tg.punctuation, tg.contentSeparator], color: "var(--text-muted)" },
-  { tag: tg.quote, color: "var(--text-secondary)", fontStyle: "italic" },
+  { tag: tg.quote, color: "var(--text-secondary)" },
 ]);
 
 const theme = EditorView.theme({
-  "&": { height: "100%", backgroundColor: "transparent", color: "var(--text-primary)", fontSize: "var(--editor-font-size)" },
+  "&": { height: "100%", backgroundColor: "transparent", color: "var(--text-primary)", fontSize: "calc(var(--editor-font-size) * var(--note-scale, 1))" },
   // The pane around the editor scrolls (so the properties above the text scroll with it).
   ".cm-scroller": { fontFamily: "var(--font-editor)", lineHeight: "var(--editor-line-height)", overflow: "visible" },
   ".cm-content": { maxWidth: "var(--editor-max-width)", margin: "0 auto", padding: "28px 28px 40vh", caretColor: "var(--accent)" },
   ".cm-line": { padding: "0" },
   ".cm-cursor": { borderInlineStartColor: "var(--accent)", borderInlineStartWidth: "2px" },
   ".cm-activeLine": { backgroundColor: "var(--active-line)" },
+  "&:not(.cm-focused) .cm-activeLine": { backgroundColor: "transparent" },
   "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": { backgroundColor: "var(--accent-soft) !important" },
   ".cm-searchMatch": { backgroundColor: "var(--accent-soft)", outline: "1px solid var(--accent-border)" },
   ".cm-panels": { backgroundColor: "var(--bg-modal)", color: "var(--text-primary)", borderColor: "var(--border)" },
@@ -61,6 +62,7 @@ function prefExtensions(): Extension[] {
     EditorView.contentAttributes.of({ spellcheck: String(pref("spellcheck")) }),
     pref("foldHeadings") ? [foldGutter(), keymap.of(foldKeymap)] : [],
     pref("autopairMarkdown") ? markdownPairs : [],
+    pref("livePreview") ? livePreview(followLink, (u) => void backend.openUrl(u)) : sourceLines,
   ];
 }
 
@@ -284,8 +286,14 @@ export function Editor(props: { path: string }) {
               const from = e.dataTransfer?.getData(TREE_DRAG);
               if (from) {
                 e.preventDefault();
-                const at = v.posAtCoords({ x: e.clientX, y: e.clientY }) ?? v.state.selection.main.head;
-                const text = internalLink(from, props.path);
+                let at = v.posAtCoords({ x: e.clientX, y: e.clientY }) ?? v.state.selection.main.head;
+                // Dropped inside a word: put the link after that word.
+                const ln = v.state.doc.lineAt(at);
+                while (at < ln.to && at > ln.from && /\S/.test(v.state.sliceDoc(at - 1, at)) && /\S/.test(v.state.sliceDoc(at, at + 1))) at++;
+                // Keep a space on each side so the link never sticks to a word.
+                const before = at > 0 ? v.state.sliceDoc(at - 1, at) : "";
+                const after = v.state.sliceDoc(at, at + 1);
+                const text = `${before && !/\s/.test(before) ? " " : ""}${internalLink(from, props.path)}${after && !/\s/.test(after) ? " " : ""}`;
                 v.dispatch({ changes: { from: at, insert: text }, selection: { anchor: at + text.length } });
                 v.focus();
                 return true;

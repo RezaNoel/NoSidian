@@ -23,7 +23,7 @@ export function themeIsNew(id: ThemeId, now = new Date()): boolean {
 export type ExperienceLevel = "beginner" | "intermediate" | "advanced";
 export type UseCase = "study-languages" | "writing" | "projects-coding" | "general";
 export type RadiusScale = "sharp" | "balanced" | "soft";
-export type Density = "compact" | "comfortable";
+export type Density = "compact" | "comfortable" | "spacious";
 
 export type ModuleId =
   | "dashboard" | "flashcards" | "media-shelf" | "people" | "knowledge-graph" | "mindmap" | "canvas"

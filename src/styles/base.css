@@ -82,6 +82,17 @@ button { cursor: pointer; }
 .backdrop span:nth-child(2) { --c: var(--mesh-2); inset-block-end: -24vmax; inset-inline-end: -14vmax; animation-delay: -9s; animation-duration: 31s; }
 .backdrop span:nth-child(3) { --c: var(--mesh-3); inset-block-start: 22%; inset-inline-start: 36%; inline-size: 42vmax; block-size: 42vmax; opacity: 0.3; animation-delay: -17s; animation-duration: 22s; }
 [data-mesh="static"] .backdrop span { animation: none; }
+/* Light model: the mesh is so soft that blurring it changes nothing you can
+   see, so while it moves the main panels stop re-blurring it. Each step of
+   the drift is then a plain move of three cached layers on the GPU instead of
+   a fresh blur of every panel. Themes with snow or rain behind the panels
+   keep the blur. */
+html[data-mesh="true"]:not([data-theme="christmas"]):not([data-theme="matrix"]) :is(.ribbon, .sidebar, .main, .statusbar).glass,
+html[data-mesh="true"]:not([data-theme="christmas"]):not([data-theme="matrix"]) .titlebar {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+html[data-mesh="true"]:not([data-theme="christmas"]):not([data-theme="matrix"]) .backdrop span { opacity: 0.5; }
+html[data-mesh="true"]:not([data-theme="christmas"]):not([data-theme="matrix"]) .backdrop span:nth-child(3) { opacity: 0.36; }
 [data-mesh="false"] .backdrop span { opacity: 0; animation: none; }
 /* While sweeping snow or leaves the pointer is a shovel or a broom. */
 html[data-sweep], html[data-sweep] * { cursor: var(--sweep-cursor) !important; }

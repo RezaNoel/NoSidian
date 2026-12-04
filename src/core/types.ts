@@ -91,7 +91,7 @@ export interface AppearanceConfig {
   editorLineHeight: number;
   editorMaxWidth: number;
   radiusScale: 'sharp' | 'balanced' | 'soft';
-  density: 'compact' | 'comfortable';
+  density: 'compact' | 'comfortable' | 'spacious';
 }
 
 export type FileIconId =

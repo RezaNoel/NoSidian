@@ -3,6 +3,7 @@
 // rows: icon and label at the start, the control at the end.
 import { DatePicker } from "../DatePicker";
 import { FontPicker } from "./FontPicker";
+import { TYPE_STYLES } from "../../core/typeStyles";
 import { For, Index, Show, createSignal, type JSX } from "solid-js";
 import {
   AlignJustify, ArrowDownUp, Blocks, BookOpenCheck, Brush, CalendarDays, CaseSensitive, Columns2, Contrast, Droplets,
@@ -10,7 +11,7 @@ import {
   MessageSquareText, Monitor, Music2, Palette, PanelTop, PartyPopper, Play, Plus, Rocket, RotateCcw, Ruler, ScanEye,
   Sparkles, SpellCheck, SquareRadical, Trash2, User, Library as VaultIcon, Volume2, VolumeX, RefreshCw, Brackets, Type, Cake,
   ListChecks, Paperclip, Film, Link2, Users, Network,
-  LayoutGrid, Bookmark,
+  LayoutGrid, Bookmark, Heading,
 } from "lucide-solid";
 import { t, type MessageKey } from "../../i18n";
 import { LANGUAGES, type LanguageCode } from "../../i18n/languages";
@@ -237,6 +238,31 @@ function ThemePicker() {
   );
 }
 
+/** Matched heading and text faces, each tile drawn in its own style. */
+function TypeStylePicker() {
+  return (
+    <div class="set-block">
+      <span class="set-label"><span>{t("type-style")}</span><small>{t("type-style-hint")}</small></span>
+      <div class="type-grid" role="radiogroup" aria-label={t("type-style")}>
+        <For each={TYPE_STYLES}>
+          {(s) => (
+            <button role="radio" aria-checked={pref("typeStyle") === s.id} class="type-tile" onClick={() => setPref("typeStyle", s.id)}
+              style={{ "--tile-h": s.heading || "var(--font-ui)", "--tile-b": s.body || "var(--font-ui)", "--tile-accent": s.vars["--h1-color"] ?? "var(--text-primary)" }}>
+              <span class="type-sample" aria-hidden="true">
+                <b>{t("type-sample-heading")}</b>
+                <i class="type-rule" style={{ "border-block-end": s.vars["--h1-rule"] ?? s.vars["--h2-rule"] ?? "1px solid var(--border)", "inline-size": s.vars["--h1-rule-width"] ?? "100%" }} />
+                <span>{t("type-sample-text")}</span>
+                <span class="type-bullet"><em style={{ color: s.vars["--bullet-color"] ?? "var(--text-muted)" }}>{(s.vars["--bullet"] ?? "'•'").replace(/'/g, "")}</em>{t("type-sample-item")}</span>
+              </span>
+              <span class="type-name">{t(`type-style-${s.id}` as MessageKey)}</span>
+            </button>
+          )}
+        </For>
+      </div>
+    </div>
+  );
+}
+
 function AccentPicker() {
   const fixed = () => settings.appearance.theme === "christmas" || settings.appearance.theme === "matrix";
   return (
@@ -324,10 +350,8 @@ export const ENTRIES: Entry[] = [
       onChange={(v) => setPref("startup", v)} />
   ), { tags: "open launch start begin home" }),
   e("you", Music2, ["personal-startup-sound"], () => (
-    <div class="set-row">
-      <button class="icon-btn" title={t("personal-sound-test")} aria-label={t("personal-sound-test")} onClick={playStartSound}><Play /></button>
-      <Toggle label={t("personal-startup-sound")} checked={personal.state.startupSound} onChange={(v) => personal.update((p) => { p.startupSound = v; })} />
-    </div>
+    <Toggle label={t("personal-startup-sound")} checked={personal.state.startupSound} onChange={(v) => personal.update((p) => { p.startupSound = v; })}
+      after={<button class="icon-btn sm toggle-play" title={t("personal-sound-test")} aria-label={t("personal-sound-test")} onClick={(e) => { e.preventDefault(); playStartSound(); }}><Play /></button>} />
   ), { tags: "sound chime audio welcome launch" }),
   e("you", MessageSquareText, ["personal-greet"], () => (
     <Toggle label={t("personal-greet")} checked={personal.state.greet} onChange={(v) => personal.update((p) => { p.greet = v; })} />
@@ -341,6 +365,7 @@ export const ENTRIES: Entry[] = [
   e("appearance", Type, ["field-ui-font", "font-search", "font-load-system"], () => (
     <Row label={t("field-ui-font")}>{() => <FontPicker label={t("field-ui-font")} value={settings.appearance.uiFont} onChange={(v) => updateSettings((c) => { c.appearance.uiFont = v; })} />}</Row>
   ), { tags: "font typeface family typography face system google", wide: true }),
+  e("appearance", Heading, ["type-style", "type-style-hint", ...TYPE_STYLES.map((x) => `type-style-${x.id}` as MessageKey)], () => <TypeStylePicker />, { tags: "typography font heading title list bullet quote style pairing serif sans preset beautiful", wide: true }),
   e("appearance", Type, ["field-ui-font-size"], () => (
     <Range label={t("field-ui-font-size")} value={settings.appearance.uiFontSize ?? 16} min={12} max={20} step={1} show={(v) => `${v}px`} onChange={(v) => updateSettings((c) => { c.appearance.uiFontSize = v; })} />
   ), { tags: "text size bigger smaller menus interface" }),
@@ -355,9 +380,9 @@ export const ENTRIES: Entry[] = [
       options={(["sharp", "balanced", "soft"] as const).map((v) => ({ value: v, label: t(`radius-${v}`) }))}
       onChange={(v) => updateSettings((c) => { c.appearance.radius = v; })} />
   ), { tags: "corners round rounded square" }),
-  e("appearance", undefined, ["field-density", "density-compact", "density-comfortable"], () => (
+  e("appearance", undefined, ["field-density", "density-compact", "density-comfortable", "density-spacious"], () => (
     <Segmented<Density> label={t("field-density")} value={settings.appearance.density}
-      options={(["compact", "comfortable"] as const).map((v) => ({ value: v, label: t(`density-${v}`) }))}
+      options={(["compact", "comfortable", "spacious"] as const).map((v) => ({ value: v, label: t(`density-${v}`) }))}
       onChange={(v) => updateSettings((c) => { c.appearance.density = v; })} />
   ), { tags: "size spacing compact small big font" }),
   e("appearance", undefined, ["focus-profile", "focus-clean-minimal", "focus-deep-writing", "focus-review-quiz", "focus-full-studio"], () => (
@@ -378,6 +403,7 @@ export const ENTRIES: Entry[] = [
       options={([["editor", FileText], ["split", Columns2], ["reader", BookOpenCheck]] as const).map(([v, icon]) => ({ value: v, label: t(`mode-${v}`), icon }))}
       onChange={(v) => setPref("editorDefaultMode", v)} />
   ), { tags: "view preview read edit split open" }),
+  e("editor", Eye, ["pref-live-preview", "pref-live-preview-hint"], () => <PrefToggle k="livePreview" label={t("pref-live-preview")} hint={t("pref-live-preview-hint")} />, { tags: "live preview render wysiwyg markdown hide symbols obsidian edit line" }),
   e("editor", Type, ["editor-typeface", "font-app-default", "font-search"], () => (
     <Row label={t("editor-typeface")}>{() => <FontPicker label={t("editor-typeface")} allowDefault value={pref("editorFont")} onChange={(v) => setPref("editorFont", v)} />}</Row>
   ), { tags: "font typeface family typography face writing", wide: true }),
