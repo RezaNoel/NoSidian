@@ -1951,6 +1951,17 @@ vault-android-access-body = 보관함은 휴대폰의 폴더예요. 열려면 No
 vault-android-access-allow = 설정 열기
 vault-android-access-denied = NoSidian이 아직 파일에 접근할 수 없어서 이 폴더를 열 수 없어요.
 vault-android-unsupported = 휴대폰 내부 저장소나 SD 카드의 폴더를 고르세요.
+
+## Web version (PWA)
+web-sync-about = 웹 버전입니다. 보관함은 Google 드라이브의 NoSidian 폴더 자체입니다. 여기서 바꾼 내용은 바로 그곳에 저장되고, 다른 기기의 변경은 동기화할 때 들어옵니다.
+web-drive-title = Google 드라이브의 보관함
+web-drive-signin-hint = 데스크톱 앱과 휴대폰 앱이 Google 드라이브에 둔 보관함을 열려면 Google로 로그인하세요.
+web-drive-none = 드라이브에 아직 보관함이 없습니다. 데스크톱이나 휴대폰 앱의 설정 › 동기화에서 Google 드라이브를 켜거나 여기서 새 보관함을 만드세요.
+web-drive-create = Google 드라이브에 새 보관함
+web-drive-loading = 보관함 불러오는 중
+web-drive-not-configured = 이 사이트에는 아직 Google 로그인이 설정되지 않았습니다.
+web-drive-refresh = 목록 새로 고침
+web-vault-subtitle = 보관함은 일반 Markdown 파일이 담긴 폴더입니다. 여기서는 Google 드라이브의 폴더이며, 데스크톱 앱과 휴대폰 앱이 동기화하는 바로 그 폴더입니다.
 sync-github = GitHub
 sync-github-about = 노트는 내 GitHub 계정의 비공개 저장소에 모든 변경 기록과 함께 보관됩니다. 무료 계정이면 충분하고 Git을 몰라도 됩니다.
 sync-github-unavailable = 이 NoSidian은 GitHub 로그인 없이 빌드되었습니다.
@@ -2160,3 +2171,6 @@ bm-source = 출처
 bm-delete-title = 이 북마크를 삭제할까요?
 bm-delete-body = { $name }은(는) 휴지통으로 갑니다.
 srs-mark-is-card = 이미 카드입니다. 표시해도 이 줄은 바뀌지 않습니다.
+web-github-title = GitHub의 보관함
+web-github-none = GitHub 계정에 아직 보관함 저장소가 없습니다. 데스크톱이나 휴대폰 앱의 설정 › 동기화에서 GitHub를 켜거나 여기서 새 보관함을 만드세요.
+web-github-create = GitHub에 새 보관함

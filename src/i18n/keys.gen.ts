@@ -2020,6 +2020,15 @@ export interface MessageArgs {
   "vault-android-access-allow": undefined;
   "vault-android-access-denied": undefined;
   "vault-android-unsupported": undefined;
+  "web-sync-about": undefined;
+  "web-drive-title": undefined;
+  "web-drive-signin-hint": undefined;
+  "web-drive-none": undefined;
+  "web-drive-create": undefined;
+  "web-drive-loading": undefined;
+  "web-drive-not-configured": undefined;
+  "web-drive-refresh": undefined;
+  "web-vault-subtitle": undefined;
   "sync-github": undefined;
   "sync-github-about": undefined;
   "sync-github-unavailable": undefined;
@@ -2118,6 +2127,9 @@ export interface MessageArgs {
   "bm-delete-title": undefined;
   "bm-delete-body": { name: string | number };
   "srs-mark-is-card": undefined;
+  "web-github-title": undefined;
+  "web-github-none": undefined;
+  "web-github-create": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -4142,6 +4154,15 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "vault-android-access-allow",
   "vault-android-access-denied",
   "vault-android-unsupported",
+  "web-sync-about",
+  "web-drive-title",
+  "web-drive-signin-hint",
+  "web-drive-none",
+  "web-drive-create",
+  "web-drive-loading",
+  "web-drive-not-configured",
+  "web-drive-refresh",
+  "web-vault-subtitle",
   "sync-github",
   "sync-github-about",
   "sync-github-unavailable",
@@ -4239,5 +4260,8 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "bm-source",
   "bm-delete-title",
   "bm-delete-body",
-  "srs-mark-is-card"
+  "srs-mark-is-card",
+  "web-github-title",
+  "web-github-none",
+  "web-github-create"
 ];

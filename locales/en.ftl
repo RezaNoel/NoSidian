@@ -2114,6 +2114,17 @@ vault-android-access-body = A vault is a folder on your phone. To open one, NoSi
 vault-android-access-allow = Open settings
 vault-android-access-denied = NoSidian still has no access to your files, so it can't open that folder.
 vault-android-unsupported = Pick a folder in the phone's own storage or on an SD card.
+
+## Web version (PWA)
+web-sync-about = This is the web version. Your vault is the NoSidian folder in your Google Drive: what you change here is saved there right away, and changes from your other devices arrive when it syncs.
+web-drive-title = Your vaults in Google Drive
+web-drive-signin-hint = Sign in with Google to open the vaults that the desktop and phone apps keep in Google Drive.
+web-drive-none = There is no vault in your Drive yet. Turn on Google Drive in Settings › Sync in the desktop or phone app, or make a new vault here.
+web-drive-create = New vault in Google Drive
+web-drive-loading = Loading vaults
+web-drive-not-configured = Google sign-in is not set up for this site yet.
+web-drive-refresh = Reload the list
+web-vault-subtitle = A vault is a folder of plain Markdown files. Here it is a folder in your Google Drive, the same one your desktop and phone apps sync to.
 sync-github = GitHub
 sync-github-about = Your notes are kept in a private repository in your own GitHub account, with the history of every change. A free account is enough, and you do not need to know anything about Git.
 sync-github-unavailable = This copy of NoSidian was built without GitHub sign-in.
@@ -2221,3 +2232,6 @@ bm-source = Source
 bm-delete-title = Delete this bookmark?
 bm-delete-body = { $name } moves to the trash.
 srs-mark-is-card = Already a card. Marking leaves this line as it is.
+web-github-title = Your vaults on GitHub
+web-github-none = There is no vault repository in your GitHub account yet. Turn on GitHub in Settings › Sync in the desktop or phone app, or make a new vault here.
+web-github-create = New vault on GitHub

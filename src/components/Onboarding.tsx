@@ -1,6 +1,7 @@
 // First-launch wizard, in the required order:
 // language → experience level → personalization → vault.
 import { flushAll } from "../state/flush";
+import { isWeb } from "../web/env";
 import { For, Match, Show, Switch, createEffect, on } from "solid-js";
 import { ArrowLeft, ArrowRight, Check } from "lucide-solid";
 import { locale, t } from "../i18n";
@@ -111,7 +112,7 @@ export function Onboarding(props: { onFinish: () => void }) {
             </div>
           </Match>
           <Match when={step() === 3}>
-            <p class="ob-hint">{t("vault-welcome-subtitle")}</p>
+            <p class="ob-hint">{t(isWeb() ? "web-vault-subtitle" : "vault-welcome-subtitle")}</p>
             <VaultPicker onDone={finish} />
           </Match>
         </Switch>

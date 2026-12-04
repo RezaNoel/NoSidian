@@ -1968,6 +1968,17 @@ vault-android-access-body = Una bóveda es una carpeta de tu teléfono. Para abr
 vault-android-access-allow = Abrir ajustes
 vault-android-access-denied = NoSidian todavía no tiene acceso a tus archivos, así que no puede abrir esa carpeta.
 vault-android-unsupported = Elige una carpeta del almacenamiento del teléfono o de una tarjeta SD.
+
+## Web version (PWA)
+web-sync-about = Esta es la versión web. Tu bóveda es la carpeta NoSidian de tu Google Drive: lo que cambies aquí se guarda allí al momento y los cambios de tus otros dispositivos llegan al sincronizar.
+web-drive-title = Tus bóvedas en Google Drive
+web-drive-signin-hint = Inicia sesión con Google para abrir las bóvedas que las apps de escritorio y de móvil guardan en Google Drive.
+web-drive-none = Aún no hay ninguna bóveda en tu Drive. Activa Google Drive en Ajustes › Sincronización en la app de escritorio o de móvil, o crea una bóveda nueva aquí.
+web-drive-create = Nueva bóveda en Google Drive
+web-drive-loading = Cargando bóvedas
+web-drive-not-configured = El inicio de sesión con Google aún no está configurado en este sitio.
+web-drive-refresh = Recargar la lista
+web-vault-subtitle = Una bóveda es una carpeta de archivos Markdown. Aquí es una carpeta de tu Google Drive, la misma que sincronizan las apps de escritorio y de móvil.
 sync-github = GitHub
 sync-github-about = Tus notas se guardan en un repositorio privado de tu propia cuenta de GitHub, con el historial de cada cambio. Basta una cuenta gratuita y no necesitas saber nada de Git.
 sync-github-unavailable = Esta copia de NoSidian se compiló sin inicio de sesión de GitHub.
@@ -2204,3 +2215,6 @@ bm-source = Fuente
 bm-delete-title = ¿Borrar este marcador?
 bm-delete-body = { $name } irá a la papelera.
 srs-mark-is-card = Ya es una tarjeta. Marcar no cambia esta línea.
+web-github-title = Tus bóvedas en GitHub
+web-github-none = Aún no hay ningún repositorio de bóveda en tu cuenta de GitHub. Activa GitHub en Ajustes › Sincronización en la app de escritorio o de móvil, o crea una bóveda nueva aquí.
+web-github-create = Nueva bóveda en GitHub

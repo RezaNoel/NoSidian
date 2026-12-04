@@ -1951,6 +1951,17 @@ vault-android-access-body = 仓库是手机上的一个文件夹。要打开它�
 vault-android-access-allow = 打开设置
 vault-android-access-denied = NoSidian 仍然无法访问你的文件，所以打不开这个文件夹。
 vault-android-unsupported = 请选择手机自身存储或 SD 卡中的文件夹。
+
+## Web version (PWA)
+web-sync-about = 这是网页版。你的库就是 Google 云端硬盘里的 NoSidian 文件夹：在这里的修改会立刻保存到那里，其他设备的修改会在同步时到达。
+web-drive-title = Google 云端硬盘中的库
+web-drive-signin-hint = 使用 Google 登录，打开电脑版和手机版保存在 Google 云端硬盘中的库。
+web-drive-none = 你的云端硬盘里还没有库。请在电脑版或手机版的设置 › 同步中打开 Google 云端硬盘，或在这里新建一个库。
+web-drive-create = 在 Google 云端硬盘新建库
+web-drive-loading = 正在加载库
+web-drive-not-configured = 此网站尚未设置 Google 登录。
+web-drive-refresh = 重新加载列表
+web-vault-subtitle = 库是一个存放 Markdown 文件的文件夹。这里它是你 Google 云端硬盘中的文件夹，也就是电脑版和手机版同步的那个。
 sync-github = GitHub
 sync-github-about = 笔记保存在你自己 GitHub 账号的私有仓库中，并保留每次修改的历史。免费账号即可，无需了解 Git。
 sync-github-unavailable = 此版本的 NoSidian 未包含 GitHub 登录。
@@ -2160,3 +2171,6 @@ bm-source = 来源
 bm-delete-title = 删除这个书签？
 bm-delete-body = { $name } 将移到回收站。
 srs-mark-is-card = 这一行已经是卡片，标记不会改变它。
+web-github-title = GitHub 上的库
+web-github-none = 你的 GitHub 账户里还没有库仓库。请在电脑版或手机版的设置 › 同步中打开 GitHub，或在这里新建一个库。
+web-github-create = 在 GitHub 新建库

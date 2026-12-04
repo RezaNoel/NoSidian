@@ -1951,6 +1951,17 @@ vault-android-access-body = 保管庫はスマートフォン内のフォルダ�
 vault-android-access-allow = 設定を開く
 vault-android-access-denied = NoSidian にまだファイルへのアクセス権がないため、このフォルダーを開けません。
 vault-android-unsupported = 本体ストレージか SD カードのフォルダーを選んでください。
+
+## Web version (PWA)
+web-sync-about = これはウェブ版です。保管庫は Google ドライブの NoSidian フォルダーそのものです。ここでの変更はすぐにそこへ保存され、ほかの端末の変更は同期のときに届きます。
+web-drive-title = Google ドライブの保管庫
+web-drive-signin-hint = パソコン版とスマホ版が Google ドライブに置いた保管庫を開くには、Google でログインしてください。
+web-drive-none = ドライブにはまだ保管庫がありません。パソコン版かスマホ版の設定 › 同期で Google ドライブをオンにするか、ここで新しい保管庫を作ってください。
+web-drive-create = Google ドライブに新しい保管庫
+web-drive-loading = 保管庫を読み込み中
+web-drive-not-configured = このサイトではまだ Google ログインが設定されていません。
+web-drive-refresh = 一覧を再読み込み
+web-vault-subtitle = 保管庫はプレーンな Markdown ファイルのフォルダーです。ここでは Google ドライブ上のフォルダーで、パソコン版とスマホ版が同期しているものと同じです。
 sync-github = GitHub
 sync-github-about = ノートはあなた自身の GitHub アカウントの非公開リポジトリに、すべての変更履歴と一緒に保存されます。無料アカウントで十分で、Git の知識は不要です。
 sync-github-unavailable = この NoSidian は GitHub サインインなしでビルドされています。
@@ -2160,3 +2171,6 @@ bm-source = 出典
 bm-delete-title = このブックマークを削除しますか?
 bm-delete-body = { $name } はゴミ箱へ移ります。
 srs-mark-is-card = すでにカードです。マークしてもこの行は変わりません。
+web-github-title = GitHub の保管庫
+web-github-none = GitHub アカウントにはまだ保管庫のリポジトリがありません。パソコン版かスマホ版の設定 › 同期で GitHub をオンにするか、ここで新しい保管庫を作ってください。
+web-github-create = GitHub に新しい保管庫

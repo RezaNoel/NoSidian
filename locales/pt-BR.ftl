@@ -1968,6 +1968,17 @@ vault-android-access-body = Um cofre é uma pasta no seu celular. Para abri-lo, 
 vault-android-access-allow = Abrir configurações
 vault-android-access-denied = O NoSidian ainda não tem acesso aos seus arquivos, então não consegue abrir essa pasta.
 vault-android-unsupported = Escolha uma pasta no armazenamento do celular ou em um cartão SD.
+
+## Web version (PWA)
+web-sync-about = Esta é a versão web. Seu cofre é a pasta NoSidian no seu Google Drive: o que você muda aqui é salvo lá na hora, e as mudanças dos seus outros aparelhos chegam ao sincronizar.
+web-drive-title = Seus cofres no Google Drive
+web-drive-signin-hint = Entre com o Google para abrir os cofres que os apps de computador e de celular guardam no Google Drive.
+web-drive-none = Ainda não há nenhum cofre no seu Drive. Ative o Google Drive em Configurações › Sincronização no app de computador ou de celular, ou crie um cofre novo aqui.
+web-drive-create = Novo cofre no Google Drive
+web-drive-loading = Carregando cofres
+web-drive-not-configured = O login com Google ainda não está configurado neste site.
+web-drive-refresh = Recarregar a lista
+web-vault-subtitle = Um cofre é uma pasta de arquivos Markdown simples. Aqui é uma pasta do seu Google Drive, a mesma que os apps de computador e de celular sincronizam.
 sync-github = GitHub
 sync-github-about = Suas notas ficam em um repositório privado na sua própria conta do GitHub, com o histórico de cada alteração. Uma conta gratuita basta e você não precisa saber nada de Git.
 sync-github-unavailable = Esta cópia do NoSidian foi compilada sem login do GitHub.
@@ -2204,3 +2215,6 @@ bm-source = Fonte
 bm-delete-title = Excluir este favorito?
 bm-delete-body = { $name } vai para a lixeira.
 srs-mark-is-card = Já é um cartão. Marcar não muda esta linha.
+web-github-title = Seus cofres no GitHub
+web-github-none = Ainda não há nenhum repositório de cofre na sua conta do GitHub. Ative o GitHub em Configurações › Sincronização no app de computador ou de celular, ou crie um cofre novo aqui.
+web-github-create = Novo cofre no GitHub

@@ -1956,6 +1956,17 @@ vault-android-access-body = Kasa, telefonundaki bir klasördür. Açmak için No
 vault-android-access-allow = Ayarları aç
 vault-android-access-denied = NoSidian'ın hâlâ dosyalarına erişimi yok, bu yüzden klasörü açamıyor.
 vault-android-unsupported = Telefonun kendi belleğinde veya SD kartta bir klasör seç.
+
+## Web version (PWA)
+web-sync-about = Bu web sürümü. Kasanız Google Drive'daki NoSidian klasörünün kendisidir: burada değiştirdikleriniz hemen oraya kaydedilir, diğer cihazlarınızdaki değişiklikler eşitlemede gelir.
+web-drive-title = Google Drive'daki kasalarınız
+web-drive-signin-hint = Masaüstü ve telefon uygulamalarının Google Drive'da tuttuğu kasaları açmak için Google ile oturum açın.
+web-drive-none = Drive'ınızda henüz kasa yok. Masaüstü ya da telefon uygulamasında Ayarlar › Eşitleme'den Google Drive'ı açın veya burada yeni bir kasa oluşturun.
+web-drive-create = Google Drive'da yeni kasa
+web-drive-loading = Kasalar yükleniyor
+web-drive-not-configured = Bu site için Google ile oturum açma henüz ayarlanmadı.
+web-drive-refresh = Listeyi yeniden yükle
+web-vault-subtitle = Kasa, düz Markdown dosyalarından oluşan bir klasördür. Burada Google Drive'ınızdaki, masaüstü ve telefon uygulamalarının eşitlendiği klasörün ta kendisidir.
 sync-github = GitHub
 sync-github-about = Notların kendi GitHub hesabındaki gizli bir depoda, her değişikliğin geçmişiyle birlikte tutulur. Ücretsiz bir hesap yeterli ve Git hakkında bir şey bilmen gerekmez.
 sync-github-unavailable = Bu NoSidian kopyası GitHub girişi olmadan derlendi.
@@ -2168,3 +2179,6 @@ bm-source = Kaynak
 bm-delete-title = Bu yer imi silinsin mi?
 bm-delete-body = { $name } çöp kutusuna gider.
 srs-mark-is-card = Zaten bir kart. İşaretlemek bu satırı değiştirmez.
+web-github-title = GitHub'daki kasalarınız
+web-github-none = GitHub hesabınızda henüz kasa deposu yok. Masaüstü ya da telefon uygulamasında Ayarlar › Eşitleme'den GitHub'ı açın veya burada yeni bir kasa oluşturun.
+web-github-create = GitHub'da yeni kasa

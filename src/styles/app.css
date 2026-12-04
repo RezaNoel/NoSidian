@@ -911,3 +911,5 @@ label.btn:focus-within { box-shadow: var(--focus-ring); }
 .tab.pinned { flex: none; min-inline-size: 0; max-inline-size: 150px; }
 .tab.pinned .tab-main { padding-inline: 10px 12px; }
 .tab.pinned .tab-pin { color: var(--accent); opacity: 1; transform: rotate(45deg); }
+/* Browser version: GitHub sign-in code */
+.gh-code-value { font-size: 1.6em; letter-spacing: 0.12em; font-family: var(--font-mono, monospace); text-align: center; padding: 10px; border-radius: 10px; background: rgb(var(--l2) / 0.9); overflow-wrap: anywhere; }

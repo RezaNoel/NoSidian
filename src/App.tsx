@@ -1,4 +1,5 @@
 // Root: boots into the first-launch wizard or straight into the last vault.
+import { isWeb } from "./web/env";
 import { petEvent, petWelcome, startPetTalk } from "./state/petTalk";
 import { installBackNav } from "./state/backNav";
 import { HoverPreview } from "./components/HoverPreview";
@@ -122,7 +123,7 @@ export function App() {
           <main class="onboarding" id="main">
             <div class="onboarding-card glass-modal">
               <h1>{t("vault-welcome-title")}</h1>
-              <p class="ob-hint">{t("vault-welcome-subtitle")}</p>
+              <p class="ob-hint">{t(isWeb() ? "web-vault-subtitle" : "vault-welcome-subtitle")}</p>
               <VaultPicker onDone={() => setPhase("workspace")} showRecent />
             </div>
           </main>

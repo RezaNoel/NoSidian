@@ -1968,6 +1968,17 @@ vault-android-access-body = Ein Tresor ist ein Ordner auf deinem Telefon. Um ihn
 vault-android-access-allow = Einstellungen öffnen
 vault-android-access-denied = NoSidian hat noch keinen Zugriff auf deine Dateien und kann den Ordner deshalb nicht öffnen.
 vault-android-unsupported = Wähle einen Ordner im Telefonspeicher oder auf einer SD-Karte.
+
+## Web version (PWA)
+web-sync-about = Das ist die Webversion. Dein Tresor ist der NoSidian-Ordner in deinem Google Drive: Was du hier änderst, wird sofort dort gespeichert, und Änderungen deiner anderen Geräte kommen beim Synchronisieren an.
+web-drive-title = Deine Tresore in Google Drive
+web-drive-signin-hint = Melde dich mit Google an, um die Tresore zu öffnen, die die Desktop- und Handy-App in Google Drive ablegen.
+web-drive-none = In deinem Drive gibt es noch keinen Tresor. Schalte Google Drive in der Desktop- oder Handy-App unter Einstellungen › Sync ein oder lege hier einen neuen Tresor an.
+web-drive-create = Neuer Tresor in Google Drive
+web-drive-loading = Tresore werden geladen
+web-drive-not-configured = Die Google-Anmeldung ist für diese Seite noch nicht eingerichtet.
+web-drive-refresh = Liste neu laden
+web-vault-subtitle = Ein Tresor ist ein Ordner mit einfachen Markdown-Dateien. Hier ist es ein Ordner in deinem Google Drive, derselbe, mit dem sich die Desktop- und Handy-App synchronisieren.
 sync-github = GitHub
 sync-github-about = Deine Notizen liegen in einem privaten Repository in deinem eigenen GitHub-Konto, mit dem Verlauf jeder Änderung. Ein kostenloses Konto reicht, und du musst nichts über Git wissen.
 sync-github-unavailable = Diese NoSidian-Version wurde ohne GitHub-Anmeldung gebaut.
@@ -2204,3 +2215,6 @@ bm-source = Quelle
 bm-delete-title = Dieses Lesezeichen löschen?
 bm-delete-body = { $name } kommt in den Papierkorb.
 srs-mark-is-card = Schon eine Karte. Markieren ändert diese Zeile nicht.
+web-github-title = Deine Tresore auf GitHub
+web-github-none = In deinem GitHub-Konto gibt es noch kein Tresor-Repository. Schalte GitHub in der Desktop- oder Handy-App unter Einstellungen › Sync ein oder lege hier einen neuen Tresor an.
+web-github-create = Neuer Tresor auf GitHub

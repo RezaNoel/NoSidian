@@ -1968,6 +1968,17 @@ vault-android-access-body = Un vault è una cartella sul telefono. Per aprirlo, 
 vault-android-access-allow = Apri impostazioni
 vault-android-access-denied = NoSidian non ha ancora accesso ai tuoi file, quindi non può aprire quella cartella.
 vault-android-unsupported = Scegli una cartella nella memoria del telefono o su una scheda SD.
+
+## Web version (PWA)
+web-sync-about = Questa è la versione web. Il tuo vault è la cartella NoSidian nel tuo Google Drive: ciò che modifichi qui viene salvato subito lì, e le modifiche degli altri dispositivi arrivano alla sincronizzazione.
+web-drive-title = I tuoi vault in Google Drive
+web-drive-signin-hint = Accedi con Google per aprire i vault che le app per computer e telefono tengono in Google Drive.
+web-drive-none = Nel tuo Drive non c'è ancora nessun vault. Attiva Google Drive in Impostazioni › Sincronizzazione nell'app per computer o telefono, oppure crea qui un nuovo vault.
+web-drive-create = Nuovo vault in Google Drive
+web-drive-loading = Caricamento dei vault
+web-drive-not-configured = L'accesso con Google non è ancora configurato per questo sito.
+web-drive-refresh = Ricarica l'elenco
+web-vault-subtitle = Un vault è una cartella di semplici file Markdown. Qui è una cartella del tuo Google Drive, la stessa che sincronizzano le app per computer e telefono.
 sync-github = GitHub
 sync-github-about = Le tue note sono conservate in un repository privato del tuo account GitHub, con la cronologia di ogni modifica. Basta un account gratuito e non serve sapere nulla di Git.
 sync-github-unavailable = Questa copia di NoSidian è stata compilata senza accesso a GitHub.
@@ -2204,3 +2215,6 @@ bm-source = Fonte
 bm-delete-title = Eliminare questo segnalibro?
 bm-delete-body = { $name } va nel cestino.
 srs-mark-is-card = È già una scheda. Segnare non cambia questa riga.
+web-github-title = I tuoi vault su GitHub
+web-github-none = Nel tuo account GitHub non c'è ancora nessun repository di vault. Attiva GitHub in Impostazioni › Sincronizzazione nell'app per computer o telefono, oppure crea qui un nuovo vault.
+web-github-create = Nuovo vault su GitHub

@@ -1,5 +1,6 @@
 // Companion card and studio: stats, feeding, play, sleep, renaming, species,
 // accessory shop and custom glTF/GLB models. Coins come from studying.
+import { lazy } from "solid-js";
 import { dismissPetLine, petLine } from "../../state/petTalk";
 import { For, Show, createSignal } from "solid-js";
 import { Cake, Coins, Gamepad2, Heart, Moon, PawPrint, Pencil, Share2, Smile, Star, Sun, Upload, X } from "lucide-solid";
@@ -13,7 +14,8 @@ import { cardFileName, renderPetCard } from "./shareCard";
 import { askText, isMobile, toast } from "../../state/ui";
 import { pref, setPref } from "../../state/prefs";
 import { Modal } from "../Modal";
-import { PetViewport } from "./PetViewport";
+// The 3D companion (three.js, 2.4 MB) loads only when it is shown.
+const PetViewport = lazy(() => import("./PetViewport").then((m) => ({ default: m.PetViewport })));
 import { activePath } from "../../state/vault";
 
 const [studioOpen, setStudioOpen] = createSignal(false);
