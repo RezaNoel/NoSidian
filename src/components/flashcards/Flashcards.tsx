@@ -8,7 +8,7 @@ import { Portal } from "solid-js/web";
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
 import {
   BarChart3, Brain, CircleCheck, CircleX, Clock, Download, Ellipsis, EyeOff, FileText, GraduationCap, Layers, LayoutGrid, List, ListChecks,
-  Folder, Highlighter, Pause, Pencil, Play, Plus, Repeat, RotateCcw, Settings2, Sparkles, Undo2, Upload, Volume2, X, Zap,
+  Folder, FolderOpen, ChevronDown, ChevronRight, Hash, Library, Highlighter, Pause, Pencil, Play, Plus, Repeat, RotateCcw, Settings2, Sparkles, Undo2, Upload, Volume2, X, Zap,
 } from "lucide-solid";
 import { locale, t, type MessageKey } from "../../i18n";
 import { backend } from "../../backend";
@@ -45,6 +45,28 @@ function decks(): string[] {
   }
   return [...set].sort((a, b) => (a.startsWith("#") === b.startsWith("#") ? a.localeCompare(b) : a.startsWith("#") ? 1 : -1));
 }
+interface DeckRow { key: string; name: string; depth: number; hasChildren: boolean; tag: boolean }
+/**
+ * Decks as a tree: a folder deck holds the decks of its subfolders (and
+ * studying it studies them all), so each name shows once, at its own level.
+ * Tag decks follow, nested the same way for tags like #lang/en.
+ */
+function deckTree(): DeckRow[] {
+  const keys = new Set<string>();
+  for (const d of decks()) {
+    const tag = d.startsWith("#");
+    const parts = (tag ? d.slice(1) : d).split("/");
+    for (let i = 1; i <= parts.length; i++) keys.add((tag ? "#" : "") + parts.slice(0, i).join("/"));
+  }
+  const all = [...keys];
+  const sorted = all.sort((a, b) => (a.startsWith("#") === b.startsWith("#") ? a.localeCompare(b) : a.startsWith("#") ? 1 : -1));
+  return sorted.map((key) => {
+    const tag = key.startsWith("#");
+    const body = tag ? key.slice(1) : key;
+    return { key, name: (tag ? "#" : "") + body.split("/").pop()!, depth: body.split("/").length - 1, hasChildren: all.some((k) => k.startsWith(`${key}/`)), tag };
+  });
+}
+const [deckOpen, setDeckOpen] = createSignal<Set<string>>(new Set());
 const deckLabel = (d: string | null) => (d === null ? t("srs-all-cards") : d === "Root" ? t("srs-root-deck") : d.replace(/\.md$/i, ""));
 const plain = (md: string) => md.replace(/\{\{c\d+::(.*?)(::.*?)?\}\}/g, "$1").replace(/[*_`#>[\]()!]/g, "").replace(/\s+/g, " ").trim();
 
@@ -645,6 +667,14 @@ export default function Flashcards() {
     const p = pendingStudy();
     if (p !== undefined) { study(p, "review"); clearPendingStudy(); }
   });
+  const deckRows = createMemo(deckTree);
+  // A deck shows when every folder above it is open.
+  const visibleDecks = createMemo(() => deckRows().filter((r) => {
+    const body = r.tag ? r.key.slice(1) : r.key;
+    const parts = body.split("/");
+    for (let i = 1; i < parts.length; i++) if (!deckOpen().has((r.tag ? "#" : "") + parts.slice(0, i).join("/"))) return false;
+    return true;
+  }));
   const study = (d: string | null, m: Mode = "review") => { setDeck(d); setMode(m); setSession((n) => n + 1); setTab("study"); };
   const TABS: { id: Tab; icon: typeof Brain }[] = [
     { id: "decks", icon: LayoutGrid }, { id: "study", icon: GraduationCap }, { id: "mark", icon: Highlighter }, { id: "browse", icon: List }, { id: "stats", icon: BarChart3 }, { id: "settings", icon: Settings2 },
@@ -667,31 +697,36 @@ export default function Flashcards() {
               <span>{t("srs-goal-today", { done: reviewedToday(), goal: srs.state.dailyGoal })}</span>
               <div class="meter"><span style={{ width: `${Math.min(100, (reviewedToday() / Math.max(1, srs.state.dailyGoal)) * 100)}%` }} /></div>
             </div>
-            <div class="deck-grid">
-              <For each={[null, ...decks()]}>
-                {(d) => {
+            <div class="deck-tree" role="tree" aria-label={t("srs-deck")}>
+              <For each={[null, ...visibleDecks()]}>
+                {(row) => {
+                  const d = row?.key ?? null;
                   const c = createMemo(() => countDeck(d));
+                  const open = () => !!row && deckOpen().has(row.key);
+                  const toggle = () => { if (!row?.hasChildren) return; setDeckOpen((s) => { const n = new Set(s); if (n.has(row.key)) n.delete(row.key); else n.add(row.key); return n; }); };
                   const more = (e: MouseEvent) => openMenu(e, [
                     { label: t("srs-mode-cram"), icon: <Zap />, run: () => study(d, "cram") },
                     { label: t("srs-mode-reverse"), icon: <Repeat />, run: () => study(d, "reverse") },
                     { label: t("srs-mode-quiz"), icon: <ListChecks />, run: () => study(d, "quiz") },
                   ]);
                   return (
-                    <article class="deck card glass-soft" onContextMenu={(e) => { e.preventDefault(); more(e); }}>
-                      <div class="deck-head">
-                        <Layers aria-hidden="true" />
-                        <h3 dir="auto">{deckLabel(d)}</h3>
-                      </div>
-                      <div class="deck-counts">
+                    <div class="deck-row" role="treeitem" aria-level={(row?.depth ?? -1) + 2} aria-expanded={row?.hasChildren ? open() : undefined}
+                      classList={{ all: !row, tag: !!row?.tag }} style={{ "--depth": row?.depth ?? 0 }} onContextMenu={(e) => { e.preventDefault(); more(e); }}>
+                      <button class="deck-caret" tabIndex={-1} aria-hidden={!row?.hasChildren} disabled={!row?.hasChildren} onClick={toggle}>
+                        <Show when={row?.hasChildren}>{open() ? <ChevronDown /> : <ChevronRight class="flip-rtl" />}</Show>
+                      </button>
+                      <button class="deck-name" onClick={() => (row?.hasChildren ? toggle() : (c().due || c().fresh) && study(d))} title={row?.key ?? t("srs-all-cards")}>
+                        {!row ? <Library aria-hidden="true" /> : row.tag ? <Hash aria-hidden="true" /> : row.hasChildren ? (open() ? <FolderOpen aria-hidden="true" /> : <Folder aria-hidden="true" />) : <Layers aria-hidden="true" />}
+                        <span dir="auto">{row ? (row.key === "Root" ? t("srs-root-deck") : row.name.replace(/\.md$/i, "")) : t("srs-all-cards")}</span>
+                      </button>
+                      <span class="deck-counts">
                         <span class="dc due" title={t("srs-filter-due")}><Clock aria-hidden="true" />{num(c().due)}</span>
                         <span class="dc fresh" title={t("srs-filter-new")}><Sparkles aria-hidden="true" />{num(c().fresh)}</span>
-                        <span class="dc" title={t("srs-total")}><Layers aria-hidden="true" />{num(c().total)}</span>
-                      </div>
-                      <div class="row">
-                        <button class="btn sm primary" disabled={!c().due && !c().fresh} onClick={() => study(d)}><Play />{t("srs-study")}</button>
-                        <button class="icon-btn sm" title={t("srs-practice")} aria-label={t("srs-practice")} disabled={!cardsInDeck(d).length} onClick={more}><Ellipsis /></button>
-                      </div>
-                    </article>
+                        <span class="dc total" title={t("srs-total")}><Layers aria-hidden="true" />{num(c().total)}</span>
+                      </span>
+                      <button class="btn sm primary" disabled={!c().due && !c().fresh} onClick={() => study(d)}><Play /><span class="deck-study-label">{t("srs-study")}</span></button>
+                      <button class="icon-btn sm" title={t("srs-practice")} aria-label={t("srs-practice")} disabled={!cardsInDeck(d).length} onClick={more}><Ellipsis /></button>
+                    </div>
                   );
                 }}
               </For>

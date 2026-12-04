@@ -1933,3 +1933,23 @@ button.prop-chip svg { inline-size: 11px; block-size: 11px; }
 [data-theme="matrix"] .cd-side.ours { background: rgb(255 80 80 / 0.08); }
 [data-theme="matrix"] .cd-side.theirs { background: rgb(0 255 65 / 0.08); }
 [data-theme="matrix"] .tree-conflict { background: #000; color: var(--mx-bright); box-shadow: 0 0 0 1px var(--mx-green); }
+
+/* Flashcard decks as a tree: subfolders open under their folder. */
+.deck-tree { display: flex; flex-direction: column; gap: 2px; }
+.deck-row {
+  display: flex; align-items: center; gap: 8px; min-inline-size: 0; padding: 6px 8px; padding-inline-start: calc(6px + var(--depth) * 22px);
+  border-radius: var(--radius-md); border: 1px solid transparent;
+}
+.deck-row:hover { background: var(--hover); }
+.deck-row.all { background: rgb(var(--l2) / 0.6); border-color: var(--border); margin-block-end: 4px; }
+.deck-caret { display: grid; place-items: center; inline-size: 22px; block-size: 22px; border: 0; padding: 0; background: transparent; color: var(--text-muted); border-radius: 6px; flex: none; }
+.deck-caret:disabled { cursor: default; }
+.deck-caret:not(:disabled):hover { background: var(--hover); color: var(--text-primary); }
+.deck-caret svg { inline-size: 14px; block-size: 14px; }
+.deck-name { flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 8px; border: 0; background: transparent; padding: 4px 0; color: var(--text-primary); font-weight: 600; text-align: start; }
+.deck-name svg { inline-size: 18px; block-size: 18px; flex: none; color: var(--accent); }
+.deck-row.tag .deck-name svg { color: var(--text-muted); }
+.deck-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deck-row .deck-counts { flex: none; gap: 10px; }
+.deck-row .dc.due { color: var(--accent); }
+@media (max-width: 560px) { .deck-row .dc.total, .deck-study-label { display: none; } .deck-row { padding-inline-start: calc(4px + var(--depth) * 14px); } }
