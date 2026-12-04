@@ -54,6 +54,7 @@ pub fn run() {
             commands::save_profile,
             commands::vault_scan,
             commands::note_read,
+            commands::notes_read_many,
             commands::note_write,
             commands::note_create,
             commands::folder_create,

@@ -255,13 +255,26 @@ fn crate_supported_language(tag: &str) -> bool {
 #[derive(Debug, Clone)]
 pub struct ConfigStore {
     path: PathBuf,
+    /// Last loaded config with the file's (modified time, size) when read.
+    /// Every vault command asks for the active vault, so without this a
+    /// large config.json would be read and parsed hundreds of times while a
+    /// big vault opens.
+    cache: std::sync::Arc<std::sync::Mutex<Option<CachedConfig>>>,
 }
+
+/// (file modified time, file size, config) of the last load or save.
+type CachedConfig = (Option<std::time::SystemTime>, u64, AppConfig);
 
 impl ConfigStore {
     pub fn new(config_dir: impl Into<PathBuf>) -> Self {
         Self {
             path: config_dir.into().join(CONFIG_FILE),
+            cache: Default::default(),
         }
+    }
+
+    fn stamp(&self) -> Option<(Option<std::time::SystemTime>, u64)> {
+        std::fs::metadata(&self.path).ok().map(|m| (m.modified().ok(), m.len()))
     }
 
     pub fn path(&self) -> &Path {
@@ -271,19 +284,40 @@ impl ConfigStore {
     /// Load config; a missing or corrupt file yields defaults (a corrupt one
     /// is kept beside it as a backup).
     pub fn load(&self) -> CoreResult<AppConfig> {
+        let stamp = self.stamp();
+        if let (Some((m, len)), Ok(guard)) = (stamp, self.cache.lock()) {
+            if let Some((cm, clen, cfg)) = guard.as_ref() {
+                if m.is_some() && *cm == m && *clen == len {
+                    return Ok(cfg.clone());
+                }
+            }
+        }
         let mut cfg = match read_json_tolerant::<AppConfig>(&self.path)? {
             ReadOutcome::Loaded(c) => c,
             ReadOutcome::Missing | ReadOutcome::Recovered { .. } => AppConfig::default(),
         };
         cfg.normalize();
+        self.remember(&cfg);
         Ok(cfg)
+    }
+
+    /// The active vault root, from the cached config when the file is unchanged.
+    pub fn active_vault(&self) -> CoreResult<Option<PathBuf>> {
+        Ok(self.load()?.active_vault)
     }
 
     pub fn save(&self, cfg: &AppConfig) -> CoreResult<AppConfig> {
         let mut cfg = cfg.clone();
         cfg.normalize();
         write_json_atomic(&self.path, &cfg)?;
+        self.remember(&cfg);
         Ok(cfg)
+    }
+
+    fn remember(&self, cfg: &AppConfig) {
+        if let (Some((m, len)), Ok(mut guard)) = (self.stamp(), self.cache.lock()) {
+            *guard = Some((m, len, cfg.clone()));
+        }
     }
 }
 
@@ -298,6 +332,22 @@ pub fn now_ms() -> u64 {
 #[allow(clippy::field_reassign_with_default)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cached_load_sees_saves_and_outside_edits() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = ConfigStore::new(dir.path());
+        let mut cfg = store.load().unwrap();
+        cfg.active_vault = Some(dir.path().join("a"));
+        store.save(&cfg).unwrap();
+        assert_eq!(store.active_vault().unwrap(), Some(dir.path().join("a")));
+        // Another writer (a second window, a sync tool) changes the file.
+        let mut other = cfg.clone();
+        other.active_vault = Some(dir.path().join("somewhere-else-entirely"));
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        std::fs::write(store.path(), serde_json::to_vec(&other).unwrap()).unwrap();
+        assert_eq!(store.active_vault().unwrap(), Some(dir.path().join("somewhere-else-entirely")));
+    }
 
     #[test]
     fn defaults_then_round_trip() {

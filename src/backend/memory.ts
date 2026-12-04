@@ -90,6 +90,10 @@ export const memoryBackend: VaultBackend = {
     if (!f) throw { code: "not-found", detail: path };
     return f.content;
   },
+  async readMany(paths) {
+    const files = need().files;
+    return Object.fromEntries(paths.filter((p) => files[p]).map((p) => [p, files[p].content]));
+  },
   async write(path, content) {
     validate(path);
     const s = need();

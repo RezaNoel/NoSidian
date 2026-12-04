@@ -42,3 +42,15 @@ describe("linkMention", () => {
     expect(linkMention("درباره‌ی پایتون است", 0, "پایتون")).toBe("درباره‌ی [[پایتون]] است");
   });
 });
+
+describe("resolveLink with a reused path list", () => {
+  it("gives the same answers from its lookup maps as from a plain search", async () => {
+    const { resolveLink } = await import("./markdown");
+    const paths = ["A/Note.md", "B/Note.md", "Inbox/Idea.md", "Idea.md"];
+    const asked = ["note", "B/Note", "idea", "inbox/idea.md", "missing"];
+    const first = asked.map((t) => resolveLink(t, paths));
+    const again = asked.map((t) => resolveLink(t, paths));
+    expect(again).toEqual(first);
+    expect(first).toEqual(["A/Note.md", "B/Note.md", "Idea.md", "Inbox/Idea.md", null]);
+  });
+});

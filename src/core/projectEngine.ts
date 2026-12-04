@@ -552,7 +552,16 @@ export function scanTagTriggeredTasks(
   const validProjectIds = new Set(projects.map(p => p.id));
   const fallbackProj = projects.find(p => p.isPrimary)?.id || projects[0]?.id || 'proj-main';
 
+  // Compile each rule's pattern once, not once per line.
+  const compiled = activeRules.map(rule => {
+    const cleanTag = rule.tag.replace(/^#/, '').trim();
+    const tagRx = new RegExp(`(^|[\\s(])#${cleanTag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[\\s.,:;!?)]+)`, 'i');
+    return { rule, cleanTag, tagRx };
+  });
+
   for (const note of notes) {
+    // Notes without any #tag cannot trigger a rule.
+    if (!note.content.includes('#')) continue;
     const { body } = parseFrontmatter(note.content);
     const lines = body.split(/\r?\n/);
     let inFence = false;
@@ -564,12 +573,11 @@ export function scanTagTriggeredTasks(
         continue;
       }
       if (inFence || !raw || raw.startsWith('# ')) continue;
+      if (!raw.includes('#')) continue;
       // Ignore normal markdown checkboxes (already captured by two-way sync)
       if (/^[-*+]\s+\[[ xX]\]/.test(raw)) continue;
 
-      for (const rule of activeRules) {
-        const cleanTag = rule.tag.replace(/^#/, '').trim();
-        const tagRx = new RegExp(`(^|[\\s(])#${cleanTag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[\\s.,:;!?)]+)`, 'i');
+      for (const { rule, cleanTag, tagRx } of compiled) {
         if (!tagRx.test(raw)) continue;
 
         const id = `tagrule::${rule.id}::${note.path}::${i}`;

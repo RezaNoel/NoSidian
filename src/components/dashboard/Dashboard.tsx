@@ -11,10 +11,9 @@ import { locale, t } from "../../i18n";
 import { backend } from "../../backend";
 import { DASHBOARD_TEMPLATES, DASHBOARD_WIDGET_CATALOG, createCustomHub, exportDashboardJson, parseImportedDashboardJson, stepWidgetSpan } from "../../core/dashboardPresets";
 import { computeDeadlineCountdown } from "../../core/projects";
-import { computeNoteStats } from "../../core/markdown";
 import type { DashboardConfig, DashboardShortcutItem, DashboardWidget, DashboardWidgetType } from "../../core/types";
 import { COVERS, activeHub, addWidget, dashboards, updateHub, updateWidget } from "../../state/dashboard";
-import { corpus, loadAllNotes } from "../../state/corpus";
+import { loadAllNotes, vaultWords } from "../../state/corpus";
 import { appendToNote, indexRev, openNote, tree } from "../../state/vault";
 import { profile } from "../../state/workspace";
 import { openDailyNote } from "../../state/daily";
@@ -82,7 +81,7 @@ const SHORTCUT_TYPES: DashboardShortcutItem["actionType"][] = ["new-note", "dail
 
 /** Words written today: total words now minus the total at the first look today. */
 const wordsToday = createMemo(() => {
-  const total = corpus().reduce((n, x) => n + computeNoteStats(x.content).words, 0);
+  const total = vaultWords();
   const day = new Date().toISOString().slice(0, 10);
   const base = dashboards.state.wordBase;
   if (dashboards.ready() && (!base || base.day !== day) && total > 0) queueMicrotask(() => dashboards.update((d) => { d.wordBase = { day, words: total }; }));
@@ -114,7 +113,7 @@ function WidgetBody(props: { w: DashboardWidget; edit: boolean }) {
       <Match when={w().type === "stats"}>
         <dl class="w-stats">
           <div><dt><FileText aria-hidden="true" />{t("dash-stat-notes")}</dt><dd>{num(tree.notes.filter((n) => n.kind === "markdown").length)}</dd></div>
-          <div><dt><PenLine aria-hidden="true" />{t("dash-stat-words")}</dt><dd>{num(corpus().reduce((n, x) => n + computeNoteStats(x.content).words, 0))}</dd></div>
+          <div><dt><PenLine aria-hidden="true" />{t("dash-stat-words")}</dt><dd>{num(vaultWords())}</dd></div>
           <div><dt><Tags aria-hidden="true" />{t("dash-stat-tags")}</dt><dd>{num(tags().length)}</dd></div>
           <div><dt><Brain aria-hidden="true" />{t("dash-stat-due")}</dt><dd>{num(countDeck(null).due)}</dd></div>
         </dl>

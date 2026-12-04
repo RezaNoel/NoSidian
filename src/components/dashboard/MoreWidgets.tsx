@@ -61,7 +61,8 @@ export function OpenTasksWidget() {
       const lines = n.content.split("\n");
       lines.forEach((l, i) => { const m = l.match(/^\s*[-*+] \[ \]\s+(.+)$/); if (m && m[1].trim()) out.push({ path: n.path, line: i, text: m[1].trim() }); });
     }
-    return out.sort((a, b) => (corpus().find((n) => n.path === b.path)?.updatedAt ?? 0) - (corpus().find((n) => n.path === a.path)?.updatedAt ?? 0));
+    const at = new Map(corpus().map((n) => [n.path, n.updatedAt ?? 0]));
+    return out.sort((a, b) => (at.get(b.path) ?? 0) - (at.get(a.path) ?? 0));
   });
   const done = (x: OpenTask) => {
     const lines = (contents[x.path] ?? "").split("\n");

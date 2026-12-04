@@ -77,18 +77,34 @@ pub fn create_vault(state: State<'_, AppState>, parent: PathBuf, name: String) -
 }
 
 #[tauri::command]
-pub fn open_vault(state: State<'_, AppState>, path: PathBuf) -> CmdResult<Vault> {
+pub fn open_vault(app: tauri::AppHandle, state: State<'_, AppState>, path: PathBuf) -> CmdResult<Vault> {
     let vault = Vault::open(&path, now_ms())?;
     remember_vault(&state, &vault)?;
+    warm_index(app, vault.root.clone());
     Ok(vault)
 }
 
-#[tauri::command]
+/// Build the search index in the background so the first search, tag list
+/// or backlinks panel does not wait for every note to be read.
+fn warm_index(app: tauri::AppHandle, root: PathBuf) {
+    std::thread::spawn(move || {
+        let state = app.state::<AppState>();
+        let Ok(mut guard) = state.index.lock() else { return };
+        if guard.as_ref().map(|(r, _)| r == &root).unwrap_or(false) {
+            return;
+        }
+        if let Ok(idx) = VaultIndex::build(&root) {
+            *guard = Some((root, idx));
+        }
+    });
+}
+
+#[tauri::command(async)]
 pub fn load_profile(state: State<'_, AppState>) -> CmdResult<VaultWorkspaceProfile> {
     Ok(VaultWorkspaceProfile::load(&active_root(&state)?)?)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn save_profile(
     state: State<'_, AppState>,
     profile: VaultWorkspaceProfile,
@@ -110,17 +126,28 @@ pub(crate) fn active_root(state: &State<'_, AppState>) -> CmdResult<PathBuf> {
         .ok_or_else(|| CommandError { code: "no-vault", detail: "no active vault".into() })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn vault_scan(state: State<'_, AppState>) -> CmdResult<VaultTree> {
     Ok(notes::scan(&active_root(&state)?)?)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn note_read(state: State<'_, AppState>, path: String) -> CmdResult<String> {
     Ok(notes::read_text(&active_root(&state)?, &path)?)
 }
 
-#[tauri::command]
+/// Read many notes in one call (vault-wide features load every note once).
+/// Notes that cannot be read are left out. Runs off the UI thread.
+#[tauri::command(async)]
+pub fn notes_read_many(state: State<'_, AppState>, paths: Vec<String>) -> CmdResult<std::collections::HashMap<String, String>> {
+    let root = active_root(&state)?;
+    Ok(paths
+        .into_iter()
+        .filter_map(|p| notes::read_text(&root, &p).ok().map(|t| (p, t)))
+        .collect())
+}
+
+#[tauri::command(async)]
 pub fn note_write(state: State<'_, AppState>, path: String, content: String) -> CmdResult<()> {
     let root = active_root(&state)?;
     notes::write_text(&root, &path, &content)?;
@@ -128,7 +155,7 @@ pub fn note_write(state: State<'_, AppState>, path: String, content: String) -> 
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn note_create(state: State<'_, AppState>, path: String, content: String) -> CmdResult<()> {
     let root = active_root(&state)?;
     notes::create_note(&root, &path, &content)?;
@@ -136,12 +163,12 @@ pub fn note_create(state: State<'_, AppState>, path: String, content: String) ->
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn folder_create(state: State<'_, AppState>, path: String) -> CmdResult<()> {
     Ok(notes::create_folder(&active_root(&state)?, &path)?)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn entry_rename(state: State<'_, AppState>, from: String, to: String) -> CmdResult<()> {
     let root = active_root(&state)?;
     notes::rename(&root, &from, &to)?;
@@ -149,7 +176,7 @@ pub fn entry_rename(state: State<'_, AppState>, from: String, to: String) -> Cmd
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn entry_trash(state: State<'_, AppState>, path: String) -> CmdResult<String> {
     let root = active_root(&state)?;
     let moved = notes::trash(&root, &path, now_ms())?;
@@ -176,17 +203,17 @@ pub fn open_sample_vault(app: tauri::AppHandle, state: State<'_, AppState>) -> C
 
 // ---------- Vault assets (banner images) ----------
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn asset_write(state: State<'_, AppState>, name: String, data: String) -> CmdResult<()> {
     Ok(nosidian_core::assets::write_asset(&active_root(&state)?, &name, &data)?)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn asset_read(state: State<'_, AppState>, name: String) -> CmdResult<String> {
     Ok(nosidian_core::assets::read_asset_data_url(&active_root(&state)?, &name)?)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn asset_delete(state: State<'_, AppState>, name: String) -> CmdResult<()> {
     Ok(nosidian_core::assets::delete_asset(&active_root(&state)?, &name)?)
 }
@@ -218,7 +245,7 @@ fn touch_index(state: &State<'_, AppState>, root: &std::path::Path, paths: &[&st
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn index_rebuild(state: State<'_, AppState>) -> CmdResult<usize> {
     let root = active_root(&state)?;
     let idx = VaultIndex::build(&root)?;
@@ -227,22 +254,22 @@ pub fn index_rebuild(state: State<'_, AppState>) -> CmdResult<usize> {
     Ok(n)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn index_search(state: State<'_, AppState>, query: String, sort: Option<SearchSort>, limit: Option<usize>) -> CmdResult<Vec<SearchHit>> {
     with_index(&state, |i| i.search(&query, sort.unwrap_or_default(), limit.unwrap_or(100)))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn index_tags(state: State<'_, AppState>) -> CmdResult<Vec<TagCount>> {
     with_index(&state, |i| i.tags())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn index_links(state: State<'_, AppState>, path: String) -> CmdResult<NoteLinks> {
     with_index(&state, |i| i.links(&path))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn index_summaries(state: State<'_, AppState>) -> CmdResult<Vec<NoteSummary>> {
     with_index(&state, |i| i.summaries())
 }
@@ -252,12 +279,12 @@ pub fn index_summaries(state: State<'_, AppState>) -> CmdResult<Vec<NoteSummary>
 use nosidian_core::{files, history, store};
 
 /// Read a vault document (`.nosidian/<name>.json`); `null` when missing.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn store_read(state: State<'_, AppState>, name: String) -> CmdResult<serde_json::Value> {
     Ok(store::read_doc(&store::vault_dir(&active_root(&state)?), &name)?)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn store_write(state: State<'_, AppState>, name: String, value: serde_json::Value) -> CmdResult<()> {
     Ok(store::write_doc(&store::vault_dir(&active_root(&state)?), &name, &value)?)
 }
@@ -277,36 +304,36 @@ pub fn app_store_write(app: tauri::AppHandle, name: String, value: serde_json::V
 
 // ---------- Note history ----------
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn history_list(state: State<'_, AppState>, path: String) -> CmdResult<Vec<history::Snapshot>> {
     Ok(history::list(&active_root(&state)?, &path)?)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn history_snapshot(state: State<'_, AppState>, path: String, content: String) -> CmdResult<Option<history::Snapshot>> {
     Ok(history::snapshot(&active_root(&state)?, &path, &content, now_ms())?)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn history_read(state: State<'_, AppState>, path: String, ts: u64) -> CmdResult<String> {
     Ok(history::read(&active_root(&state)?, &path, ts)?)
 }
 
 // ---------- Attachments, import and export ----------
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn attachments_list(state: State<'_, AppState>) -> CmdResult<Vec<String>> {
     Ok(files::attachments(&active_root(&state)?)?)
 }
 
 /// Raw bytes of a vault file (images, audio, PDFs), sent as binary.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn file_read(state: State<'_, AppState>, path: String) -> CmdResult<tauri::ipc::Response> {
     Ok(tauri::ipc::Response::new(files::read_file(&active_root(&state)?, &path)?))
 }
 
 /// Write base64 data into the vault (pasted images, uploaded 3D models).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn file_write(state: State<'_, AppState>, path: String, data: String) -> CmdResult<()> {
     use base64::Engine;
     let bytes = base64::engine::general_purpose::STANDARD.decode(data.trim()).map_err(|_| CommandError { code: "invalid-path", detail: path.clone() })?;
@@ -314,7 +341,7 @@ pub fn file_write(state: State<'_, AppState>, path: String, data: String) -> Cmd
 }
 
 /// A file dropped from outside the app, saved under a free name in `folder`.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn file_add(state: State<'_, AppState>, folder: String, name: String, data: String) -> CmdResult<String> {
     use base64::Engine;
     let bytes = base64::engine::general_purpose::STANDARD.decode(data.trim()).map_err(|_| CommandError { code: "invalid-path", detail: name.clone() })?;
@@ -324,7 +351,7 @@ pub fn file_add(state: State<'_, AppState>, folder: String, name: String, data: 
     Ok(rel)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn files_import(state: State<'_, AppState>, sources: Vec<PathBuf>, folder: String) -> CmdResult<Vec<String>> {
     let root = active_root(&state)?;
     let added = files::import(&root, &sources, &folder)?;
@@ -374,7 +401,7 @@ pub fn reveal_in_os(state: State<'_, AppState>, path: String) -> CmdResult<()> {
 }
 
 /// Move files from outside the vault into `folder` (copy, then remove the original).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn files_move_in(state: State<'_, AppState>, sources: Vec<PathBuf>, folder: String) -> CmdResult<Vec<String>> {
     let root = active_root(&state)?;
     let added = files::import(&root, &sources, &folder)?;

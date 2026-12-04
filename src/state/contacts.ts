@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { planContactSync, type ContactDirection, type PersonInfo, type PhoneContact } from "../core/contacts";
 import { parseFrontmatter } from "../core/markdown";
 import { createPerson, peoplePaths, personFrontmatter, readPerson } from "./people";
-import { contents, ensureLoaded, setContent } from "./vault";
+import { contents, ensureLoaded, ensureLoadedMany, setContent } from "./vault";
 import { flushAll } from "./flush";
 
 export interface ContactSyncResult { notesAdded: number; notesUpdated: number; contactsAdded: number; contactsUpdated: number }
@@ -23,7 +23,7 @@ const patchNote = (path: string, patch: Record<string, string>) => setContent(pa
 
 export async function syncPhoneContacts(direction: ContactDirection): Promise<ContactSyncResult> {
   const paths = peoplePaths();
-  await Promise.all(paths.map(ensureLoaded));
+  await ensureLoadedMany(paths);
   const people = paths.map(personInfo);
   const { contacts } = await invoke<{ contacts: PhoneContact[] }>("plugin:nosidian-device|contacts_list");
   const plan = planContactSync(people, contacts, direction);
