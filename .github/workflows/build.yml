@@ -1,5 +1,5 @@
-# Checks every push, and builds the Windows installer (.exe) and Android
-# package (.apk) for distribution. Run manually, or push a tag like v1.0.0:
+# Checks every push, and builds the Windows installer (.exe), the Linux
+# packages (.AppImage and .deb) and the Android package (.apk) for distribution. Run manually, or push a tag like v1.0.0:
 # a tag builds both and publishes them as a GitHub release.
 name: build
 
@@ -96,6 +96,41 @@ jobs:
             target/release/bundle/nsis/*.exe.sig
             target/release/bundle/nsis/latest.json
 
+  linux:
+    needs: check
+    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # Built on 22.04 so the AppImage and .deb run on older distributions too.
+      - name: System libraries for Tauri
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev patchelf
+      - run: npm ci
+      - run: npx tauri build --bundles appimage,deb
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          NOSIDIAN_GITHUB_CLIENT_ID: ${{ vars.NOSIDIAN_GITHUB_CLIENT_ID }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      - name: Name the packages
+        run: |
+          set -euo pipefail
+          mkdir out
+          cp target/release/bundle/appimage/*.AppImage out/NoSidian-linux-x86_64.AppImage
+          cp target/release/bundle/appimage/*.AppImage.sig out/NoSidian-linux-x86_64.AppImage.sig
+          cp target/release/bundle/deb/*.deb out/NoSidian-linux-amd64.deb
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NoSidian-linux
+          path: out/*
+
   android-apk:
     needs: check
     # Built when asked for by hand, and for every release tag.
@@ -189,7 +224,7 @@ jobs:
             NoSidian-android-old.apk
 
   release:
-    needs: [windows-exe, android-apk]
+    needs: [windows-exe, linux, android-apk]
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release != '')
     runs-on: ubuntu-24.04
     permissions:
@@ -199,13 +234,38 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - uses: actions/checkout@v4
+        with: { path: src, sparse-checkout: docs/releases }
+      - name: Add Linux to the update manifest and pick the release notes
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("fs");
+            const m = JSON.parse(fs.readFileSync("dist/latest.json", "utf8"));
+            const sig = "dist/NoSidian-linux-x86_64.AppImage.sig";
+            if (fs.existsSync(sig)) m.platforms["linux-x86_64"] = {
+              signature: fs.readFileSync(sig, "utf8").trim(),
+              url: `https://github.com/${process.env.REPO}/releases/download/v${m.version}/NoSidian-linux-x86_64.AppImage`,
+            };
+            fs.writeFileSync("dist/latest.json", JSON.stringify(m, null, 2) + "\n");
+          '
+          cat dist/latest.json
+          NOTES="src/docs/releases/${TAG}.md"
+          if [ -f "$NOTES" ]; then cp "$NOTES" notes.md; else : > notes.md; fi
+          cat >> notes.md <<'EOF2'
+
+          ---
+
+          **NoSidian-android-old.apk** is for older Android phones only (32-bit ARM). Phones from the last few years should use NoSidian-android.apk. On Linux, use the .AppImage (updates itself) or the .deb.
+
+          **NoSidian-android-old.apk** مخصوص گوشی‌های قدیمی است (معماری ۳۲ بیتی ARM)؛ گوشی‌های جدید NoSidian-android.apk را نصب کنند. روی لینوکس فایل ‎.AppImage (خودش به‌روز می‌شود) یا ‎.deb را نصب کنید.
+          EOF2
+        env:
+          REPO: ${{ github.repository }}
+          TAG: ${{ inputs.release || github.ref_name }}
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*
           tag_name: ${{ inputs.release || github.ref_name }}
           target_commitish: ${{ github.sha }}
-          generate_release_notes: true
-          body: |
-            **NoSidian-android-old.apk** is for older Android phones only (32-bit ARM). It is a separate build from NoSidian-android.apk. Phones from the last few years should use NoSidian-android.apk.
-
-            **NoSidian-android-old.apk** مخصوص گوشی‌های قدیمی است (معماری ۳۲ بیتی ARM). این نسخه جدا از NoSidian-android.apk ساخته شده؛ گوشی‌های جدید همان NoSidian-android.apk را نصب کنند.
+          body_path: notes.md
