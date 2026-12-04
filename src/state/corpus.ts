@@ -7,24 +7,38 @@
 // pause in typing), reuses the same Note object for a note that did not
 // change, and keeps the previous array when nothing changed at all. Per-note
 // results (cards, word counts) can then be cached by Note object.
-import { createMemo, createRoot, untrack } from "solid-js";
+import { createEffect, createMemo, createRoot, on, untrack } from "solid-js";
 import type { Note } from "../core/types";
 import { computeNoteStats } from "../core/markdown";
-import { contents, ensureLoadedMany, markdownPaths, textRev, tree } from "./vault";
+import { contents, ensureLoadedMany, markdownPaths, textRev, tree, vault } from "./vault";
 import { profile } from "./workspace";
 
 let loading: Promise<void> | null = null;
 let loadedFor = "";
+/** Set once a vault-wide view asked for every note; later vaults then load too. */
+let wanted = false;
 
 /** Make sure every Markdown note's text is in memory (one backend call). */
 export function loadAllNotes(): Promise<void> {
+  wanted = true;
   const paths = markdownPaths();
-  const key = paths.join("\n");
+  // The vault is part of the key: switching away and back must load again,
+  // because leaving a vault drops its texts.
+  const key = `${vault()?.root ?? ""}\n${paths.join("\n")}`;
   if (loading && key === loadedFor) return loading;
   loadedFor = key;
   loading = ensureLoadedMany(paths).catch(() => { loadedFor = ""; });
   return loading;
 }
+
+// A view that stays open (flashcards, dashboard, graph) does not mount again
+// when another vault opens, so load the new vault's notes here once its file
+// list arrives. Before this, cards stayed empty until a note was opened.
+createRoot(() => {
+  createEffect(on(() => `${vault()?.root ?? ""}|${tree.notes.length}`, () => {
+    if (wanted && vault() && tree.notes.length) void loadAllNotes();
+  }, { defer: true }));
+});
 
 const reuse = new Map<string, Note>();
 
