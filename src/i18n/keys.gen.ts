@@ -938,6 +938,7 @@ export interface MessageArgs {
   "stab-advanced": undefined;
   "stab-access": undefined;
   "stab-vault": undefined;
+  "stab-learn": undefined;
   "settings-results": undefined;
   "settings-found": { count: string | number };
   "settings-related": undefined;
@@ -2232,6 +2233,28 @@ export interface MessageArgs {
   "focus-part-formatBar": undefined;
   "focus-part-pet": undefined;
   "focus-part-ambient": undefined;
+  "learn-video-title": undefined;
+  "learn-video-hint": undefined;
+  "learn-play": undefined;
+  "learn-open-youtube": undefined;
+  "learn-search": undefined;
+  "learn-categories": undefined;
+  "learn-all": undefined;
+  "learn-show-me": undefined;
+  "learn-no-match": undefined;
+  "learn-cat-start": undefined;
+  "learn-cat-write": undefined;
+  "learn-cat-organize": undefined;
+  "learn-cat-learn": undefined;
+  "learn-cat-life": undefined;
+  "learn-cat-focus": undefined;
+  "learn-cat-sync": undefined;
+  "learn-cat-look": undefined;
+  "learn-cat-advanced": undefined;
+  "learn-welcome-title": undefined;
+  "learn-welcome-body": undefined;
+  "learn-later": undefined;
+  "learn-open-guide": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -3174,6 +3197,7 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "stab-advanced",
   "stab-access",
   "stab-vault",
+  "stab-learn",
   "settings-results",
   "settings-found",
   "settings-related",
@@ -4467,5 +4491,27 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "focus-part-statusBar",
   "focus-part-formatBar",
   "focus-part-pet",
-  "focus-part-ambient"
+  "focus-part-ambient",
+  "learn-video-title",
+  "learn-video-hint",
+  "learn-play",
+  "learn-open-youtube",
+  "learn-search",
+  "learn-categories",
+  "learn-all",
+  "learn-show-me",
+  "learn-no-match",
+  "learn-cat-start",
+  "learn-cat-write",
+  "learn-cat-organize",
+  "learn-cat-learn",
+  "learn-cat-life",
+  "learn-cat-focus",
+  "learn-cat-sync",
+  "learn-cat-look",
+  "learn-cat-advanced",
+  "learn-welcome-title",
+  "learn-welcome-body",
+  "learn-later",
+  "learn-open-guide"
 ];

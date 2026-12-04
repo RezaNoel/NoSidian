@@ -75,6 +75,8 @@ export interface Prefs {
   youtubeStyle: "player" | "card";
   /** The shelf card on top of book and film notes is folded to one line. */
   mediaHeroCollapsed: boolean;
+  /** The first-run tutorial popup has been shown (or dismissed). */
+  tutorialSeen: boolean;
   /** Buttons on the start page, in order (comma-separated ids). */
   startButtons: string;
 }
@@ -128,6 +130,7 @@ export const DEFAULT_PREFS: Prefs = {
   zettelFolder: "Zettelkasten",
   youtubeStyle: "player",
   mediaHeroCollapsed: false,
+  tutorialSeen: false,
   startButtons: "new-note,daily,switcher,palette,flashcards,focus",
 };
 

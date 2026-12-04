@@ -33,7 +33,8 @@ import { CommandPalette, QuickSwitcher } from "./components/Palette";
 import { SettingsWindow } from "./components/settings/SettingsWindow";
 import { promptNewFolder, promptNewNote } from "./components/FileTree";
 import { bindPrompts, installHotkeys } from "./state/commands";
-import { applyPrefsToDocument } from "./state/prefs";
+import { applyPrefsToDocument, pref } from "./state/prefs";
+const TutorialWelcome = lazy(() => import("./components/settings/learn").then((m) => ({ default: m.TutorialWelcome })));
 import { enabledModules } from "./state/modules";
 import { Lightbox, SlidesOverlay } from "./components/Overlays";
 import { ZenOverlay } from "./components/focus/ZenOverlay";
@@ -100,6 +101,14 @@ export function App() {
     void syncMcp();
   });
 
+  // The tutorial popup: once, a moment after the first vault opens (new installs and upgrades).
+  const [tutorial, setTutorial] = createSignal(false);
+  createEffect(() => {
+    if (!inWorkspace() || pref("tutorialSeen") || tutorial()) return;
+    const id = setTimeout(() => { if (!pref("tutorialSeen") && overlay() === "none") setTutorial(true); }, 2500);
+    onCleanup(() => clearTimeout(id));
+  });
+
   const onClosed = () => { setOverlay("none"); setPhase("pick-vault"); };
   window.addEventListener("nosidian:vault-closed", onClosed);
   onCleanup(() => window.removeEventListener("nosidian:vault-closed", onClosed));
@@ -141,6 +150,7 @@ export function App() {
           <VaultPicker onDone={() => { setOverlay("none"); setPhase("workspace"); }} showRecent />
         </Modal>
       </Show>
+      <Show when={tutorial() && inWorkspace()}><Suspense><TutorialWelcome onClose={() => setTutorial(false)} /></Suspense></Show>
       <Show when={overlay() === "banner"}><BannerSettings onClose={() => setOverlay("none")} /></Show>
       <Show when={inWorkspace()}>
         <Show when={mods().has("ambient-effects")}><AmbientOverlay /></Show>

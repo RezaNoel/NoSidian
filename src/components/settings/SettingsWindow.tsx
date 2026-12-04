@@ -2,7 +2,7 @@
 // the UI language and in English plus extra keywords, tolerates typos and
 // partial words, and lists related settings from the same section.
 import { For, Match, Show, Switch, createMemo, createSignal } from "solid-js";
-import { Bot, Blocks, Cloud, CalendarCheck, CalendarDays, Network, ChevronLeft, Code2, FileText, FolderTree, Keyboard, Palette, PawPrint, PersonStanding, Search, User, Library as VaultIcon, X } from "lucide-solid";
+import { Bot, Blocks, Cloud, CalendarCheck, CalendarDays, Network, ChevronLeft, Code2, FileText, GraduationCap, FolderTree, Keyboard, Palette, PawPrint, PersonStanding, Search, User, Library as VaultIcon, X } from "lucide-solid";
 import { format, locale, t, type MessageKey } from "../../i18n";
 import { rovingKeydown } from "../../a11y/roving";
 import { isMobile, setOverlay } from "../../state/ui";
@@ -25,6 +25,7 @@ export const SETTINGS_TABS: { id: TabId; icon: typeof Search }[] = [
   { id: "advanced", icon: Code2 },
   { id: "access", icon: PersonStanding },
   { id: "vault", icon: VaultIcon },
+  { id: "learn", icon: GraduationCap },
 ];
 
 /** Older code and commands still ask for the previous tab names. */
@@ -91,7 +92,7 @@ export function SettingsWindow() {
     return ENTRIES.map((entry) => {
       const parts = [
         ...entry.keys.flatMap((k) => [t(k as "app-name"), format("en", k as "app-name")]),
-        tabLabel(entry.tab), format("en", `stab-${entry.tab}` as "app-name"), entry.tags ?? "",
+        tabLabel(entry.tab), format("en", `stab-${entry.tab}` as "app-name"), entry.tags ?? "", entry.search?.() ?? "",
       ];
       const text = norm(parts.join(" "));
       return { entry, text, words: text.split(/[^\p{L}\p{N}]+/u).filter(Boolean) };
@@ -110,10 +111,10 @@ export function SettingsWindow() {
     // Related: other settings from the sections of the best matches.
     const tabs = new Set(best.slice(0, 3).map((x) => x.tab));
     const seen = new Set([...best, ...partial]);
-    const related = [...partial, ...ENTRIES.filter((x) => tabs.has(x.tab) && !seen.has(x))].slice(0, 8);
+    const related = [...partial, ...ENTRIES.filter((x) => tabs.has(x.tab) && !seen.has(x) && !x.hidden)].slice(0, 8);
     return { best, related };
   });
-  const current = createMemo(() => ENTRIES.filter((e) => e.tab === tab()));
+  const current = createMemo(() => ENTRIES.filter((e) => e.tab === tab() && !e.hidden));
   const close = () => setOverlay("none");
   const go = (id: TabId) => { setTab(id); setQuery(""); };
 

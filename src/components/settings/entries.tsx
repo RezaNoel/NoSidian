@@ -37,15 +37,23 @@ import { Hotkeys } from "./hotkeys";
 import { CalendarSettings } from "./calendar";
 import { UpdateSettings } from "../UpdateBanner";
 import { SyncSettings } from "./sync";
+import { GUIDE } from "../../core/guide";
+import { GuideBrowser, GuideCard, VideoCard, guideSearchText } from "./learn";
 
 export type TabId =
   | "you" | "appearance" | "editor" | "files" | "daily" | "organize" | "features" | "calendar" | "companion"
-  | "hotkeys" | "ai" | "advanced" | "access" | "vault" | "sync";
+  | "hotkeys" | "ai" | "advanced" | "access" | "vault" | "sync" | "learn";
 
 type Icon = typeof User;
-export interface Entry { tab: TabId; icon?: Icon; keys: MessageKey[]; tags?: string; wide?: boolean; render: () => JSX.Element }
+export interface Entry {
+  tab: TabId; icon?: Icon; keys: MessageKey[]; tags?: string; wide?: boolean; render: () => JSX.Element;
+  /** More words to search by, read when the search runs (guide topics). */
+  search?: () => string;
+  /** Found by search but not listed in its tab (the tab shows it another way). */
+  hidden?: boolean;
+}
 
-const e = (tab: TabId, icon: Icon | undefined, keys: MessageKey[], render: () => JSX.Element, extra: { tags?: string; wide?: boolean } = {}): Entry =>
+const e = (tab: TabId, icon: Icon | undefined, keys: MessageKey[], render: () => JSX.Element, extra: Partial<Pick<Entry, "tags" | "wide" | "search" | "hidden">> = {}): Entry =>
   ({ tab, icon, keys, render, ...extra });
 
 // ---------- Row building blocks ----------
@@ -549,6 +557,11 @@ export const ENTRIES: Entry[] = [
   e("vault", Monitor, ["settings-rerun-onboarding"], () => (
     <div class="set-row"><span class="set-label"><span>{t("settings-rerun-onboarding")}</span></span><button class="icon-btn" title={t("settings-rerun-onboarding")} aria-label={t("settings-rerun-onboarding")} onClick={rerunOnboarding}><RotateCcw /></button></div>
   ), { tags: "setup wizard onboarding start over" }),
+
+  // Learn: the video, the guide, and each topic on its own for the search.
+  e("learn", undefined, ["learn-video-title", "learn-video-hint", "learn-open-youtube"], () => <VideoCard />, { tags: "tutorial video youtube learn help how to start guide آموزش ویدیو", wide: true }),
+  e("learn", undefined, ["learn-search"], () => <GuideBrowser />, { tags: "guide help manual how to learn tutorial documentation راهنما", wide: true }),
+  ...GUIDE.map((g) => e("learn", undefined, [], () => <GuideCard topic={g} open />, { search: () => guideSearchText(g), hidden: true, wide: true })),
 ];
 
 /** Reset onboarding and reload into the wizard (vaults and notes stay). */
