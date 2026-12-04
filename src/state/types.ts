@@ -145,6 +145,10 @@ export interface WorkspaceProfile {
   fileStyles: Record<string, { icon?: string; color?: string; tags?: string[] }>;
   /** Ribbon tool order (tool keys); unknown tools are appended. */
   ribbonOrder: string[];
+  /** Order of the title bar's section buttons (files, recent, search, starred). */
+  topTabs?: string[];
+  /** Section buttons the user hid with the right-click menu. */
+  topTabsHidden?: string[];
   /** Ribbon tools the user hid with the right-click menu. */
   ribbonHidden: string[];
   /** Tools left out of the phone's More sheet. */

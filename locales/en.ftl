@@ -2235,3 +2235,9 @@ srs-mark-is-card = Already a card. Marking leaves this line as it is.
 web-github-title = Your vaults on GitHub
 web-github-none = There is no vault repository in your GitHub account yet. Turn on GitHub in Settings › Sync in the desktop or phone app, or make a new vault here.
 web-github-create = New vault on GitHub
+
+## 1.3: title bar sections and ribbon shutter
+toptabs-move-earlier = Move earlier
+toptabs-move-later = Move later
+ribbon-shutter-close = Roll up the tool bar
+ribbon-shutter-open = Bring back the tool bar

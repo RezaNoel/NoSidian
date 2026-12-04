@@ -95,7 +95,7 @@ export function Workspace() {
       style={{ "--left-width": `${profile.leftWidth}px`, "--right-width": `${profile.rightWidth}px` }}
       onKeyDown={(e) => { if (e.key === "Escape" && isMobile() && drawer() !== "none") setDrawer("none"); }}
     >
-      <Show when={!isMobile() && profile.panels.ribbon}><Ribbon /></Show>
+      <Show when={!isMobile()}><Ribbon /></Show>
       <Show when={showLeft()}>
         <div class="slot-left">
           <LeftSidebar />

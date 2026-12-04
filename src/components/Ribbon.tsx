@@ -4,7 +4,7 @@ import { For, Show, createMemo, createSignal } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { themedIcon } from "./Christmas";
 import { hasTitleBar } from "./TitleBar";
-import { Blocks, Bookmark, Brain, CalendarDays, CloudSun, Settings as SettingsIcon, Command, FileSearch, Film, FolderKanban, Flower2, LayoutDashboard, ListChecks, Network, SmilePlus, PanelLeft, PanelRight, PawPrint, RotateCcw, Terminal, Timer, Users } from "lucide-solid";
+import { Blocks, Bookmark, Brain, Calendar, CalendarDays, CloudSun, Settings as SettingsIcon, Command, FileSearch, Film, FolderKanban, Flower2, LayoutDashboard, ListChecks, Network, SmilePlus, PanelLeft, PanelRight, PawPrint, ChevronsDown, ChevronsUp, RotateCcw, Terminal, Timer, Users } from "lucide-solid";
 import { t, type MessageKey } from "../i18n";
 import { rovingKeydown } from "../a11y/roving";
 import { enabledModules } from "../state/modules";
@@ -20,7 +20,7 @@ import type { ModuleId } from "../state/types";
 import { dev, runPluginById } from "../state/devtools";
 import { ENTRY_ICONS } from "./EntryStyle";
 
-export interface Tool { key: MessageKey; icon: typeof Brain; module?: ModuleId; desktopOnly?: boolean; run?: () => void; /** Set for plugin tools, whose names are the user's own. */ label?: string }
+export interface Tool { key: MessageKey; icon: typeof Brain; module?: ModuleId; desktopOnly?: boolean; run?: () => void; /** Lit while its panel or view is showing. */ pressed?: () => boolean; /** Set for plugin tools, whose names are the user's own. */ label?: string }
 
 /** A tool's name: the user's plugin name, or the translated label. */
 export const toolLabel = (tool: Tool) => tool.label ?? t(tool.key);
@@ -39,6 +39,10 @@ export const TOOLS: Tool[] = [
   { key: "ribbon-graph", icon: Network, module: "knowledge-graph", run: () => void openView("graph") },
   { key: "ribbon-flashcards", icon: Brain, module: "flashcards", run: () => void openView("flashcards") },
   { key: "ribbon-projects", icon: FolderKanban, module: "project-mode", run: () => void openView("projects") },
+  { key: "tab-calendar", icon: Calendar, module: "daily-calendar", pressed: () => profile.panels.left && profile.leftTab === "calendar", run: () => updateProfile((p) => {
+    if (p.panels.left && p.leftTab === "calendar") p.panels.left = false;
+    else { p.panels.left = true; p.leftTab = "calendar"; }
+  }) },
   { key: "ribbon-daily-note", icon: CalendarDays, module: "daily-calendar", run: () => void openDailyNote(new Date()) },
   { key: "ribbon-focus", icon: Timer, module: "zen-focus", run: () => void openView("zen") },
   { key: "ribbon-media", icon: Film, module: "media-shelf", run: () => void openView("media") },
@@ -106,8 +110,13 @@ export function Ribbon() {
   ]);
 
   return (
-    <nav class="ribbon glass" aria-label={t("shell-ribbon-label")} onContextMenu={menu}>
-      <div class="ribbon-group" role="toolbar" aria-orientation="vertical" aria-label={t("shell-ribbon-label")} onKeyDown={rovingKeydown("button", "vertical")}>
+    <nav class="ribbon glass" classList={{ shut: !profile.panels.ribbon }} aria-label={t("shell-ribbon-label")} onContextMenu={menu}>
+      {/* Half-hidden shutter at the top: rolls the tool bar up into itself and back down. */}
+      <button class="ribbon-shutter" aria-expanded={profile.panels.ribbon} title={profile.panels.ribbon ? t("ribbon-shutter-close") : t("ribbon-shutter-open")} aria-label={profile.panels.ribbon ? t("ribbon-shutter-close") : t("ribbon-shutter-open")}
+        onClick={() => updateProfile((p) => { p.panels.ribbon = !p.panels.ribbon; })}>
+        {profile.panels.ribbon ? <ChevronsUp /> : <ChevronsDown />}
+      </button>
+      <div class="ribbon-group" inert={!profile.panels.ribbon} role="toolbar" aria-orientation="vertical" aria-label={t("shell-ribbon-label")} onKeyDown={rovingKeydown("button", "vertical")}>
         <Show when={!hasTitleBar()}><button class="icon-btn" tabIndex={0} aria-pressed={profile.panels.left} title={t("ribbon-toggle-left")} aria-label={t("ribbon-toggle-left")} onClick={() => updateProfile((p) => { p.panels.left = !p.panels.left; })}>
           <PanelLeft class="flip-rtl" />
         </button></Show>
@@ -119,6 +128,7 @@ export function Ribbon() {
               tabIndex={i() === 0 && hasTitleBar() ? 0 : -1}
               title={toolLabel(tool)}
               aria-label={toolLabel(tool)}
+              aria-pressed={tool.pressed ? tool.pressed() : undefined}
               draggable="true"
               onClick={tool.run ?? later}
               onDragStart={(e) => { setDragKey(tool.key); e.dataTransfer?.setData("text/x-nosidian-ribbon", tool.key); if (e.dataTransfer) e.dataTransfer.effectAllowed = "move"; }}
@@ -146,7 +156,7 @@ export function Ribbon() {
           )}
         </For>
       </div>
-      <div class="ribbon-group end">
+      <div class="ribbon-group end" inert={!profile.panels.ribbon}>
         {/* With the left sidebar closed, its footer buttons move here. */}
         <Show when={!profile.panels.left}>
           <button class="icon-btn amb-toggle" aria-expanded={ambOpen()} aria-haspopup="dialog" title={t("footer-ambient")} aria-label={t("footer-ambient")} onClick={() => setAmbOpen(!ambOpen())}><Dynamic component={themedIcon("ambience", CloudSun)} /></button>

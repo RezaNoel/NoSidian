@@ -2130,6 +2130,10 @@ export interface MessageArgs {
   "web-github-title": undefined;
   "web-github-none": undefined;
   "web-github-create": undefined;
+  "toptabs-move-earlier": undefined;
+  "toptabs-move-later": undefined;
+  "ribbon-shutter-close": undefined;
+  "ribbon-shutter-open": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -4263,5 +4267,9 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "srs-mark-is-card",
   "web-github-title",
   "web-github-none",
-  "web-github-create"
+  "web-github-create",
+  "toptabs-move-earlier",
+  "toptabs-move-later",
+  "ribbon-shutter-close",
+  "ribbon-shutter-open"
 ];

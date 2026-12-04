@@ -2,8 +2,11 @@
 // laid out like a browser: sidebar and view buttons, the open note tabs, then
 // the right sidebar toggle and the window buttons. Empty space drags the
 // window; double-click maximizes. Everything mirrors in RTL.
-import { Show, createSignal, onCleanup, onMount } from "solid-js";
-import { ChevronDown, Copy, FolderOpen, Minus, PanelLeft, PanelRight, Plus, Search, Square, Star, X } from "lucide-solid";
+import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
+import { Dynamic } from "solid-js/web";
+import { TOP_TAB_ICON, topTabLabel, topTabs, topTabsMenu } from "./LeftSidebar";
+import { themedIcon } from "./Christmas";
+import { ChevronDown, Copy, Minus, PanelLeft, PanelRight, Plus, Square, X } from "lucide-solid";
 import { t } from "../i18n";
 import { inTauri } from "../state/backend";
 import { openView, tabTitle as noteTitle } from "../state/views";
@@ -73,9 +76,16 @@ export function TitleBar() {
           <button class="tb-btn" aria-pressed={profile.panels.left} title={t("ribbon-toggle-left")} aria-label={t("ribbon-toggle-left")} onClick={() => updateProfile((p) => { p.panels.left = !p.panels.left; })}>
             <PanelLeft class="flip-rtl" />
           </button>
-          <button class="tb-btn" aria-pressed={leftOn("files")} title={t("ribbon-files")} aria-label={t("ribbon-files")} onClick={() => showLeft("files")}><FolderOpen /></button>
-          <button class="tb-btn" aria-pressed={leftOn("search")} title={t("ribbon-search")} aria-label={t("ribbon-search")} onClick={() => showLeft("search")}><Search /></button>
-          <button class="tb-btn" aria-pressed={leftOn("starred")} title={t("tab-starred")} aria-label={t("tab-starred")} onClick={() => showLeft("starred")}><Star /></button>
+          <div class="tb-sections" onContextMenu={(e) => topTabsMenu(e)}>
+            <For each={topTabs()}>
+              {(id) => (
+                <button class="tb-btn tb-section" aria-pressed={leftOn(id)} title={topTabLabel(id)} aria-label={topTabLabel(id)}
+                  onClick={() => showLeft(id)} onContextMenu={(e) => topTabsMenu(e, id)}>
+                  <Dynamic component={themedIcon(`tab-${id}`, TOP_TAB_ICON[id])} />
+                </button>
+              )}
+            </For>
+          </div>
         </div>
         <div class="tb-tabs" data-tauri-drag-region>
           <TabBar inline />
