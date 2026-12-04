@@ -2172,6 +2172,66 @@ export interface MessageArgs {
   "conflict-sub-join": undefined;
   "conflict-same-lines": { count: string | number };
   "conflict-needs-merge": { count: string | number };
+  "feature-sets": undefined;
+  "feature-sets-hint": undefined;
+  "feature-set-custom": undefined;
+  "feature-set-custom-hint": undefined;
+  "feature-count": { count: string | number };
+  "feature-search": undefined;
+  "feature-filter": undefined;
+  "feature-filter-all": undefined;
+  "feature-filter-on": undefined;
+  "feature-filter-off": undefined;
+  "feature-sort": undefined;
+  "feature-sort-default": undefined;
+  "feature-sort-name": undefined;
+  "feature-sort-level": undefined;
+  "feature-group": undefined;
+  "feature-group-category": undefined;
+  "feature-group-level": undefined;
+  "feature-group-none": undefined;
+  "feature-all-on": undefined;
+  "feature-all-off": undefined;
+  "feature-cat-notes": undefined;
+  "feature-cat-learning": undefined;
+  "feature-cat-focus": undefined;
+  "feature-cat-life": undefined;
+  "feature-cat-projects": undefined;
+  "feature-cat-developer": undefined;
+  "module-desc-daily-calendar": undefined;
+  "module-desc-recent-files": undefined;
+  "module-desc-pdf-support": undefined;
+  "module-desc-bookmarks": undefined;
+  "module-desc-mindmap": undefined;
+  "module-desc-canvas": undefined;
+  "module-desc-kanban": undefined;
+  "module-desc-slides": undefined;
+  "module-desc-flashcards": undefined;
+  "module-desc-knowledge-graph": undefined;
+  "module-desc-zen-focus": undefined;
+  "module-desc-ambient-effects": undefined;
+  "module-desc-meditation": undefined;
+  "module-desc-mood-log": undefined;
+  "module-desc-habits": undefined;
+  "module-desc-companion-pet": undefined;
+  "module-desc-dashboard": undefined;
+  "module-desc-media-shelf": undefined;
+  "module-desc-people": undefined;
+  "module-desc-project-mode": undefined;
+  "module-desc-dependency-graph": undefined;
+  "module-desc-integrated-terminal": undefined;
+  "module-desc-mcp-bridge": undefined;
+  "module-desc-developer-extensions": undefined;
+  "focus-layout-hint": undefined;
+  "focus-parts": undefined;
+  "focus-custom-hint": undefined;
+  "focus-part-ribbon": undefined;
+  "focus-part-left": undefined;
+  "focus-part-right": undefined;
+  "focus-part-statusBar": undefined;
+  "focus-part-formatBar": undefined;
+  "focus-part-pet": undefined;
+  "focus-part-ambient": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -4347,5 +4407,65 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "conflict-sub-lines",
   "conflict-sub-join",
   "conflict-same-lines",
-  "conflict-needs-merge"
+  "conflict-needs-merge",
+  "feature-sets",
+  "feature-sets-hint",
+  "feature-set-custom",
+  "feature-set-custom-hint",
+  "feature-count",
+  "feature-search",
+  "feature-filter",
+  "feature-filter-all",
+  "feature-filter-on",
+  "feature-filter-off",
+  "feature-sort",
+  "feature-sort-default",
+  "feature-sort-name",
+  "feature-sort-level",
+  "feature-group",
+  "feature-group-category",
+  "feature-group-level",
+  "feature-group-none",
+  "feature-all-on",
+  "feature-all-off",
+  "feature-cat-notes",
+  "feature-cat-learning",
+  "feature-cat-focus",
+  "feature-cat-life",
+  "feature-cat-projects",
+  "feature-cat-developer",
+  "module-desc-daily-calendar",
+  "module-desc-recent-files",
+  "module-desc-pdf-support",
+  "module-desc-bookmarks",
+  "module-desc-mindmap",
+  "module-desc-canvas",
+  "module-desc-kanban",
+  "module-desc-slides",
+  "module-desc-flashcards",
+  "module-desc-knowledge-graph",
+  "module-desc-zen-focus",
+  "module-desc-ambient-effects",
+  "module-desc-meditation",
+  "module-desc-mood-log",
+  "module-desc-habits",
+  "module-desc-companion-pet",
+  "module-desc-dashboard",
+  "module-desc-media-shelf",
+  "module-desc-people",
+  "module-desc-project-mode",
+  "module-desc-dependency-graph",
+  "module-desc-integrated-terminal",
+  "module-desc-mcp-bridge",
+  "module-desc-developer-extensions",
+  "focus-layout-hint",
+  "focus-parts",
+  "focus-custom-hint",
+  "focus-part-ribbon",
+  "focus-part-left",
+  "focus-part-right",
+  "focus-part-statusBar",
+  "focus-part-formatBar",
+  "focus-part-pet",
+  "focus-part-ambient"
 ];

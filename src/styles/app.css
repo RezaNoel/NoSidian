@@ -1024,3 +1024,61 @@ label.btn:focus-within { box-shadow: var(--focus-ring); }
 .sync-cancel svg { inline-size: 13px; block-size: 13px; }
 .sync-cancel:hover { color: #e5484d; background: color-mix(in srgb, #e5484d 14%, transparent); }
 .sync-progress.compact .sync-cancel { inline-size: 18px; block-size: 18px; }
+
+/* ---------- Feature sets and list (Settings, Features) ---------- */
+.fset-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding-block: 6px; }
+.fset { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; border-radius: var(--radius-md); border: 1px solid var(--border); background: transparent; color: var(--text-secondary); text-align: center; min-inline-size: 0; }
+.fset svg { inline-size: 22px; block-size: 22px; color: var(--text-muted); }
+.fset strong { font-size: 0.92em; color: var(--text-primary); }
+.fset small { font-size: 0.75em; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-inline-size: 100%; }
+.fset:hover { border-color: var(--border-strong); }
+.fset[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.fset[aria-checked="true"] svg { color: var(--accent); }
+.feat { gap: 12px; }
+.feat-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.feat-search { flex: 1 1 200px; min-inline-size: 0; position: relative; display: flex; align-items: center; }
+.feat-search svg { position: absolute; inset-inline-start: 10px; inline-size: 15px; block-size: 15px; color: var(--text-muted); pointer-events: none; }
+.feat-search .input, .feat-search .input.sm { inline-size: 100%; padding-inline-start: 32px; }
+.feat-tools .select { flex: 0 1 auto; min-inline-size: 0; }
+.feat-group { display: flex; flex-direction: column; gap: 6px; }
+.feat-group-head { display: flex; align-items: center; gap: 8px; }
+.feat-group-head h3 { margin: 0; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+.feat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px; }
+.feat-tile { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--radius-md); border: 1px solid var(--border); cursor: pointer; min-inline-size: 0; }
+.feat-tile:hover { border-color: var(--border-strong); }
+.feat-tile.on { border-color: var(--accent-border); background: var(--accent-soft); }
+.feat-icon { display: grid; place-items: center; inline-size: 34px; block-size: 34px; border-radius: 10px; background: rgb(var(--l2) / 0.9); flex: none; color: var(--text-muted); }
+.feat-icon svg { inline-size: 18px; block-size: 18px; }
+.feat-tile.on .feat-icon { background: var(--accent); color: var(--accent-ink); }
+.feat-text { display: flex; flex-direction: column; flex: 1; min-inline-size: 0; }
+.feat-text strong { font-size: 0.9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feat-text small { font-size: 0.75em; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feat-level svg { inline-size: 13px; block-size: 13px; color: var(--text-muted); opacity: 0.7; }
+.feat-tile input { appearance: none; -webkit-appearance: none; inline-size: 30px; block-size: 18px; border-radius: 9px; background: var(--border-strong); position: relative; flex: none; margin: 0; cursor: pointer; transition: background 150ms; }
+.feat-tile input::after { content: ""; position: absolute; inset-block-start: 2px; inset-inline-start: 2px; inline-size: 14px; block-size: 14px; border-radius: 50%; background: #fff; transition: transform 150ms; }
+.feat-tile input:checked { background: var(--accent); }
+.feat-tile input:checked::after { transform: translateX(12px); }
+[dir="rtl"] .feat-tile input:checked::after { transform: translateX(-12px); }
+@media (max-width: 560px) { .fset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .feat-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Focus layouts (Settings, Appearance) ---------- */
+.lay-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; padding-block: 6px; }
+.lay-card { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: var(--radius-md); border: 1px solid var(--border); background: transparent; color: var(--text-primary); min-inline-size: 0; }
+.lay-card:hover { border-color: var(--border-strong); }
+.lay-card[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.lay-name { display: flex; align-items: center; gap: 6px; font-size: 0.82em; font-weight: 600; min-inline-size: 0; }
+.lay-name svg { inline-size: 14px; block-size: 14px; flex: none; color: var(--text-muted); }
+.lay-mini { display: grid; grid-template-columns: auto auto 1fr auto; grid-template-rows: 1fr auto; gap: 3px; block-size: 58px; padding: 4px; border-radius: 6px; background: rgb(var(--l3) / 0.8); }
+.lay-mini i { display: block; border-radius: 3px; background: rgb(var(--l2)); grid-row: 1; }
+.lay-mini .r { inline-size: 6px; grid-column: 1; }
+.lay-mini .l { inline-size: 20px; grid-column: 2; }
+.lay-mini .m { grid-column: 3; background: rgb(var(--l2) / 0.6); border: 1px solid var(--border); padding: 3px; }
+.lay-mini .m b { display: block; block-size: 3px; border-radius: 2px; background: var(--accent); opacity: 0.7; }
+.lay-mini .rt { inline-size: 18px; grid-column: 4; }
+.lay-mini .s { grid-column: 1 / -1; grid-row: 2; block-size: 4px; }
+.lay-card[aria-checked="true"] .lay-mini i:not(.m) { background: color-mix(in srgb, var(--accent) 45%, rgb(var(--l2))); }
+.lay-parts { display: flex; flex-wrap: wrap; gap: 6px; }
+.lay-part { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); font-size: 0.82em; }
+.lay-part svg { inline-size: 15px; block-size: 15px; }
+.lay-part[aria-pressed="true"] { color: var(--text-primary); border-color: var(--accent-border); background: var(--accent-soft); }
+.lay-part .lay-check { color: var(--accent); inline-size: 13px; block-size: 13px; }

@@ -4,6 +4,7 @@
 import { DatePicker } from "../DatePicker";
 import { FontPicker } from "./FontPicker";
 import { TYPE_STYLES } from "../../core/typeStyles";
+import { FEATURES, FeatureList, FeatureSets, FocusLayouts, applyFocusLayout } from "./layouts";
 import { For, Index, Show, createSignal, type JSX } from "solid-js";
 import {
   AlignJustify, ArrowDownUp, Blocks, BookOpenCheck, Brush, CalendarDays, CaseSensitive, Columns2, Contrast, Droplets,
@@ -19,7 +20,7 @@ import { readOpenNote } from "../../a11y/voice";
 import { stopSpeaking } from "../../a11y/speech";
 import { DAILY_FORMATS, formatDailyName } from "../../lib/dates";
 import { dailyNameContext } from "../../state/daily";
-import { MODULE_MIN_LEVEL, enabledModules } from "../../state/modules";
+import { enabledModules } from "../../state/modules";
 import { settings, updateSettings } from "../../state/settings";
 import { START_BUTTONS, startButtonIds } from "../StartPage";
 import { autoNoteFolder, setupPara, setupZettel } from "../../state/pkm";
@@ -29,7 +30,7 @@ import { profile, updateProfile } from "../../state/workspace";
 import { setOverlay } from "../../state/ui";
 import { tree } from "../../state/vault";
 import { personal } from "../../state/personal";
-import { THEMES, themeIsNew, type Density, type ExperienceLevel, type FocusProfile, type ModuleId, type RadiusScale, type ThemeId } from "../../state/types";
+import { THEMES, themeIsNew, type Density, type FocusProfile, type ModuleId, type RadiusScale, type ThemeId } from "../../state/types";
 import { Toggle, changeLanguage, changeTheme } from "../controls";
 import { CssSettings, McpSettings, PetSettings, PluginSettings, PrefToggle, ShellSettings, VaultTools } from "./advanced";
 import { Hotkeys } from "./hotkeys";
@@ -152,21 +153,6 @@ function ModuleToggle(props: { id: ModuleId }) {
 }
 
 /** All optional features as a grid of switch tiles. */
-function ModuleGrid() {
-  const ids = (Object.keys(MODULE_LABEL) as ModuleId[]).filter((id) => id !== "advanced-ribbon-tools");
-  return (
-    <div class="module-grid" role="group" aria-label={t("stab-features")}>
-      <For each={ids}>
-        {(id) => (
-          <label class="module-tile" classList={{ on: moduleOn(id) }} title={t(`experience-${MODULE_MIN_LEVEL[id]}`)}>
-            <input type="checkbox" role="switch" checked={moduleOn(id)} onChange={(ev) => setModule(id, ev.currentTarget.checked)} />
-            <span>{t(MODULE_LABEL[id])}</span>
-          </label>
-        )}
-      </For>
-    </div>
-  );
-}
 
 /** Folder choices for a setting: the vault's folders plus the current value (even before it exists). */
 function folderOptions(current: string, withRoot = true): { value: string; label: string }[] {
@@ -385,11 +371,7 @@ export const ENTRIES: Entry[] = [
       options={(["compact", "comfortable", "spacious"] as const).map((v) => ({ value: v, label: t(`density-${v}`) }))}
       onChange={(v) => updateSettings((c) => { c.appearance.density = v; })} />
   ), { tags: "size spacing compact small big font" }),
-  e("appearance", undefined, ["focus-profile", "focus-clean-minimal", "focus-deep-writing", "focus-review-quiz", "focus-full-studio"], () => (
-    <Segmented<FocusProfile> label={t("focus-profile")} value={profile.focusProfile}
-      options={(["clean-minimal", "deep-writing", "review-quiz", "full-studio"] as const).map((v) => ({ value: v, label: t(`focus-${v}`) }))}
-      onChange={(v) => applyFocusProfile(v)} />
-  ), { tags: "layout panels sidebars workspace minimal" }),
+  e("appearance", LayoutPanelLeft, ["focus-profile", "focus-clean-minimal", "focus-deep-writing", "focus-review-quiz", "focus-full-studio", "focus-layout-hint", "focus-parts"], () => <FocusLayouts />, { tags: "layout panels sidebars workspace minimal focus writing review studio custom pet format bar ribbon status", wide: true }),
   e("appearance", Sparkles, ["field-ambient-mesh"], () => <Toggle label={t("field-ambient-mesh")} checked={settings.appearance.ambientMesh} onChange={(v) => updateSettings((c) => { c.appearance.ambientMesh = v; })} />, { tags: "background glow animation" }),
   e("appearance", LayoutGrid, ["start-buttons", "start-buttons-hint"], () => <StartButtonsPicker />, { tags: "start page empty buttons shortcuts home new tab" }),
   e("appearance", PanelTop, ["shell-status-bar-label"], () => <Toggle label={t("shell-status-bar-label")} checked={profile.panels.statusBar} onChange={(v) => updateProfile((p) => { p.panels.statusBar = v; })} />, { tags: "footer bottom bar words count" }),
@@ -507,12 +489,8 @@ export const ENTRIES: Entry[] = [
   e("daily", ListChecks, ["daily-tasks", "daily-tasks-help"], () => <Toggle label={t("daily-tasks")} hint={t("daily-tasks-help")} checked={pref("dailyTasks")} onChange={(v) => setPref("dailyTasks", v)} />, { tags: "daily tasks todo google calendar agenda" }),
 
   // Features
-  e("features", Gauge, ["field-experience", "experience-beginner", "experience-intermediate", "experience-advanced"], () => (
-    <Segmented<ExperienceLevel> label={t("field-experience")} value={settings.experienceLevel}
-      options={(["beginner", "intermediate", "advanced"] as const).map((v) => ({ value: v, label: t(`experience-${v}`) }))}
-      onChange={(v) => updateSettings((c) => { c.experienceLevel = v; })} />
-  ), { tags: "level beginner advanced simple power user" }),
-  e("features", Blocks, (Object.values(MODULE_LABEL) as MessageKey[]), () => <ModuleGrid />, { tags: "modules features enable disable turn on off tools", wide: true }),
+  e("features", Gauge, ["feature-sets", "feature-sets-hint", "field-experience", "experience-beginner", "experience-intermediate", "experience-advanced", "feature-set-custom"], () => <FeatureSets />, { tags: "level beginner advanced simple power user custom preset set modules", wide: true }),
+  e("features", Blocks, [...(Object.values(MODULE_LABEL) as MessageKey[]), ...FEATURES.map((f) => `module-desc-${f.id}` as MessageKey), "feature-search"], () => <FeatureList />, { tags: "modules features enable disable turn on off tools search filter sort group", wide: true }),
 
   // Calendar
   e("calendar", CalendarDays, ["cal-show", "cal-google"], () => <CalendarSettings />, { tags: "calendar google events tasks markers sync", wide: true }),
@@ -582,14 +560,5 @@ function rerunOnboarding(): void {
 
 /** Focus profiles show or hide panels to fit the kind of work. */
 export function applyFocusProfile(v: FocusProfile): void {
-  updateProfile((p) => {
-    p.focusProfile = v;
-    const layout: Record<FocusProfile, typeof p.panels> = {
-      "clean-minimal": { ribbon: false, left: false, right: false, statusBar: false },
-      "deep-writing": { ribbon: false, left: true, right: false, statusBar: true },
-      "review-quiz": { ribbon: true, left: false, right: true, statusBar: true },
-      "full-studio": { ribbon: true, left: true, right: true, statusBar: true },
-    };
-    p.panels = { ...layout[v] };
-  });
+  applyFocusLayout(v);
 }
