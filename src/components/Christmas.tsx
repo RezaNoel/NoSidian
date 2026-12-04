@@ -11,6 +11,8 @@ import { Show, createEffect, createSignal, onCleanup, onMount, type JSX } from "
 import {
   Bell, Binary, Bug, CandyCane, CloudSnow, CodeXml, Cookie, Cpu, Database, FileCode, Gift, GitBranch,
   Snowflake, SquareTerminal, Star, TreePine,
+  CalendarHeart, HeartHandshake, Tv, Flame, Candy, ScrollText, Ribbon, Package, Package2, Telescope, WandSparkles, MailOpen, Hourglass, Sparkles, MountainSnow,
+  Hash, Bot, Gamepad2, Radar, Variable, GitCommitHorizontal, Webhook, FolderGit2, ScanSearch, ChevronsLeftRight, FileTerminal, Server, GitPullRequest, Regex, Microchip, FileJson, Container, Braces,
 } from "lucide-solid";
 import { settings } from "../state/settings";
 import { t } from "../i18n";
@@ -31,6 +33,25 @@ const XMAS_ICONS: Record<string, IconC> = {
   "pet-studio": Cookie as IconC,
   ambience: CloudSnow as IconC,
   settings: Snowflake as IconC,
+  // 1.3: every tool, the title bar sections and the explorer bar.
+  "tab-calendar": CalendarHeart as IconC,
+  "ribbon-people": HeartHandshake as IconC,
+  "ribbon-media": Tv as IconC,
+  "view-meditation": Flame as IconC,
+  "view-mood": Candy as IconC,
+  "view-habits": ScrollText as IconC,
+  "view-bookmarks": Ribbon as IconC,
+  "ribbon-projects": Package as IconC,
+  "ribbon-quick-switcher": Telescope as IconC,
+  "ribbon-command-palette": WandSparkles as IconC,
+  "ribbon-terminal": MailOpen as IconC,
+  "tab-files": Package2 as IconC,
+  "tab-recent": Hourglass as IconC,
+  "tab-search": Telescope as IconC,
+  "tab-starred": Sparkles as IconC,
+  "explorer-new-note": Gift as IconC,
+  "explorer-new-folder": Package as IconC,
+  "explorer-collapse": MountainSnow as IconC,
 };
 /** Toolbar icons for the Matrix theme: programming tools. */
 const MATRIX_ICONS: Record<string, IconC> = {
@@ -42,6 +63,24 @@ const MATRIX_ICONS: Record<string, IconC> = {
   "pet-studio": Bug as IconC,
   ambience: Database as IconC,
   settings: Cpu as IconC,
+  "tab-calendar": Hash as IconC,
+  "ribbon-people": Bot as IconC,
+  "ribbon-media": Gamepad2 as IconC,
+  "view-meditation": Radar as IconC,
+  "view-mood": Variable as IconC,
+  "view-habits": GitCommitHorizontal as IconC,
+  "view-bookmarks": Webhook as IconC,
+  "ribbon-projects": FolderGit2 as IconC,
+  "ribbon-quick-switcher": ScanSearch as IconC,
+  "ribbon-command-palette": ChevronsLeftRight as IconC,
+  "ribbon-terminal": FileTerminal as IconC,
+  "tab-files": Server as IconC,
+  "tab-recent": GitPullRequest as IconC,
+  "tab-search": Regex as IconC,
+  "tab-starred": Microchip as IconC,
+  "explorer-new-note": FileJson as IconC,
+  "explorer-new-folder": Container as IconC,
+  "explorer-collapse": Braces as IconC,
 };
 /** The icon to show for `key`: its themed version while a theme pack is on. */
 export function themedIcon<T>(key: string, normal: T): T {

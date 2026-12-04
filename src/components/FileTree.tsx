@@ -15,6 +15,7 @@ import { askConfirm, askText, isMobile, setDrawer, toast } from "../state/ui";
 import type { NoteSummary, SortMode } from "../state/types";
 import { openMenu } from "./ContextMenu";
 import { Dynamic } from "solid-js/web";
+import { themedIcon } from "./Christmas";
 import { hoverRow, leaveRow } from "./HoverPreview";
 import { ENTRY_ICONS, EntryStyleDialog, entryStyle, openEntryStyle } from "./EntryStyle";
 import { pref } from "../state/prefs";
@@ -320,12 +321,12 @@ export function FileTree() {
       <div class="panel-head tools-only" onContextMenu={areaMenu}>
         <h2 class="sr-only">{t("tab-files")}</h2>
         <div class="panel-tools" role="toolbar" aria-label={t("tab-files")}>
-          <button class="icon-btn sm" title={t("action-new-note")} aria-label={t("action-new-note")} onClick={() => void promptNewNote()}><FilePlus /></button>
-          <button class="icon-btn sm" title={t("action-new-folder")} aria-label={t("action-new-folder")} onClick={() => void promptNewFolder()}><FolderPlus /></button>
+          <button class="icon-btn sm" title={t("action-new-note")} aria-label={t("action-new-note")} onClick={() => void promptNewNote()}><Dynamic component={themedIcon("explorer-new-note", FilePlus)} /></button>
+          <button class="icon-btn sm" title={t("action-new-folder")} aria-label={t("action-new-folder")} onClick={() => void promptNewFolder()}><Dynamic component={themedIcon("explorer-new-folder", FolderPlus)} /></button>
           <button class="icon-btn sm" title={`${t("action-sort")}: ${t(`sort-${profile.sort}`)}`} aria-label={t("action-sort")} aria-haspopup="menu" onClick={cycleSort}><ArrowUpDown /></button>
           <button class="icon-btn sm" title={t("explorer-display")} aria-label={t("explorer-display")} aria-haspopup="menu" onClick={displayMenu}><SlidersHorizontal /></button>
           <button class="icon-btn sm" title={t("action-reveal-active")} aria-label={t("action-reveal-active")} onClick={reveal} disabled={!activePath()}><Crosshair /></button>
-          <button class="icon-btn sm" title={t("action-collapse-all")} aria-label={t("action-collapse-all")} onClick={collapseAll}><ChevronsDownUp /></button>
+          <button class="icon-btn sm" title={t("action-collapse-all")} aria-label={t("action-collapse-all")} onClick={collapseAll}><Dynamic component={themedIcon("explorer-collapse", ChevronsDownUp)} /></button>
         </div>
       </div>
       <Show when={visible().length} fallback={<p class="empty">{t("links-none")}</p>}>
