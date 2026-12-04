@@ -1,0 +1,14 @@
+[package]
+name = "tauri-plugin-nosidian-device"
+description = "NoSidian's Android pieces: background music with media controls, and installing an update"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+links = "tauri-plugin-nosidian-device"
+publish = false
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }

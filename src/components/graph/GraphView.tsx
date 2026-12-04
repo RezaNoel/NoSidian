@@ -1,0 +1,482 @@
+// Knowledge graph: notes as nodes and [[links]] as edges in a force layout on
+// a canvas. Filter, local graph around the open note, grouping and colours,
+// node shapes, force sliders and a creation-order timelapse. A list of notes
+// with their link counts mirrors the graph for keyboard and screen readers.
+import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
+import { Link2, Maximize, Pause, Play, Settings2, X, ZoomIn, ZoomOut } from "lucide-solid";
+import { t } from "../../i18n";
+import { DEFAULT_GRAPH_SETTINGS, GRAPH_PALETTE_PRESETS, computeNodeGroupKey, resolveNoteCreationTimestamp } from "../../core/graphPrefs";
+import { extractTags, extractWikilinks } from "../../core/markdown";
+import { resolveNoteByLink } from "../../core/knowledge";
+import { DEFAULT_LINK_FIELDS, addManualLink, linkKey, readFieldLinks, removeManualLink, sharedValues, type ManualLink } from "../../core/graphEntities";
+import type { GraphSettings, Note } from "../../core/types";
+import { corpus, loadAllNotes } from "../../state/corpus";
+import { activePath, openNote } from "../../state/vault";
+import { noteItemMenu, tagMenu } from "../itemMenus";
+import { vaultDoc } from "../../state/persist";
+import { noteTitle } from "../../lib/markdown";
+import { settings } from "../../state/settings";
+import { windowShown } from "../../state/activity";
+import { toast } from "../../state/ui";
+
+type GraphExtra = {
+  showTags: boolean; centerForce: number; layout: "network" | "islands" | "ring";
+  /** Link notes through their properties (director, author, people...). */
+  fieldLinks: boolean;
+  /** Which properties to read, comma separated. */
+  linkFields: string;
+  /** A shared value needs this many notes before it shows. */
+  sharedMin: number;
+  /** Links drawn by hand in the graph. */
+  manualLinks: ManualLink[];
+};
+export const graphPrefs = vaultDoc<GraphSettings & GraphExtra>("graph", () => ({
+  ...DEFAULT_GRAPH_SETTINGS, customPalette: [...DEFAULT_GRAPH_SETTINGS.customPalette], showTags: false, centerForce: 2, layout: "network",
+  fieldLinks: true, linkFields: DEFAULT_LINK_FIELDS.join(", "), sharedMin: 2, manualLinks: [],
+}));
+
+interface N { id: string; label: string; note?: Note; tag?: boolean; shared?: string[]; x: number; y: number; vx: number; vy: number; deg: number; group: string; created: number }
+interface E { a: N; b: N; kind?: "field" | "manual"; label?: string }
+
+export default function GraphView() {
+  let canvas!: HTMLCanvasElement;
+  const [filter, setFilter] = createSignal("");
+  const [panel, setPanel] = createSignal(false);
+  const [hover, setHover] = createSignal<N | null>(null);
+  const [lapse, setLapse] = createSignal<number | null>(null);
+  // Linking by hand: null = off, "" = waiting for the first note, else its path.
+  const [linking, setLinking] = createSignal<string | null>(null);
+  const view = { x: 0, y: 0, k: 1 };
+  const g = () => graphPrefs.state;
+  onMount(() => void loadAllNotes());
+
+  // Positions survive a rebuild (a new link, a changed setting), so the graph does not jump.
+  let lastPos = new Map<string, { x: number; y: number }>();
+  const graph = createMemo(() => {
+    const notes = corpus();
+    const byPath = new Map<string, N>();
+    const nodes: N[] = [];
+    const edges: E[] = [];
+    notes.forEach((n, i) => {
+      const node: N = { id: n.path, label: noteTitle(n.path), note: n, x: Math.cos(i) * 200 * Math.random(), y: Math.sin(i) * 200 * Math.random(), vx: 0, vy: 0, deg: 0, group: "", created: resolveNoteCreationTimestamp(n, i) };
+      byPath.set(n.path, node);
+      nodes.push(node);
+    });
+    const seen = new Set<string>();
+    const tagNodes = new Map<string, N>();
+    for (const n of notes) {
+      const a = byPath.get(n.path)!;
+      for (const target of extractWikilinks(n.content)) {
+        const hit = resolveNoteByLink(notes, target);
+        if (!hit || hit.path === n.path) continue;
+        const key = [n.path, hit.path].sort().join("\u0000");
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const b = byPath.get(hit.path)!;
+        edges.push({ a, b }); a.deg++; b.deg++;
+      }
+      if (g().showTags) for (const tag of extractTags(n)) {
+        let tn = tagNodes.get(tag);
+        if (!tn) { tn = { id: `#${tag}`, label: `#${tag}`, tag: true, x: Math.random() * 300 - 150, y: Math.random() * 300 - 150, vx: 0, vy: 0, deg: 0, group: "#tags", created: 0 }; tagNodes.set(tag, tn); nodes.push(tn); }
+        edges.push({ a, b: tn }); a.deg++; tn.deg++;
+      }
+    }
+    // Links read from properties: a value naming a note links to it, a value
+    // several notes share becomes a small node between them.
+    if (g().fieldLinks ?? true) {
+      const fields = (g().linkFields ?? DEFAULT_LINK_FIELDS.join(",")).split(",").map((x) => x.trim()).filter(Boolean);
+      const links = readFieldLinks(notes, fields, (v) => resolveNoteByLink(notes, v)?.path ?? null);
+      for (const l of links) {
+        if (!l.note) continue;
+        const key = [l.from, l.note].sort().join("\u0000");
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const a = byPath.get(l.from), b = byPath.get(l.note);
+        if (a && b) { edges.push({ a, b, kind: "field", label: l.field }); a.deg++; b.deg++; }
+      }
+      for (const sv of sharedValues(links, g().sharedMin ?? 2)) {
+        const hub: N = { id: sv.id, label: sv.label, shared: sv.fields, x: Math.random() * 300 - 150, y: Math.random() * 300 - 150, vx: 0, vy: 0, deg: 0, group: "~shared", created: 0 };
+        nodes.push(hub);
+        for (const p of sv.notes) { const a = byPath.get(p); if (a) { edges.push({ a, b: hub, kind: "field", label: sv.fields.join(", ") }); a.deg++; hub.deg++; } }
+      }
+    }
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    for (const m of g().manualLinks ?? []) {
+      const a = byId.get(m.a), b = byId.get(m.b);
+      if (!a || !b) continue;
+      edges.push({ a, b, kind: "manual", label: m.label }); a.deg++; b.deg++;
+    }
+    for (const n of nodes) {
+      if (n.note) n.group = computeNodeGroupKey(n.note, n.deg, g().groupBy);
+      const p = lastPos.get(n.id);
+      if (p) { n.x = p.x; n.y = p.y; }
+    }
+    lastPos = new Map(nodes.map((n) => [n.id, n]));
+    return { nodes, edges };
+  });
+
+  /** Nodes shown after filters (search, orphans, local graph, timelapse). */
+  const visible = createMemo(() => {
+    const { nodes, edges } = graph();
+    let set = new Set(nodes);
+    const q = filter().trim().toLowerCase();
+    if (q) set = new Set(nodes.filter((n) => n.label.toLowerCase().includes(q) || n.note?.content.toLowerCase().includes(q)));
+    if (!g().showOrphans) set = new Set([...set].filter((n) => n.deg > 0));
+    if (g().localOnly && activePath()) {
+      const center = nodes.find((n) => n.id === activePath());
+      if (center) {
+        const keep = new Set<N>([center]);
+        for (let depth = 0; depth < 2; depth++) for (const e of edges) { if (keep.has(e.a)) keep.add(e.b); else if (keep.has(e.b)) keep.add(e.a); }
+        set = new Set([...set].filter((n) => keep.has(n)));
+      }
+    }
+    const l = lapse();
+    if (l !== null) {
+      const order = [...set].filter((n) => n.note).sort((a, b) => a.created - b.created);
+      const shown = new Set(order.slice(0, l));
+      set = new Set([...set].filter((n) => !n.note || shown.has(n)));
+    }
+    return { nodes: [...set], edges: edges.filter((e) => set.has(e.a) && set.has(e.b)) };
+  });
+
+  const groups = createMemo(() => [...new Set(graph().nodes.map((n) => n.group))]);
+  const palette = () => (g().colorMode === "custom" ? g().customPalette : GRAPH_PALETTE_PRESETS[0].colors);
+  const colorOf = (n: N, maxDeg: number, minT: number, maxT: number) => {
+    if (n.tag) return "#94a3b8";
+    if (n.shared) return "#d4a64a";
+    if (g().colorMode === "monochrome") return getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#3b7ddd";
+    if (g().colorMode === "heatmap") return `hsl(${220 - (n.deg / Math.max(1, maxDeg)) * 200},75%,58%)`;
+    if (g().colorMode === "age") return `hsl(${200 + ((n.created - minT) / Math.max(1, maxT - minT)) * 120},65%,60%)`;
+    const pal = palette();
+    return pal[Math.max(0, groups().indexOf(n.group)) % pal.length];
+  };
+
+  // ---------- Simulation + drawing ----------
+  let raf = 0, alpha = 1, dragging: N | null = null, panning = false, last = { x: 0, y: 0 };
+  createEffect(on(visible, () => { alpha = 1; kick(); }));
+  const step = () => {
+    const { nodes, edges } = visible();
+    if (alpha > 0.02 && !settings.accessibility.reduceMotion) {
+      const rep = g().repulsion, dist = g().linkDistance;
+      // How strongly nodes are pulled in: low spreads the graph out, high packs it in the middle.
+      const pull = ((g().centerForce ?? 2) / 1000) * alpha;
+      const layout = g().layout ?? "network";
+      const gs = groups();
+      const ring = 160 + gs.length * 26;
+      const anchor = (n: N): [number, number] => {
+        if (layout !== "islands" || gs.length < 2) return [0, 0];
+        const a = (Math.max(0, gs.indexOf(n.group)) / gs.length) * Math.PI * 2;
+        return [Math.cos(a) * ring, Math.sin(a) * ring];
+      };
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i];
+        for (let j = i + 1; j < nodes.length; j++) {
+          const b = nodes[j];
+          let dx = a.x - b.x, dy = a.y - b.y;
+          let d2 = dx * dx + dy * dy;
+          if (d2 < 1) { dx = Math.random(); dy = Math.random(); d2 = 1; }
+          if (d2 > 360000) continue;
+          const f = (rep * alpha) / d2;
+          a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f;
+        }
+        if (layout === "ring") {
+          // Keep every node near a circle whose size follows the node count.
+          const r = Math.sqrt(a.x * a.x + a.y * a.y) || 1, target = 80 + nodes.length * 4;
+          const k = ((r - target) / r) * pull * 6;
+          a.vx -= a.x * k; a.vy -= a.y * k;
+        } else {
+          const [ax, ay] = anchor(a);
+          const k = layout === "islands" ? pull * 4 : pull;
+          a.vx -= (a.x - ax) * k; a.vy -= (a.y - ay) * k;
+        }
+      }
+      for (const e of edges) {
+        const dx = e.b.x - e.a.x, dy = e.b.y - e.a.y;
+        const d = Math.sqrt(dx * dx + dy * dy) || 1;
+        const f = ((d - dist) / d) * 0.04 * alpha;
+        e.a.vx += dx * f; e.a.vy += dy * f; e.b.vx -= dx * f; e.b.vy -= dy * f;
+      }
+      for (const n of nodes) { if (n === dragging) continue; n.vx *= 0.6; n.vy *= 0.6; n.x += n.vx; n.y += n.vy; }
+      alpha *= 0.985;
+    }
+    draw();
+    // Keep animating only while the layout is still settling or a node is held;
+    // a settled graph is redrawn on demand (see kick) instead of every frame.
+    const settling = (alpha > 0.02 && !settings.accessibility.reduceMotion) || !!dragging;
+    raf = settling && windowShown() ? requestAnimationFrame(step) : 0;
+  };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
+
+  const radius = (n: N) => (n.tag ? 4 : n.shared ? Math.max(5, g().nodeSize * 0.8) + Math.sqrt(n.deg) : g().nodeSize + (g().scaleByDegree ? Math.sqrt(n.deg) * 2.2 : 0));
+  const shape = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number) => {
+    ctx.beginPath();
+    switch (g().nodeShape) {
+      case "square": ctx.rect(x - r, y - r, r * 2, r * 2); break;
+      case "diamond": ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); break;
+      case "triangle": ctx.moveTo(x, y - r); ctx.lineTo(x + r, y + r * 0.8); ctx.lineTo(x - r, y + r * 0.8); ctx.closePath(); break;
+      case "hexagon": for (let i = 0; i < 6; i++) { const a = (Math.PI / 3) * i; ctx[i ? "lineTo" : "moveTo"](x + r * Math.cos(a), y + r * Math.sin(a)); } ctx.closePath(); break;
+      default: ctx.arc(x, y, r, 0, Math.PI * 2);
+    }
+  };
+
+  function draw() {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const dpr = devicePixelRatio || 1;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (canvas.width !== w * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.translate(w / 2 + view.x, h / 2 + view.y);
+    ctx.scale(view.k, view.k);
+    const { nodes, edges } = visible();
+    const hv = hover();
+    const near = new Set<N>();
+    if (hv) for (const e of edges) { if (e.a === hv) near.add(e.b); if (e.b === hv) near.add(e.a); }
+    const css = getComputedStyle(document.documentElement);
+    const text = css.getPropertyValue("--text-secondary").trim() || "#aaa";
+    const edgeCol = css.getPropertyValue("--text-muted").trim() || "#888";
+    ctx.lineWidth = g().edgeWidth / view.k;
+    const accent = css.getPropertyValue("--accent").trim() || "#3b7ddd";
+    for (const e of edges) {
+      const lit = hv && (e.a === hv || e.b === hv);
+      ctx.globalAlpha = lit ? 0.9 : hv ? g().edgeOpacity * 0.4 : e.kind === "manual" ? Math.min(1, g().edgeOpacity + 0.25) : g().edgeOpacity;
+      ctx.strokeStyle = lit || e.kind === "manual" ? accent : edgeCol;
+      // Property links are dashed, so they read apart from [[links]] in the text.
+      ctx.setLineDash(e.kind === "field" ? [5 / view.k, 4 / view.k] : []);
+      ctx.beginPath(); ctx.moveTo(e.a.x, e.a.y); ctx.lineTo(e.b.x, e.b.y); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    const maxDeg = Math.max(1, ...nodes.map((n) => n.deg));
+    const times = nodes.filter((n) => n.note).map((n) => n.created);
+    const minT = Math.min(...times), maxT = Math.max(...times);
+    const active = activePath();
+    for (const n of nodes) {
+      const dim = hv && n !== hv && !near.has(n);
+      ctx.globalAlpha = dim ? 0.25 : 1;
+      ctx.fillStyle = colorOf(n, maxDeg, minT, maxT);
+      const r = radius(n);
+      if (n.shared) { ctx.beginPath(); ctx.moveTo(n.x, n.y - r); ctx.lineTo(n.x + r, n.y); ctx.lineTo(n.x, n.y + r); ctx.lineTo(n.x - r, n.y); ctx.closePath(); }
+      else shape(ctx, n.x, n.y, r);
+      ctx.fill();
+      if (linking() && n.id === linking()) { ctx.lineWidth = 3 / view.k; ctx.strokeStyle = accent; ctx.stroke(); }
+      if (n.id === active) { ctx.lineWidth = 2.5 / view.k; ctx.strokeStyle = css.getPropertyValue("--text-primary").trim(); ctx.stroke(); }
+      if (view.k > 0.55 || n === hv || near.has(n)) {
+        ctx.fillStyle = text;
+        ctx.font = `${g().labelFontSize / Math.max(0.8, view.k)}px var(--font-ui, sans-serif)`;
+        ctx.textAlign = "center";
+        ctx.fillText(n.label.length > 32 ? `${n.label.slice(0, 31)}…` : n.label, n.x, n.y + r + 12 / view.k);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  const toWorld = (e: MouseEvent) => {
+    const r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left - r.width / 2 - view.x) / view.k, y: (e.clientY - r.top - r.height / 2 - view.y) / view.k };
+  };
+  const pick = (e: MouseEvent) => {
+    const p = toWorld(e);
+    return visible().nodes.find((n) => (n.x - p.x) ** 2 + (n.y - p.y) ** 2 <= (radius(n) + 4) ** 2) ?? null;
+  };
+  let moved = false;
+  // Two fingers pinch to zoom (and pan) on phones and touch screens.
+  const touches = new Map<number, { x: number; y: number }>();
+  let pinch: { d: number; k: number; mx: number; my: number } | null = null;
+  const pinchState = () => {
+    const [a, b] = [...touches.values()];
+    return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+  };
+  /** Zoom to `k`, keeping the screen point (cx, cy) over the same spot of the graph. */
+  const zoomAt = (k: number, cx: number, cy: number) => {
+    const r = canvas.getBoundingClientRect();
+    const px = cx - r.left - r.width / 2, py = cy - r.top - r.height / 2;
+    const nk = Math.min(4, Math.max(0.15, k));
+    view.x = px - ((px - view.x) / view.k) * nk;
+    view.y = py - ((py - view.y) / view.k) * nk;
+    view.k = nk;
+    kick();
+  };
+  const zoomBy = (f: number) => { const r = canvas.getBoundingClientRect(); zoomAt(view.k * f, r.left + r.width / 2, r.top + r.height / 2); };
+  const down = (e: PointerEvent) => {
+    if (e.button !== 0) return;
+    canvas.setPointerCapture(e.pointerId);
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) {
+      const p = pinchState();
+      pinch = { d: p.d, k: view.k, mx: p.mx, my: p.my };
+      dragging = null; panning = false; moved = true;
+      return;
+    }
+    if (touches.size > 2) return;
+    dragging = pick(e); panning = !dragging; last = { x: e.clientX, y: e.clientY }; moved = false;
+  };
+  const endTouch = (e: PointerEvent) => {
+    touches.delete(e.pointerId);
+    if (touches.size < 2 && pinch) {
+      pinch = null;
+      // The finger left on the screen carries on panning from where it is.
+      const rest = [...touches.values()][0];
+      if (rest) { last = { ...rest }; panning = true; }
+    }
+  };
+  const move = (e: PointerEvent) => {
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && touches.size >= 2) {
+      const p = pinchState();
+      view.x += p.mx - pinch.mx; view.y += p.my - pinch.my;
+      pinch.mx = p.mx; pinch.my = p.my;
+      zoomAt(pinch.k * (p.d / pinch.d), p.mx, p.my);
+      return;
+    }
+    if (dragging) { const p = toWorld(e); dragging.x = p.x; dragging.y = p.y; alpha = Math.max(alpha, 0.3); moved = true; }
+    else if (panning) { view.x += e.clientX - last.x; view.y += e.clientY - last.y; moved = moved || Math.abs(e.clientX - last.x) + Math.abs(e.clientY - last.y) > 2; }
+    else setHover(pick(e));
+    last = { x: e.clientX, y: e.clientY };
+    kick();
+  };
+  const up = (e: PointerEvent) => {
+    const wasPinch = !!pinch || touches.size > 1;
+    endTouch(e);
+    if (e.button !== 0 || wasPinch) return;
+    const hit = dragging;
+    dragging = null; panning = false;
+    if (moved) return;
+    const n = hit ?? pick(e);
+    if (linking() !== null) { if (n) linkTap(n); return; }
+    if (n?.note) openNote(n.note.path);
+    else if (n?.tag) window.dispatchEvent(new CustomEvent("nosidian:search", { detail: n.label }));
+    else if (n?.shared) setFilter(n.label);
+  };
+  const wheel = (e: WheelEvent) => { e.preventDefault(); zoomAt(view.k * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX, e.clientY); };
+
+  // Hand-made links: tap one note, then another.
+  const linkTap = (n: N) => {
+    const first = linking();
+    if (!first) { setLinking(n.id); kick(); return; }
+    if (first === n.id) { setLinking(""); kick(); return; }
+    const list = g().manualLinks ?? [];
+    const exists = list.some((l) => linkKey(l.a, l.b) === linkKey(first, n.id));
+    graphPrefs.update((s) => { s.manualLinks = exists ? removeManualLink(list, first, n.id) : addManualLink(list, first, n.id); });
+    toast(t(exists ? "graph-link-removed" : "graph-link-added"));
+    setLinking("");
+    alpha = Math.max(alpha, 0.4); kick();
+  };
+  const labelOf = (id: string) => graph().nodes.find((n) => n.id === id)?.label ?? noteTitle(id);
+  const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && linking() !== null) { setLinking(null); kick(); } };
+  onMount(() => window.addEventListener("keydown", onKey));
+  onCleanup(() => window.removeEventListener("keydown", onKey));
+
+  // Timelapse: reveal notes in creation order.
+  let lapseTimer: ReturnType<typeof setInterval> | undefined;
+  const toggleLapse = () => {
+    if (lapse() !== null) { clearInterval(lapseTimer); setLapse(null); return; }
+    setLapse(0);
+    const total = graph().nodes.filter((n) => n.note).length;
+    lapseTimer = setInterval(() => { const n = (lapse() ?? 0) + 1; if (n > total) { clearInterval(lapseTimer); setLapse(null); } else setLapse(n); }, Math.max(60, 4000 / Math.max(1, total)));
+  };
+
+  let ro: ResizeObserver | undefined;
+  onMount(() => { kick(); ro = new ResizeObserver(kick); ro.observe(canvas); });
+  // Anything the drawing reads: redraw once when it changes.
+  createEffect(on([g, hover, activePath, windowShown, () => settings.appearance.theme, () => settings.appearance.accent, () => settings.accessibility.reduceMotion], kick, { defer: true }));
+  onCleanup(() => { cancelAnimationFrame(raf); raf = -1; ro?.disconnect(); clearInterval(lapseTimer); });
+
+  const set = <K extends keyof (GraphSettings & GraphExtra)>(k: K, v: (GraphSettings & GraphExtra)[K]) => { graphPrefs.update((s) => { (s as unknown as Record<string, unknown>)[k] = v; }); alpha = Math.max(alpha, 0.6); kick(); };
+  const slider = (k: "repulsion" | "linkDistance" | "nodeSize" | "edgeWidth" | "edgeOpacity" | "labelFontSize" | "centerForce", min: number, max: number, stepv = 1) => (
+    <label class="mixer-row"><span>{t(`graph-${k.toLowerCase()}` as "graph-repulsion")}</span><input type="range" min={min} max={max} step={stepv} value={g()[k]} onInput={(e) => set(k, Number(e.currentTarget.value))} /></label>
+  );
+
+  return (
+    <div class="graph-view">
+      <div class="graph-bar">
+        <input class="input sm" type="search" placeholder={t("graph-filter")} aria-label={t("graph-filter")} value={filter()} onInput={(e) => setFilter(e.currentTarget.value)} />
+        <label class="check"><input type="checkbox" checked={g().localOnly} onChange={(e) => set("localOnly", e.currentTarget.checked)} />{t("graph-local")}</label>
+        <span class="muted">{t("graph-count", { nodes: visible().nodes.length, links: visible().edges.length })}</span>
+        <span class="tb-fill" />
+        <button class="icon-btn" aria-pressed={linking() !== null} title={t("graph-link-mode")} aria-label={t("graph-link-mode")} onClick={() => { setLinking(linking() === null ? "" : null); kick(); }}><Link2 /></button>
+        <button class="icon-btn" aria-pressed={lapse() !== null} title={t("graph-timelapse")} aria-label={t("graph-timelapse")} onClick={toggleLapse}>{lapse() !== null ? <Pause /> : <Play />}</button>
+        <button class="icon-btn" aria-pressed={panel()} title={t("graph-settings")} aria-label={t("graph-settings")} onClick={() => setPanel(!panel())}><Settings2 /></button>
+      </div>
+      <div class="graph-body">
+        <canvas ref={canvas} class="graph-canvas" aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={(e) => { endTouch(e); dragging = null; panning = false; }} onPointerLeave={() => setHover(null)} onWheel={wheel}
+          onContextMenu={(e) => { const n = pick(e); if (n?.note) noteItemMenu(e, n.note.path); else if (n?.tag) tagMenu(e, n.label.replace(/^#/, "")); else e.preventDefault(); }} />
+        <div class="graph-zoom glass-modal" role="group" aria-label={t("graph-zoom")}>
+          <button class="icon-btn" title={t("graph-zoom-in")} aria-label={t("graph-zoom-in")} onClick={() => zoomBy(1.3)}><ZoomIn /></button>
+          <button class="icon-btn" title={t("graph-zoom-out")} aria-label={t("graph-zoom-out")} onClick={() => zoomBy(1 / 1.3)}><ZoomOut /></button>
+          <button class="icon-btn" title={t("graph-zoom-reset")} aria-label={t("graph-zoom-reset")} onClick={() => { view.x = 0; view.y = 0; view.k = 1; kick(); }}><Maximize /></button>
+        </div>
+        <Show when={hover()}>{(n) => <div class="graph-tip glass-modal" dir="auto">{n().label} · {n().shared ? t("graph-shared-tip", { name: n().shared!.join(", "), count: n().deg }) : t("graph-links", { count: n().deg })}</div>}</Show>
+        <Show when={linking() !== null}>
+          <div class="graph-hint glass-modal" role="status">
+            <span dir="auto">{linking() ? t("graph-link-second", { name: labelOf(linking()!) }) : t("graph-link-first")}</span>
+            <button class="icon-btn sm" title={t("action-cancel")} aria-label={t("action-cancel")} onClick={() => { setLinking(null); kick(); }}><X /></button>
+          </div>
+        </Show>
+        <Show when={panel()}>
+          <aside class="graph-panel glass-modal stack" aria-label={t("graph-settings")}>
+            <label class="check"><input type="checkbox" checked={g().showOrphans} onChange={(e) => set("showOrphans", e.currentTarget.checked)} />{t("graph-orphans")}</label>
+            <label class="check"><input type="checkbox" checked={g().showTags} onChange={(e) => set("showTags", e.currentTarget.checked)} />{t("graph-tags")}</label>
+            <label class="check"><input type="checkbox" checked={g().fieldLinks ?? true} onChange={(e) => set("fieldLinks", e.currentTarget.checked)} />{t("graph-field-links")}</label>
+            <Show when={g().fieldLinks ?? true}>
+              <label class="field graph-fields"><span>{t("graph-link-fields")}</span>
+                <textarea class="input sm" rows={3} dir="ltr" value={g().linkFields ?? DEFAULT_LINK_FIELDS.join(", ")} onChange={(e) => set("linkFields", e.currentTarget.value)} />
+                <span class="muted sm">{t("graph-link-fields-hint")}</span>
+              </label>
+              <label class="mixer-row"><span>{t("graph-shared-min", { count: g().sharedMin ?? 2 })}</span><input type="range" min={1} max={6} step={1} value={g().sharedMin ?? 2} onInput={(e) => set("sharedMin", Number(e.currentTarget.value))} /></label>
+            </Show>
+            <Show when={(g().manualLinks ?? []).length}>
+              <div class="stack graph-manual">
+                <span class="graph-manual-title">{t("graph-manual-links")}</span>
+                <ul>
+                  <For each={g().manualLinks}>{(l) => (
+                    <li><span dir="auto">{labelOf(l.a)} ↔ {labelOf(l.b)}</span>
+                      <button class="icon-btn xs" title={t("action-delete")} aria-label={t("action-delete")} onClick={() => graphPrefs.update((s) => { s.manualLinks = removeManualLink(s.manualLinks ?? [], l.a, l.b); })}><X /></button>
+                    </li>
+                  )}</For>
+                </ul>
+              </div>
+            </Show>
+            <label class="check"><input type="checkbox" checked={g().scaleByDegree} onChange={(e) => set("scaleByDegree", e.currentTarget.checked)} />{t("graph-scale-degree")}</label>
+            <label class="field inline"><span>{t("graph-group")}</span>
+              <select class="select sm" value={g().groupBy} onChange={(e) => set("groupBy", e.currentTarget.value as GraphSettings["groupBy"])}>
+                <For each={["none", "folder", "tag", "degree", "created"] as const}>{(x) => <option value={x}>{t(`graph-group-${x}`)}</option>}</For>
+              </select>
+            </label>
+            <label class="field inline"><span>{t("graph-color")}</span>
+              <select class="select sm" value={g().colorMode} onChange={(e) => set("colorMode", e.currentTarget.value as GraphSettings["colorMode"])}>
+                <For each={["group", "heatmap", "age", "monochrome", "custom"] as const}>{(x) => <option value={x}>{t(`graph-color-${x}`)}</option>}</For>
+              </select>
+            </label>
+            <Show when={g().colorMode === "custom"}>
+              <div class="row">
+                <For each={GRAPH_PALETTE_PRESETS}>{(p) => <button class="swatch-row" title={p.label} aria-label={p.label} onClick={() => set("customPalette", [...p.colors])}><For each={p.colors.slice(0, 4)}>{(c) => <span style={{ background: c }} />}</For></button>}</For>
+              </div>
+            </Show>
+            <label class="field inline"><span>{t("graph-shape")}</span>
+              <select class="select sm" value={g().nodeShape} onChange={(e) => set("nodeShape", e.currentTarget.value as GraphSettings["nodeShape"])}>
+                <For each={["circle", "square", "diamond", "hexagon", "triangle"] as const}>{(x) => <option value={x}>{t(`graph-shape-${x}`)}</option>}</For>
+              </select>
+            </label>
+            <label class="field inline"><span>{t("graph-layout")}</span>
+              <select class="select sm" value={g().layout ?? "network"} onChange={(e) => { set("layout", e.currentTarget.value as GraphExtra["layout"]); alpha = 1; }}>
+                <For each={["network", "islands", "ring"] as const}>{(x) => <option value={x}>{t(`graph-layout-${x}`)}</option>}</For>
+              </select>
+            </label>
+            {slider("repulsion", 200, 3000, 20)}
+            {slider("linkDistance", 30, 480, 5)}
+            {slider("centerForce", 0, 12, 0.5)}
+            <button class="btn sm" onClick={() => { for (const n of visible().nodes) { n.x = (Math.random() - 0.5) * 400; n.y = (Math.random() - 0.5) * 400; n.vx = 0; n.vy = 0; } alpha = 1; kick(); }}>{t("graph-rearrange")}</button>
+            {slider("nodeSize", 4, 16)}
+            {slider("edgeWidth", 0.5, 6, 0.1)}
+            {slider("edgeOpacity", 0.1, 0.9, 0.05)}
+            {slider("labelFontSize", 9, 16)}
+          </aside>
+        </Show>
+      </div>
+      <ul class="sr-only" aria-label={t("view-graph")}>
+        <For each={visible().nodes.filter((n) => n.note).slice(0, 300)}>{(n) => <li><button onClick={() => openNote(n.note!.path)}>{n.label}, {t("graph-links", { count: n.deg })}</button></li>}</For>
+      </ul>
+    </div>
+  );
+}

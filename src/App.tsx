@@ -1,10 +1,182 @@
-import { Shell } from "./shell/Shell";
-import { Preview } from "./preview/Preview";
+// Root: boots into the first-launch wizard or straight into the last vault.
+import { isWeb } from "./web/env";
+import { petEvent, petWelcome, startPetTalk } from "./state/petTalk";
+import { installBackNav } from "./state/backNav";
+import { HoverPreview } from "./components/HoverPreview";
+import { For, Match, Show, Switch, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
+import { t } from "./i18n";
+import { LiveAnnouncer } from "./a11y/announcer";
+import { settings } from "./state/settings";
+import { restoreVault } from "./state/session";
+import { isMobile, overlay, setOverlay, setZenPage, toasts, zenPage } from "./state/ui";
+import { Suspense, lazy } from "solid-js";
+const ZenStudioPage = lazy(() => import("./components/focus/ZenStudio"));
+import { vault } from "./state/vault";
+import { BannerSettings } from "./components/Banner";
+import { ContextMenu, installContextMenuGuard, installSelectEnhancer } from "./components/ContextMenu";
+import { installUiSounds } from "./state/uiSound";
+import { installActivityTracking } from "./state/activity";
+import { installReminders } from "./state/reminders";
+import { backend } from "./backend";
+import { XmasDecor } from "./components/Christmas";
+import { UpdateBanner } from "./components/UpdateBanner";
+import { checkForUpdate } from "./state/updater";
+import { installNativeMedia } from "./state/nativeMedia";
+import "./state/mediaSync";
+import { Dialogs } from "./components/Dialogs";
+import { Modal } from "./components/Modal";
+import { Onboarding } from "./components/Onboarding";
+import { VaultPicker } from "./components/VaultPicker";
+import { Workspace } from "./components/Workspace";
+import { TitleBar, hasTitleBar } from "./components/TitleBar";
+import { CommandPalette, QuickSwitcher } from "./components/Palette";
+import { SettingsWindow } from "./components/settings/SettingsWindow";
+import { promptNewFolder, promptNewNote } from "./components/FileTree";
+import { bindPrompts, installHotkeys } from "./state/commands";
+import { applyPrefsToDocument, pref } from "./state/prefs";
+const TutorialWelcome = lazy(() => import("./components/settings/learn").then((m) => ({ default: m.TutorialWelcome })));
+import { enabledModules } from "./state/modules";
+import { Lightbox, SlidesOverlay } from "./components/Overlays";
+import { ZenOverlay } from "./components/focus/ZenOverlay";
+import { AmbientOverlay } from "./components/focus/AmbientOverlay";
+import { AmbiencePopover, MusicDock } from "./components/focus/Ambience";
+import { PetBubble, PetCompanion, PetStudio, openPetStudio } from "./components/pet/PetCard";
+import { TerminalDrawer, terminalOpen } from "./components/terminal/Terminal";
+import { welcome } from "./state/personal";
+import { toast } from "./state/ui";
+import { announce } from "./a11y/announcer";
+import { applyCustomCss, dev, mcp, runStartupPlugins, syncMcp } from "./state/devtools";
+
+bindPrompts((folder) => promptNewNote(folder), () => promptNewFolder());
+
+type Phase = "loading" | "onboarding" | "pick-vault" | "workspace";
 
 export function App() {
+  const [phase, setPhase] = createSignal<Phase>("loading");
+
+  createEffect(() => applyPrefsToDocument());
+  onCleanup(installHotkeys());
+  installContextMenuGuard();
+  installSelectEnhancer();
+  installUiSounds();
+  installActivityTracking();
+  installReminders();
+  // Any other web, mail or phone link opens outside the app (the app window never navigates away).
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented) return;
+    const a = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+    const href = a?.getAttribute("href") ?? "";
+    if (!/^(https?|mailto|tel|sms|geo):/i.test(href)) return;
+    e.preventDefault();
+    void backend.openUrl(href);
+  });
+  if (isMobile()) installBackNav();
+  installNativeMedia();
+
+  const mods = createMemo(() => enabledModules(settings.experienceLevel, settings.moduleOverrides));
+  const inWorkspace = () => phase() === "workspace" && !!vault();
+  const onPet = () => openPetStudio();
+  window.addEventListener("nosidian:pet", onPet);
+  onCleanup(() => window.removeEventListener("nosidian:pet", onPet));
+  createEffect(() => { if (dev.ready()) applyCustomCss(); });
+  // Start sound and greeting once the app has opened (onboarding done).
+  // Wait for the workspace so the companion is there to say it.
+  createEffect(() => { if (inWorkspace() && settings.onboarding.completed) void welcome(toast, announce, petWelcome); });
+  startPetTalk();
+  // Google Calendar: sync as soon as the workspace is open.
+  createEffect(() => { if (inWorkspace()) void import("./state/google").then((g) => g.startGoogleSync()); });
+  // Vault sync between devices (off until chosen in Settings › Sync).
+  createEffect(() => { if (inWorkspace()) void import("./state/sync").then((m) => m.startVaultSync()); });
+  // The companion notices a new theme (not the one the app opened with).
+  createEffect(on(() => settings.appearance.theme, () => petEvent("theme"), { defer: true }));
+  let pluginsStarted = false;
+  createEffect(() => {
+    if (!inWorkspace() || !dev.ready() || pluginsStarted) return;
+    pluginsStarted = true;
+    runStartupPlugins();
+  });
+  createEffect(() => {
+    if (!mcp.ready()) return;
+    void [mcp.state.enabled, mcp.state.mode, mcp.state.port, mcp.state.token];
+    void syncMcp();
+  });
+
+  // The tutorial popup: once, a moment after the first vault opens (new installs and upgrades).
+  const [tutorial, setTutorial] = createSignal(false);
+  createEffect(() => {
+    if (!inWorkspace() || pref("tutorialSeen") || tutorial()) return;
+    const id = setTimeout(() => { if (!pref("tutorialSeen") && overlay() === "none") setTutorial(true); }, 2500);
+    onCleanup(() => clearTimeout(id));
+  });
+
+  const onClosed = () => { setOverlay("none"); setPhase("pick-vault"); };
+  window.addEventListener("nosidian:vault-closed", onClosed);
+  onCleanup(() => window.removeEventListener("nosidian:vault-closed", onClosed));
+
+  onMount(async () => {
+    void checkForUpdate();
+    if (!settings.onboarding.completed) return setPhase("onboarding");
+    setPhase((await restoreVault()) ? "workspace" : "pick-vault");
+  });
+
   return (
-    <Shell>
-      <Preview />
-    </Shell>
+    <>
+      <a class="skip-link" href="#main">{t("shell-skip-to-content")}</a>
+      <div class="backdrop" aria-hidden="true"><span /><span /><span /></div>
+      <XmasDecor />
+      <UpdateBanner />
+      <Show when={hasTitleBar()}><TitleBar /></Show>
+      <Switch>
+        <Match when={phase() === "onboarding"}><Onboarding onFinish={() => setPhase("workspace")} /></Match>
+        <Match when={phase() === "pick-vault"}>
+          <main class="onboarding" id="main">
+            <div class="onboarding-card glass-modal">
+              <h1>{t("vault-welcome-title")}</h1>
+              <p class="ob-hint">{t(isWeb() ? "web-vault-subtitle" : "vault-welcome-subtitle")}</p>
+              <VaultPicker onDone={() => setPhase("workspace")} showRecent />
+            </div>
+          </main>
+        </Match>
+        <Match when={phase() === "workspace" && vault()}><Workspace /></Match>
+      </Switch>
+      <Show when={overlay() === "settings"}><SettingsWindow /></Show>
+      <Show when={phase() === "workspace" && vault()}>
+        <HoverPreview />
+        <Show when={overlay() === "switcher"}><QuickSwitcher /></Show>
+        <Show when={overlay() === "palette"}><CommandPalette /></Show>
+      </Show>
+      <Show when={overlay() === "vaults"}>
+        <Modal title={t("vault-switcher-title")} onClose={() => setOverlay("none")} class="modal-lg">
+          <VaultPicker onDone={() => { setOverlay("none"); setPhase("workspace"); }} showRecent />
+        </Modal>
+      </Show>
+      <Show when={tutorial() && inWorkspace()}><Suspense><TutorialWelcome onClose={() => setTutorial(false)} /></Suspense></Show>
+      <Show when={overlay() === "banner"}><BannerSettings onClose={() => setOverlay("none")} /></Show>
+      <Show when={inWorkspace()}>
+        <Show when={mods().has("ambient-effects")}><AmbientOverlay /></Show>
+        <Show when={zenPage()}>
+          <section class="zen-page" aria-label={t("view-zen")} onKeyDown={(e) => { if (e.key === "Escape" && !e.defaultPrevented) setZenPage(false); }}>
+            <Suspense><ZenStudioPage onClose={() => setZenPage(false)} /></Suspense>
+          </section>
+        </Show>
+        <AmbiencePopover />
+        <MusicDock />
+        <ZenOverlay />
+        <SlidesOverlay />
+        <Show when={mods().has("integrated-terminal") && terminalOpen()}><TerminalDrawer /></Show>
+        <Show when={mods().has("companion-pet") && settings.petEnabled}>
+          <PetCompanion />
+          <PetBubble />
+          <PetStudio />
+        </Show>
+      </Show>
+      <Lightbox />
+      <Dialogs />
+      <ContextMenu />
+      <div class="toasts" aria-hidden="true">
+        <For each={toasts()}>{(x) => <div class="toast glass-modal" classList={{ error: x.error }}>{x.text}</div>}</For>
+      </div>
+      <LiveAnnouncer />
+    </>
   );
 }

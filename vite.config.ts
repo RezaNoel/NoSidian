@@ -4,8 +4,10 @@ import solid from "vite-plugin-solid";
 
 const host = process.env.TAURI_DEV_HOST;
 
-export default defineConfig({
+// `--mode web` builds the browser version (PWA) served at rezanoel.ir/nosidian/app/.
+export default defineConfig(({ mode }) => ({
   plugins: [solid()],
+  base: mode === "web" ? "/nosidian/app/" : "/",
   clearScreen: false,
   server: {
     port: 1420,
@@ -19,6 +21,9 @@ export default defineConfig({
   build: {
     target: ["es2021", "chrome105", "safari15"],
     sourcemap: !!process.env.TAURI_ENV_DEBUG,
+    // Desktop/mobile app loaded from disk: one ~900 kB bundle (CodeMirror, marked) is fine.
+    chunkSizeWarningLimit: 1200,
+    outDir: mode === "web" ? "dist-web" : "dist",
   },
   test: {
     environment: "jsdom",
@@ -26,4 +31,4 @@ export default defineConfig({
     server: { deps: { inline: [/solid-js/] } },
   },
   resolve: { conditions: ["development", "browser"] },
-});
+}));

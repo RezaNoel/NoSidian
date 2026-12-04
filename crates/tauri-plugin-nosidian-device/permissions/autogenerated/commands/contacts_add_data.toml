@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-contacts-add-data"
+description = "Enables the contacts_add_data command without any pre-configured scope."
+commands.allow = ["contacts_add_data"]
+
+[[permission]]
+identifier = "deny-contacts-add-data"
+description = "Denies the contacts_add_data command without any pre-configured scope."
+commands.deny = ["contacts_add_data"]

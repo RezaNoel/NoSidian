@@ -64,6 +64,2197 @@ export interface MessageArgs {
   "error-not-found": undefined;
   "error-not-a-folder": undefined;
   "error-unknown": { detail: string | number };
+  "tab-files": undefined;
+  "tab-recent": undefined;
+  "tab-search": undefined;
+  "tab-tags": undefined;
+  "tab-pin": undefined;
+  "tab-unpin": undefined;
+  "tab-pinned": undefined;
+  "pref-keep-tabs": undefined;
+  "pref-keep-tabs-hint": undefined;
+  "search-mode-notes": undefined;
+  "tab-starred": undefined;
+  "tab-calendar": undefined;
+  "tab-links": undefined;
+  "tab-outline": undefined;
+  "tab-focus": undefined;
+  "tab-history": undefined;
+  "action-new-note": undefined;
+  "action-new-folder": undefined;
+  "action-delete": undefined;
+  "action-cancel": undefined;
+  "action-close": undefined;
+  "mode-editor": undefined;
+  "mode-split": undefined;
+  "mode-reader": undefined;
+  "status-saved": undefined;
+  "status-saving": undefined;
+  "links-backlinks": undefined;
+  "links-outgoing": undefined;
+  "links-unlinked": undefined;
+  "empty-title": undefined;
+  "empty-subtitle": undefined;
+  "vault-welcome-title": undefined;
+  "vault-open-default": undefined;
+  "vault-create-new": undefined;
+  "vault-load-existing": undefined;
+  "vault-switcher-title": undefined;
+  "footer-ambient": undefined;
+  "ribbon-quick-switcher": undefined;
+  "ribbon-command-palette": undefined;
+  "ribbon-mindmap": undefined;
+  "ribbon-kanban": undefined;
+  "ribbon-slides": undefined;
+  "ribbon-daily-note": undefined;
+  "ribbon-projects": undefined;
+  "confirm-delete-title": undefined;
+  "no-starred": undefined;
+  "no-tags": undefined;
+  "search-placeholder": undefined;
+  "no-results": undefined;
+  "tab-srs": undefined;
+  "left-tabs-label": undefined;
+  "action-sort": undefined;
+  "action-reveal-active": undefined;
+  "action-collapse-all": undefined;
+  "action-rename": undefined;
+  "action-open": undefined;
+  "action-create": undefined;
+  "action-star": undefined;
+  "action-unstar": undefined;
+  "action-close-tab": undefined;
+  "sort-name-asc": undefined;
+  "sort-name-desc": undefined;
+  "sort-modified-new": undefined;
+  "sort-modified-old": undefined;
+  "sort-created-new": undefined;
+  "sort-created-old": undefined;
+  "status-words": { count: string | number };
+  "status-chars": { count: string | number };
+  "status-read-time": { minutes: string | number };
+  "status-backlinks": { count: string | number };
+  "outline-empty": undefined;
+  "links-none": undefined;
+  "panel-coming-soon": undefined;
+  "vault-create-new-desc": undefined;
+  "vault-load-existing-desc": undefined;
+  "vault-welcome-subtitle": undefined;
+  "vault-open-default-desc": undefined;
+  "vault-name-placeholder": undefined;
+  "vault-create-btn": undefined;
+  "vault-pick-folder": undefined;
+  "vault-choose-location": { path: string | number };
+  "vault-change-location": undefined;
+  "footer-terminal": undefined;
+  "footer-settings": undefined;
+  "ribbon-media": undefined;
+  "ribbon-terminal": undefined;
+  "ribbon-toggle-left": undefined;
+  "ribbon-toggle-right": undefined;
+  "ribbon-more": undefined;
+  "nav-files": undefined;
+  "nav-workspace": undefined;
+  "nav-new": undefined;
+  "nav-context": undefined;
+  "nav-more": undefined;
+  "nav-label": undefined;
+  "untitled-note": undefined;
+  "prompt-note-name": undefined;
+  "prompt-folder-name": undefined;
+  "confirm-delete-body": { name: string | number };
+  "resize-left": undefined;
+  "resize-right": undefined;
+  "announce-opened": { name: string | number };
+  "announce-saved": undefined;
+  "editor-label": undefined;
+  "view-mode-label": undefined;
+  "tabs-label": undefined;
+  "onboarding-step": { current: string | number; total: string | number };
+  "onboarding-language-title": undefined;
+  "onboarding-language-hint": undefined;
+  "onboarding-experience-title": undefined;
+  "onboarding-experience-hint": undefined;
+  "experience-beginner-desc": undefined;
+  "experience-intermediate-desc": undefined;
+  "experience-advanced-desc": undefined;
+  "onboarding-personal-title": undefined;
+  "onboarding-use-case": undefined;
+  "use-case-study": undefined;
+  "use-case-writing": undefined;
+  "use-case-projects": undefined;
+  "use-case-general": undefined;
+  "onboarding-pet": undefined;
+  "onboarding-ambient": undefined;
+  "onboarding-vault-title": undefined;
+  "action-next": undefined;
+  "action-back": undefined;
+  "error-invalid-path": undefined;
+  "error-no-vault": undefined;
+  "vault-recent": undefined;
+  "win-minimize": undefined;
+  "win-maximize": undefined;
+  "win-restore": undefined;
+  "win-close": undefined;
+  "banner-title": undefined;
+  "banner-toggle": undefined;
+  "banner-height": undefined;
+  "banner-position": undefined;
+  "banner-opacity": undefined;
+  "banner-upload": undefined;
+  "banner-remove": undefined;
+  "banner-preset-carbon": undefined;
+  "banner-preset-language": undefined;
+  "banner-preset-writer": undefined;
+  "banner-preset-observatory": undefined;
+  "glass-preview-label": undefined;
+  "speech-no-voice": { language: string | number };
+  "speech-read-note": undefined;
+  "speech-stop": undefined;
+  "speech-shortcuts": undefined;
+  "speech-rate": undefined;
+  "role-button": undefined;
+  "role-tab": undefined;
+  "role-checkbox": undefined;
+  "role-switch": undefined;
+  "role-radio": undefined;
+  "role-treeitem": undefined;
+  "role-link": undefined;
+  "role-textbox": undefined;
+  "role-slider": undefined;
+  "role-menuitem": undefined;
+  "role-dialog": undefined;
+  "state-checked": undefined;
+  "state-unchecked": undefined;
+  "state-expanded": undefined;
+  "state-collapsed": undefined;
+  "state-selected": undefined;
+  "state-pressed": undefined;
+  "search-sort-label": undefined;
+  "search-sort-relevance": undefined;
+  "search-sort-title": undefined;
+  "search-sort-modified": undefined;
+  "search-help": undefined;
+  "action-link": undefined;
+  "announce-linked": { name: string | number };
+  "explorer-display": undefined;
+  "explorer-last-opened": undefined;
+  "explorer-updated": undefined;
+  "explorer-words": undefined;
+  "explorer-backlinks": undefined;
+  "explorer-tags": undefined;
+  "switcher-placeholder": undefined;
+  "switcher-create": { name: string | number };
+  "switcher-hint": undefined;
+  "palette-placeholder": undefined;
+  "cmd-rebuild-index": undefined;
+  "cmd-next-tab": undefined;
+  "cmd-prev-tab": undefined;
+  "cmd-next-theme": undefined;
+  "cmd-focus-files": undefined;
+  "calendar-today": undefined;
+  "calendar-prev": undefined;
+  "calendar-next": undefined;
+  "calendar-has-note": undefined;
+  "daily-folder": undefined;
+  "daily-format": undefined;
+  "daily-format-custom": undefined;
+  "daily-format-pattern": undefined;
+  "daily-format-tokens": undefined;
+  "daily-format-need-birthday": undefined;
+  "daily-template": undefined;
+  "daily-template-none": undefined;
+  "daily-open-startup": undefined;
+  "settings-search": undefined;
+  "settings-no-match": { query: string | number };
+  "settings-tabs-label": undefined;
+  "settings-tab-general": undefined;
+  "settings-tab-workspace": undefined;
+  "settings-tab-editor": undefined;
+  "settings-tab-files": undefined;
+  "settings-tab-appearance": undefined;
+  "settings-tab-daily": undefined;
+  "settings-tab-hotkeys": undefined;
+  "settings-tab-pet": undefined;
+  "settings-tab-mcp": undefined;
+  "settings-tab-modules": undefined;
+  "settings-tab-developer": undefined;
+  "settings-tab-vault": undefined;
+  "settings-tab-sync": undefined;
+  "coming-soon": undefined;
+  "sync-desc": undefined;
+  "startup-screen": undefined;
+  "startup-last": undefined;
+  "startup-empty": undefined;
+  "startup-daily": undefined;
+  "focus-profile": undefined;
+  "focus-clean-minimal": undefined;
+  "focus-deep-writing": undefined;
+  "focus-review-quiz": undefined;
+  "focus-full-studio": undefined;
+  "editor-default-mode": undefined;
+  "editor-readable": undefined;
+  "editor-line-numbers": undefined;
+  "editor-autopair": undefined;
+  "editor-tab-size": undefined;
+  "editor-spellcheck": undefined;
+  "editor-strict-breaks": undefined;
+  "editor-font-size": undefined;
+  "editor-line-height": undefined;
+  "files-new-note-folder": undefined;
+  "files-root": undefined;
+  "files-confirm-delete": undefined;
+  "hotkeys-filter": undefined;
+  "hotkeys-record": undefined;
+  "hotkeys-reset": undefined;
+  "hotkeys-conflict": { name: string | number };
+  "hotkey-none": undefined;
+  "module-daily-calendar": undefined;
+  "module-recent-files": undefined;
+  "module-pdf-support": undefined;
+  "module-ambient-effects": undefined;
+  "module-companion-pet": undefined;
+  "module-dependency-graph": undefined;
+  "module-mcp-bridge": undefined;
+  "module-developer-extensions": undefined;
+  "module-advanced-ribbon-tools": undefined;
+  "modules-hint": undefined;
+  "index-rebuilt": { count: string | number };
+  "status-results": { count: string | number };
+  "hotkeys-record-hint": undefined;
+  "action-move-to": undefined;
+  "announce-moved": { name: string | number; path: string | number };
+  "settings-rerun-onboarding": undefined;
+  "settings-rerun-onboarding-hint": undefined;
+  "action-copy": undefined;
+  "copied": undefined;
+  "embed-missing": { name: string | number };
+  "image-zoom": undefined;
+  "note-dir-label": undefined;
+  "note-dir-auto": undefined;
+  "note-dir-ltr": undefined;
+  "note-dir-rtl": undefined;
+  "props-title": undefined;
+  "props-add": undefined;
+  "props-key": undefined;
+  "props-value": undefined;
+  "props-remove": { name: string | number };
+  "props-list-hint": undefined;
+  "pdf-label": { name: string | number };
+  "pdf-prev": undefined;
+  "pdf-next": undefined;
+  "pdf-page": undefined;
+  "pdf-page-of": { page: string | number; total: string | number };
+  "pdf-zoom-in": undefined;
+  "pdf-zoom-out": undefined;
+  "pdf-fit-width": undefined;
+  "pdf-sidebar": undefined;
+  "pdf-thumbs": undefined;
+  "pdf-outline": undefined;
+  "pdf-outline-empty": undefined;
+  "pdf-tint": undefined;
+  "pdf-tint-none": undefined;
+  "pdf-tint-dark": undefined;
+  "pdf-tint-sepia": undefined;
+  "pdf-search": undefined;
+  "pdf-matches": { count: string | number };
+  "pdf-no-matches": undefined;
+  "pdf-extract": undefined;
+  "pdf-to-card": undefined;
+  "pdf-copy-link": undefined;
+  "pdf-select-first": undefined;
+  "pdf-extracted": { name: string | number };
+  "pdf-card-added": { name: string | number };
+  "pdf-card-question": { page: string | number };
+  "pdf-loading": undefined;
+  "pdf-error": undefined;
+  "pdf-notes-suffix": undefined;
+  "kanban-label": undefined;
+  "kanban-hint": undefined;
+  "kanban-moved": { card: string | number; column: string | number };
+  "kanban-new-column": undefined;
+  "kanban-todo": undefined;
+  "kanban-doing": undefined;
+  "kanban-done": undefined;
+  "kanban-empty": undefined;
+  "kanban-template": undefined;
+  "kanban-column-name": undefined;
+  "kanban-delete-column": undefined;
+  "kanban-card-done": undefined;
+  "kanban-delete-card": undefined;
+  "kanban-add-card": undefined;
+  "kanban-add-column": undefined;
+  "mindmap-label": undefined;
+  "mindmap-fit": undefined;
+  "slides-label": undefined;
+  "slides-prev": undefined;
+  "slides-next": undefined;
+  "slides-count": { current: string | number; total: string | number };
+  "slides-present": undefined;
+  "export-done": undefined;
+  "import-done": { count: string | number };
+  "export-md": undefined;
+  "export-html": undefined;
+  "export-print": undefined;
+  "export-backup": undefined;
+  "export-standalone": undefined;
+  "import-files": undefined;
+  "note-more": undefined;
+  "mode-mindmap": undefined;
+  "mode-kanban": undefined;
+  "slash-h1": undefined;
+  "slash-h2": undefined;
+  "slash-h3": undefined;
+  "slash-list": undefined;
+  "slash-numbered": undefined;
+  "slash-task": undefined;
+  "slash-quote": undefined;
+  "slash-callout": undefined;
+  "slash-code": undefined;
+  "slash-math": undefined;
+  "slash-mermaid": undefined;
+  "slash-table": undefined;
+  "slash-divider": undefined;
+  "slash-card": undefined;
+  "slash-cloze": undefined;
+  "slash-date": undefined;
+  "fmt-label": undefined;
+  "fmt-bold": undefined;
+  "fmt-italic": undefined;
+  "fmt-strike": undefined;
+  "fmt-highlight": undefined;
+  "fmt-code": undefined;
+  "fmt-link": undefined;
+  "fmt-wikilink": undefined;
+  "fmt-h1": undefined;
+  "fmt-h2": undefined;
+  "fmt-h3": undefined;
+  "fmt-list": undefined;
+  "fmt-numbered": undefined;
+  "fmt-task": undefined;
+  "fmt-quote": undefined;
+  "fmt-codeblock": undefined;
+  "fmt-math": undefined;
+  "fmt-table": undefined;
+  "fmt-callout": undefined;
+  "fmt-divider": undefined;
+  "history-saved": undefined;
+  "history-unchanged": undefined;
+  "history-restore": undefined;
+  "history-restore-confirm": { date: string | number };
+  "history-restored": undefined;
+  "history-compare": { date: string | number };
+  "history-current": undefined;
+  "history-snapshot": undefined;
+  "history-empty": undefined;
+  "history-size": { size: string | number };
+  "action-add": undefined;
+  "view-dashboard": undefined;
+  "view-graph": undefined;
+  "view-flashcards": undefined;
+  "view-projects": undefined;
+  "view-media": undefined;
+  "view-zen": undefined;
+  "hub-study": undefined;
+  "hub-writer": undefined;
+  "hub-developer": undefined;
+  "hub-study-desc": undefined;
+  "hub-writer-desc": undefined;
+  "hub-developer-desc": undefined;
+  "widget-cover": undefined;
+  "widget-deadline-hero": undefined;
+  "widget-stats": undefined;
+  "widget-recent-notes": undefined;
+  "widget-todos": undefined;
+  "widget-calendar": undefined;
+  "widget-shortcuts": undefined;
+  "widget-scratchpad": undefined;
+  "widget-project-spotlight": undefined;
+  "widget-pet-home": undefined;
+  "widget-flashcard-queue": undefined;
+  "widget-pomodoro-timer": undefined;
+  "widget-starred-notes": undefined;
+  "widget-tag-explorer": undefined;
+  "widget-reading-shelf": undefined;
+  "widget-watchlist": undefined;
+  "widget-writing-goal": undefined;
+  "widget-quick-capture": undefined;
+  "widget-cat-core": undefined;
+  "widget-cat-study": undefined;
+  "widget-cat-writing": undefined;
+  "widget-cat-projects": undefined;
+  "widget-cat-media": undefined;
+  "dash-subtitle": undefined;
+  "dash-cover-image": undefined;
+  "dash-stat-notes": undefined;
+  "dash-stat-words": undefined;
+  "dash-stat-tags": undefined;
+  "dash-stat-due": undefined;
+  "dash-todo-add": undefined;
+  "dash-sc-note": undefined;
+  "dash-sc-folder": undefined;
+  "dash-sc-daily": undefined;
+  "dash-sc-new-note": undefined;
+  "dash-sc-flashcards": undefined;
+  "dash-sc-graph": undefined;
+  "dash-sc-projects": undefined;
+  "dash-sc-media": undefined;
+  "dash-sc-terminal": undefined;
+  "dash-sc-add": undefined;
+  "dash-sc-note-path": undefined;
+  "dash-scratch-placeholder": undefined;
+  "dash-capture-placeholder": undefined;
+  "dash-capture-save": undefined;
+  "dash-captured": { name: string | number };
+  "dash-queue-detail": { due: string | number; fresh: string | number };
+  "dash-no-project": undefined;
+  "dash-overdue": { days: string | number };
+  "dash-countdown": { days: string | number; hours: string | number };
+  "dash-goal-target": undefined;
+  "dash-nothing": undefined;
+  "dash-new-hub": undefined;
+  "dash-hub-name": undefined;
+  "dash-template": undefined;
+  "dash-rename-hub": undefined;
+  "dash-delete-hub": undefined;
+  "dash-delete-hub-confirm": { name: string | number };
+  "dash-export": undefined;
+  "dash-import": undefined;
+  "dash-import-failed": undefined;
+  "dash-add-widget": undefined;
+  "dash-done": undefined;
+  "dash-edit": undefined;
+  "dash-widget-title": undefined;
+  "dash-move-back": undefined;
+  "dash-move-forward": undefined;
+  "dash-width": { span: string | number };
+  "dash-remove-widget": undefined;
+  "srs-study": undefined;
+  "media-none-reading": undefined;
+  "media-none-watchlist": undefined;
+  "media-status-watchlist": undefined;
+  "media-status-watching": undefined;
+  "media-status-watched": undefined;
+  "tags-empty": undefined;
+  "focus-session-done": { coins: string | number };
+  "focus-break-start": { name: string | number };
+  "focus-block-start": { name: string | number };
+  "focus-one-minute": undefined;
+  "focus-break": undefined;
+  "focus-focus": undefined;
+  "focus-start": undefined;
+  "focus-pause": undefined;
+  "focus-skip": undefined;
+  "focus-reset": undefined;
+  "focus-zen-mode": undefined;
+  "focus-sounds": undefined;
+  "focus-plan": undefined;
+  "focus-goal": undefined;
+  "focus-reward": undefined;
+  "focus-block-name": undefined;
+  "focus-minutes": undefined;
+  "focus-length": undefined;
+  "focus-less": undefined;
+  "focus-more": undefined;
+  "focus-min": undefined;
+  "focus-add-break": undefined;
+  "focus-add-focus": undefined;
+  "focus-total": { minutes: string | number };
+  "focus-one-minute-warning": undefined;
+  "focus-reward-ready": { reward: string | number };
+  "focus-claim": undefined;
+  "focus-sessions": { count: string | number };
+  "focus-music": undefined;
+  "focus-music-none": undefined;
+  "focus-volume": undefined;
+  "focus-effect": undefined;
+  "focus-density": undefined;
+  "focus-wind": undefined;
+  "sound-rain": undefined;
+  "sound-brown": undefined;
+  "sound-wind": undefined;
+  "sound-fireplace": undefined;
+  "sound-waves": undefined;
+  "sound-cafe": undefined;
+  "sound-birds": undefined;
+  "music-lofi": undefined;
+  "music-piano": undefined;
+  "music-forest": undefined;
+  "music-cosmos": undefined;
+  "music-binaural": undefined;
+  "music-rainy-jazz": undefined;
+  "music-synthwave": undefined;
+  "music-zen-bells": undefined;
+  "effect-none": undefined;
+  "effect-snow": undefined;
+  "effect-autumn": undefined;
+  "effect-sakura": undefined;
+  "effect-fireflies": undefined;
+  "effect-rain": undefined;
+  "effect-starfield": undefined;
+  "effect-embers": undefined;
+  "effect-aurora": undefined;
+  "pet-no-coins": undefined;
+  "pet-fed": { name: string | number };
+  "pet-sleeping": undefined;
+  "pet-tired": undefined;
+  "pet-cooldown": undefined;
+  "pet-play-coins": { coins: string | number };
+  "pet-label": { mood: string | number; name: string | number };
+  "pet-level": { level: string | number };
+  "pet-open": undefined;
+  "pet-model-failed": undefined;
+  "pet-studio": undefined;
+  "pet-stage-hint": undefined;
+  "pet-rename": undefined;
+  "pet-xp": { next: string | number; xp: string | number };
+  "pet-health": undefined;
+  "pet-hunger": undefined;
+  "pet-happiness": undefined;
+  "pet-energy": undefined;
+  "pet-play": undefined;
+  "pet-wake": undefined;
+  "pet-sleep": undefined;
+  "pet-food": undefined;
+  "pet-shop": undefined;
+  "pet-equipped": undefined;
+  "pet-owned": undefined;
+  "pet-species": undefined;
+  "pet-model-upload": undefined;
+  "pet-model-remove": undefined;
+  "pet-mood-ecstatic": undefined;
+  "pet-mood-happy": undefined;
+  "pet-mood-hungry": undefined;
+  "pet-mood-sleepy": undefined;
+  "pet-food-blueberry-tart": undefined;
+  "pet-food-honey-matcha": undefined;
+  "pet-food-starlight-seed": undefined;
+  "pet-food-bamboo-mochi": undefined;
+  "pet-food-warm-ramen": undefined;
+  "pet-acc-carbon-cap": undefined;
+  "pet-acc-scholar-glasses": undefined;
+  "pet-acc-cozy-scarf": undefined;
+  "pet-acc-star-lantern": undefined;
+  "pet-acc-headphones": undefined;
+  "pet-species-fox": undefined;
+  "pet-species-owl": undefined;
+  "pet-species-cat": undefined;
+  "pet-species-panda": undefined;
+  "srs-note-counts": { due: string | number; fresh: string | number; total: string | number };
+  "srs-study-note": undefined;
+  "srs-note-empty": undefined;
+  "srs-next-due": { date: string | number };
+  "srs-new": undefined;
+  "srs-all-cards": undefined;
+  "srs-root-deck": undefined;
+  "srs-cram": undefined;
+  "srs-progress": { done: string | number; left: string | number };
+  "srs-end-session": undefined;
+  "srs-session-done": undefined;
+  "srs-session-done-detail": { count: string | number };
+  "srs-back-to-decks": undefined;
+  "srs-hint": undefined;
+  "srs-type-answer": undefined;
+  "srs-show-answer": undefined;
+  "srs-accuracy": { pct: string | number };
+  "srs-rate": undefined;
+  "srs-rating-1": undefined;
+  "srs-rating-2": undefined;
+  "srs-rating-3": undefined;
+  "srs-rating-4": undefined;
+  "srs-open-source": undefined;
+  "srs-bury": undefined;
+  "srs-suspend": undefined;
+  "srs-search": undefined;
+  "srs-question": undefined;
+  "srs-answer": undefined;
+  "srs-due": undefined;
+  "srs-actions": undefined;
+  "srs-suspended": undefined;
+  "srs-reset": undefined;
+  "srs-stat-today": undefined;
+  "srs-stat-streak": undefined;
+  "srs-stat-longest": undefined;
+  "srs-stat-retention": undefined;
+  "srs-heatmap": undefined;
+  "srs-forecast": undefined;
+  "srs-import-failed": undefined;
+  "srs-default-preset": undefined;
+  "srs-deck-presets": undefined;
+  "srs-use-default": undefined;
+  "srs-daily-goal": undefined;
+  "srs-cards-note": undefined;
+  "srs-type-answers": undefined;
+  "srs-focus-review": undefined;
+  "srs-extract": undefined;
+  "srs-extract-headers": undefined;
+  "srs-extract-bullets": undefined;
+  "srs-extract-tables": undefined;
+  "srs-syntax-help": undefined;
+  "srs-import-export": undefined;
+  "srs-import-csv": undefined;
+  "srs-import-apkg": undefined;
+  "srs-tab-decks": undefined;
+  "srs-tab-study": undefined;
+  "srs-tab-browse": undefined;
+  "srs-tab-stats": undefined;
+  "srs-tab-settings": undefined;
+  "srs-no-cards": undefined;
+  "srs-deck-counts": { due: string | number; fresh: string | number; total: string | number };
+  "srs-preset-default": undefined;
+  "srs-preset-medical-intensive": undefined;
+  "srs-preset-language-classic": undefined;
+  "graph-filter": undefined;
+  "graph-local": undefined;
+  "graph-count": { links: string | number; nodes: string | number };
+  "graph-timelapse": undefined;
+  "graph-settings": undefined;
+  "graph-links": { count: string | number };
+  "graph-orphans": undefined;
+  "graph-tags": undefined;
+  "graph-scale-degree": undefined;
+  "graph-group": undefined;
+  "graph-group-none": undefined;
+  "graph-group-folder": undefined;
+  "graph-group-tag": undefined;
+  "graph-group-degree": undefined;
+  "graph-group-created": undefined;
+  "graph-color": undefined;
+  "graph-color-group": undefined;
+  "graph-color-heatmap": undefined;
+  "graph-color-age": undefined;
+  "graph-color-monochrome": undefined;
+  "graph-color-custom": undefined;
+  "graph-shape": undefined;
+  "graph-shape-circle": undefined;
+  "graph-shape-square": undefined;
+  "graph-shape-diamond": undefined;
+  "graph-shape-hexagon": undefined;
+  "graph-shape-triangle": undefined;
+  "graph-repulsion": undefined;
+  "graph-linkdistance": undefined;
+  "graph-nodesize": undefined;
+  "graph-edgewidth": undefined;
+  "graph-edgeopacity": undefined;
+  "graph-labelfontsize": undefined;
+  "action-save": undefined;
+  "proj-new": undefined;
+  "proj-name": undefined;
+  "proj-deadline": undefined;
+  "proj-color": undefined;
+  "proj-tpl-software-sprint": undefined;
+  "proj-tpl-software-sprint-desc": undefined;
+  "proj-tpl-research-paper": undefined;
+  "proj-tpl-research-paper-desc": undefined;
+  "proj-tpl-product-launch": undefined;
+  "proj-tpl-product-launch-desc": undefined;
+  "proj-tpl-blank": undefined;
+  "proj-tpl-blank-desc": undefined;
+  "proj-edit-task": undefined;
+  "proj-md-task-hint": undefined;
+  "proj-task-title": undefined;
+  "proj-task-desc": undefined;
+  "proj-project": undefined;
+  "proj-priority": undefined;
+  "proj-pri-low": undefined;
+  "proj-pri-medium": undefined;
+  "proj-pri-high": undefined;
+  "proj-due": undefined;
+  "proj-sprint": undefined;
+  "proj-tags": undefined;
+  "proj-blocked-by": undefined;
+  "proj-log-time": undefined;
+  "proj-logged": { minutes: string | number };
+  "proj-schedule": undefined;
+  "proj-add-task": undefined;
+  "proj-filter": undefined;
+  "proj-blocked": undefined;
+  "proj-col-inbox": undefined;
+  "proj-col-backlog": undefined;
+  "proj-col-todo": undefined;
+  "proj-col-in-progress": undefined;
+  "proj-col-done": undefined;
+  "proj-new-sprint": undefined;
+  "proj-sprint-default": { n: string | number };
+  "proj-weekly-review": undefined;
+  "proj-no-sprints": undefined;
+  "proj-start": undefined;
+  "proj-end": undefined;
+  "proj-status": undefined;
+  "proj-sprint-planned": undefined;
+  "proj-sprint-active": undefined;
+  "proj-sprint-done": undefined;
+  "proj-sprint-review": undefined;
+  "proj-sprint-goal": undefined;
+  "proj-progress": { done: string | number; total: string | number };
+  "proj-today": undefined;
+  "proj-injected": { count: string | number };
+  "proj-inject-daily": undefined;
+  "proj-tab-board": undefined;
+  "proj-tab-sprints": undefined;
+  "proj-tab-timeline": undefined;
+  "proj-tab-graph": undefined;
+  "proj-tab-rules": undefined;
+  "proj-rules-help": undefined;
+  "proj-add-rule": undefined;
+  "proj-all": undefined;
+  "proj-primary": undefined;
+  "proj-make-primary": undefined;
+  "proj-remove": undefined;
+  "media-add-movie": undefined;
+  "media-add-book": undefined;
+  "media-title": undefined;
+  "media-type": undefined;
+  "media-movie": undefined;
+  "media-series": undefined;
+  "media-status": undefined;
+  "media-year": undefined;
+  "media-director": undefined;
+  "media-genre": undefined;
+  "media-episodes-total": undefined;
+  "media-rating": undefined;
+  "media-quotes": undefined;
+  "media-notes": undefined;
+  "media-author": undefined;
+  "media-pages": undefined;
+  "media-page": { page: string | number };
+  "media-book-to-read": undefined;
+  "media-book-reading": undefined;
+  "media-book-finished": undefined;
+  "media-movies": undefined;
+  "media-books": undefined;
+  "media-all": undefined;
+  "media-empty": undefined;
+  "media-page-label": undefined;
+  "media-add-highlight": undefined;
+  "media-open-note": undefined;
+  "media-episode-back": undefined;
+  "media-episode-next": undefined;
+  "media-episodes": { total: string | number; watched: string | number };
+  "loading": undefined;
+  "term-welcome": undefined;
+  "term-exit": { code: string | number };
+  "term-mode": undefined;
+  "term-vault": undefined;
+  "term-system": undefined;
+  "term-system-off": undefined;
+  "term-shell": undefined;
+  "term-clear": undefined;
+  "term-input": undefined;
+  "plugin-timeout": undefined;
+  "mcp-applied": { path: string | number };
+  "mcp-rejected": { path: string | number };
+  "mcp-proposal": { path: string | number };
+  "select-note-first": undefined;
+  "pet-economy-hint": undefined;
+  "mcp-desktop-only": undefined;
+  "mcp-enable": undefined;
+  "mcp-enable-hint": undefined;
+  "mcp-running": { url: string | number };
+  "mcp-error": { detail: string | number };
+  "mcp-stopped": undefined;
+  "mcp-access": undefined;
+  "mcp-read-only": undefined;
+  "mcp-read-write": undefined;
+  "mcp-auto-apply": undefined;
+  "mcp-auto-apply-hint": undefined;
+  "mcp-port": undefined;
+  "mcp-copy-token": undefined;
+  "mcp-new-token": undefined;
+  "mcp-copy-desktop": undefined;
+  "mcp-copy-http": undefined;
+  "mcp-pending": undefined;
+  "mcp-action-create": undefined;
+  "mcp-action-update": undefined;
+  "mcp-action-delete": undefined;
+  "mcp-approve": undefined;
+  "mcp-reject": undefined;
+  "mcp-activity": undefined;
+  "dev-css-enable": undefined;
+  "dev-css": undefined;
+  "dev-plugins": undefined;
+  "dev-plugins-hint": undefined;
+  "dev-plugin-name": undefined;
+  "dev-plugin-enabled": undefined;
+  "dev-plugin-startup": undefined;
+  "dev-plugin-run": undefined;
+  "dev-plugin-code": undefined;
+  "dev-plugin-new": undefined;
+  "dev-plugin-add": undefined;
+  "dev-system-shell": undefined;
+  "dev-system-shell-hint": undefined;
+  "pref-format-bar": undefined;
+  "pref-show-properties": undefined;
+  "pref-props-reader": undefined;
+  "pref-scroll-sync": undefined;
+  "pref-fold-headings": undefined;
+  "pref-autopair-md": undefined;
+  "pref-autopair-md-hint": undefined;
+  "pref-history-auto": undefined;
+  "pref-history-auto-hint": undefined;
+  "pet-hide": undefined;
+  "pet-floating": undefined;
+  "focus-default-goal": undefined;
+  "focus-default-reward": undefined;
+  "pet-render-failed": undefined;
+  "dash-queue-today": undefined;
+  "menu-cut": undefined;
+  "menu-copy": undefined;
+  "menu-paste": undefined;
+  "menu-select-all": undefined;
+  "ribbon-menu-reset": undefined;
+  "menu-open": undefined;
+  "menu-duplicate": undefined;
+  "menu-copy-link": undefined;
+  "menu-copy-location": undefined;
+  "menu-reveal-os": undefined;
+  "menu-reveal-vault": undefined;
+  "menu-copy-suffix": undefined;
+  "menu-copied": undefined;
+  "menu-failed": undefined;
+  "start-shortcuts": undefined;
+  "personal-birthday": undefined;
+  "greet-morning": undefined;
+  "greet-afternoon": undefined;
+  "greet-evening": undefined;
+  "greet-night": undefined;
+  "greet-morning-name": { name: string | number };
+  "greet-afternoon-name": { name: string | number };
+  "greet-evening-name": { name: string | number };
+  "greet-night-name": { name: string | number };
+  "greet-birthday": undefined;
+  "greet-birthday-name": { name: string | number };
+  "view-start": undefined;
+  "zen-back": undefined;
+  "stab-you": undefined;
+  "stab-appearance": undefined;
+  "stab-editor": undefined;
+  "stab-files": undefined;
+  "stab-features": undefined;
+  "stab-calendar": undefined;
+  "stab-companion": undefined;
+  "stab-hotkeys": undefined;
+  "stab-ai": undefined;
+  "stab-advanced": undefined;
+  "stab-access": undefined;
+  "stab-vault": undefined;
+  "stab-learn": undefined;
+  "settings-results": undefined;
+  "settings-found": { count: string | number };
+  "settings-related": undefined;
+  "personal-name": undefined;
+  "personal-dates": undefined;
+  "personal-date-add": undefined;
+  "personal-date-label": undefined;
+  "personal-date-when": undefined;
+  "personal-startup-sound": undefined;
+  "personal-sound-test": undefined;
+  "personal-greet": undefined;
+  "accent-custom": undefined;
+  "banner-edit": undefined;
+  "vault-switch-open": undefined;
+  "cal-show": undefined;
+  "cal-google": undefined;
+  "cal-src-daily": undefined;
+  "cal-src-tasks": undefined;
+  "cal-src-deadlines": undefined;
+  "cal-src-flashcards": undefined;
+  "cal-src-focus": undefined;
+  "cal-src-dates": undefined;
+  "cal-src-google": undefined;
+  "pet-species-bunny": undefined;
+  "pet-species-pup": undefined;
+  "pet-age": undefined;
+  "pet-age-unit": undefined;
+  "pet-age-days": { days: string | number };
+  "pet-satisfaction": undefined;
+  "pet-bond": undefined;
+  "pet-bond-new": undefined;
+  "pet-bond-friendly": undefined;
+  "pet-bond-close": undefined;
+  "pet-bond-best": undefined;
+  "pet-level-short": undefined;
+  "pet-coins": undefined;
+  "pet-card-share": undefined;
+  "pet-card-saved": undefined;
+  "pet-card-failed": undefined;
+  "pet-card-owner": { owner: string | number; tier: string | number };
+  "pet-model-title": undefined;
+  "cal-google-desktop": undefined;
+  "cal-google-unavailable": undefined;
+  "cal-google-about": undefined;
+  "cal-google-connect": undefined;
+  "cal-google-waiting": undefined;
+  "cal-google-done": undefined;
+  "cal-google-connected": undefined;
+  "cal-google-sync": undefined;
+  "cal-google-synced": undefined;
+  "cal-google-disconnect": undefined;
+  "cal-google-last": { time: string | number };
+  "cal-google-push-tasks": undefined;
+  "cal-google-push-deadlines": undefined;
+  "cal-google-push-dates": undefined;
+  "cal-mark-deadline": { name: string | number };
+  "cal-mark-tasks": { count: string | number };
+  "cal-mark-reviews": { count: string | number };
+  "cal-mark-focus": { minutes: string | number };
+  "err-google-failed": undefined;
+  "err-google-not-configured": undefined;
+  "err-google-signed-out": undefined;
+  "err-google-offline": undefined;
+  "err-google-timeout": undefined;
+  "err-google-denied": undefined;
+  "err-google-busy": undefined;
+  "cal-add-event": undefined;
+  "cal-agenda-empty": undefined;
+  "calendar-open-note": undefined;
+  "widget-countdown": undefined;
+  "countdown-set-birthday": undefined;
+  "countdown-days-to-birthday": { days: string | number };
+  "countdown-today": undefined;
+  "countdown-today-short": undefined;
+  "countdown-age": { days: string | number; months: string | number; years: string | number };
+  "countdown-lived": { days: string | number };
+  "countdown-in-days": { days: string | number };
+  "amb-effects": undefined;
+  "amb-pile": undefined;
+  "amb-sweep-hint": undefined;
+  "amb-soft-background": undefined;
+  "music-add-link": undefined;
+  "music-add-files": undefined;
+  "music-loading": undefined;
+  "music-kind-built-in": undefined;
+  "music-kind-file": undefined;
+  "music-kind-stream": undefined;
+  "music-kind-youtube": undefined;
+  "music-kind-spotify": undefined;
+  "music-kind-soundcloud": undefined;
+  "music-kind-castbox": undefined;
+  "music-kind-apple": undefined;
+  "music-kind-deezer": undefined;
+  "music-next": undefined;
+  "music-stop": undefined;
+  "music-built-in": undefined;
+  "music-radio": undefined;
+  "music-mine": undefined;
+  "music-mine-empty": undefined;
+  "music-player": undefined;
+  "music-expand": undefined;
+  "music-minimize": undefined;
+  "music-file-missing": undefined;
+  "music-radio-offline": undefined;
+  "music-add-failed": undefined;
+  "music-link-unsupported": undefined;
+  "amb-sounds": undefined;
+  "more-actions": undefined;
+  "srs-new-card": undefined;
+  "srs-edit-card": undefined;
+  "srs-card-type": undefined;
+  "srs-kind-basic": undefined;
+  "srs-kind-both": undefined;
+  "srs-kind-cloze": undefined;
+  "srs-front": undefined;
+  "srs-back": undefined;
+  "srs-cloze-text": undefined;
+  "srs-make-cloze": undefined;
+  "srs-cloze-help": undefined;
+  "srs-save-in": undefined;
+  "srs-save-add-another": undefined;
+  "srs-card-added": undefined;
+  "srs-card-saved": undefined;
+  "srs-card-edit-source": undefined;
+  "srs-mode-review": undefined;
+  "srs-mode-cram": undefined;
+  "srs-mode-reverse": undefined;
+  "srs-mode-quiz": undefined;
+  "srs-practice": undefined;
+  "srs-pick-answer": undefined;
+  "srs-next-card": undefined;
+  "srs-undo": undefined;
+  "srs-undone": undefined;
+  "srs-read-aloud": undefined;
+  "srs-read-aloud-auto": undefined;
+  "srs-leech": undefined;
+  "srs-leech-hint": undefined;
+  "srs-nothing-due": undefined;
+  "srs-sum-cards": undefined;
+  "srs-sum-accuracy": undefined;
+  "srs-sum-time": undefined;
+  "srs-sum-again": undefined;
+  "srs-deck": undefined;
+  "srs-filter": undefined;
+  "srs-filter-all": undefined;
+  "srs-filter-due": undefined;
+  "srs-filter-new": undefined;
+  "srs-filter-learning": undefined;
+  "srs-filter-young": undefined;
+  "srs-filter-mature": undefined;
+  "srs-filter-suspended": undefined;
+  "srs-filter-leech": undefined;
+  "srs-browse-count": { count: string | number };
+  "srs-card-stats": { lapses: string | number; reps: string | number };
+  "srs-unsuspend": undefined;
+  "srs-stat-avg-time": undefined;
+  "srs-seconds": { n: string | number };
+  "srs-stat-stages": undefined;
+  "srs-stat-answers": undefined;
+  "srs-total": undefined;
+  "srs-goal-today": { done: string | number; goal: string | number };
+  "srs-session-limit": undefined;
+  "srs-no-limit": undefined;
+  "srs-pick-deck": undefined;
+  "srs-study-all": undefined;
+  "proj-tab-list": undefined;
+  "proj-tab-automation": undefined;
+  "proj-add-blocker": undefined;
+  "proj-all-planned": undefined;
+  "proj-assignee": undefined;
+  "proj-change-deadline": undefined;
+  "proj-clear-filters": undefined;
+  "proj-color-n": { n: string | number };
+  "proj-day": undefined;
+  "proj-empty": undefined;
+  "proj-filter-keyword": undefined;
+  "proj-filter-recent": undefined;
+  "proj-filter-source": undefined;
+  "proj-from-note": undefined;
+  "proj-from-note-help": undefined;
+  "proj-from-rule": undefined;
+  "proj-inject-daily-help": undefined;
+  "proj-log-15": undefined;
+  "proj-minutes": { minutes: string | number };
+  "proj-next-day": undefined;
+  "proj-prev-day": undefined;
+  "proj-no-sprint": undefined;
+  "proj-no-tasks": undefined;
+  "proj-note-converted": { name: string | number };
+  "proj-note-missing": { name: string | number };
+  "proj-open-beside": undefined;
+  "proj-open-editor": undefined;
+  "proj-open-folder-note": undefined;
+  "proj-quick-add": undefined;
+  "proj-recent-all": undefined;
+  "proj-recent-24h": undefined;
+  "proj-recent-7d": undefined;
+  "proj-review-note": undefined;
+  "proj-rule-on": undefined;
+  "proj-schedule-at": { title: string | number };
+  "proj-show-deadline": undefined;
+  "proj-source-all": undefined;
+  "proj-source-manual": undefined;
+  "proj-source-notes": undefined;
+  "proj-sprints": undefined;
+  "proj-tasks-count": { count: string | number };
+  "proj-templates": undefined;
+  "proj-time-blocks": undefined;
+  "proj-time-this-task": undefined;
+  "proj-timer-start": undefined;
+  "proj-timer-stop": undefined;
+  "proj-timer-task": undefined;
+  "proj-unscheduled": undefined;
+  "proj-reopen": undefined;
+  "proj-mark-complete": undefined;
+  "proj-plan-at": undefined;
+  "proj-primary-project": undefined;
+  "media-add-quote": undefined;
+  "media-details": undefined;
+  "media-empty-books": undefined;
+  "media-empty-cinema": undefined;
+  "media-finished-on": { date: string | number };
+  "media-goal-none": undefined;
+  "media-goal-set": undefined;
+  "media-highlights": undefined;
+  "media-mark-watched": undefined;
+  "media-no-highlights": undefined;
+  "media-no-quotes": undefined;
+  "media-now-reading": undefined;
+  "media-now-watching": undefined;
+  "media-pages-back": undefined;
+  "media-pages-forward": undefined;
+  "media-plus-episode": undefined;
+  "media-quotes-title": undefined;
+  "media-rated": { n: string | number };
+  "media-runtime": undefined;
+  "media-started": { date: string | number };
+  "media-stat-books": undefined;
+  "media-stat-episodes": undefined;
+  "media-stat-hours": undefined;
+  "media-stat-pages": undefined;
+  "media-stat-this-year": undefined;
+  "media-stat-titles": undefined;
+  "media-watched-on": { date: string | number };
+  "media-search": undefined;
+  "media-stat-rating": undefined;
+  "mcp-stale": { path: string | number };
+  "mcp-connect-title": undefined;
+  "mcp-client-desktop": undefined;
+  "mcp-client-code": undefined;
+  "mcp-client-cursor": undefined;
+  "mcp-client-vscode": undefined;
+  "mcp-client-http": undefined;
+  "mcp-step-desktop": undefined;
+  "mcp-step-code": undefined;
+  "mcp-step-cursor": undefined;
+  "mcp-step-vscode": undefined;
+  "mcp-step-http": undefined;
+  "mcp-step-paste": undefined;
+  "mcp-step-restart": undefined;
+  "mcp-token-hint": undefined;
+  "mcp-examples-title": undefined;
+  "mcp-example-1": undefined;
+  "mcp-example-2": undefined;
+  "mcp-example-3": undefined;
+  "mcp-example-4": undefined;
+  "mcp-example-5": undefined;
+  "nav-start": undefined;
+  "tab-close-others": undefined;
+  "tab-close-right": undefined;
+  "tab-close-all": undefined;
+  "tab-copy-path": undefined;
+  "tab-show-in-files": undefined;
+  "menu-remove-recent": undefined;
+  "menu-clear-recent": undefined;
+  "tag-search": undefined;
+  "tag-copy": undefined;
+  "cal-add-yearly": undefined;
+  "cal-add-once": undefined;
+  "cal-remove-date": { name: string | number };
+  "start-open-dashboard": undefined;
+  "startup-dashboard": undefined;
+  "vault-close": undefined;
+  "glass-preview-badge": undefined;
+  "entry-style-title": undefined;
+  "entry-style-color": undefined;
+  "entry-style-icon": undefined;
+  "entry-style-default": undefined;
+  "entry-style-reset": undefined;
+  "drop-too-big": { name: string | number };
+  "drop-failed": { name: string | number };
+  "drop-copied": { count: string | number };
+  "player-back": undefined;
+  "player-forward": undefined;
+  "player-seek": undefined;
+  "player-speed": undefined;
+  "player-mute": undefined;
+  "player-unmute": undefined;
+  "player-fullscreen": undefined;
+  "image-zoom-in": undefined;
+  "image-zoom-out": undefined;
+  "image-zoom-reset": undefined;
+  "date-pick": undefined;
+  "date-none": undefined;
+  "date-clear": undefined;
+  "proj-edit": undefined;
+  "proj-icon": undefined;
+  "media-score": undefined;
+  "media-cover-choose": undefined;
+  "media-cover-change": undefined;
+  "media-cover-remove": undefined;
+  "media-best": undefined;
+  "media-best-add": undefined;
+  "media-best-remove": undefined;
+  "media-best-rank": { rank: string | number };
+  "media-best-help": undefined;
+  "media-best-empty": undefined;
+  "media-best-up": undefined;
+  "media-best-down": undefined;
+  "media-share": undefined;
+  "media-share-list": undefined;
+  "best-card-books": undefined;
+  "best-card-films": undefined;
+  "media-card-owner": { owner: string | number };
+  "media-card-finished": { date: string | number };
+  "media-card-watched": { date: string | number };
+  "pt-welcome-morning-1": undefined;
+  "pt-welcome-morning-2": undefined;
+  "pt-welcome-morning-3": undefined;
+  "pt-welcome-morning-4": undefined;
+  "pt-welcome-morning-5": undefined;
+  "pt-welcome-morning-6": undefined;
+  "pt-welcome-afternoon-1": undefined;
+  "pt-welcome-afternoon-2": undefined;
+  "pt-welcome-afternoon-3": undefined;
+  "pt-welcome-afternoon-4": undefined;
+  "pt-welcome-afternoon-5": undefined;
+  "pt-welcome-afternoon-6": undefined;
+  "pt-welcome-evening-1": undefined;
+  "pt-welcome-evening-2": undefined;
+  "pt-welcome-evening-3": undefined;
+  "pt-welcome-evening-4": undefined;
+  "pt-welcome-evening-5": undefined;
+  "pt-welcome-evening-6": undefined;
+  "pt-welcome-night-1": undefined;
+  "pt-welcome-night-2": undefined;
+  "pt-welcome-night-3": undefined;
+  "pt-welcome-night-4": undefined;
+  "pt-welcome-night-5": undefined;
+  "pt-welcome-night-6": undefined;
+  "pt-welcome-named-1": { name: string | number };
+  "pt-welcome-named-2": { name: string | number };
+  "pt-welcome-named-3": { name: string | number };
+  "pt-welcome-named-4": { name: string | number };
+  "pt-welcome-named-5": { name: string | number };
+  "pt-welcome-named-6": { name: string | number };
+  "pt-welcome-back-1": undefined;
+  "pt-welcome-back-2": undefined;
+  "pt-welcome-back-3": undefined;
+  "pt-welcome-back-4": undefined;
+  "pt-bored-1": undefined;
+  "pt-bored-2": undefined;
+  "pt-bored-3": undefined;
+  "pt-bored-4": undefined;
+  "pt-bored-5": undefined;
+  "pt-bored-6": undefined;
+  "pt-sleepy-1": undefined;
+  "pt-sleepy-2": undefined;
+  "pt-sleepy-3": undefined;
+  "pt-sleepy-4": undefined;
+  "pt-sleepy-5": undefined;
+  "pt-hungry-1": undefined;
+  "pt-hungry-2": undefined;
+  "pt-hungry-3": undefined;
+  "pt-hungry-4": undefined;
+  "pt-hungry-5": undefined;
+  "pt-woke-1": undefined;
+  "pt-woke-2": undefined;
+  "pt-woke-3": undefined;
+  "pt-woke-4": undefined;
+  "pt-busy-1": undefined;
+  "pt-busy-2": undefined;
+  "pt-busy-3": undefined;
+  "pt-busy-4": undefined;
+  "pt-note-1": undefined;
+  "pt-note-2": undefined;
+  "pt-note-3": undefined;
+  "pt-note-4": undefined;
+  "pt-note-5": undefined;
+  "pt-folder-1": undefined;
+  "pt-folder-2": undefined;
+  "pt-folder-3": undefined;
+  "pt-folder-4": undefined;
+  "pt-time30-1": undefined;
+  "pt-time30-2": undefined;
+  "pt-time30-3": undefined;
+  "pt-time60-1": undefined;
+  "pt-time60-2": undefined;
+  "pt-time60-3": undefined;
+  "pt-time120-1": undefined;
+  "pt-time120-2": undefined;
+  "pt-time120-3": undefined;
+  "pt-cards-easy-1": undefined;
+  "pt-cards-easy-2": undefined;
+  "pt-cards-easy-3": undefined;
+  "pt-cards-easy-4": undefined;
+  "pt-cards-hard-1": undefined;
+  "pt-cards-hard-2": undefined;
+  "pt-cards-hard-3": undefined;
+  "pt-cards-hard-4": undefined;
+  "pt-cards-done-1": undefined;
+  "pt-cards-done-2": undefined;
+  "pt-cards-done-3": undefined;
+  "pt-cards-done-4": undefined;
+  "pt-cards-none-1": undefined;
+  "pt-cards-none-2": undefined;
+  "pt-cards-none-3": undefined;
+  "pt-todo-added-1": undefined;
+  "pt-todo-added-2": undefined;
+  "pt-todo-added-3": undefined;
+  "pt-todo-added-4": undefined;
+  "pt-todo-done-1": undefined;
+  "pt-todo-done-2": undefined;
+  "pt-todo-done-3": undefined;
+  "pt-todo-done-4": undefined;
+  "pt-todo-done-5": undefined;
+  "pt-project-new-1": undefined;
+  "pt-project-new-2": undefined;
+  "pt-project-new-3": undefined;
+  "pt-project-new-4": undefined;
+  "pt-project-done-1": undefined;
+  "pt-project-done-2": undefined;
+  "pt-project-done-3": undefined;
+  "pt-project-done-4": undefined;
+  "pt-theme-1": undefined;
+  "pt-theme-2": undefined;
+  "pt-theme-3": undefined;
+  "pt-theme-4": undefined;
+  "pt-theme-5": undefined;
+  "pt-theme-6": undefined;
+  "pt-focus-done-1": undefined;
+  "pt-focus-done-2": undefined;
+  "pt-focus-done-3": undefined;
+  "pt-focus-done-4": undefined;
+  "pet-talk": undefined;
+  "pet-talk-help": undefined;
+  "cal-to-task": undefined;
+  "cal-in-tasks": undefined;
+  "cal-added-task": undefined;
+  "cal-google-to-tasks": undefined;
+  "cal-google-to-tasks-help": undefined;
+  "daily-tasks": undefined;
+  "daily-tasks-help": undefined;
+  "daily-tasks-heading": undefined;
+  "widget-plugin": undefined;
+  "plugin-widget-none": undefined;
+  "plugin-widget-open-settings": undefined;
+  "plugin-widget-pick": undefined;
+  "plugin-widget-autorun": undefined;
+  "plugin-widget-running": undefined;
+  "plugin-widget-empty": undefined;
+  "plugin-widget-disabled": undefined;
+  "dev-plugin-ribbon": undefined;
+  "dev-plugin-home": undefined;
+  "dev-plugin-home-hint": undefined;
+  "dev-plugin-home-added": { name: string | number };
+  "dev-plugin-icon": undefined;
+  "dev-plugin-description": undefined;
+  "dev-plugin-api-hint": undefined;
+  "field-ui-font": undefined;
+  "field-ui-font-size": undefined;
+  "editor-typeface": undefined;
+  "font-app-default": undefined;
+  "font-search": undefined;
+  "font-group-bundled": undefined;
+  "font-group-system": undefined;
+  "font-load-system": undefined;
+  "font-none": undefined;
+  "more-edit": undefined;
+  "more-edit-done": undefined;
+  "theme-christmas": undefined;
+  "theme-matrix": undefined;
+  "theme-new": undefined;
+  "pref-ui-sounds": undefined;
+  "pref-attachment-folder": undefined;
+  "pref-attachment-mode": undefined;
+  "attach-copy": undefined;
+  "attach-move": undefined;
+  "attach-link": undefined;
+  "pref-media-books-folder": undefined;
+  "pref-media-movies-folder": undefined;
+  "pref-link-style": undefined;
+  "link-style-name": undefined;
+  "link-style-card": undefined;
+  "media-recommended-by": { name: string | number };
+  "media-open-shelf": undefined;
+  "media-recommended-label": undefined;
+  "media-recommended-none": undefined;
+  "media-person-new": undefined;
+  "media-platform": undefined;
+  "media-format": undefined;
+  "media-format-paper": undefined;
+  "media-format-ebook": undefined;
+  "media-format-audio": undefined;
+  "media-link": undefined;
+  "media-tags": undefined;
+  "media-pick": undefined;
+  "media-pick-empty": undefined;
+  "view-people": undefined;
+  "ribbon-people": undefined;
+  "contacts-sync": undefined;
+  "contacts-about": undefined;
+  "contacts-direction": undefined;
+  "contacts-dir-both": undefined;
+  "contacts-dir-both-hint": undefined;
+  "contacts-dir-to-notes": undefined;
+  "contacts-dir-to-notes-hint": undefined;
+  "contacts-dir-to-phone": undefined;
+  "contacts-dir-to-phone-hint": undefined;
+  "contacts-run": undefined;
+  "contacts-notes-added": undefined;
+  "contacts-notes-updated": undefined;
+  "contacts-phone-added": undefined;
+  "contacts-phone-updated": undefined;
+  "contacts-denied": undefined;
+  "contacts-failed": undefined;
+  "people-new": undefined;
+  "people-search": undefined;
+  "people-empty": undefined;
+  "people-pick": undefined;
+  "people-photo": undefined;
+  "people-open-note": undefined;
+  "people-open-link": undefined;
+  "people-contact": undefined;
+  "people-traits": undefined;
+  "people-add-trait": undefined;
+  "people-connections": undefined;
+  "people-add-connection": undefined;
+  "people-places": undefined;
+  "people-add-place": undefined;
+  "people-recommended": undefined;
+  "people-mentioned-in": undefined;
+  "people-no-mentions": undefined;
+  "people-field-relation": undefined;
+  "people-field-birthday": undefined;
+  "people-field-phone": undefined;
+  "people-field-email": undefined;
+  "people-field-address": undefined;
+  "people-field-city": undefined;
+  "people-field-work": undefined;
+  "people-field-website": undefined;
+  "people-field-instagram": undefined;
+  "people-field-telegram": undefined;
+  "people-field-whatsapp": undefined;
+  "people-field-x": undefined;
+  "people-field-linkedin": undefined;
+  "people-field-github": undefined;
+  "people-field-youtube": undefined;
+  "widget-kanban": undefined;
+  "widget-kanban-pick": undefined;
+  "widget-kanban-new": undefined;
+  "widget-open-tasks": undefined;
+  "widget-open-tasks-count": { n: string | number };
+  "widget-open-tasks-none": undefined;
+  "widget-people": undefined;
+  "widget-people-today": undefined;
+  "widget-people-in-days": { n: string | number };
+  "widget-random-note": undefined;
+  "widget-random-another": undefined;
+  "widget-para": undefined;
+  "widget-para-intro": undefined;
+  "widget-para-setup": undefined;
+  "para-projects": undefined;
+  "para-areas": undefined;
+  "para-resources": undefined;
+  "para-archive": undefined;
+  "widget-zettel": undefined;
+  "widget-zettel-placeholder": undefined;
+  "widget-zettel-count": { n: string | number; orphans: string | number };
+  "widget-zettel-refresh": undefined;
+  "widget-cat-pkm": undefined;
+  "widget-meditation": undefined;
+  "widget-meditation-start": { n: string | number };
+  "widget-open": undefined;
+  "widget-mood": undefined;
+  "widget-mood-today": { name: string | number };
+  "widget-mood-ask": undefined;
+  "widget-mood-week": undefined;
+  "widget-mood-more": undefined;
+  "widget-habits": undefined;
+  "widget-habits-none": undefined;
+  "widget-sync": undefined;
+  "widget-sync-off": undefined;
+  "widget-sync-setup": undefined;
+  "widget-boards": undefined;
+  "widget-boards-none": undefined;
+  "widget-cat-wellbeing": undefined;
+  "dash-widget-search": undefined;
+  "dash-widget-sort": undefined;
+  "dash-sort-category": undefined;
+  "dash-sort-az": undefined;
+  "dash-sort-za": undefined;
+  "dash-widget-none": undefined;
+  "dash-widget-on-page": undefined;
+  "menu-copy-link-as": undefined;
+  "copy-link-wiki": undefined;
+  "copy-link-markdown": undefined;
+  "copy-link-embed": undefined;
+  "copy-link-vault": undefined;
+  "copy-link-relative": undefined;
+  "copy-link-absolute": undefined;
+  "copy-link-file-url": undefined;
+  "copy-link-name": undefined;
+  "menu-move-para": undefined;
+  "cmd-new-zettel": undefined;
+  "pref-people-folder": undefined;
+  "pref-pkm-method": undefined;
+  "pref-pkm-method-hint": undefined;
+  "pkm-none": undefined;
+  "pkm-para": undefined;
+  "pkm-zettel": undefined;
+  "pref-zettel-folder": undefined;
+  "tags-filter": undefined;
+  "tags-sort-count": undefined;
+  "tags-sort-name": undefined;
+  "tags-show-all": { n: string | number };
+  "props-type": { type: string | number };
+  "props-choose-image": undefined;
+  "prop-type-text": undefined;
+  "prop-type-number": undefined;
+  "prop-type-checkbox": undefined;
+  "prop-type-date": undefined;
+  "prop-type-list": undefined;
+  "prop-type-tags": undefined;
+  "prop-type-link": undefined;
+  "prop-type-url": undefined;
+  "prop-type-image": undefined;
+  "fmt-attach": undefined;
+  "callout-note": undefined;
+  "callout-info": undefined;
+  "callout-tip": undefined;
+  "callout-important": undefined;
+  "callout-success": undefined;
+  "callout-question": undefined;
+  "callout-warning": undefined;
+  "callout-danger": undefined;
+  "callout-bug": undefined;
+  "callout-example": undefined;
+  "callout-quote": undefined;
+  "callout-abstract": undefined;
+  "callout-todo": undefined;
+  "callout-failure": undefined;
+  "yt-play": undefined;
+  "yt-open": undefined;
+  "embed-open-in-app": { name: string | number };
+  "pref-youtube-style": undefined;
+  "pref-youtube-style-hint": undefined;
+  "youtube-style-player": undefined;
+  "youtube-style-card": undefined;
+  "img-resize": undefined;
+  "player-volume": undefined;
+  "table-row": undefined;
+  "table-column": undefined;
+  "table-edit-cell": undefined;
+  "table-insert-file": undefined;
+  "table-row-above": undefined;
+  "table-row-below": undefined;
+  "table-row-delete": undefined;
+  "table-col-left": undefined;
+  "table-col-right": undefined;
+  "table-col-delete": undefined;
+  "table-align-left": undefined;
+  "table-align-center": undefined;
+  "table-align-right": undefined;
+  "table-sort-asc": undefined;
+  "table-sort-desc": undefined;
+  "table-delete": undefined;
+  "graph-layout": undefined;
+  "graph-layout-network": undefined;
+  "graph-layout-islands": undefined;
+  "graph-layout-ring": undefined;
+  "graph-centerforce": undefined;
+  "graph-rearrange": undefined;
+  "cal-google-manual": undefined;
+  "cal-google-open-link": undefined;
+  "cal-google-copy-link": undefined;
+  "back-again-to-exit": undefined;
+  "media-delete-also-title": undefined;
+  "media-delete-also-body": { name: string | number };
+  "media-hero-hide": undefined;
+  "media-hero-show": undefined;
+  "files-new-note-auto": undefined;
+  "files-new-note-auto-hint": { path: string | number };
+  "stab-daily": undefined;
+  "stab-organize": undefined;
+  "start-buttons": undefined;
+  "start-buttons-hint": undefined;
+  "accent-theme-fixed": undefined;
+  "xmas-countdown": { days: string | number };
+  "xmas-today": undefined;
+  "update-available": { version: string | number };
+  "update-install": undefined;
+  "update-later": undefined;
+  "update-installing": undefined;
+  "update-failed": undefined;
+  "action-done": undefined;
+  "action-edit": undefined;
+  "view-meditation": undefined;
+  "view-mood": undefined;
+  "view-habits": undefined;
+  "wb-today": undefined;
+  "wb-streak": undefined;
+  "wb-best-streak": undefined;
+  "wb-day": undefined;
+  "wb-days": { count: string | number };
+  "wb-last-days": { count: string | number };
+  "wb-min": { n: string | number };
+  "wb-min-unit": undefined;
+  "wb-h": { hours: string | number };
+  "wb-h-min": { hours: string | number; n: string | number };
+  "wb-less": undefined;
+  "wb-more": undefined;
+  "wb-prev-day": undefined;
+  "wb-next-day": undefined;
+  "wb-prev-month": undefined;
+  "wb-next-month": undefined;
+  "wb-remove-reminder": undefined;
+  "heat-less": undefined;
+  "heat-more": undefined;
+  "heat-active-days": { count: string | number };
+  "med-music": undefined;
+  "med-music-volume": undefined;
+  "med-sound-volume": undefined;
+  "med-music-hint": undefined;
+  "med-bells": undefined;
+  "med-start": undefined;
+  "med-length": undefined;
+  "med-pause": undefined;
+  "med-resume": undefined;
+  "med-end": undefined;
+  "med-paused": undefined;
+  "med-breathe": undefined;
+  "med-done-title": undefined;
+  "med-done-body": { minutes: string | number };
+  "med-today-total": { time: string | number };
+  "med-goal-progress": { done: string | number; goal: string | number };
+  "med-saved": { minutes: string | number };
+  "med-settings": undefined;
+  "med-goal": undefined;
+  "med-interval": undefined;
+  "med-sound": undefined;
+  "med-sound-none": undefined;
+  "med-reminder": undefined;
+  "med-remind": undefined;
+  "med-total": undefined;
+  "med-sessions": { count: string | number };
+  "med-history": undefined;
+  "med-recent": undefined;
+  "med-empty": undefined;
+  "med-add-time": undefined;
+  "mood-today": undefined;
+  "mood-yesterday": undefined;
+  "mood-ask": undefined;
+  "mood-level-1": undefined;
+  "mood-level-2": undefined;
+  "mood-level-3": undefined;
+  "mood-level-4": undefined;
+  "mood-level-5": undefined;
+  "mood-feelings": undefined;
+  "mood-reasons": undefined;
+  "mood-add-feeling": undefined;
+  "mood-add-reason": undefined;
+  "mood-remove-own": undefined;
+  "mood-note": undefined;
+  "mood-note-hint": undefined;
+  "mood-saved": undefined;
+  "mood-overview": undefined;
+  "mood-range": undefined;
+  "mood-average": undefined;
+  "mood-logged": undefined;
+  "mood-no-data": undefined;
+  "mood-top-feelings": undefined;
+  "mood-reasons-effect": undefined;
+  "mood-reminder": undefined;
+  "mood-remind": undefined;
+  "feeling-happy": undefined;
+  "feeling-grateful": undefined;
+  "feeling-calm": undefined;
+  "feeling-excited": undefined;
+  "feeling-proud": undefined;
+  "feeling-loved": undefined;
+  "feeling-hopeful": undefined;
+  "feeling-tired": undefined;
+  "feeling-bored": undefined;
+  "feeling-anxious": undefined;
+  "feeling-stressed": undefined;
+  "feeling-sad": undefined;
+  "feeling-lonely": undefined;
+  "feeling-angry": undefined;
+  "reason-work": undefined;
+  "reason-study": undefined;
+  "reason-family": undefined;
+  "reason-friends": undefined;
+  "reason-partner": undefined;
+  "reason-health": undefined;
+  "reason-sleep": undefined;
+  "reason-exercise": undefined;
+  "reason-food": undefined;
+  "reason-weather": undefined;
+  "reason-money": undefined;
+  "reason-hobbies": undefined;
+  "reason-news": undefined;
+  "reason-travel": undefined;
+  "habit-new": undefined;
+  "habit-edit": undefined;
+  "habit-delete": undefined;
+  "habit-name": undefined;
+  "habit-name-hint": undefined;
+  "habit-kind": undefined;
+  "habit-kind-check": undefined;
+  "habit-kind-count": undefined;
+  "habit-target": undefined;
+  "habit-unit": undefined;
+  "habit-unit-glasses": undefined;
+  "habit-days": undefined;
+  "habit-every-day": undefined;
+  "habit-reminders": undefined;
+  "habit-add-reminder": undefined;
+  "habit-look": undefined;
+  "habit-icon": undefined;
+  "habit-color": undefined;
+  "habit-empty": undefined;
+  "habit-not-today": undefined;
+  "habit-progress": { done: string | number; total: string | number };
+  "habit-details": undefined;
+  "habit-done": undefined;
+  "habit-not-done": undefined;
+  "habit-rate": undefined;
+  "habit-total": undefined;
+  "habit-tap-to-fix": undefined;
+  "habit-archive": undefined;
+  "habit-unarchive": undefined;
+  "habit-archived": { count: string | number };
+  "habit-remind": undefined;
+  "habit-remind-count": { goal: string | number };
+  "habit-tpl-water": undefined;
+  "habit-tpl-read": undefined;
+  "habit-tpl-walk": undefined;
+  "habit-tpl-sleep": undefined;
+  "habit-tpl-vitamins": undefined;
+  "habit-tpl-journal": undefined;
+  "habit-stats": undefined;
+  "habit-stats-view": undefined;
+  "habit-stats-heatmap": undefined;
+  "habit-stats-month": undefined;
+  "habit-stats-week": undefined;
+  "habit-stats-weekday": undefined;
+  "habit-stats-which": undefined;
+  "habit-stats-all": undefined;
+  "habit-stats-partial": undefined;
+  "habit-stats-off": undefined;
+  "habit-stats-7": undefined;
+  "habit-stats-90": undefined;
+  "habit-stats-best-day": undefined;
+  "habit-stats-weekday-hint": undefined;
+  "update-allow-install": undefined;
+  "update-open-page": undefined;
+  "update-check-title": undefined;
+  "update-check": undefined;
+  "update-checking": undefined;
+  "update-latest": { version: string | number };
+  "update-installed": { version: string | number };
+  "update-check-failed": undefined;
+  "update-unsupported": undefined;
+  "stab-sync": undefined;
+  "sync-app-only": undefined;
+  "sync-about": undefined;
+  "sync-provider": undefined;
+  "sync-off": undefined;
+  "sync-drive": undefined;
+  "sync-webdav": undefined;
+  "sync-folder-tools": undefined;
+  "sync-drive-about": undefined;
+  "sync-drive-connected": undefined;
+  "sync-webdav-about": undefined;
+  "sync-webdav-url": undefined;
+  "sync-webdav-user": undefined;
+  "sync-webdav-password": undefined;
+  "sync-webdav-examples": undefined;
+  "sync-checking": undefined;
+  "sync-webdav-connect": undefined;
+  "sync-webdav-connected": undefined;
+  "sync-folder-is": { name: string | number };
+  "sync-folder-new": { name: string | number };
+  "sync-folder-pick": undefined;
+  "sync-folder-none": undefined;
+  "sync-folder-pick-help": undefined;
+  "sync-linked": { name: string | number };
+  "sync-running": undefined;
+  "sync-never": undefined;
+  "sync-skipped": { count: string | number; mb: string | number };
+  "sync-auto": undefined;
+  "sync-auto-help": undefined;
+  "sync-every": undefined;
+  "sync-minutes": { count: string | number };
+  "sync-max-size": undefined;
+  "sync-max-size-help": undefined;
+  "sync-mb": { count: string | number };
+  "sync-conflict-help": undefined;
+  "sync-some-failed": { count: string | number };
+  "sync-conflicts": { count: string | number };
+  "sync-mass-title": undefined;
+  "sync-mass-body": { count: string | number };
+  "sync-mass-confirm": undefined;
+  "sync-mass-stopped": undefined;
+  "sync-done-counts": { down: string | number; up: string | number };
+  "sync-done-nothing": undefined;
+  "sync-status-title": undefined;
+  "sync-phase-idle": undefined;
+  "sync-phase-syncing": undefined;
+  "sync-phase-offline": undefined;
+  "sync-phase-error": undefined;
+  "sync-progress-scan": undefined;
+  "sync-progress-list": undefined;
+  "sync-progress-files": { done: string | number; total: string | number };
+  "sync-progress-finish": undefined;
+  "view-conflicts": undefined;
+  "conflict-none": undefined;
+  "conflict-resolve": undefined;
+  "conflict-count": { count: string | number };
+  "conflict-banner": { count: string | number };
+  "conflict-versions": { count: string | number };
+  "conflict-this-device": undefined;
+  "conflict-from": { name: string | number; time: string | number };
+  "conflict-how": undefined;
+  "conflict-mode-lines": undefined;
+  "conflict-mode-pick": undefined;
+  "conflict-mode-join": undefined;
+  "conflict-help-lines": undefined;
+  "conflict-help-pick": undefined;
+  "conflict-help-join": undefined;
+  "conflict-lines": { count: string | number };
+  "conflict-compare-with": undefined;
+  "conflict-changes": { count: string | number };
+  "conflict-all-ours": undefined;
+  "conflict-all-theirs": undefined;
+  "conflict-all-both": undefined;
+  "conflict-change-n": { n: string | number };
+  "conflict-nothing": undefined;
+  "conflict-pick-ours": undefined;
+  "conflict-pick-theirs": undefined;
+  "conflict-pick-both": undefined;
+  "conflict-pick-both-theirs-first": undefined;
+  "conflict-pick-none": undefined;
+  "conflict-headings": undefined;
+  "conflict-result": undefined;
+  "conflict-reset": undefined;
+  "conflict-keep-both": undefined;
+  "conflict-save": undefined;
+  "conflict-save-title": undefined;
+  "conflict-save-body": { count: string | number };
+  "conflict-saved": { name: string | number };
+  "conflict-kept-both": undefined;
+  "conflict-discard": undefined;
+  "conflict-discard-body": { count: string | number };
+  "err-sync-failed": undefined;
+  "err-sync-offline": undefined;
+  "err-sync-signed-out": undefined;
+  "err-sync-quota": undefined;
+  "err-sync-not-configured": undefined;
+  "err-sync-busy": undefined;
+  "err-sync-bad-url": undefined;
+  "err-sync-io": undefined;
+  "err-sync-mass-delete": undefined;
+  "google-paste-help": undefined;
+  "google-paste-label": undefined;
+  "err-google-bad-paste": undefined;
+  "people-picker-search": undefined;
+  "people-picker-empty": undefined;
+  "people-picker-create": { name: string | number };
+  "graph-link-mode": undefined;
+  "graph-link-first": undefined;
+  "graph-link-second": { name: string | number };
+  "graph-link-added": undefined;
+  "graph-link-removed": undefined;
+  "graph-shared-tip": { count: string | number; name: string | number };
+  "graph-field-links": undefined;
+  "graph-link-fields": undefined;
+  "graph-link-fields-hint": undefined;
+  "graph-shared-min": { count: string | number };
+  "graph-manual-links": undefined;
+  "module-canvas": undefined;
+  "mindmap-new": undefined;
+  "mindmap-new-name": undefined;
+  "mindmap-sample-idea": { n: string | number };
+  "mindmap-new-node": undefined;
+  "mindmap-add-child": undefined;
+  "mindmap-add-sibling": undefined;
+  "mindmap-go-to-text": undefined;
+  "mindmap-open-link": undefined;
+  "mindmap-link-missing": { name: string | number };
+  "mindmap-delete-title": undefined;
+  "mindmap-delete-body": { name: string | number };
+  "mindmap-empty": undefined;
+  "mindmap-undo": undefined;
+  "mindmap-redo": undefined;
+  "mindmap-layout": undefined;
+  "mindmap-layout-right": undefined;
+  "mindmap-layout-both": undefined;
+  "mindmap-layout-down": undefined;
+  "mindmap-export": undefined;
+  "mindmap-export-outline": undefined;
+  "mindmap-export-canvas": undefined;
+  "mindmap-export-svg": undefined;
+  "mindmap-export-png": undefined;
+  "mindmap-outline-name": { name: string | number };
+  "mindmap-saved-as": { name: string | number };
+  "mindmap-help": undefined;
+  "canvas-label": undefined;
+  "canvas-tools": undefined;
+  "canvas-style": undefined;
+  "canvas-new": undefined;
+  "canvas-new-name": undefined;
+  "canvas-new-drawing": undefined;
+  "canvas-drawing-name": undefined;
+  "canvas-module-off": undefined;
+  "canvas-empty": undefined;
+  "canvas-empty-export": undefined;
+  "canvas-help": undefined;
+  "canvas-tool-select": undefined;
+  "canvas-tool-hand": undefined;
+  "canvas-tool-pen": undefined;
+  "canvas-tool-eraser": undefined;
+  "canvas-tool-shapes": undefined;
+  "canvas-tool-rect": undefined;
+  "canvas-tool-ellipse": undefined;
+  "canvas-tool-diamond": undefined;
+  "canvas-tool-line": undefined;
+  "canvas-tool-arrow": undefined;
+  "canvas-tool-text": undefined;
+  "canvas-tool-card": undefined;
+  "canvas-add-note": undefined;
+  "canvas-add-link": undefined;
+  "canvas-add-group": undefined;
+  "canvas-group": undefined;
+  "canvas-find-note": undefined;
+  "canvas-export-markdown": undefined;
+  "canvas-markdown-name": { name: string | number };
+  "canvas-color-default": undefined;
+  "canvas-color-1": undefined;
+  "canvas-color-2": undefined;
+  "canvas-color-3": undefined;
+  "canvas-color-4": undefined;
+  "canvas-color-5": undefined;
+  "canvas-color-6": undefined;
+  "canvas-stroke": { n: string | number };
+  "canvas-fill": undefined;
+  "canvas-arrow-start": undefined;
+  "canvas-arrow-end": undefined;
+  "canvas-duplicate": undefined;
+  "canvas-edit-text": undefined;
+  "canvas-text-placeholder": undefined;
+  "canvas-card-placeholder": undefined;
+  "canvas-missing-file": undefined;
+  "graph-zoom": undefined;
+  "graph-zoom-in": undefined;
+  "graph-zoom-out": undefined;
+  "graph-zoom-reset": undefined;
+  "cloud-title": undefined;
+  "cloud-desc": undefined;
+  "cloud-drive": undefined;
+  "cloud-github": undefined;
+  "cloud-soon": undefined;
+  "cloud-signin-browser": undefined;
+  "cloud-refresh": undefined;
+  "cloud-none": undefined;
+  "cloud-linked": { name: string | number };
+  "vault-android-access-title": undefined;
+  "vault-android-access-body": undefined;
+  "vault-android-access-allow": undefined;
+  "vault-android-access-denied": undefined;
+  "vault-android-unsupported": undefined;
+  "web-sync-about": undefined;
+  "web-drive-title": undefined;
+  "web-drive-signin-hint": undefined;
+  "web-drive-none": undefined;
+  "web-drive-create": undefined;
+  "web-drive-loading": undefined;
+  "web-drive-not-configured": undefined;
+  "web-drive-refresh": undefined;
+  "web-vault-subtitle": undefined;
+  "sync-github": undefined;
+  "sync-github-about": undefined;
+  "sync-github-unavailable": undefined;
+  "sync-github-connect": undefined;
+  "sync-github-waiting": undefined;
+  "sync-github-code-help": undefined;
+  "sync-github-open": undefined;
+  "sync-github-copy": undefined;
+  "sync-github-connected": undefined;
+  "sync-github-repo-is": { name: string | number };
+  "sync-github-repo-new": { name: string | number };
+  "err-github-not-configured": undefined;
+  "err-github-offline": undefined;
+  "err-github-denied": undefined;
+  "err-github-expired": undefined;
+  "err-github-failed": undefined;
+  "cloud-github-unset": undefined;
+  "cloud-github-code": undefined;
+  "srs-tab-mark": undefined;
+  "srs-mark-about": undefined;
+  "srs-mark-placeholder": undefined;
+  "srs-mark-find": undefined;
+  "srs-mark-where": undefined;
+  "srs-mark-in-sources": undefined;
+  "srs-mark-in-vault": undefined;
+  "srs-mark-whole-word": undefined;
+  "srs-mark-no-hits": undefined;
+  "srs-mark-select-all": undefined;
+  "srs-mark-count": { count: string | number; done: string | number };
+  "srs-mark-mark": undefined;
+  "srs-mark-mark-hint": undefined;
+  "srs-mark-cards": undefined;
+  "srs-mark-cards-hint": { name: string | number };
+  "srs-mark-pick": undefined;
+  "srs-mark-already": undefined;
+  "srs-mark-done": { count: string | number };
+  "srs-mark-none": undefined;
+  "srs-cards-made": { count: string | number; name: string | number };
+  "srs-extract-highlights": undefined;
+  "srs-sources": undefined;
+  "srs-sources-all": undefined;
+  "srs-sources-hint": undefined;
+  "srs-sources-pick": undefined;
+  "srs-sources-add": undefined;
+  "srs-sources-remove": { name: string | number };
+  "srs-sources-clear": undefined;
+  "view-bookmarks": undefined;
+  "widget-bookmarks": undefined;
+  "pref-bookmarks-folder": undefined;
+  "bm-capture-placeholder": undefined;
+  "bm-save": undefined;
+  "bm-saved": { count: string | number };
+  "bm-untitled": undefined;
+  "bm-show": undefined;
+  "bm-filter-inbox": undefined;
+  "bm-filter-favorites": undefined;
+  "bm-filter-all": undefined;
+  "bm-filter-archive": undefined;
+  "bm-layout": undefined;
+  "bm-layout-grid": undefined;
+  "bm-layout-list": undefined;
+  "bm-search": undefined;
+  "bm-tags": undefined;
+  "bm-add-tag": undefined;
+  "bm-remove-tag": { name: string | number };
+  "bm-empty": undefined;
+  "bm-none-here": undefined;
+  "bm-folder-hint": { name: string | number };
+  "bm-inbox-empty": undefined;
+  "bm-details": undefined;
+  "bm-open-link": undefined;
+  "bm-star": undefined;
+  "bm-unstar": undefined;
+  "bm-archive": undefined;
+  "bm-unarchive": undefined;
+  "bm-more": undefined;
+  "bm-refresh": undefined;
+  "bm-refreshed": undefined;
+  "bm-keep-text": undefined;
+  "bm-keep-again": undefined;
+  "bm-kept": undefined;
+  "bm-read-text": undefined;
+  "bm-hide-text": undefined;
+  "bm-working": undefined;
+  "bm-offline": undefined;
+  "bm-title": undefined;
+  "bm-notes": undefined;
+  "bm-notes-placeholder": undefined;
+  "bm-into-note": undefined;
+  "bm-into-note-hint": undefined;
+  "bm-into-folder": undefined;
+  "bm-vault-root": undefined;
+  "bm-make-note": undefined;
+  "bm-made-note": undefined;
+  "bm-source": undefined;
+  "bm-delete-title": undefined;
+  "bm-delete-body": { name: string | number };
+  "srs-mark-is-card": undefined;
+  "web-github-title": undefined;
+  "web-github-none": undefined;
+  "web-github-create": undefined;
+  "toptabs-move-earlier": undefined;
+  "toptabs-move-later": undefined;
+  "ribbon-shutter-close": undefined;
+  "ribbon-shutter-open": undefined;
+  "density-spacious": undefined;
+  "type-style": undefined;
+  "type-style-hint": undefined;
+  "type-style-default": undefined;
+  "type-style-editorial": undefined;
+  "type-style-book": undefined;
+  "type-style-modern": undefined;
+  "type-style-academic": undefined;
+  "type-style-friendly": undefined;
+  "type-style-technical": undefined;
+  "type-style-persian": undefined;
+  "type-sample-heading": undefined;
+  "type-sample-text": undefined;
+  "type-sample-item": undefined;
+  "pref-live-preview": undefined;
+  "pref-live-preview-hint": undefined;
+  "sync-cancel": undefined;
+  "sync-stopping": undefined;
+  "sync-cancelled": undefined;
+  "people-field-nickname": undefined;
+  "people-field-title": undefined;
+  "people-more-details": undefined;
+  "people-extra-other-phones": undefined;
+  "people-extra-other-emails": undefined;
+  "people-extra-other-websites": undefined;
+  "people-extra-messengers": undefined;
+  "people-extra-relatives": undefined;
+  "people-extra-dates": undefined;
+  "contacts-stage-read": undefined;
+  "contacts-stage-notes": undefined;
+  "contacts-stage-photos": undefined;
+  "contacts-stage-phone": undefined;
+  "contacts-photos-saved": undefined;
+  "conflict-sub-pick": undefined;
+  "conflict-sub-lines": undefined;
+  "conflict-sub-join": undefined;
+  "conflict-same-lines": { count: string | number };
+  "conflict-needs-merge": { count: string | number };
+  "feature-sets": undefined;
+  "feature-sets-hint": undefined;
+  "feature-set-custom": undefined;
+  "feature-set-custom-hint": undefined;
+  "feature-count": { count: string | number };
+  "feature-search": undefined;
+  "feature-filter": undefined;
+  "feature-filter-all": undefined;
+  "feature-filter-on": undefined;
+  "feature-filter-off": undefined;
+  "feature-sort": undefined;
+  "feature-sort-default": undefined;
+  "feature-sort-name": undefined;
+  "feature-sort-level": undefined;
+  "feature-group": undefined;
+  "feature-group-category": undefined;
+  "feature-group-level": undefined;
+  "feature-group-none": undefined;
+  "feature-all-on": undefined;
+  "feature-all-off": undefined;
+  "feature-cat-notes": undefined;
+  "feature-cat-learning": undefined;
+  "feature-cat-focus": undefined;
+  "feature-cat-life": undefined;
+  "feature-cat-projects": undefined;
+  "feature-cat-developer": undefined;
+  "module-desc-daily-calendar": undefined;
+  "module-desc-recent-files": undefined;
+  "module-desc-pdf-support": undefined;
+  "module-desc-bookmarks": undefined;
+  "module-desc-mindmap": undefined;
+  "module-desc-canvas": undefined;
+  "module-desc-kanban": undefined;
+  "module-desc-slides": undefined;
+  "module-desc-flashcards": undefined;
+  "module-desc-knowledge-graph": undefined;
+  "module-desc-zen-focus": undefined;
+  "module-desc-ambient-effects": undefined;
+  "module-desc-meditation": undefined;
+  "module-desc-mood-log": undefined;
+  "module-desc-habits": undefined;
+  "module-desc-companion-pet": undefined;
+  "module-desc-dashboard": undefined;
+  "module-desc-media-shelf": undefined;
+  "module-desc-people": undefined;
+  "module-desc-project-mode": undefined;
+  "module-desc-dependency-graph": undefined;
+  "module-desc-integrated-terminal": undefined;
+  "module-desc-mcp-bridge": undefined;
+  "module-desc-developer-extensions": undefined;
+  "focus-layout-hint": undefined;
+  "focus-parts": undefined;
+  "focus-custom-hint": undefined;
+  "focus-part-ribbon": undefined;
+  "focus-part-left": undefined;
+  "focus-part-right": undefined;
+  "focus-part-statusBar": undefined;
+  "focus-part-formatBar": undefined;
+  "focus-part-pet": undefined;
+  "focus-part-ambient": undefined;
+  "learn-video-title": undefined;
+  "learn-video-hint": undefined;
+  "learn-play": undefined;
+  "learn-open-youtube": undefined;
+  "learn-search": undefined;
+  "learn-categories": undefined;
+  "learn-all": undefined;
+  "learn-show-me": undefined;
+  "learn-no-match": undefined;
+  "learn-cat-start": undefined;
+  "learn-cat-write": undefined;
+  "learn-cat-organize": undefined;
+  "learn-cat-learn": undefined;
+  "learn-cat-life": undefined;
+  "learn-cat-focus": undefined;
+  "learn-cat-sync": undefined;
+  "learn-cat-look": undefined;
+  "learn-cat-advanced": undefined;
+  "learn-welcome-title": undefined;
+  "learn-welcome-body": undefined;
+  "learn-later": undefined;
+  "learn-open-guide": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -131,5 +2322,2196 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "error-already-exists",
   "error-not-found",
   "error-not-a-folder",
-  "error-unknown"
+  "error-unknown",
+  "tab-files",
+  "tab-recent",
+  "tab-search",
+  "tab-tags",
+  "tab-pin",
+  "tab-unpin",
+  "tab-pinned",
+  "pref-keep-tabs",
+  "pref-keep-tabs-hint",
+  "search-mode-notes",
+  "tab-starred",
+  "tab-calendar",
+  "tab-links",
+  "tab-outline",
+  "tab-focus",
+  "tab-history",
+  "action-new-note",
+  "action-new-folder",
+  "action-delete",
+  "action-cancel",
+  "action-close",
+  "mode-editor",
+  "mode-split",
+  "mode-reader",
+  "status-saved",
+  "status-saving",
+  "links-backlinks",
+  "links-outgoing",
+  "links-unlinked",
+  "empty-title",
+  "empty-subtitle",
+  "vault-welcome-title",
+  "vault-open-default",
+  "vault-create-new",
+  "vault-load-existing",
+  "vault-switcher-title",
+  "footer-ambient",
+  "ribbon-quick-switcher",
+  "ribbon-command-palette",
+  "ribbon-mindmap",
+  "ribbon-kanban",
+  "ribbon-slides",
+  "ribbon-daily-note",
+  "ribbon-projects",
+  "confirm-delete-title",
+  "no-starred",
+  "no-tags",
+  "search-placeholder",
+  "no-results",
+  "tab-srs",
+  "left-tabs-label",
+  "action-sort",
+  "action-reveal-active",
+  "action-collapse-all",
+  "action-rename",
+  "action-open",
+  "action-create",
+  "action-star",
+  "action-unstar",
+  "action-close-tab",
+  "sort-name-asc",
+  "sort-name-desc",
+  "sort-modified-new",
+  "sort-modified-old",
+  "sort-created-new",
+  "sort-created-old",
+  "status-words",
+  "status-chars",
+  "status-read-time",
+  "status-backlinks",
+  "outline-empty",
+  "links-none",
+  "panel-coming-soon",
+  "vault-create-new-desc",
+  "vault-load-existing-desc",
+  "vault-welcome-subtitle",
+  "vault-open-default-desc",
+  "vault-name-placeholder",
+  "vault-create-btn",
+  "vault-pick-folder",
+  "vault-choose-location",
+  "vault-change-location",
+  "footer-terminal",
+  "footer-settings",
+  "ribbon-media",
+  "ribbon-terminal",
+  "ribbon-toggle-left",
+  "ribbon-toggle-right",
+  "ribbon-more",
+  "nav-files",
+  "nav-workspace",
+  "nav-new",
+  "nav-context",
+  "nav-more",
+  "nav-label",
+  "untitled-note",
+  "prompt-note-name",
+  "prompt-folder-name",
+  "confirm-delete-body",
+  "resize-left",
+  "resize-right",
+  "announce-opened",
+  "announce-saved",
+  "editor-label",
+  "view-mode-label",
+  "tabs-label",
+  "onboarding-step",
+  "onboarding-language-title",
+  "onboarding-language-hint",
+  "onboarding-experience-title",
+  "onboarding-experience-hint",
+  "experience-beginner-desc",
+  "experience-intermediate-desc",
+  "experience-advanced-desc",
+  "onboarding-personal-title",
+  "onboarding-use-case",
+  "use-case-study",
+  "use-case-writing",
+  "use-case-projects",
+  "use-case-general",
+  "onboarding-pet",
+  "onboarding-ambient",
+  "onboarding-vault-title",
+  "action-next",
+  "action-back",
+  "error-invalid-path",
+  "error-no-vault",
+  "vault-recent",
+  "win-minimize",
+  "win-maximize",
+  "win-restore",
+  "win-close",
+  "banner-title",
+  "banner-toggle",
+  "banner-height",
+  "banner-position",
+  "banner-opacity",
+  "banner-upload",
+  "banner-remove",
+  "banner-preset-carbon",
+  "banner-preset-language",
+  "banner-preset-writer",
+  "banner-preset-observatory",
+  "glass-preview-label",
+  "speech-no-voice",
+  "speech-read-note",
+  "speech-stop",
+  "speech-shortcuts",
+  "speech-rate",
+  "role-button",
+  "role-tab",
+  "role-checkbox",
+  "role-switch",
+  "role-radio",
+  "role-treeitem",
+  "role-link",
+  "role-textbox",
+  "role-slider",
+  "role-menuitem",
+  "role-dialog",
+  "state-checked",
+  "state-unchecked",
+  "state-expanded",
+  "state-collapsed",
+  "state-selected",
+  "state-pressed",
+  "search-sort-label",
+  "search-sort-relevance",
+  "search-sort-title",
+  "search-sort-modified",
+  "search-help",
+  "action-link",
+  "announce-linked",
+  "explorer-display",
+  "explorer-last-opened",
+  "explorer-updated",
+  "explorer-words",
+  "explorer-backlinks",
+  "explorer-tags",
+  "switcher-placeholder",
+  "switcher-create",
+  "switcher-hint",
+  "palette-placeholder",
+  "cmd-rebuild-index",
+  "cmd-next-tab",
+  "cmd-prev-tab",
+  "cmd-next-theme",
+  "cmd-focus-files",
+  "calendar-today",
+  "calendar-prev",
+  "calendar-next",
+  "calendar-has-note",
+  "daily-folder",
+  "daily-format",
+  "daily-format-custom",
+  "daily-format-pattern",
+  "daily-format-tokens",
+  "daily-format-need-birthday",
+  "daily-template",
+  "daily-template-none",
+  "daily-open-startup",
+  "settings-search",
+  "settings-no-match",
+  "settings-tabs-label",
+  "settings-tab-general",
+  "settings-tab-workspace",
+  "settings-tab-editor",
+  "settings-tab-files",
+  "settings-tab-appearance",
+  "settings-tab-daily",
+  "settings-tab-hotkeys",
+  "settings-tab-pet",
+  "settings-tab-mcp",
+  "settings-tab-modules",
+  "settings-tab-developer",
+  "settings-tab-vault",
+  "settings-tab-sync",
+  "coming-soon",
+  "sync-desc",
+  "startup-screen",
+  "startup-last",
+  "startup-empty",
+  "startup-daily",
+  "focus-profile",
+  "focus-clean-minimal",
+  "focus-deep-writing",
+  "focus-review-quiz",
+  "focus-full-studio",
+  "editor-default-mode",
+  "editor-readable",
+  "editor-line-numbers",
+  "editor-autopair",
+  "editor-tab-size",
+  "editor-spellcheck",
+  "editor-strict-breaks",
+  "editor-font-size",
+  "editor-line-height",
+  "files-new-note-folder",
+  "files-root",
+  "files-confirm-delete",
+  "hotkeys-filter",
+  "hotkeys-record",
+  "hotkeys-reset",
+  "hotkeys-conflict",
+  "hotkey-none",
+  "module-daily-calendar",
+  "module-recent-files",
+  "module-pdf-support",
+  "module-ambient-effects",
+  "module-companion-pet",
+  "module-dependency-graph",
+  "module-mcp-bridge",
+  "module-developer-extensions",
+  "module-advanced-ribbon-tools",
+  "modules-hint",
+  "index-rebuilt",
+  "status-results",
+  "hotkeys-record-hint",
+  "action-move-to",
+  "announce-moved",
+  "settings-rerun-onboarding",
+  "settings-rerun-onboarding-hint",
+  "action-copy",
+  "copied",
+  "embed-missing",
+  "image-zoom",
+  "note-dir-label",
+  "note-dir-auto",
+  "note-dir-ltr",
+  "note-dir-rtl",
+  "props-title",
+  "props-add",
+  "props-key",
+  "props-value",
+  "props-remove",
+  "props-list-hint",
+  "pdf-label",
+  "pdf-prev",
+  "pdf-next",
+  "pdf-page",
+  "pdf-page-of",
+  "pdf-zoom-in",
+  "pdf-zoom-out",
+  "pdf-fit-width",
+  "pdf-sidebar",
+  "pdf-thumbs",
+  "pdf-outline",
+  "pdf-outline-empty",
+  "pdf-tint",
+  "pdf-tint-none",
+  "pdf-tint-dark",
+  "pdf-tint-sepia",
+  "pdf-search",
+  "pdf-matches",
+  "pdf-no-matches",
+  "pdf-extract",
+  "pdf-to-card",
+  "pdf-copy-link",
+  "pdf-select-first",
+  "pdf-extracted",
+  "pdf-card-added",
+  "pdf-card-question",
+  "pdf-loading",
+  "pdf-error",
+  "pdf-notes-suffix",
+  "kanban-label",
+  "kanban-hint",
+  "kanban-moved",
+  "kanban-new-column",
+  "kanban-todo",
+  "kanban-doing",
+  "kanban-done",
+  "kanban-empty",
+  "kanban-template",
+  "kanban-column-name",
+  "kanban-delete-column",
+  "kanban-card-done",
+  "kanban-delete-card",
+  "kanban-add-card",
+  "kanban-add-column",
+  "mindmap-label",
+  "mindmap-fit",
+  "slides-label",
+  "slides-prev",
+  "slides-next",
+  "slides-count",
+  "slides-present",
+  "export-done",
+  "import-done",
+  "export-md",
+  "export-html",
+  "export-print",
+  "export-backup",
+  "export-standalone",
+  "import-files",
+  "note-more",
+  "mode-mindmap",
+  "mode-kanban",
+  "slash-h1",
+  "slash-h2",
+  "slash-h3",
+  "slash-list",
+  "slash-numbered",
+  "slash-task",
+  "slash-quote",
+  "slash-callout",
+  "slash-code",
+  "slash-math",
+  "slash-mermaid",
+  "slash-table",
+  "slash-divider",
+  "slash-card",
+  "slash-cloze",
+  "slash-date",
+  "fmt-label",
+  "fmt-bold",
+  "fmt-italic",
+  "fmt-strike",
+  "fmt-highlight",
+  "fmt-code",
+  "fmt-link",
+  "fmt-wikilink",
+  "fmt-h1",
+  "fmt-h2",
+  "fmt-h3",
+  "fmt-list",
+  "fmt-numbered",
+  "fmt-task",
+  "fmt-quote",
+  "fmt-codeblock",
+  "fmt-math",
+  "fmt-table",
+  "fmt-callout",
+  "fmt-divider",
+  "history-saved",
+  "history-unchanged",
+  "history-restore",
+  "history-restore-confirm",
+  "history-restored",
+  "history-compare",
+  "history-current",
+  "history-snapshot",
+  "history-empty",
+  "history-size",
+  "action-add",
+  "view-dashboard",
+  "view-graph",
+  "view-flashcards",
+  "view-projects",
+  "view-media",
+  "view-zen",
+  "hub-study",
+  "hub-writer",
+  "hub-developer",
+  "hub-study-desc",
+  "hub-writer-desc",
+  "hub-developer-desc",
+  "widget-cover",
+  "widget-deadline-hero",
+  "widget-stats",
+  "widget-recent-notes",
+  "widget-todos",
+  "widget-calendar",
+  "widget-shortcuts",
+  "widget-scratchpad",
+  "widget-project-spotlight",
+  "widget-pet-home",
+  "widget-flashcard-queue",
+  "widget-pomodoro-timer",
+  "widget-starred-notes",
+  "widget-tag-explorer",
+  "widget-reading-shelf",
+  "widget-watchlist",
+  "widget-writing-goal",
+  "widget-quick-capture",
+  "widget-cat-core",
+  "widget-cat-study",
+  "widget-cat-writing",
+  "widget-cat-projects",
+  "widget-cat-media",
+  "dash-subtitle",
+  "dash-cover-image",
+  "dash-stat-notes",
+  "dash-stat-words",
+  "dash-stat-tags",
+  "dash-stat-due",
+  "dash-todo-add",
+  "dash-sc-note",
+  "dash-sc-folder",
+  "dash-sc-daily",
+  "dash-sc-new-note",
+  "dash-sc-flashcards",
+  "dash-sc-graph",
+  "dash-sc-projects",
+  "dash-sc-media",
+  "dash-sc-terminal",
+  "dash-sc-add",
+  "dash-sc-note-path",
+  "dash-scratch-placeholder",
+  "dash-capture-placeholder",
+  "dash-capture-save",
+  "dash-captured",
+  "dash-queue-detail",
+  "dash-no-project",
+  "dash-overdue",
+  "dash-countdown",
+  "dash-goal-target",
+  "dash-nothing",
+  "dash-new-hub",
+  "dash-hub-name",
+  "dash-template",
+  "dash-rename-hub",
+  "dash-delete-hub",
+  "dash-delete-hub-confirm",
+  "dash-export",
+  "dash-import",
+  "dash-import-failed",
+  "dash-add-widget",
+  "dash-done",
+  "dash-edit",
+  "dash-widget-title",
+  "dash-move-back",
+  "dash-move-forward",
+  "dash-width",
+  "dash-remove-widget",
+  "srs-study",
+  "media-none-reading",
+  "media-none-watchlist",
+  "media-status-watchlist",
+  "media-status-watching",
+  "media-status-watched",
+  "tags-empty",
+  "focus-session-done",
+  "focus-break-start",
+  "focus-block-start",
+  "focus-one-minute",
+  "focus-break",
+  "focus-focus",
+  "focus-start",
+  "focus-pause",
+  "focus-skip",
+  "focus-reset",
+  "focus-zen-mode",
+  "focus-sounds",
+  "focus-plan",
+  "focus-goal",
+  "focus-reward",
+  "focus-block-name",
+  "focus-minutes",
+  "focus-length",
+  "focus-less",
+  "focus-more",
+  "focus-min",
+  "focus-add-break",
+  "focus-add-focus",
+  "focus-total",
+  "focus-one-minute-warning",
+  "focus-reward-ready",
+  "focus-claim",
+  "focus-sessions",
+  "focus-music",
+  "focus-music-none",
+  "focus-volume",
+  "focus-effect",
+  "focus-density",
+  "focus-wind",
+  "sound-rain",
+  "sound-brown",
+  "sound-wind",
+  "sound-fireplace",
+  "sound-waves",
+  "sound-cafe",
+  "sound-birds",
+  "music-lofi",
+  "music-piano",
+  "music-forest",
+  "music-cosmos",
+  "music-binaural",
+  "music-rainy-jazz",
+  "music-synthwave",
+  "music-zen-bells",
+  "effect-none",
+  "effect-snow",
+  "effect-autumn",
+  "effect-sakura",
+  "effect-fireflies",
+  "effect-rain",
+  "effect-starfield",
+  "effect-embers",
+  "effect-aurora",
+  "pet-no-coins",
+  "pet-fed",
+  "pet-sleeping",
+  "pet-tired",
+  "pet-cooldown",
+  "pet-play-coins",
+  "pet-label",
+  "pet-level",
+  "pet-open",
+  "pet-model-failed",
+  "pet-studio",
+  "pet-stage-hint",
+  "pet-rename",
+  "pet-xp",
+  "pet-health",
+  "pet-hunger",
+  "pet-happiness",
+  "pet-energy",
+  "pet-play",
+  "pet-wake",
+  "pet-sleep",
+  "pet-food",
+  "pet-shop",
+  "pet-equipped",
+  "pet-owned",
+  "pet-species",
+  "pet-model-upload",
+  "pet-model-remove",
+  "pet-mood-ecstatic",
+  "pet-mood-happy",
+  "pet-mood-hungry",
+  "pet-mood-sleepy",
+  "pet-food-blueberry-tart",
+  "pet-food-honey-matcha",
+  "pet-food-starlight-seed",
+  "pet-food-bamboo-mochi",
+  "pet-food-warm-ramen",
+  "pet-acc-carbon-cap",
+  "pet-acc-scholar-glasses",
+  "pet-acc-cozy-scarf",
+  "pet-acc-star-lantern",
+  "pet-acc-headphones",
+  "pet-species-fox",
+  "pet-species-owl",
+  "pet-species-cat",
+  "pet-species-panda",
+  "srs-note-counts",
+  "srs-study-note",
+  "srs-note-empty",
+  "srs-next-due",
+  "srs-new",
+  "srs-all-cards",
+  "srs-root-deck",
+  "srs-cram",
+  "srs-progress",
+  "srs-end-session",
+  "srs-session-done",
+  "srs-session-done-detail",
+  "srs-back-to-decks",
+  "srs-hint",
+  "srs-type-answer",
+  "srs-show-answer",
+  "srs-accuracy",
+  "srs-rate",
+  "srs-rating-1",
+  "srs-rating-2",
+  "srs-rating-3",
+  "srs-rating-4",
+  "srs-open-source",
+  "srs-bury",
+  "srs-suspend",
+  "srs-search",
+  "srs-question",
+  "srs-answer",
+  "srs-due",
+  "srs-actions",
+  "srs-suspended",
+  "srs-reset",
+  "srs-stat-today",
+  "srs-stat-streak",
+  "srs-stat-longest",
+  "srs-stat-retention",
+  "srs-heatmap",
+  "srs-forecast",
+  "srs-import-failed",
+  "srs-default-preset",
+  "srs-deck-presets",
+  "srs-use-default",
+  "srs-daily-goal",
+  "srs-cards-note",
+  "srs-type-answers",
+  "srs-focus-review",
+  "srs-extract",
+  "srs-extract-headers",
+  "srs-extract-bullets",
+  "srs-extract-tables",
+  "srs-syntax-help",
+  "srs-import-export",
+  "srs-import-csv",
+  "srs-import-apkg",
+  "srs-tab-decks",
+  "srs-tab-study",
+  "srs-tab-browse",
+  "srs-tab-stats",
+  "srs-tab-settings",
+  "srs-no-cards",
+  "srs-deck-counts",
+  "srs-preset-default",
+  "srs-preset-medical-intensive",
+  "srs-preset-language-classic",
+  "graph-filter",
+  "graph-local",
+  "graph-count",
+  "graph-timelapse",
+  "graph-settings",
+  "graph-links",
+  "graph-orphans",
+  "graph-tags",
+  "graph-scale-degree",
+  "graph-group",
+  "graph-group-none",
+  "graph-group-folder",
+  "graph-group-tag",
+  "graph-group-degree",
+  "graph-group-created",
+  "graph-color",
+  "graph-color-group",
+  "graph-color-heatmap",
+  "graph-color-age",
+  "graph-color-monochrome",
+  "graph-color-custom",
+  "graph-shape",
+  "graph-shape-circle",
+  "graph-shape-square",
+  "graph-shape-diamond",
+  "graph-shape-hexagon",
+  "graph-shape-triangle",
+  "graph-repulsion",
+  "graph-linkdistance",
+  "graph-nodesize",
+  "graph-edgewidth",
+  "graph-edgeopacity",
+  "graph-labelfontsize",
+  "action-save",
+  "proj-new",
+  "proj-name",
+  "proj-deadline",
+  "proj-color",
+  "proj-tpl-software-sprint",
+  "proj-tpl-software-sprint-desc",
+  "proj-tpl-research-paper",
+  "proj-tpl-research-paper-desc",
+  "proj-tpl-product-launch",
+  "proj-tpl-product-launch-desc",
+  "proj-tpl-blank",
+  "proj-tpl-blank-desc",
+  "proj-edit-task",
+  "proj-md-task-hint",
+  "proj-task-title",
+  "proj-task-desc",
+  "proj-project",
+  "proj-priority",
+  "proj-pri-low",
+  "proj-pri-medium",
+  "proj-pri-high",
+  "proj-due",
+  "proj-sprint",
+  "proj-tags",
+  "proj-blocked-by",
+  "proj-log-time",
+  "proj-logged",
+  "proj-schedule",
+  "proj-add-task",
+  "proj-filter",
+  "proj-blocked",
+  "proj-col-inbox",
+  "proj-col-backlog",
+  "proj-col-todo",
+  "proj-col-in-progress",
+  "proj-col-done",
+  "proj-new-sprint",
+  "proj-sprint-default",
+  "proj-weekly-review",
+  "proj-no-sprints",
+  "proj-start",
+  "proj-end",
+  "proj-status",
+  "proj-sprint-planned",
+  "proj-sprint-active",
+  "proj-sprint-done",
+  "proj-sprint-review",
+  "proj-sprint-goal",
+  "proj-progress",
+  "proj-today",
+  "proj-injected",
+  "proj-inject-daily",
+  "proj-tab-board",
+  "proj-tab-sprints",
+  "proj-tab-timeline",
+  "proj-tab-graph",
+  "proj-tab-rules",
+  "proj-rules-help",
+  "proj-add-rule",
+  "proj-all",
+  "proj-primary",
+  "proj-make-primary",
+  "proj-remove",
+  "media-add-movie",
+  "media-add-book",
+  "media-title",
+  "media-type",
+  "media-movie",
+  "media-series",
+  "media-status",
+  "media-year",
+  "media-director",
+  "media-genre",
+  "media-episodes-total",
+  "media-rating",
+  "media-quotes",
+  "media-notes",
+  "media-author",
+  "media-pages",
+  "media-page",
+  "media-book-to-read",
+  "media-book-reading",
+  "media-book-finished",
+  "media-movies",
+  "media-books",
+  "media-all",
+  "media-empty",
+  "media-page-label",
+  "media-add-highlight",
+  "media-open-note",
+  "media-episode-back",
+  "media-episode-next",
+  "media-episodes",
+  "loading",
+  "term-welcome",
+  "term-exit",
+  "term-mode",
+  "term-vault",
+  "term-system",
+  "term-system-off",
+  "term-shell",
+  "term-clear",
+  "term-input",
+  "plugin-timeout",
+  "mcp-applied",
+  "mcp-rejected",
+  "mcp-proposal",
+  "select-note-first",
+  "pet-economy-hint",
+  "mcp-desktop-only",
+  "mcp-enable",
+  "mcp-enable-hint",
+  "mcp-running",
+  "mcp-error",
+  "mcp-stopped",
+  "mcp-access",
+  "mcp-read-only",
+  "mcp-read-write",
+  "mcp-auto-apply",
+  "mcp-auto-apply-hint",
+  "mcp-port",
+  "mcp-copy-token",
+  "mcp-new-token",
+  "mcp-copy-desktop",
+  "mcp-copy-http",
+  "mcp-pending",
+  "mcp-action-create",
+  "mcp-action-update",
+  "mcp-action-delete",
+  "mcp-approve",
+  "mcp-reject",
+  "mcp-activity",
+  "dev-css-enable",
+  "dev-css",
+  "dev-plugins",
+  "dev-plugins-hint",
+  "dev-plugin-name",
+  "dev-plugin-enabled",
+  "dev-plugin-startup",
+  "dev-plugin-run",
+  "dev-plugin-code",
+  "dev-plugin-new",
+  "dev-plugin-add",
+  "dev-system-shell",
+  "dev-system-shell-hint",
+  "pref-format-bar",
+  "pref-show-properties",
+  "pref-props-reader",
+  "pref-scroll-sync",
+  "pref-fold-headings",
+  "pref-autopair-md",
+  "pref-autopair-md-hint",
+  "pref-history-auto",
+  "pref-history-auto-hint",
+  "pet-hide",
+  "pet-floating",
+  "focus-default-goal",
+  "focus-default-reward",
+  "pet-render-failed",
+  "dash-queue-today",
+  "menu-cut",
+  "menu-copy",
+  "menu-paste",
+  "menu-select-all",
+  "ribbon-menu-reset",
+  "menu-open",
+  "menu-duplicate",
+  "menu-copy-link",
+  "menu-copy-location",
+  "menu-reveal-os",
+  "menu-reveal-vault",
+  "menu-copy-suffix",
+  "menu-copied",
+  "menu-failed",
+  "start-shortcuts",
+  "personal-birthday",
+  "greet-morning",
+  "greet-afternoon",
+  "greet-evening",
+  "greet-night",
+  "greet-morning-name",
+  "greet-afternoon-name",
+  "greet-evening-name",
+  "greet-night-name",
+  "greet-birthday",
+  "greet-birthday-name",
+  "view-start",
+  "zen-back",
+  "stab-you",
+  "stab-appearance",
+  "stab-editor",
+  "stab-files",
+  "stab-features",
+  "stab-calendar",
+  "stab-companion",
+  "stab-hotkeys",
+  "stab-ai",
+  "stab-advanced",
+  "stab-access",
+  "stab-vault",
+  "stab-learn",
+  "settings-results",
+  "settings-found",
+  "settings-related",
+  "personal-name",
+  "personal-dates",
+  "personal-date-add",
+  "personal-date-label",
+  "personal-date-when",
+  "personal-startup-sound",
+  "personal-sound-test",
+  "personal-greet",
+  "accent-custom",
+  "banner-edit",
+  "vault-switch-open",
+  "cal-show",
+  "cal-google",
+  "cal-src-daily",
+  "cal-src-tasks",
+  "cal-src-deadlines",
+  "cal-src-flashcards",
+  "cal-src-focus",
+  "cal-src-dates",
+  "cal-src-google",
+  "pet-species-bunny",
+  "pet-species-pup",
+  "pet-age",
+  "pet-age-unit",
+  "pet-age-days",
+  "pet-satisfaction",
+  "pet-bond",
+  "pet-bond-new",
+  "pet-bond-friendly",
+  "pet-bond-close",
+  "pet-bond-best",
+  "pet-level-short",
+  "pet-coins",
+  "pet-card-share",
+  "pet-card-saved",
+  "pet-card-failed",
+  "pet-card-owner",
+  "pet-model-title",
+  "cal-google-desktop",
+  "cal-google-unavailable",
+  "cal-google-about",
+  "cal-google-connect",
+  "cal-google-waiting",
+  "cal-google-done",
+  "cal-google-connected",
+  "cal-google-sync",
+  "cal-google-synced",
+  "cal-google-disconnect",
+  "cal-google-last",
+  "cal-google-push-tasks",
+  "cal-google-push-deadlines",
+  "cal-google-push-dates",
+  "cal-mark-deadline",
+  "cal-mark-tasks",
+  "cal-mark-reviews",
+  "cal-mark-focus",
+  "err-google-failed",
+  "err-google-not-configured",
+  "err-google-signed-out",
+  "err-google-offline",
+  "err-google-timeout",
+  "err-google-denied",
+  "err-google-busy",
+  "cal-add-event",
+  "cal-agenda-empty",
+  "calendar-open-note",
+  "widget-countdown",
+  "countdown-set-birthday",
+  "countdown-days-to-birthday",
+  "countdown-today",
+  "countdown-today-short",
+  "countdown-age",
+  "countdown-lived",
+  "countdown-in-days",
+  "amb-effects",
+  "amb-pile",
+  "amb-sweep-hint",
+  "amb-soft-background",
+  "music-add-link",
+  "music-add-files",
+  "music-loading",
+  "music-kind-built-in",
+  "music-kind-file",
+  "music-kind-stream",
+  "music-kind-youtube",
+  "music-kind-spotify",
+  "music-kind-soundcloud",
+  "music-kind-castbox",
+  "music-kind-apple",
+  "music-kind-deezer",
+  "music-next",
+  "music-stop",
+  "music-built-in",
+  "music-radio",
+  "music-mine",
+  "music-mine-empty",
+  "music-player",
+  "music-expand",
+  "music-minimize",
+  "music-file-missing",
+  "music-radio-offline",
+  "music-add-failed",
+  "music-link-unsupported",
+  "amb-sounds",
+  "more-actions",
+  "srs-new-card",
+  "srs-edit-card",
+  "srs-card-type",
+  "srs-kind-basic",
+  "srs-kind-both",
+  "srs-kind-cloze",
+  "srs-front",
+  "srs-back",
+  "srs-cloze-text",
+  "srs-make-cloze",
+  "srs-cloze-help",
+  "srs-save-in",
+  "srs-save-add-another",
+  "srs-card-added",
+  "srs-card-saved",
+  "srs-card-edit-source",
+  "srs-mode-review",
+  "srs-mode-cram",
+  "srs-mode-reverse",
+  "srs-mode-quiz",
+  "srs-practice",
+  "srs-pick-answer",
+  "srs-next-card",
+  "srs-undo",
+  "srs-undone",
+  "srs-read-aloud",
+  "srs-read-aloud-auto",
+  "srs-leech",
+  "srs-leech-hint",
+  "srs-nothing-due",
+  "srs-sum-cards",
+  "srs-sum-accuracy",
+  "srs-sum-time",
+  "srs-sum-again",
+  "srs-deck",
+  "srs-filter",
+  "srs-filter-all",
+  "srs-filter-due",
+  "srs-filter-new",
+  "srs-filter-learning",
+  "srs-filter-young",
+  "srs-filter-mature",
+  "srs-filter-suspended",
+  "srs-filter-leech",
+  "srs-browse-count",
+  "srs-card-stats",
+  "srs-unsuspend",
+  "srs-stat-avg-time",
+  "srs-seconds",
+  "srs-stat-stages",
+  "srs-stat-answers",
+  "srs-total",
+  "srs-goal-today",
+  "srs-session-limit",
+  "srs-no-limit",
+  "srs-pick-deck",
+  "srs-study-all",
+  "proj-tab-list",
+  "proj-tab-automation",
+  "proj-add-blocker",
+  "proj-all-planned",
+  "proj-assignee",
+  "proj-change-deadline",
+  "proj-clear-filters",
+  "proj-color-n",
+  "proj-day",
+  "proj-empty",
+  "proj-filter-keyword",
+  "proj-filter-recent",
+  "proj-filter-source",
+  "proj-from-note",
+  "proj-from-note-help",
+  "proj-from-rule",
+  "proj-inject-daily-help",
+  "proj-log-15",
+  "proj-minutes",
+  "proj-next-day",
+  "proj-prev-day",
+  "proj-no-sprint",
+  "proj-no-tasks",
+  "proj-note-converted",
+  "proj-note-missing",
+  "proj-open-beside",
+  "proj-open-editor",
+  "proj-open-folder-note",
+  "proj-quick-add",
+  "proj-recent-all",
+  "proj-recent-24h",
+  "proj-recent-7d",
+  "proj-review-note",
+  "proj-rule-on",
+  "proj-schedule-at",
+  "proj-show-deadline",
+  "proj-source-all",
+  "proj-source-manual",
+  "proj-source-notes",
+  "proj-sprints",
+  "proj-tasks-count",
+  "proj-templates",
+  "proj-time-blocks",
+  "proj-time-this-task",
+  "proj-timer-start",
+  "proj-timer-stop",
+  "proj-timer-task",
+  "proj-unscheduled",
+  "proj-reopen",
+  "proj-mark-complete",
+  "proj-plan-at",
+  "proj-primary-project",
+  "media-add-quote",
+  "media-details",
+  "media-empty-books",
+  "media-empty-cinema",
+  "media-finished-on",
+  "media-goal-none",
+  "media-goal-set",
+  "media-highlights",
+  "media-mark-watched",
+  "media-no-highlights",
+  "media-no-quotes",
+  "media-now-reading",
+  "media-now-watching",
+  "media-pages-back",
+  "media-pages-forward",
+  "media-plus-episode",
+  "media-quotes-title",
+  "media-rated",
+  "media-runtime",
+  "media-started",
+  "media-stat-books",
+  "media-stat-episodes",
+  "media-stat-hours",
+  "media-stat-pages",
+  "media-stat-this-year",
+  "media-stat-titles",
+  "media-watched-on",
+  "media-search",
+  "media-stat-rating",
+  "mcp-stale",
+  "mcp-connect-title",
+  "mcp-client-desktop",
+  "mcp-client-code",
+  "mcp-client-cursor",
+  "mcp-client-vscode",
+  "mcp-client-http",
+  "mcp-step-desktop",
+  "mcp-step-code",
+  "mcp-step-cursor",
+  "mcp-step-vscode",
+  "mcp-step-http",
+  "mcp-step-paste",
+  "mcp-step-restart",
+  "mcp-token-hint",
+  "mcp-examples-title",
+  "mcp-example-1",
+  "mcp-example-2",
+  "mcp-example-3",
+  "mcp-example-4",
+  "mcp-example-5",
+  "nav-start",
+  "tab-close-others",
+  "tab-close-right",
+  "tab-close-all",
+  "tab-copy-path",
+  "tab-show-in-files",
+  "menu-remove-recent",
+  "menu-clear-recent",
+  "tag-search",
+  "tag-copy",
+  "cal-add-yearly",
+  "cal-add-once",
+  "cal-remove-date",
+  "start-open-dashboard",
+  "startup-dashboard",
+  "vault-close",
+  "glass-preview-badge",
+  "entry-style-title",
+  "entry-style-color",
+  "entry-style-icon",
+  "entry-style-default",
+  "entry-style-reset",
+  "drop-too-big",
+  "drop-failed",
+  "drop-copied",
+  "player-back",
+  "player-forward",
+  "player-seek",
+  "player-speed",
+  "player-mute",
+  "player-unmute",
+  "player-fullscreen",
+  "image-zoom-in",
+  "image-zoom-out",
+  "image-zoom-reset",
+  "date-pick",
+  "date-none",
+  "date-clear",
+  "proj-edit",
+  "proj-icon",
+  "media-score",
+  "media-cover-choose",
+  "media-cover-change",
+  "media-cover-remove",
+  "media-best",
+  "media-best-add",
+  "media-best-remove",
+  "media-best-rank",
+  "media-best-help",
+  "media-best-empty",
+  "media-best-up",
+  "media-best-down",
+  "media-share",
+  "media-share-list",
+  "best-card-books",
+  "best-card-films",
+  "media-card-owner",
+  "media-card-finished",
+  "media-card-watched",
+  "pt-welcome-morning-1",
+  "pt-welcome-morning-2",
+  "pt-welcome-morning-3",
+  "pt-welcome-morning-4",
+  "pt-welcome-morning-5",
+  "pt-welcome-morning-6",
+  "pt-welcome-afternoon-1",
+  "pt-welcome-afternoon-2",
+  "pt-welcome-afternoon-3",
+  "pt-welcome-afternoon-4",
+  "pt-welcome-afternoon-5",
+  "pt-welcome-afternoon-6",
+  "pt-welcome-evening-1",
+  "pt-welcome-evening-2",
+  "pt-welcome-evening-3",
+  "pt-welcome-evening-4",
+  "pt-welcome-evening-5",
+  "pt-welcome-evening-6",
+  "pt-welcome-night-1",
+  "pt-welcome-night-2",
+  "pt-welcome-night-3",
+  "pt-welcome-night-4",
+  "pt-welcome-night-5",
+  "pt-welcome-night-6",
+  "pt-welcome-named-1",
+  "pt-welcome-named-2",
+  "pt-welcome-named-3",
+  "pt-welcome-named-4",
+  "pt-welcome-named-5",
+  "pt-welcome-named-6",
+  "pt-welcome-back-1",
+  "pt-welcome-back-2",
+  "pt-welcome-back-3",
+  "pt-welcome-back-4",
+  "pt-bored-1",
+  "pt-bored-2",
+  "pt-bored-3",
+  "pt-bored-4",
+  "pt-bored-5",
+  "pt-bored-6",
+  "pt-sleepy-1",
+  "pt-sleepy-2",
+  "pt-sleepy-3",
+  "pt-sleepy-4",
+  "pt-sleepy-5",
+  "pt-hungry-1",
+  "pt-hungry-2",
+  "pt-hungry-3",
+  "pt-hungry-4",
+  "pt-hungry-5",
+  "pt-woke-1",
+  "pt-woke-2",
+  "pt-woke-3",
+  "pt-woke-4",
+  "pt-busy-1",
+  "pt-busy-2",
+  "pt-busy-3",
+  "pt-busy-4",
+  "pt-note-1",
+  "pt-note-2",
+  "pt-note-3",
+  "pt-note-4",
+  "pt-note-5",
+  "pt-folder-1",
+  "pt-folder-2",
+  "pt-folder-3",
+  "pt-folder-4",
+  "pt-time30-1",
+  "pt-time30-2",
+  "pt-time30-3",
+  "pt-time60-1",
+  "pt-time60-2",
+  "pt-time60-3",
+  "pt-time120-1",
+  "pt-time120-2",
+  "pt-time120-3",
+  "pt-cards-easy-1",
+  "pt-cards-easy-2",
+  "pt-cards-easy-3",
+  "pt-cards-easy-4",
+  "pt-cards-hard-1",
+  "pt-cards-hard-2",
+  "pt-cards-hard-3",
+  "pt-cards-hard-4",
+  "pt-cards-done-1",
+  "pt-cards-done-2",
+  "pt-cards-done-3",
+  "pt-cards-done-4",
+  "pt-cards-none-1",
+  "pt-cards-none-2",
+  "pt-cards-none-3",
+  "pt-todo-added-1",
+  "pt-todo-added-2",
+  "pt-todo-added-3",
+  "pt-todo-added-4",
+  "pt-todo-done-1",
+  "pt-todo-done-2",
+  "pt-todo-done-3",
+  "pt-todo-done-4",
+  "pt-todo-done-5",
+  "pt-project-new-1",
+  "pt-project-new-2",
+  "pt-project-new-3",
+  "pt-project-new-4",
+  "pt-project-done-1",
+  "pt-project-done-2",
+  "pt-project-done-3",
+  "pt-project-done-4",
+  "pt-theme-1",
+  "pt-theme-2",
+  "pt-theme-3",
+  "pt-theme-4",
+  "pt-theme-5",
+  "pt-theme-6",
+  "pt-focus-done-1",
+  "pt-focus-done-2",
+  "pt-focus-done-3",
+  "pt-focus-done-4",
+  "pet-talk",
+  "pet-talk-help",
+  "cal-to-task",
+  "cal-in-tasks",
+  "cal-added-task",
+  "cal-google-to-tasks",
+  "cal-google-to-tasks-help",
+  "daily-tasks",
+  "daily-tasks-help",
+  "daily-tasks-heading",
+  "widget-plugin",
+  "plugin-widget-none",
+  "plugin-widget-open-settings",
+  "plugin-widget-pick",
+  "plugin-widget-autorun",
+  "plugin-widget-running",
+  "plugin-widget-empty",
+  "plugin-widget-disabled",
+  "dev-plugin-ribbon",
+  "dev-plugin-home",
+  "dev-plugin-home-hint",
+  "dev-plugin-home-added",
+  "dev-plugin-icon",
+  "dev-plugin-description",
+  "dev-plugin-api-hint",
+  "field-ui-font",
+  "field-ui-font-size",
+  "editor-typeface",
+  "font-app-default",
+  "font-search",
+  "font-group-bundled",
+  "font-group-system",
+  "font-load-system",
+  "font-none",
+  "more-edit",
+  "more-edit-done",
+  "theme-christmas",
+  "theme-matrix",
+  "theme-new",
+  "pref-ui-sounds",
+  "pref-attachment-folder",
+  "pref-attachment-mode",
+  "attach-copy",
+  "attach-move",
+  "attach-link",
+  "pref-media-books-folder",
+  "pref-media-movies-folder",
+  "pref-link-style",
+  "link-style-name",
+  "link-style-card",
+  "media-recommended-by",
+  "media-open-shelf",
+  "media-recommended-label",
+  "media-recommended-none",
+  "media-person-new",
+  "media-platform",
+  "media-format",
+  "media-format-paper",
+  "media-format-ebook",
+  "media-format-audio",
+  "media-link",
+  "media-tags",
+  "media-pick",
+  "media-pick-empty",
+  "view-people",
+  "ribbon-people",
+  "contacts-sync",
+  "contacts-about",
+  "contacts-direction",
+  "contacts-dir-both",
+  "contacts-dir-both-hint",
+  "contacts-dir-to-notes",
+  "contacts-dir-to-notes-hint",
+  "contacts-dir-to-phone",
+  "contacts-dir-to-phone-hint",
+  "contacts-run",
+  "contacts-notes-added",
+  "contacts-notes-updated",
+  "contacts-phone-added",
+  "contacts-phone-updated",
+  "contacts-denied",
+  "contacts-failed",
+  "people-new",
+  "people-search",
+  "people-empty",
+  "people-pick",
+  "people-photo",
+  "people-open-note",
+  "people-open-link",
+  "people-contact",
+  "people-traits",
+  "people-add-trait",
+  "people-connections",
+  "people-add-connection",
+  "people-places",
+  "people-add-place",
+  "people-recommended",
+  "people-mentioned-in",
+  "people-no-mentions",
+  "people-field-relation",
+  "people-field-birthday",
+  "people-field-phone",
+  "people-field-email",
+  "people-field-address",
+  "people-field-city",
+  "people-field-work",
+  "people-field-website",
+  "people-field-instagram",
+  "people-field-telegram",
+  "people-field-whatsapp",
+  "people-field-x",
+  "people-field-linkedin",
+  "people-field-github",
+  "people-field-youtube",
+  "widget-kanban",
+  "widget-kanban-pick",
+  "widget-kanban-new",
+  "widget-open-tasks",
+  "widget-open-tasks-count",
+  "widget-open-tasks-none",
+  "widget-people",
+  "widget-people-today",
+  "widget-people-in-days",
+  "widget-random-note",
+  "widget-random-another",
+  "widget-para",
+  "widget-para-intro",
+  "widget-para-setup",
+  "para-projects",
+  "para-areas",
+  "para-resources",
+  "para-archive",
+  "widget-zettel",
+  "widget-zettel-placeholder",
+  "widget-zettel-count",
+  "widget-zettel-refresh",
+  "widget-cat-pkm",
+  "widget-meditation",
+  "widget-meditation-start",
+  "widget-open",
+  "widget-mood",
+  "widget-mood-today",
+  "widget-mood-ask",
+  "widget-mood-week",
+  "widget-mood-more",
+  "widget-habits",
+  "widget-habits-none",
+  "widget-sync",
+  "widget-sync-off",
+  "widget-sync-setup",
+  "widget-boards",
+  "widget-boards-none",
+  "widget-cat-wellbeing",
+  "dash-widget-search",
+  "dash-widget-sort",
+  "dash-sort-category",
+  "dash-sort-az",
+  "dash-sort-za",
+  "dash-widget-none",
+  "dash-widget-on-page",
+  "menu-copy-link-as",
+  "copy-link-wiki",
+  "copy-link-markdown",
+  "copy-link-embed",
+  "copy-link-vault",
+  "copy-link-relative",
+  "copy-link-absolute",
+  "copy-link-file-url",
+  "copy-link-name",
+  "menu-move-para",
+  "cmd-new-zettel",
+  "pref-people-folder",
+  "pref-pkm-method",
+  "pref-pkm-method-hint",
+  "pkm-none",
+  "pkm-para",
+  "pkm-zettel",
+  "pref-zettel-folder",
+  "tags-filter",
+  "tags-sort-count",
+  "tags-sort-name",
+  "tags-show-all",
+  "props-type",
+  "props-choose-image",
+  "prop-type-text",
+  "prop-type-number",
+  "prop-type-checkbox",
+  "prop-type-date",
+  "prop-type-list",
+  "prop-type-tags",
+  "prop-type-link",
+  "prop-type-url",
+  "prop-type-image",
+  "fmt-attach",
+  "callout-note",
+  "callout-info",
+  "callout-tip",
+  "callout-important",
+  "callout-success",
+  "callout-question",
+  "callout-warning",
+  "callout-danger",
+  "callout-bug",
+  "callout-example",
+  "callout-quote",
+  "callout-abstract",
+  "callout-todo",
+  "callout-failure",
+  "yt-play",
+  "yt-open",
+  "embed-open-in-app",
+  "pref-youtube-style",
+  "pref-youtube-style-hint",
+  "youtube-style-player",
+  "youtube-style-card",
+  "img-resize",
+  "player-volume",
+  "table-row",
+  "table-column",
+  "table-edit-cell",
+  "table-insert-file",
+  "table-row-above",
+  "table-row-below",
+  "table-row-delete",
+  "table-col-left",
+  "table-col-right",
+  "table-col-delete",
+  "table-align-left",
+  "table-align-center",
+  "table-align-right",
+  "table-sort-asc",
+  "table-sort-desc",
+  "table-delete",
+  "graph-layout",
+  "graph-layout-network",
+  "graph-layout-islands",
+  "graph-layout-ring",
+  "graph-centerforce",
+  "graph-rearrange",
+  "cal-google-manual",
+  "cal-google-open-link",
+  "cal-google-copy-link",
+  "back-again-to-exit",
+  "media-delete-also-title",
+  "media-delete-also-body",
+  "media-hero-hide",
+  "media-hero-show",
+  "files-new-note-auto",
+  "files-new-note-auto-hint",
+  "stab-daily",
+  "stab-organize",
+  "start-buttons",
+  "start-buttons-hint",
+  "accent-theme-fixed",
+  "xmas-countdown",
+  "xmas-today",
+  "update-available",
+  "update-install",
+  "update-later",
+  "update-installing",
+  "update-failed",
+  "action-done",
+  "action-edit",
+  "view-meditation",
+  "view-mood",
+  "view-habits",
+  "wb-today",
+  "wb-streak",
+  "wb-best-streak",
+  "wb-day",
+  "wb-days",
+  "wb-last-days",
+  "wb-min",
+  "wb-min-unit",
+  "wb-h",
+  "wb-h-min",
+  "wb-less",
+  "wb-more",
+  "wb-prev-day",
+  "wb-next-day",
+  "wb-prev-month",
+  "wb-next-month",
+  "wb-remove-reminder",
+  "heat-less",
+  "heat-more",
+  "heat-active-days",
+  "med-music",
+  "med-music-volume",
+  "med-sound-volume",
+  "med-music-hint",
+  "med-bells",
+  "med-start",
+  "med-length",
+  "med-pause",
+  "med-resume",
+  "med-end",
+  "med-paused",
+  "med-breathe",
+  "med-done-title",
+  "med-done-body",
+  "med-today-total",
+  "med-goal-progress",
+  "med-saved",
+  "med-settings",
+  "med-goal",
+  "med-interval",
+  "med-sound",
+  "med-sound-none",
+  "med-reminder",
+  "med-remind",
+  "med-total",
+  "med-sessions",
+  "med-history",
+  "med-recent",
+  "med-empty",
+  "med-add-time",
+  "mood-today",
+  "mood-yesterday",
+  "mood-ask",
+  "mood-level-1",
+  "mood-level-2",
+  "mood-level-3",
+  "mood-level-4",
+  "mood-level-5",
+  "mood-feelings",
+  "mood-reasons",
+  "mood-add-feeling",
+  "mood-add-reason",
+  "mood-remove-own",
+  "mood-note",
+  "mood-note-hint",
+  "mood-saved",
+  "mood-overview",
+  "mood-range",
+  "mood-average",
+  "mood-logged",
+  "mood-no-data",
+  "mood-top-feelings",
+  "mood-reasons-effect",
+  "mood-reminder",
+  "mood-remind",
+  "feeling-happy",
+  "feeling-grateful",
+  "feeling-calm",
+  "feeling-excited",
+  "feeling-proud",
+  "feeling-loved",
+  "feeling-hopeful",
+  "feeling-tired",
+  "feeling-bored",
+  "feeling-anxious",
+  "feeling-stressed",
+  "feeling-sad",
+  "feeling-lonely",
+  "feeling-angry",
+  "reason-work",
+  "reason-study",
+  "reason-family",
+  "reason-friends",
+  "reason-partner",
+  "reason-health",
+  "reason-sleep",
+  "reason-exercise",
+  "reason-food",
+  "reason-weather",
+  "reason-money",
+  "reason-hobbies",
+  "reason-news",
+  "reason-travel",
+  "habit-new",
+  "habit-edit",
+  "habit-delete",
+  "habit-name",
+  "habit-name-hint",
+  "habit-kind",
+  "habit-kind-check",
+  "habit-kind-count",
+  "habit-target",
+  "habit-unit",
+  "habit-unit-glasses",
+  "habit-days",
+  "habit-every-day",
+  "habit-reminders",
+  "habit-add-reminder",
+  "habit-look",
+  "habit-icon",
+  "habit-color",
+  "habit-empty",
+  "habit-not-today",
+  "habit-progress",
+  "habit-details",
+  "habit-done",
+  "habit-not-done",
+  "habit-rate",
+  "habit-total",
+  "habit-tap-to-fix",
+  "habit-archive",
+  "habit-unarchive",
+  "habit-archived",
+  "habit-remind",
+  "habit-remind-count",
+  "habit-tpl-water",
+  "habit-tpl-read",
+  "habit-tpl-walk",
+  "habit-tpl-sleep",
+  "habit-tpl-vitamins",
+  "habit-tpl-journal",
+  "habit-stats",
+  "habit-stats-view",
+  "habit-stats-heatmap",
+  "habit-stats-month",
+  "habit-stats-week",
+  "habit-stats-weekday",
+  "habit-stats-which",
+  "habit-stats-all",
+  "habit-stats-partial",
+  "habit-stats-off",
+  "habit-stats-7",
+  "habit-stats-90",
+  "habit-stats-best-day",
+  "habit-stats-weekday-hint",
+  "update-allow-install",
+  "update-open-page",
+  "update-check-title",
+  "update-check",
+  "update-checking",
+  "update-latest",
+  "update-installed",
+  "update-check-failed",
+  "update-unsupported",
+  "stab-sync",
+  "sync-app-only",
+  "sync-about",
+  "sync-provider",
+  "sync-off",
+  "sync-drive",
+  "sync-webdav",
+  "sync-folder-tools",
+  "sync-drive-about",
+  "sync-drive-connected",
+  "sync-webdav-about",
+  "sync-webdav-url",
+  "sync-webdav-user",
+  "sync-webdav-password",
+  "sync-webdav-examples",
+  "sync-checking",
+  "sync-webdav-connect",
+  "sync-webdav-connected",
+  "sync-folder-is",
+  "sync-folder-new",
+  "sync-folder-pick",
+  "sync-folder-none",
+  "sync-folder-pick-help",
+  "sync-linked",
+  "sync-running",
+  "sync-never",
+  "sync-skipped",
+  "sync-auto",
+  "sync-auto-help",
+  "sync-every",
+  "sync-minutes",
+  "sync-max-size",
+  "sync-max-size-help",
+  "sync-mb",
+  "sync-conflict-help",
+  "sync-some-failed",
+  "sync-conflicts",
+  "sync-mass-title",
+  "sync-mass-body",
+  "sync-mass-confirm",
+  "sync-mass-stopped",
+  "sync-done-counts",
+  "sync-done-nothing",
+  "sync-status-title",
+  "sync-phase-idle",
+  "sync-phase-syncing",
+  "sync-phase-offline",
+  "sync-phase-error",
+  "sync-progress-scan",
+  "sync-progress-list",
+  "sync-progress-files",
+  "sync-progress-finish",
+  "view-conflicts",
+  "conflict-none",
+  "conflict-resolve",
+  "conflict-count",
+  "conflict-banner",
+  "conflict-versions",
+  "conflict-this-device",
+  "conflict-from",
+  "conflict-how",
+  "conflict-mode-lines",
+  "conflict-mode-pick",
+  "conflict-mode-join",
+  "conflict-help-lines",
+  "conflict-help-pick",
+  "conflict-help-join",
+  "conflict-lines",
+  "conflict-compare-with",
+  "conflict-changes",
+  "conflict-all-ours",
+  "conflict-all-theirs",
+  "conflict-all-both",
+  "conflict-change-n",
+  "conflict-nothing",
+  "conflict-pick-ours",
+  "conflict-pick-theirs",
+  "conflict-pick-both",
+  "conflict-pick-both-theirs-first",
+  "conflict-pick-none",
+  "conflict-headings",
+  "conflict-result",
+  "conflict-reset",
+  "conflict-keep-both",
+  "conflict-save",
+  "conflict-save-title",
+  "conflict-save-body",
+  "conflict-saved",
+  "conflict-kept-both",
+  "conflict-discard",
+  "conflict-discard-body",
+  "err-sync-failed",
+  "err-sync-offline",
+  "err-sync-signed-out",
+  "err-sync-quota",
+  "err-sync-not-configured",
+  "err-sync-busy",
+  "err-sync-bad-url",
+  "err-sync-io",
+  "err-sync-mass-delete",
+  "google-paste-help",
+  "google-paste-label",
+  "err-google-bad-paste",
+  "people-picker-search",
+  "people-picker-empty",
+  "people-picker-create",
+  "graph-link-mode",
+  "graph-link-first",
+  "graph-link-second",
+  "graph-link-added",
+  "graph-link-removed",
+  "graph-shared-tip",
+  "graph-field-links",
+  "graph-link-fields",
+  "graph-link-fields-hint",
+  "graph-shared-min",
+  "graph-manual-links",
+  "module-canvas",
+  "mindmap-new",
+  "mindmap-new-name",
+  "mindmap-sample-idea",
+  "mindmap-new-node",
+  "mindmap-add-child",
+  "mindmap-add-sibling",
+  "mindmap-go-to-text",
+  "mindmap-open-link",
+  "mindmap-link-missing",
+  "mindmap-delete-title",
+  "mindmap-delete-body",
+  "mindmap-empty",
+  "mindmap-undo",
+  "mindmap-redo",
+  "mindmap-layout",
+  "mindmap-layout-right",
+  "mindmap-layout-both",
+  "mindmap-layout-down",
+  "mindmap-export",
+  "mindmap-export-outline",
+  "mindmap-export-canvas",
+  "mindmap-export-svg",
+  "mindmap-export-png",
+  "mindmap-outline-name",
+  "mindmap-saved-as",
+  "mindmap-help",
+  "canvas-label",
+  "canvas-tools",
+  "canvas-style",
+  "canvas-new",
+  "canvas-new-name",
+  "canvas-new-drawing",
+  "canvas-drawing-name",
+  "canvas-module-off",
+  "canvas-empty",
+  "canvas-empty-export",
+  "canvas-help",
+  "canvas-tool-select",
+  "canvas-tool-hand",
+  "canvas-tool-pen",
+  "canvas-tool-eraser",
+  "canvas-tool-shapes",
+  "canvas-tool-rect",
+  "canvas-tool-ellipse",
+  "canvas-tool-diamond",
+  "canvas-tool-line",
+  "canvas-tool-arrow",
+  "canvas-tool-text",
+  "canvas-tool-card",
+  "canvas-add-note",
+  "canvas-add-link",
+  "canvas-add-group",
+  "canvas-group",
+  "canvas-find-note",
+  "canvas-export-markdown",
+  "canvas-markdown-name",
+  "canvas-color-default",
+  "canvas-color-1",
+  "canvas-color-2",
+  "canvas-color-3",
+  "canvas-color-4",
+  "canvas-color-5",
+  "canvas-color-6",
+  "canvas-stroke",
+  "canvas-fill",
+  "canvas-arrow-start",
+  "canvas-arrow-end",
+  "canvas-duplicate",
+  "canvas-edit-text",
+  "canvas-text-placeholder",
+  "canvas-card-placeholder",
+  "canvas-missing-file",
+  "graph-zoom",
+  "graph-zoom-in",
+  "graph-zoom-out",
+  "graph-zoom-reset",
+  "cloud-title",
+  "cloud-desc",
+  "cloud-drive",
+  "cloud-github",
+  "cloud-soon",
+  "cloud-signin-browser",
+  "cloud-refresh",
+  "cloud-none",
+  "cloud-linked",
+  "vault-android-access-title",
+  "vault-android-access-body",
+  "vault-android-access-allow",
+  "vault-android-access-denied",
+  "vault-android-unsupported",
+  "web-sync-about",
+  "web-drive-title",
+  "web-drive-signin-hint",
+  "web-drive-none",
+  "web-drive-create",
+  "web-drive-loading",
+  "web-drive-not-configured",
+  "web-drive-refresh",
+  "web-vault-subtitle",
+  "sync-github",
+  "sync-github-about",
+  "sync-github-unavailable",
+  "sync-github-connect",
+  "sync-github-waiting",
+  "sync-github-code-help",
+  "sync-github-open",
+  "sync-github-copy",
+  "sync-github-connected",
+  "sync-github-repo-is",
+  "sync-github-repo-new",
+  "err-github-not-configured",
+  "err-github-offline",
+  "err-github-denied",
+  "err-github-expired",
+  "err-github-failed",
+  "cloud-github-unset",
+  "cloud-github-code",
+  "srs-tab-mark",
+  "srs-mark-about",
+  "srs-mark-placeholder",
+  "srs-mark-find",
+  "srs-mark-where",
+  "srs-mark-in-sources",
+  "srs-mark-in-vault",
+  "srs-mark-whole-word",
+  "srs-mark-no-hits",
+  "srs-mark-select-all",
+  "srs-mark-count",
+  "srs-mark-mark",
+  "srs-mark-mark-hint",
+  "srs-mark-cards",
+  "srs-mark-cards-hint",
+  "srs-mark-pick",
+  "srs-mark-already",
+  "srs-mark-done",
+  "srs-mark-none",
+  "srs-cards-made",
+  "srs-extract-highlights",
+  "srs-sources",
+  "srs-sources-all",
+  "srs-sources-hint",
+  "srs-sources-pick",
+  "srs-sources-add",
+  "srs-sources-remove",
+  "srs-sources-clear",
+  "view-bookmarks",
+  "widget-bookmarks",
+  "pref-bookmarks-folder",
+  "bm-capture-placeholder",
+  "bm-save",
+  "bm-saved",
+  "bm-untitled",
+  "bm-show",
+  "bm-filter-inbox",
+  "bm-filter-favorites",
+  "bm-filter-all",
+  "bm-filter-archive",
+  "bm-layout",
+  "bm-layout-grid",
+  "bm-layout-list",
+  "bm-search",
+  "bm-tags",
+  "bm-add-tag",
+  "bm-remove-tag",
+  "bm-empty",
+  "bm-none-here",
+  "bm-folder-hint",
+  "bm-inbox-empty",
+  "bm-details",
+  "bm-open-link",
+  "bm-star",
+  "bm-unstar",
+  "bm-archive",
+  "bm-unarchive",
+  "bm-more",
+  "bm-refresh",
+  "bm-refreshed",
+  "bm-keep-text",
+  "bm-keep-again",
+  "bm-kept",
+  "bm-read-text",
+  "bm-hide-text",
+  "bm-working",
+  "bm-offline",
+  "bm-title",
+  "bm-notes",
+  "bm-notes-placeholder",
+  "bm-into-note",
+  "bm-into-note-hint",
+  "bm-into-folder",
+  "bm-vault-root",
+  "bm-make-note",
+  "bm-made-note",
+  "bm-source",
+  "bm-delete-title",
+  "bm-delete-body",
+  "srs-mark-is-card",
+  "web-github-title",
+  "web-github-none",
+  "web-github-create",
+  "toptabs-move-earlier",
+  "toptabs-move-later",
+  "ribbon-shutter-close",
+  "ribbon-shutter-open",
+  "density-spacious",
+  "type-style",
+  "type-style-hint",
+  "type-style-default",
+  "type-style-editorial",
+  "type-style-book",
+  "type-style-modern",
+  "type-style-academic",
+  "type-style-friendly",
+  "type-style-technical",
+  "type-style-persian",
+  "type-sample-heading",
+  "type-sample-text",
+  "type-sample-item",
+  "pref-live-preview",
+  "pref-live-preview-hint",
+  "sync-cancel",
+  "sync-stopping",
+  "sync-cancelled",
+  "people-field-nickname",
+  "people-field-title",
+  "people-more-details",
+  "people-extra-other-phones",
+  "people-extra-other-emails",
+  "people-extra-other-websites",
+  "people-extra-messengers",
+  "people-extra-relatives",
+  "people-extra-dates",
+  "contacts-stage-read",
+  "contacts-stage-notes",
+  "contacts-stage-photos",
+  "contacts-stage-phone",
+  "contacts-photos-saved",
+  "conflict-sub-pick",
+  "conflict-sub-lines",
+  "conflict-sub-join",
+  "conflict-same-lines",
+  "conflict-needs-merge",
+  "feature-sets",
+  "feature-sets-hint",
+  "feature-set-custom",
+  "feature-set-custom-hint",
+  "feature-count",
+  "feature-search",
+  "feature-filter",
+  "feature-filter-all",
+  "feature-filter-on",
+  "feature-filter-off",
+  "feature-sort",
+  "feature-sort-default",
+  "feature-sort-name",
+  "feature-sort-level",
+  "feature-group",
+  "feature-group-category",
+  "feature-group-level",
+  "feature-group-none",
+  "feature-all-on",
+  "feature-all-off",
+  "feature-cat-notes",
+  "feature-cat-learning",
+  "feature-cat-focus",
+  "feature-cat-life",
+  "feature-cat-projects",
+  "feature-cat-developer",
+  "module-desc-daily-calendar",
+  "module-desc-recent-files",
+  "module-desc-pdf-support",
+  "module-desc-bookmarks",
+  "module-desc-mindmap",
+  "module-desc-canvas",
+  "module-desc-kanban",
+  "module-desc-slides",
+  "module-desc-flashcards",
+  "module-desc-knowledge-graph",
+  "module-desc-zen-focus",
+  "module-desc-ambient-effects",
+  "module-desc-meditation",
+  "module-desc-mood-log",
+  "module-desc-habits",
+  "module-desc-companion-pet",
+  "module-desc-dashboard",
+  "module-desc-media-shelf",
+  "module-desc-people",
+  "module-desc-project-mode",
+  "module-desc-dependency-graph",
+  "module-desc-integrated-terminal",
+  "module-desc-mcp-bridge",
+  "module-desc-developer-extensions",
+  "focus-layout-hint",
+  "focus-parts",
+  "focus-custom-hint",
+  "focus-part-ribbon",
+  "focus-part-left",
+  "focus-part-right",
+  "focus-part-statusBar",
+  "focus-part-formatBar",
+  "focus-part-pet",
+  "focus-part-ambient",
+  "learn-video-title",
+  "learn-video-hint",
+  "learn-play",
+  "learn-open-youtube",
+  "learn-search",
+  "learn-categories",
+  "learn-all",
+  "learn-show-me",
+  "learn-no-match",
+  "learn-cat-start",
+  "learn-cat-write",
+  "learn-cat-organize",
+  "learn-cat-learn",
+  "learn-cat-life",
+  "learn-cat-focus",
+  "learn-cat-sync",
+  "learn-cat-look",
+  "learn-cat-advanced",
+  "learn-welcome-title",
+  "learn-welcome-body",
+  "learn-later",
+  "learn-open-guide"
 ];

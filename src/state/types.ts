@@ -1,25 +1,37 @@
+import type { CustomFontDef } from "../core/types";
 // Mirrors the Rust types in crates/nosidian-core (serde camelCase / kebab-case).
 import type { LanguageCode } from "../i18n/languages";
 
 export type ThemeId =
   | "obsidian-slate" | "midnight-carbon" | "nord-arctic"
-  | "catppuccin-mocha" | "paper-daylight" | "warm-parchment";
+  | "catppuccin-mocha" | "paper-daylight" | "warm-parchment"
+  | "christmas" | "matrix";
 export const THEMES: ThemeId[] = [
   "obsidian-slate", "midnight-carbon", "nord-arctic",
   "catppuccin-mocha", "paper-daylight", "warm-parchment",
+  "christmas", "matrix",
 ];
+/** Themes that show a "new" badge, and the last day (inclusive) they show it. */
+export const NEW_THEMES: Partial<Record<ThemeId, string>> = { christmas: "2026-12-31", matrix: "2026-12-31" };
+export function themeIsNew(id: ThemeId, now = new Date()): boolean {
+  const until = NEW_THEMES[id];
+  if (!until) return false;
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  return today <= until;
+}
 
 export type ExperienceLevel = "beginner" | "intermediate" | "advanced";
 export type UseCase = "study-languages" | "writing" | "projects-coding" | "general";
 export type RadiusScale = "sharp" | "balanced" | "soft";
-export type Density = "compact" | "comfortable";
+export type Density = "compact" | "comfortable" | "spacious";
 
 export type ModuleId =
-  | "dashboard" | "flashcards" | "media-shelf" | "knowledge-graph" | "mindmap"
+  | "dashboard" | "flashcards" | "media-shelf" | "people" | "knowledge-graph" | "mindmap" | "canvas"
   | "kanban" | "slides" | "daily-calendar" | "recent-files" | "pdf-support"
   | "zen-focus" | "ambient-effects" | "companion-pet" | "project-mode"
   | "dependency-graph" | "integrated-terminal" | "mcp-bridge"
-  | "developer-extensions" | "advanced-ribbon-tools";
+  | "developer-extensions" | "advanced-ribbon-tools"
+  | "meditation" | "mood-log" | "habits" | "bookmarks";
 
 export interface Appearance {
   theme: ThemeId;
@@ -29,6 +41,11 @@ export interface Appearance {
   ambientMesh: boolean;
   radius: RadiusScale;
   density: Density;
+  /** Interface typeface: "google:<family>", "sys:<family>" or "custom:<id>". */
+  uiFont: string;
+  /** Interface text size in px. */
+  uiFontSize: number;
+  customFonts?: CustomFontDef[];
 }
 
 export interface Accessibility {
@@ -36,6 +53,7 @@ export interface Accessibility {
   reduceMotion: boolean;
   speechCues: boolean;
   soundCues: boolean;
+  speechRate: number;
 }
 
 export interface VaultRef { path: string; name: string; lastOpened: number }
@@ -53,6 +71,8 @@ export interface AppConfig {
   moduleOverrides: Partial<Record<ModuleId, boolean>>;
   activeVault: string | null;
   recentVaults: VaultRef[];
+  /** Free-form UI preferences; see state/prefs.ts for keys and defaults. */
+  prefs: Record<string, unknown>;
 }
 
 export interface VaultMeta { id: string; name: string; createdAt: number; formatVersion: number }
@@ -70,18 +90,116 @@ export function defaultConfig(): AppConfig {
     useCase: "general",
     appearance: {
       theme: "obsidian-slate",
-      accent: "#8b7cf6",
+      accent: "#3b7ddd",
       glassBlur: 18,
       glassOpacity: 0.62,
       ambientMesh: true,
       radius: "balanced",
       density: "comfortable",
+      uiFont: "jakarta",
+      uiFontSize: 16,
     },
-    accessibility: { screenReaderMode: false, reduceMotion: false, speechCues: false, soundCues: false },
+    accessibility: { screenReaderMode: false, reduceMotion: false, speechCues: false, soundCues: false, speechRate: 1 },
     petEnabled: true,
     ambientEffectsEnabled: true,
     moduleOverrides: {},
     activeVault: null,
     recentVaults: [],
+    prefs: {},
   };
 }
+
+// ---------- Vault contents (mirrors crates/nosidian-core/src/notes.rs) ----------
+export type EntryKind = "markdown" | "pdf" | "canvas";
+export interface NoteMeta { path: string; kind: EntryKind; size: number; modified: number; created: number }
+export interface VaultTree { notes: NoteMeta[]; folders: string[] }
+
+export type ViewMode = "editor" | "split" | "reader" | "mindmap" | "kanban";
+export type LeftTab = "files" | "recent" | "search" | "tags" | "starred" | "calendar";
+export type RightTab = "links" | "outline" | "focus" | "history" | "srs";
+export type SortMode = "name-asc" | "name-desc" | "modified-new" | "modified-old" | "created-new" | "created-old";
+export type FocusProfile = "clean-minimal" | "deep-writing" | "review-quiz" | "full-studio";
+
+export interface WorkspaceProfile {
+  focusProfile: FocusProfile;
+  viewMode: ViewMode;
+  panels: { ribbon: boolean; left: boolean; right: boolean; statusBar: boolean };
+  leftTab: LeftTab;
+  rightTab: RightTab;
+  leftWidth: number;
+  rightWidth: number;
+  uiButtons: Record<string, boolean>;
+  openTabs: string[];
+  /** Tabs kept at the start of the bar; they stay open when others close. */
+  pinnedTabs?: string[];
+  activeTab: string | null;
+  starred: string[];
+  recent: { path: string; openedAt: number }[];
+  collapsedFolders: string[];
+  sort: SortMode;
+  noteModes: Record<string, ViewMode>;
+  banner: BannerConfig;
+  /** Per-note text direction override. */
+  noteDirs: Record<string, "auto" | "ltr" | "rtl">;
+  /** Custom explorer icon/color per file or folder, and folder tags. */
+  fileStyles: Record<string, { icon?: string; color?: string; tags?: string[] }>;
+  /** Ribbon tool order (tool keys); unknown tools are appended. */
+  ribbonOrder: string[];
+  /** Order of the title bar's section buttons (files, recent, search, starred). */
+  topTabs?: string[];
+  /** Section buttons the user hid with the right-click menu. */
+  topTabsHidden?: string[];
+  /** Ribbon tools the user hid with the right-click menu. */
+  ribbonHidden: string[];
+  /** Tools left out of the phone's More sheet. */
+  moreHidden?: string[];
+  /** Folders that are opened as projects. */
+  projectFolders: string[];
+}
+
+/** `image` is a preset id or `asset:<file name>` for an uploaded image. */
+export interface BannerConfig { enabled: boolean; image: string; height: number; posY: number; opacity: number }
+export const BANNER_PRESETS = ["carbon", "language", "writer", "observatory"] as const;
+export type BannerPreset = (typeof BANNER_PRESETS)[number];
+
+export const SIDEBAR_MIN = 200;
+export const SIDEBAR_MAX = 560;
+export const LEFT_DEFAULT = 280;
+export const RIGHT_DEFAULT = 300;
+
+export function defaultProfile(): WorkspaceProfile {
+  return {
+    focusProfile: "full-studio",
+    viewMode: "split",
+    panels: { ribbon: true, left: true, right: true, statusBar: true },
+    leftTab: "files",
+    rightTab: "links",
+    leftWidth: LEFT_DEFAULT,
+    rightWidth: RIGHT_DEFAULT,
+    uiButtons: {},
+    openTabs: [],
+    activeTab: null,
+    starred: [],
+    recent: [],
+    collapsedFolders: [],
+    sort: "name-asc",
+    noteModes: {},
+    banner: { enabled: false, image: "carbon", height: 96, posY: 50, opacity: 90 },
+    noteDirs: {},
+    fileStyles: {},
+    ribbonOrder: [],
+    ribbonHidden: [],
+    projectFolders: [],
+  };
+}
+
+// ---------- Index (mirrors crates/nosidian-core/src/index.rs) ----------
+export type SearchSort = "relevance" | "title" | "modified";
+export interface LineMatch { line: number; text: string }
+export interface SearchHit { path: string; title: string; score: number; matches: LineMatch[] }
+export interface Mention { path: string; line: number; snippet: string }
+export interface OutgoingLink { target: string; path: string | null }
+export interface NoteLinks { backlinks: Mention[]; outgoing: OutgoingLink[]; unlinked: Mention[] }
+export interface TagCount { tag: string; count: number; paths: string[] }
+export interface IndexHeading { level: number; text: string; line: number }
+export interface NoteSummary { path: string; words: number; backlinks: number; tags: string[]; headings: IndexHeading[] }
