@@ -2,7 +2,8 @@
 // change (ours, theirs, both, neither), or put every version one after
 // another in an order you choose. The result can be edited before saving.
 import { For, Show, createEffect, createMemo, createResource, createSignal, on } from "solid-js";
-import { ArrowDown, ArrowUp, Check, ChevronLeft, Columns2, FileStack, GitMerge, ListOrdered, Save, Trash2 } from "lucide-solid";
+import { ArrowDown, ArrowDownUp, ArrowLeftToLine, ArrowRightToLine, ArrowUp, Ban, Check, ChevronLeft, CircleCheck, Columns2, Combine, ExternalLink, Eye, FileStack, GitMerge, Laptop, ListOrdered, RotateCcw, Save, Smartphone, Trash2 } from "lucide-solid";
+import { clearConflictTarget, conflictTarget } from "../state/conflicts";
 import { backend } from "../backend";
 import { applyPicks, changeCount, diffLines, groupConflicts, joinVersions, type ConflictCopy, type Pick } from "../core/merge";
 import { locale, t } from "../i18n";
@@ -34,7 +35,7 @@ function Resolver(props: { original: string; copies: ConflictCopy[]; onDone: () 
     for (const c of props.copies) list.push({ id: c.path, label: t("conflict-from", { name: c.device, time: whenLabel(c) }), path: c.path, text: await read(c.path) });
     return list;
   });
-  const [mode, setMode] = createSignal<Mode>("lines");
+  const [mode, setMode] = createSignal<Mode>("pick");
   const [chosen, setChosen] = createSignal(props.original);
   const [other, setOther] = createSignal(props.copies[props.copies.length - 1]?.path ?? "");
   const [picks, setPicks] = createSignal<Pick[]>([]);
@@ -81,96 +82,104 @@ function Resolver(props: { original: string; copies: ConflictCopy[]; onDone: () 
     props.onDone();
   };
 
+  const [showResult, setShowResult] = createSignal(false);
+  const linesOf = (id: string) => byId(id)?.text.split("\n").length ?? 0;
+  const PICK_ICON: Record<Pick, typeof Check> = { ours: ArrowLeftToLine, theirs: ArrowRightToLine, both: Combine, "both-theirs-first": ArrowDownUp, none: Ban };
+
   return (
-    <div class="conflict-resolver stack">
+    <div class="conflict-resolver">
       <Show when={versions()} fallback={<p class="empty">{t("loading")}</p>}>
-        <div class="segmented" role="radiogroup" aria-label={t("conflict-how")}>
-          <button role="radio" aria-checked={mode() === "lines"} onClick={() => setMode("lines")}><GitMerge /><span class="seg-label">{t("conflict-mode-lines")}</span></button>
-          <button role="radio" aria-checked={mode() === "pick"} onClick={() => setMode("pick")}><Check /><span class="seg-label">{t("conflict-mode-pick")}</span></button>
-          <button role="radio" aria-checked={mode() === "join"} onClick={() => setMode("join")}><ListOrdered /><span class="seg-label">{t("conflict-mode-join")}</span></button>
+        {/* How to settle it: three big choices with icons. */}
+        <div class="cf-modes" role="radiogroup" aria-label={t("conflict-how")}>
+          <For each={[["pick", Check], ["lines", GitMerge], ["join", ListOrdered]] as const}>{([m, Icon]) => (
+            <button class="cf-mode" role="radio" aria-checked={mode() === m} onClick={() => setMode(m)}>
+              <Icon aria-hidden="true" />
+              <span><strong>{t(`conflict-mode-${m}`)}</strong><small>{t(`conflict-sub-${m}`)}</small></span>
+            </button>
+          )}</For>
         </div>
-        <p class="hint">{t(`conflict-help-${mode()}`)}</p>
 
-        <Show when={mode() === "pick"}>
-          <div class="conflict-versions" role="radiogroup" aria-label={t("conflict-mode-pick")}>
-            <For each={versions()}>{(v) => (
-              <button class="conflict-version glass-soft" role="radio" aria-checked={chosen() === v.id} onClick={() => setChosen(v.id)}>
-                <strong dir="auto">{v.label}</strong>
-                <span class="muted xs">{t("conflict-lines", { count: v.text.split("\n").length })}</span>
-                <pre dir="auto">{v.text.slice(0, 600)}</pre>
-              </button>
-            )}</For>
-          </div>
-        </Show>
-
-        <Show when={mode() === "lines"}>
-          <Show when={props.copies.length > 1}>
-            <label class="row wrap"><span class="muted sm">{t("conflict-compare-with")}</span>
-              <select class="select sm" value={other()} onChange={(e) => setOther(e.currentTarget.value)}>
-                <For each={versions()!.slice(1)}>{(v) => <option value={v.id}>{v.label}</option>}</For>
-              </select>
-            </label>
+        <div class="cf-body">
+          <Show when={mode() === "pick"}>
+            <div class="cf-cards" role="radiogroup" aria-label={t("conflict-mode-pick")}>
+              <For each={versions()}>{(v, i) => (
+                <button class="cf-card" role="radio" aria-checked={chosen() === v.id} onClick={() => setChosen(v.id)}>
+                  <span class="cf-card-head">{i() === 0 ? <Laptop aria-hidden="true" /> : <Smartphone aria-hidden="true" />}<strong dir="auto">{v.label}</strong>
+                    <Show when={chosen() === v.id}><CircleCheck class="cf-tick" aria-hidden="true" /></Show></span>
+                  <span class="muted xs">{t("conflict-lines", { count: linesOf(v.id) })}</span>
+                  <pre dir="auto">{v.text.slice(0, 400)}</pre>
+                </button>
+              )}</For>
+            </div>
           </Show>
-          <div class="row wrap">
-            <span class="muted sm wb-grow">{t("conflict-changes", { count: picks().length })}</span>
-            <button class="btn sm" onClick={() => setPicks((l) => l.map(() => "ours"))}>{t("conflict-all-ours")}</button>
-            <button class="btn sm" onClick={() => setPicks((l) => l.map(() => "theirs"))}>{t("conflict-all-theirs")}</button>
-            <button class="btn sm" onClick={() => setPicks((l) => l.map(() => "both"))}>{t("conflict-all-both")}</button>
-          </div>
-          <div class="conflict-diff">
-            <For each={rows()}>{({ s, i }) => {
-              if (s.kind === "same") {
-                const lines = s.lines;
-                const short = lines.length > 6;
-                return <pre class="cd-same" dir="auto">{short ? [...lines.slice(0, 2), "⋯", ...lines.slice(-2)].join("\n") : lines.join("\n")}</pre>;
-              }
-              return (
-                <div class="cd-change">
-                  <div class="cd-sides">
-                    <div class="cd-side ours" classList={{ on: ["ours", "both", "both-theirs-first"].includes(picks()[i]) }}>
-                      <span class="cd-tag">{t("conflict-this-device")}</span>
-                      <pre dir="auto">{s.ours.join("\n") || t("conflict-nothing")}</pre>
+
+          <Show when={mode() === "lines"}>
+            <div class="cf-bar">
+              <Show when={props.copies.length > 1}>
+                <select class="select sm" aria-label={t("conflict-compare-with")} value={other()} onChange={(e) => setOther(e.currentTarget.value)}>
+                  <For each={versions()!.slice(1)}>{(v) => <option value={v.id}>{v.label}</option>}</For>
+                </select>
+              </Show>
+              <span class="muted sm wb-grow">{t("conflict-changes", { count: picks().length })}</span>
+              <div class="cf-all" role="group" aria-label={t("conflict-changes", { count: picks().length })}>
+                <button class="icon-btn sm" title={t("conflict-all-ours")} aria-label={t("conflict-all-ours")} onClick={() => setPicks((l) => l.map(() => "ours"))}><ArrowLeftToLine class="flip-rtl" /></button>
+                <button class="icon-btn sm" title={t("conflict-all-both")} aria-label={t("conflict-all-both")} onClick={() => setPicks((l) => l.map(() => "both"))}><Combine /></button>
+                <button class="icon-btn sm" title={t("conflict-all-theirs")} aria-label={t("conflict-all-theirs")} onClick={() => setPicks((l) => l.map(() => "theirs"))}><ArrowRightToLine class="flip-rtl" /></button>
+              </div>
+            </div>
+            <div class="cf-heads" aria-hidden="true"><span><Laptop />{t("conflict-this-device")}</span><span><Smartphone /><span dir="auto">{byId(other())?.label}</span></span></div>
+            <div class="conflict-diff">
+              <For each={rows()}>{({ s, i }) => {
+                if (s.kind === "same") return <div class="cd-same muted xs">{t("conflict-same-lines", { count: s.lines.length })}</div>;
+                const on = (side: "ours" | "theirs") => side === "ours" ? ["ours", "both", "both-theirs-first"].includes(picks()[i]) : ["theirs", "both", "both-theirs-first"].includes(picks()[i]);
+                return (
+                  <div class="cd-change">
+                    <div class="cd-sides">
+                      <button class="cd-side ours" classList={{ on: on("ours") }} title={t("conflict-pick-ours")} onClick={() => setPick(i, "ours")}><pre dir="auto">{s.ours.join("\n") || t("conflict-nothing")}</pre></button>
+                      <button class="cd-side theirs" classList={{ on: on("theirs") }} title={t("conflict-pick-theirs")} onClick={() => setPick(i, "theirs")}><pre dir="auto">{s.theirs.join("\n") || t("conflict-nothing")}</pre></button>
                     </div>
-                    <div class="cd-side theirs" classList={{ on: ["theirs", "both", "both-theirs-first"].includes(picks()[i]) }}>
-                      <span class="cd-tag">{byId(other())?.label}</span>
-                      <pre dir="auto">{s.theirs.join("\n") || t("conflict-nothing")}</pre>
+                    <div class="cd-picks" role="radiogroup" aria-label={t("conflict-change-n", { n: i + 1 })}>
+                      <For each={["ours", "both", "both-theirs-first", "theirs", "none"] as Pick[]}>{(p) => {
+                        const Icon = PICK_ICON[p];
+                        return <button class="icon-btn xs" role="radio" aria-checked={picks()[i] === p} title={t(`conflict-pick-${p}`)} aria-label={t(`conflict-pick-${p}`)} onClick={() => setPick(i, p)}><Icon class={p === "ours" || p === "theirs" ? "flip-rtl" : undefined} /></button>;
+                      }}</For>
                     </div>
                   </div>
-                  <div class="chip-grid cd-picks" role="radiogroup" aria-label={t("conflict-change-n", { n: i + 1 })}>
-                    <For each={["ours", "theirs", "both", "both-theirs-first", "none"] as Pick[]}>{(p) => (
-                      <button class="chip" role="radio" aria-checked={picks()[i] === p} onClick={() => setPick(i, p)}>{t(`conflict-pick-${p}`)}</button>
-                    )}</For>
-                  </div>
-                </div>
-              );
-            }}</For>
-          </div>
-        </Show>
+                );
+              }}</For>
+            </div>
+          </Show>
 
-        <Show when={mode() === "join"}>
-          <ol class="conflict-order">
-            <For each={order()}>{(id, i) => (
-              <li class="glass-soft">
-                <span class="cd-num">{i() + 1}</span>
-                <span class="wb-grow" dir="auto">{byId(id)?.label}</span>
-                <button class="icon-btn sm" aria-label={t("dash-move-back")} disabled={i() === 0} onClick={() => move(i(), -1)}><ArrowUp /></button>
-                <button class="icon-btn sm" aria-label={t("dash-move-forward")} disabled={i() === order().length - 1} onClick={() => move(i(), 1)}><ArrowDown /></button>
-              </li>
-            )}</For>
-          </ol>
-          <label class="wb-check-row"><input type="checkbox" checked={headings()} onChange={(e) => setHeadings(e.currentTarget.checked)} /><span>{t("conflict-headings")}</span></label>
-        </Show>
+          <Show when={mode() === "join"}>
+            <ol class="conflict-order">
+              <For each={order()}>{(id, i) => (
+                <li>
+                  <span class="cd-num">{i() + 1}</span>
+                  {id === props.original ? <Laptop aria-hidden="true" /> : <Smartphone aria-hidden="true" />}
+                  <span class="wb-grow" dir="auto">{byId(id)?.label}</span>
+                  <button class="icon-btn sm" title={t("dash-move-back")} aria-label={t("dash-move-back")} disabled={i() === 0} onClick={() => move(i(), -1)}><ArrowUp /></button>
+                  <button class="icon-btn sm" title={t("dash-move-forward")} aria-label={t("dash-move-forward")} disabled={i() === order().length - 1} onClick={() => move(i(), 1)}><ArrowDown /></button>
+                </li>
+              )}</For>
+            </ol>
+            <label class="wb-check-row"><input type="checkbox" checked={headings()} onChange={(e) => setHeadings(e.currentTarget.checked)} /><span>{t("conflict-headings")}</span></label>
+          </Show>
 
-        <div class="stack">
-          <div class="row wrap">
-            <h3 class="section-title wb-grow">{t("conflict-result")}</h3>
-            <Show when={edited()}><button class="btn sm" onClick={() => { setResult(computed()); setEdited(false); }}>{t("conflict-reset")}</button></Show>
-          </div>
-          <textarea class="input conflict-result" rows={14} dir="auto" spellcheck={false} value={result()} aria-label={t("conflict-result")}
-            onInput={(e) => { setResult(e.currentTarget.value); setEdited(true); }} />
+          <Show when={showResult()}>
+            <div class="cf-result">
+              <div class="row">
+                <h3 class="section-title wb-grow">{t("conflict-result")}</h3>
+                <Show when={edited()}><button class="icon-btn sm" title={t("conflict-reset")} aria-label={t("conflict-reset")} onClick={() => { setResult(computed()); setEdited(false); }}><RotateCcw /></button></Show>
+              </div>
+              <textarea class="input conflict-result" rows={10} dir="auto" spellcheck={false} value={result()} aria-label={t("conflict-result")}
+                onInput={(e) => { setResult(e.currentTarget.value); setEdited(true); }} />
+            </div>
+          </Show>
         </div>
-        <div class="row wrap conflict-actions">
-          <button class="btn" onClick={() => void keepBoth()}><Columns2 />{t("conflict-keep-both")}</button>
+
+        <div class="cf-actions">
+          <button class="btn sm" aria-pressed={showResult()} title={t("conflict-result")} onClick={() => setShowResult(!showResult())}><Eye /><span>{t("conflict-result")}</span></button>
+          <button class="btn sm" title={t("conflict-keep-both")} onClick={() => void keepBoth()}><Columns2 /><span>{t("conflict-keep-both")}</span></button>
           <span class="tb-fill" />
           <button class="btn primary" onClick={() => void save()}><Save />{t("conflict-save")}</button>
         </div>
@@ -183,7 +192,11 @@ export default function ConflictView() {
   const [sel, setSel] = createSignal<string | null>(null);
   const groups = createMemo(vaultConflicts);
   const current = () => groups().find((g) => g.original === sel()) ?? null;
-  createEffect(() => { if (!isMobile() && !current() && groups().length) setSel(groups()[0].original); });
+  createEffect(() => {
+    const want = conflictTarget();
+    if (want && groups().some((g) => g.original === want)) { setSel(want); clearConflictTarget(); return; }
+    if (!isMobile() && !current() && groups().length) setSel(groups()[0].original);
+  });
   return (
     <div class="page conflict-page">
       <header class="page-head">
@@ -206,9 +219,10 @@ export default function ConflictView() {
           <Show when={current()} keyed>
             {(g) => (
               <section class="card glass conflict-detail">
-                <div class="row wrap">
-                  <h2 class="section-title wb-grow" dir="auto">{noteTitle(g.original)}</h2>
-                  <button class="btn sm" onClick={() => openNote(g.original)}>{t("widget-open")}</button>
+                <div class="cf-head">
+                  <GitMerge class="cf-head-icon" aria-hidden="true" />
+                  <h2 class="wb-grow" dir="auto">{noteTitle(g.original)}<small class="muted">{t("conflict-versions", { count: g.copies.length + 1 })}</small></h2>
+                  <button class="icon-btn sm" title={t("widget-open")} aria-label={t("widget-open")} onClick={() => openNote(g.original)}><ExternalLink /></button>
                   <button class="icon-btn sm" title={t("conflict-discard")} aria-label={t("conflict-discard")}
                     onClick={async () => { if (await askConfirm(t("conflict-discard"), t("conflict-discard-body", { count: g.copies.length }), t("action-delete"))) { for (const c of g.copies) await trashEntry(c.path); setSel(null); } }}><Trash2 /></button>
                 </div>

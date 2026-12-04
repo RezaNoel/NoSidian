@@ -2167,6 +2167,11 @@ export interface MessageArgs {
   "contacts-stage-photos": undefined;
   "contacts-stage-phone": undefined;
   "contacts-photos-saved": undefined;
+  "conflict-sub-pick": undefined;
+  "conflict-sub-lines": undefined;
+  "conflict-sub-join": undefined;
+  "conflict-same-lines": { count: string | number };
+  "conflict-needs-merge": { count: string | number };
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -4337,5 +4342,10 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "contacts-stage-notes",
   "contacts-stage-photos",
   "contacts-stage-phone",
-  "contacts-photos-saved"
+  "contacts-photos-saved",
+  "conflict-sub-pick",
+  "conflict-sub-lines",
+  "conflict-sub-join",
+  "conflict-same-lines",
+  "conflict-needs-merge"
 ];

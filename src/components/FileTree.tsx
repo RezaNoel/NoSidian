@@ -20,8 +20,8 @@ import { ENTRY_ICONS, EntryStyleDialog, entryStyle, openEntryStyle } from "./Ent
 import { pref } from "../state/prefs";
 import { copyDroppedFiles, hasOsFiles } from "../state/dropFiles";
 import { PARA, moveToPara, newNoteFolder } from "../state/pkm";
-import { parseConflictPath } from "../core/merge";
-import { openView } from "../state/views";
+import { groupConflicts, parseConflictPath } from "../core/merge";
+import { openConflict } from "../state/conflicts";
 import { canvasOn, mindmapOn, newCanvasFile, newMindmapFile } from "../state/boards";
 
 const newBoardItems = (folder: string) => [
@@ -79,7 +79,13 @@ if (typeof window !== "undefined") window.addEventListener("nosidian:reveal", (e
 export function FileTree() {
   let list!: HTMLUListElement;
   const collapsed = createMemo(() => new Set(profile.collapsedFolders));
-  const nodes = createMemo(() => buildTree(tree.notes, tree.folders, profile.sort));
+  // Sync conflict copies are not listed: their file shows a merge badge instead.
+  const conflicts = createMemo(() => new Map(groupConflicts(tree.notes.map((n) => n.path)).map((g) => [g.original, g.copies.length])));
+  const nodes = createMemo(() => {
+    const known = new Set(tree.notes.map((n) => n.path));
+    const notes = tree.notes.filter((n) => { const c = parseConflictPath(n.path); return !c || !known.has(c.original); });
+    return buildTree(notes, tree.folders, profile.sort);
+  });
   const visible = createMemo(() => visibleNodes(nodes(), collapsed()));
   const [focused, setFocused] = createSignal<string | null>(null);
   const current = () => focused() ?? activePath() ?? visible()[0]?.path;
@@ -151,7 +157,8 @@ export function FileTree() {
             { label: starred ? t("action-unstar") : t("action-star"), icon: <Star />, run: () => toggleStar(n.path) },
           ]),
       ...(n.kind === "markdown" ? [{ label: t("menu-duplicate"), icon: <CopyPlus />, run: () => void duplicate(n.path) }] : []),
-      ...(!isFolder && parseConflictPath(n.path) ? [{ label: t("conflict-resolve"), icon: <GitMerge />, run: () => void openView("conflicts") }] : []),
+      ...(!isFolder && parseConflictPath(n.path) ? [{ label: t("conflict-resolve"), icon: <GitMerge />, run: () => openConflict(parseConflictPath(n.path)!.original) }] : []),
+      ...(!isFolder && conflicts().get(n.path) ? [{ label: t("conflict-resolve"), icon: <GitMerge />, run: () => openConflict(n.path) }] : []),
       { label: t("menu-copy-link-as"), icon: <Link />, sep: true, run: () => queueMicrotask(() => copyMenu(e, n)) },
       ...(pref("pkmMethod") === "para" && !isFolder ? [{ label: t("menu-move-para"), icon: <FolderInput />, run: () => queueMicrotask(() => openMenu(e, PARA.map((f) => ({ label: t(`para-${f.slice(2).toLowerCase()}` as "para-projects"), icon: <Folder />, run: () => void moveToPara(n.path, f) })))) }] : []),
       ...(desktop ? [{ label: t("menu-reveal-os"), icon: <FolderSearch />, run: () => void backend.revealInOs(n.path).catch(() => toast(t("menu-failed"))) }] : []),
@@ -377,6 +384,12 @@ export function FileTree() {
                   </span>
                   <Show when={profile.starred.includes(n.path)}>
                     <Star class="tree-star" aria-label={t("tab-starred")} />
+                  </Show>
+                  <Show when={!isFolder && conflicts().get(n.path)}>
+                    {(count) => (
+                      <button class="tree-conflict" tabIndex={-1} title={t("conflict-needs-merge", { count: count() + 1 })} aria-label={t("conflict-needs-merge", { count: count() + 1 })}
+                        onClick={(e) => { e.stopPropagation(); openConflict(n.path); }}><GitMerge /></button>
+                    )}
                   </Show>
                 </li>
               );
