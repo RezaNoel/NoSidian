@@ -1,0 +1,1 @@
+import{c as a,G as r,I as o}from"./index-jmeIItqg.js";var c={name:"circle-check",size:24,node:[["circle",{cx:"12",cy:"12",r:"10",key:"1mglay"}],["path",{d:"m16 9-5.5 5.5L8 12",key:"xofnsj"}]],aliases:["check-circle-2"]};c.node;var i=e=>a(o,r(e,{icon:c})),n=i;export{n as c};
