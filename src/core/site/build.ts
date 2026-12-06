@@ -10,7 +10,7 @@
 import { renderMarkdown, resolveLink, slugify, splitFrontMatter, stats, stripCode } from "../../lib/markdown";
 import { getProp } from "../../lib/frontmatter";
 import type { SiteComponent, SiteConfig } from "./config";
-import { fill, isRtl, siteWords, type SiteWords } from "./words";
+import { fill, isRtl, siteWords } from "./words";
 import siteCss from "./siteStyle";
 import siteJs from "./site.client.js?raw";
 import katexPkg from "katex/package.json";

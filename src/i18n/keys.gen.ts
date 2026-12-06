@@ -2255,6 +2255,199 @@ export interface MessageArgs {
   "learn-welcome-body": undefined;
   "learn-later": undefined;
   "learn-open-guide": undefined;
+  "view-site": undefined;
+  "site-preview": undefined;
+  "site-preview-back": undefined;
+  "site-preview-size": undefined;
+  "site-preview-desktop": undefined;
+  "site-preview-phone": undefined;
+  "site-preview-refresh": undefined;
+  "site-hide-preview": undefined;
+  "site-show-preview": undefined;
+  "site-publish": undefined;
+  "site-publishing": undefined;
+  "site-published": { count: string | number };
+  "site-tab-content": undefined;
+  "site-tab-design": undefined;
+  "site-tab-publish": undefined;
+  "site-about": undefined;
+  "site-title": undefined;
+  "site-description": undefined;
+  "site-description-hint": undefined;
+  "site-author": undefined;
+  "site-language": undefined;
+  "site-language-hint": undefined;
+  "site-which": undefined;
+  "site-mode-marked": undefined;
+  "site-mode-folder": undefined;
+  "site-mode-all": undefined;
+  "site-mode-marked-hint": undefined;
+  "site-mode-folder-hint": undefined;
+  "site-mode-all-hint": undefined;
+  "site-folder": undefined;
+  "site-folder-choose": undefined;
+  "site-ignore": undefined;
+  "site-ignore-hint": undefined;
+  "site-skip-drafts": undefined;
+  "site-skip-drafts-hint": undefined;
+  "site-notes": undefined;
+  "site-notes-count": { count: string | number };
+  "site-notes-search": undefined;
+  "site-notes-on": undefined;
+  "site-notes-all": undefined;
+  "site-notes-none": undefined;
+  "site-notes-nomatch": undefined;
+  "site-notes-more": { count: string | number };
+  "site-notes-hint": undefined;
+  "site-show-page": undefined;
+  "site-pages": undefined;
+  "site-home": undefined;
+  "site-home-hint": undefined;
+  "site-home-auto": undefined;
+  "site-menu": undefined;
+  "site-menu-hint": undefined;
+  "site-link-label": undefined;
+  "site-link-url": undefined;
+  "site-link-add": undefined;
+  "site-footer-text": undefined;
+  "site-footer-links": undefined;
+  "site-footer-links-hint": undefined;
+  "site-theme": undefined;
+  "site-preset-nosidian": undefined;
+  "site-preset-quartz": undefined;
+  "site-preset-golden": undefined;
+  "site-preset-paper": undefined;
+  "site-preset-forest": undefined;
+  "site-preset-rose": undefined;
+  "site-preset-mono": undefined;
+  "site-mode": undefined;
+  "site-mode-color-auto": undefined;
+  "site-mode-color-light": undefined;
+  "site-mode-color-dark": undefined;
+  "site-colors-light": undefined;
+  "site-colors-dark": undefined;
+  "site-colors-more": undefined;
+  "site-color-light": undefined;
+  "site-color-lightgray": undefined;
+  "site-color-gray": undefined;
+  "site-color-darkgray": undefined;
+  "site-color-dark": undefined;
+  "site-color-secondary": undefined;
+  "site-color-tertiary": undefined;
+  "site-color-highlight": undefined;
+  "site-color-textHighlight": undefined;
+  "site-type": undefined;
+  "site-font-heading": undefined;
+  "site-font-body": undefined;
+  "site-font-code": undefined;
+  "site-font-system": undefined;
+  "site-google-fonts": undefined;
+  "site-google-fonts-hint": undefined;
+  "site-font-size": undefined;
+  "site-width": undefined;
+  "site-radius": undefined;
+  "site-layout": undefined;
+  "site-layout-garden": undefined;
+  "site-layout-garden-hint": undefined;
+  "site-layout-docs": undefined;
+  "site-layout-docs-hint": undefined;
+  "site-layout-blog": undefined;
+  "site-layout-blog-hint": undefined;
+  "site-layout-minimal": undefined;
+  "site-layout-minimal-hint": undefined;
+  "site-header": undefined;
+  "site-header-hint": undefined;
+  "site-parts-hint": undefined;
+  "site-area-left": undefined;
+  "site-area-right": undefined;
+  "site-area-before": undefined;
+  "site-area-after": undefined;
+  "site-area-empty": undefined;
+  "site-chip-move": undefined;
+  "site-chip-remove": { name: string | number };
+  "site-part-add": undefined;
+  "site-part-title": undefined;
+  "site-part-search": undefined;
+  "site-part-darkmode": undefined;
+  "site-part-explorer": undefined;
+  "site-part-graph": undefined;
+  "site-part-toc": undefined;
+  "site-part-backlinks": undefined;
+  "site-part-recent": undefined;
+  "site-part-tags": undefined;
+  "site-part-breadcrumbs": undefined;
+  "site-part-meta": undefined;
+  "site-part-taglist": undefined;
+  "site-part-nav": undefined;
+  "site-features": undefined;
+  "site-f-popovers": undefined;
+  "site-f-popovers-hint": undefined;
+  "site-f-global-graph": undefined;
+  "site-f-tags": undefined;
+  "site-f-folders": undefined;
+  "site-f-dates": undefined;
+  "site-f-reading": undefined;
+  "site-f-rss": undefined;
+  "site-f-sitemap": undefined;
+  "site-f-sitemap-hint": undefined;
+  "site-advanced": undefined;
+  "site-css": undefined;
+  "site-css-hint": undefined;
+  "site-head": undefined;
+  "site-head-hint": undefined;
+  "site-quartz-import": undefined;
+  "site-quartz-hint": undefined;
+  "site-quartz-need-config": undefined;
+  "site-quartz-done": undefined;
+  "site-target": undefined;
+  "site-target-github": undefined;
+  "site-target-ftp": undefined;
+  "site-target-webdav": undefined;
+  "site-target-folder": undefined;
+  "site-target-zip": undefined;
+  "site-github-about": undefined;
+  "site-github-repo": undefined;
+  "site-github-repo-hint": undefined;
+  "site-github-branch": undefined;
+  "site-domain": undefined;
+  "site-domain-hint": { url: string | number };
+  "site-ftp-about": undefined;
+  "site-host": undefined;
+  "site-port": undefined;
+  "site-user": undefined;
+  "site-remote-folder": undefined;
+  "site-remote-folder-hint": undefined;
+  "site-ftps": undefined;
+  "site-ftps-hint": undefined;
+  "site-password-not-kept": undefined;
+  "site-webdav-about": undefined;
+  "site-webdav-url": undefined;
+  "site-folder-about": undefined;
+  "site-folder-none": undefined;
+  "site-folder-pick": undefined;
+  "site-zip-about": undefined;
+  "site-last": { count: string | number; n: string | number; time: string | number };
+  "site-open": undefined;
+  "site-address": undefined;
+  "site-base-url": undefined;
+  "site-base-url-hint": undefined;
+  "site-password-title": undefined;
+  "site-password-hint": undefined;
+  "site-password": undefined;
+  "site-err-empty": undefined;
+  "site-err-folder": undefined;
+  "site-err-folder-in-vault": undefined;
+  "site-err-repo": undefined;
+  "site-err-host": undefined;
+  "site-err-login": undefined;
+  "site-err-signed-out": undefined;
+  "site-err-offline": undefined;
+  "site-err-failed": undefined;
+  "site-err-desktop": undefined;
+  "site-note-publish": undefined;
+  "site-note-unpublish": undefined;
+  "site-note-on": undefined;
+  "site-note-off": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -4513,5 +4706,198 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "learn-welcome-title",
   "learn-welcome-body",
   "learn-later",
-  "learn-open-guide"
+  "learn-open-guide",
+  "view-site",
+  "site-preview",
+  "site-preview-back",
+  "site-preview-size",
+  "site-preview-desktop",
+  "site-preview-phone",
+  "site-preview-refresh",
+  "site-hide-preview",
+  "site-show-preview",
+  "site-publish",
+  "site-publishing",
+  "site-published",
+  "site-tab-content",
+  "site-tab-design",
+  "site-tab-publish",
+  "site-about",
+  "site-title",
+  "site-description",
+  "site-description-hint",
+  "site-author",
+  "site-language",
+  "site-language-hint",
+  "site-which",
+  "site-mode-marked",
+  "site-mode-folder",
+  "site-mode-all",
+  "site-mode-marked-hint",
+  "site-mode-folder-hint",
+  "site-mode-all-hint",
+  "site-folder",
+  "site-folder-choose",
+  "site-ignore",
+  "site-ignore-hint",
+  "site-skip-drafts",
+  "site-skip-drafts-hint",
+  "site-notes",
+  "site-notes-count",
+  "site-notes-search",
+  "site-notes-on",
+  "site-notes-all",
+  "site-notes-none",
+  "site-notes-nomatch",
+  "site-notes-more",
+  "site-notes-hint",
+  "site-show-page",
+  "site-pages",
+  "site-home",
+  "site-home-hint",
+  "site-home-auto",
+  "site-menu",
+  "site-menu-hint",
+  "site-link-label",
+  "site-link-url",
+  "site-link-add",
+  "site-footer-text",
+  "site-footer-links",
+  "site-footer-links-hint",
+  "site-theme",
+  "site-preset-nosidian",
+  "site-preset-quartz",
+  "site-preset-golden",
+  "site-preset-paper",
+  "site-preset-forest",
+  "site-preset-rose",
+  "site-preset-mono",
+  "site-mode",
+  "site-mode-color-auto",
+  "site-mode-color-light",
+  "site-mode-color-dark",
+  "site-colors-light",
+  "site-colors-dark",
+  "site-colors-more",
+  "site-color-light",
+  "site-color-lightgray",
+  "site-color-gray",
+  "site-color-darkgray",
+  "site-color-dark",
+  "site-color-secondary",
+  "site-color-tertiary",
+  "site-color-highlight",
+  "site-color-textHighlight",
+  "site-type",
+  "site-font-heading",
+  "site-font-body",
+  "site-font-code",
+  "site-font-system",
+  "site-google-fonts",
+  "site-google-fonts-hint",
+  "site-font-size",
+  "site-width",
+  "site-radius",
+  "site-layout",
+  "site-layout-garden",
+  "site-layout-garden-hint",
+  "site-layout-docs",
+  "site-layout-docs-hint",
+  "site-layout-blog",
+  "site-layout-blog-hint",
+  "site-layout-minimal",
+  "site-layout-minimal-hint",
+  "site-header",
+  "site-header-hint",
+  "site-parts-hint",
+  "site-area-left",
+  "site-area-right",
+  "site-area-before",
+  "site-area-after",
+  "site-area-empty",
+  "site-chip-move",
+  "site-chip-remove",
+  "site-part-add",
+  "site-part-title",
+  "site-part-search",
+  "site-part-darkmode",
+  "site-part-explorer",
+  "site-part-graph",
+  "site-part-toc",
+  "site-part-backlinks",
+  "site-part-recent",
+  "site-part-tags",
+  "site-part-breadcrumbs",
+  "site-part-meta",
+  "site-part-taglist",
+  "site-part-nav",
+  "site-features",
+  "site-f-popovers",
+  "site-f-popovers-hint",
+  "site-f-global-graph",
+  "site-f-tags",
+  "site-f-folders",
+  "site-f-dates",
+  "site-f-reading",
+  "site-f-rss",
+  "site-f-sitemap",
+  "site-f-sitemap-hint",
+  "site-advanced",
+  "site-css",
+  "site-css-hint",
+  "site-head",
+  "site-head-hint",
+  "site-quartz-import",
+  "site-quartz-hint",
+  "site-quartz-need-config",
+  "site-quartz-done",
+  "site-target",
+  "site-target-github",
+  "site-target-ftp",
+  "site-target-webdav",
+  "site-target-folder",
+  "site-target-zip",
+  "site-github-about",
+  "site-github-repo",
+  "site-github-repo-hint",
+  "site-github-branch",
+  "site-domain",
+  "site-domain-hint",
+  "site-ftp-about",
+  "site-host",
+  "site-port",
+  "site-user",
+  "site-remote-folder",
+  "site-remote-folder-hint",
+  "site-ftps",
+  "site-ftps-hint",
+  "site-password-not-kept",
+  "site-webdav-about",
+  "site-webdav-url",
+  "site-folder-about",
+  "site-folder-none",
+  "site-folder-pick",
+  "site-zip-about",
+  "site-last",
+  "site-open",
+  "site-address",
+  "site-base-url",
+  "site-base-url-hint",
+  "site-password-title",
+  "site-password-hint",
+  "site-password",
+  "site-err-empty",
+  "site-err-folder",
+  "site-err-folder-in-vault",
+  "site-err-repo",
+  "site-err-host",
+  "site-err-login",
+  "site-err-signed-out",
+  "site-err-offline",
+  "site-err-failed",
+  "site-err-desktop",
+  "site-note-publish",
+  "site-note-unpublish",
+  "site-note-on",
+  "site-note-off"
 ];

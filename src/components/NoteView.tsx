@@ -1,13 +1,14 @@
 // The open note: header (path, title, star, view mode) and the editor/reader panes.
 import { For, Match, Show, Switch, createMemo, lazy } from "solid-js";
-import { BookOpen, Columns2, Ellipsis, GitMerge, Kanban, SquarePen, Star, Workflow } from "lucide-solid";
+import { BookOpen, Columns2, Ellipsis, GitMerge, Globe, Kanban, SquarePen, Star, Workflow } from "lucide-solid";
 import { groupConflicts } from "../core/merge";
 import { t } from "../i18n";
 import { rovingKeydown } from "../a11y/roving";
 import { noteTitle } from "../lib/markdown";
 import { activePath, toggleStar, tree } from "../state/vault";
 import { profile, updateProfile } from "../state/workspace";
-import { isMobile } from "../state/ui";
+import { isMobile, toast } from "../state/ui";
+import { getProp } from "../lib/frontmatter";
 import type { ViewMode } from "../state/types";
 import { Editor, syncReaderScroll } from "./Editor";
 import { Reader } from "./Reader";
@@ -73,6 +74,15 @@ export function ModeSwitch(props: { path: string; compact?: boolean }) {
   );
 }
 
+/** Put a note on the personal site, or take it off (its `publish:` property). */
+function onSite(path: string): MenuItem {
+  const on = /^(true|yes|on|1)$/i.test(String(getProp(contents[path] ?? "", "publish") ?? "").trim());
+  return {
+    label: on ? t("site-note-unpublish") : t("site-note-publish"), icon: <Globe />, sep: true,
+    run: () => void import("../state/site").then((m) => m.setPublished(path, !on)).then(() => toast(on ? t("site-note-off") : t("site-note-on"))),
+  };
+}
+
 function noteMenu(e: MouseEvent, path: string) {
   const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
   const rtl = getComputedStyle(e.currentTarget as HTMLElement).direction === "rtl";
@@ -88,6 +98,7 @@ function noteMenu(e: MouseEvent, path: string) {
     { label: t("export-md"), run: () => void exportMarkdown(path) },
     { label: t("export-html"), run: () => void exportHtml(path) },
     { label: t("export-print"), run: () => void printNote(path) },
+    ...(mods().has("personal-site") && /\.md$/i.test(path) ? [onSite(path)] : []),
   ]);
 }
 

@@ -3,7 +3,7 @@
 import { For, Show, createMemo, createSignal } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import {
-  BookOpen, Bookmark, Brain, Calendar, Clapperboard, Code, Columns3, FileType, Flower2, FolderKanban, GitFork, History, LayoutDashboard,
+  BookOpen, Bookmark, Globe, Brain, Calendar, Clapperboard, Code, Columns3, FileType, Flower2, FolderKanban, GitFork, History, LayoutDashboard,
   ListChecks, Network, PanelBottom, PanelLeft, PanelRight, PawPrint, Plug, Presentation, Search, Shapes, SlidersHorizontal, SmilePlus,
   Sparkles, Terminal, Timer, Users, Workflow, Wrench, Type, CloudSun, Gauge, Sprout, Rocket, Crown, Check,
 } from "lucide-solid";
@@ -28,6 +28,7 @@ export const FEATURES: Feature[] = [
   { id: "canvas", icon: Shapes, label: "module-canvas", cat: "notes" },
   { id: "kanban", icon: Columns3, label: "ribbon-kanban", cat: "notes" },
   { id: "slides", icon: Presentation, label: "ribbon-slides", cat: "notes" },
+  { id: "personal-site", icon: Globe, label: "view-site", cat: "notes" },
   { id: "flashcards", icon: Brain, label: "ribbon-flashcards", cat: "learning" },
   { id: "knowledge-graph", icon: Network, label: "ribbon-graph", cat: "learning" },
   { id: "zen-focus", icon: Timer, label: "ribbon-focus", cat: "focus" },

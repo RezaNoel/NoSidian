@@ -98,7 +98,7 @@ function DriveAccount() {
   );
 }
 
-function GithubAccount() {
+export function GithubAccount() {
   return (
     <Show when={githubStatus().configured} fallback={<p class="hint">{t("sync-github-unavailable")}</p>}>
       <Show

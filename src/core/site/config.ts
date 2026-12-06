@@ -174,7 +174,7 @@ export const LAYOUT_PRESETS: Record<LayoutPreset, Omit<SiteLayout, "width" | "pr
   minimal: { header: true, left: [], right: [], beforeBody: [], afterBody: [] },
 };
 
-export function defaultSite(vaultName = "My notes"): SiteConfig {
+export function defaultSite(vaultName = ""): SiteConfig {
   const preset = THEME_PRESETS[0];
   return {
     title: vaultName,
@@ -221,6 +221,7 @@ export function normalizeSite(raw: unknown, vaultName?: string): SiteConfig {
   for (const k of ["left", "right", "beforeBody", "afterBody"] as const) {
     s.layout[k] = s.layout[k].filter((c) => typeof c === "string" && known.has(c));
   }
+  if (!s.title.trim()) s.title = vaultName || "My notes";
   if (!(["marked", "folder", "all"] as string[]).includes(s.selection.mode)) s.selection.mode = "marked";
   s.layout.width = Math.min(1400, Math.max(480, s.layout.width || 760));
   s.theme.fontSize = Math.min(24, Math.max(12, s.theme.fontSize || 17));
