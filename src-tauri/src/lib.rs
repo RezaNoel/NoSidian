@@ -7,6 +7,7 @@ mod google;
 mod updates;
 mod github;
 mod sync;
+mod site;
 
 use std::sync::Mutex;
 
@@ -95,6 +96,7 @@ pub fn run() {
             sync::sync_remote_vaults,
             sync::webdav_connect,
             sync::webdav_disconnect,
+            site::site_publish,
             github::github_status,
             github::github_start,
             github::github_wait,

@@ -238,7 +238,7 @@ pub(crate) struct Api {
 }
 
 impl Api {
-    fn req(&self, method: &str, path: &str) -> ureq::Request {
+    pub(crate) fn req(&self, method: &str, path: &str) -> ureq::Request {
         let url = if path.starts_with("https://") { path.to_string() } else { format!("{API}{path}") };
         ureq::request(method, &url)
             .timeout(Duration::from_secs(120))
