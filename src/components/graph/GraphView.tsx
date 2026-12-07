@@ -2,7 +2,7 @@
 // a canvas. Filter, local graph around the open note, grouping and colours,
 // node shapes, force sliders and a creation-order timelapse. A list of notes
 // with their link counts mirrors the graph for keyboard and screen readers.
-import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
+import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount, untrack } from "solid-js";
 import { Link2, Maximize, Pause, Play, Settings2, X, ZoomIn, ZoomOut } from "lucide-solid";
 import { t } from "../../i18n";
 import { DEFAULT_GRAPH_SETTINGS, GRAPH_PALETTE_PRESETS, computeNodeGroupKey, resolveNoteCreationTimestamp } from "../../core/graphPrefs";
@@ -18,6 +18,7 @@ import { noteTitle } from "../../lib/markdown";
 import { settings } from "../../state/settings";
 import { windowShown } from "../../state/activity";
 import { toast } from "../../state/ui";
+import { bounds, tick, type SimNode } from "./forces";
 
 type GraphExtra = {
   showTags: boolean; centerForce: number; layout: "network" | "islands" | "ring";
@@ -29,14 +30,23 @@ type GraphExtra = {
   sharedMin: number;
   /** Links drawn by hand in the graph. */
   manualLinks: ManualLink[];
+  /** Free space kept between nodes, so they push each other apart. */
+  spacing: number;
+  /** Nodes dropped by hand stay where they were put: id → [x, y]. */
+  pins: Record<string, [number, number]>;
 };
 export const graphPrefs = vaultDoc<GraphSettings & GraphExtra>("graph", () => ({
   ...DEFAULT_GRAPH_SETTINGS, customPalette: [...DEFAULT_GRAPH_SETTINGS.customPalette], showTags: false, centerForce: 2, layout: "network",
-  fieldLinks: true, linkFields: DEFAULT_LINK_FIELDS.join(", "), sharedMin: 2, manualLinks: [],
+  fieldLinks: true, linkFields: DEFAULT_LINK_FIELDS.join(", "), sharedMin: 2, manualLinks: [], spacing: 18, pins: {},
 }));
 
-interface N { id: string; label: string; note?: Note; tag?: boolean; shared?: string[]; x: number; y: number; vx: number; vy: number; deg: number; group: string; created: number }
+/** How far the view can zoom out and in. Wide enough for vaults of thousands of notes. */
+const MIN_ZOOM = 0.01, MAX_ZOOM = 12;
+
+interface N extends SimNode { id: string; label: string; note?: Note; tag?: boolean; shared?: string[]; group: string; created: number }
 interface E { a: N; b: N; kind?: "field" | "manual"; label?: string }
+
+const DEFAULTS: Record<string, number> = { spacing: 18, centerForce: 2 };
 
 export default function GraphView() {
   let canvas!: HTMLCanvasElement;
@@ -51,14 +61,14 @@ export default function GraphView() {
   onMount(() => void loadAllNotes());
 
   // Positions survive a rebuild (a new link, a changed setting), so the graph does not jump.
-  let lastPos = new Map<string, { x: number; y: number }>();
+  let lastPos = new Map<string, N>();
   const graph = createMemo(() => {
     const notes = corpus();
     const byPath = new Map<string, N>();
     const nodes: N[] = [];
     const edges: E[] = [];
     notes.forEach((n, i) => {
-      const node: N = { id: n.path, label: noteTitle(n.path), note: n, x: Math.cos(i) * 200 * Math.random(), y: Math.sin(i) * 200 * Math.random(), vx: 0, vy: 0, deg: 0, group: "", created: resolveNoteCreationTimestamp(n, i) };
+      const node: N = { id: n.path, label: noteTitle(n.path), note: n, x: Math.cos(i) * 200 * Math.random(), y: Math.sin(i) * 200 * Math.random(), vx: 0, vy: 0, r: 7, deg: 0, group: "", created: resolveNoteCreationTimestamp(n, i) };
       byPath.set(n.path, node);
       nodes.push(node);
     });
@@ -77,7 +87,7 @@ export default function GraphView() {
       }
       if (g().showTags) for (const tag of extractTags(n)) {
         let tn = tagNodes.get(tag);
-        if (!tn) { tn = { id: `#${tag}`, label: `#${tag}`, tag: true, x: Math.random() * 300 - 150, y: Math.random() * 300 - 150, vx: 0, vy: 0, deg: 0, group: "#tags", created: 0 }; tagNodes.set(tag, tn); nodes.push(tn); }
+        if (!tn) { tn = { id: `#${tag}`, label: `#${tag}`, tag: true, x: Math.random() * 300 - 150, y: Math.random() * 300 - 150, vx: 0, vy: 0, r: 7, deg: 0, group: "#tags", created: 0 }; tagNodes.set(tag, tn); nodes.push(tn); }
         edges.push({ a, b: tn }); a.deg++; tn.deg++;
       }
     }
@@ -95,7 +105,7 @@ export default function GraphView() {
         if (a && b) { edges.push({ a, b, kind: "field", label: l.field }); a.deg++; b.deg++; }
       }
       for (const sv of sharedValues(links, g().sharedMin ?? 2)) {
-        const hub: N = { id: sv.id, label: sv.label, shared: sv.fields, x: Math.random() * 300 - 150, y: Math.random() * 300 - 150, vx: 0, vy: 0, deg: 0, group: "~shared", created: 0 };
+        const hub: N = { id: sv.id, label: sv.label, shared: sv.fields, x: Math.random() * 300 - 150, y: Math.random() * 300 - 150, vx: 0, vy: 0, r: 7, deg: 0, group: "~shared", created: 0 };
         nodes.push(hub);
         for (const p of sv.notes) { const a = byPath.get(p); if (a) { edges.push({ a, b: hub, kind: "field", label: sv.fields.join(", ") }); a.deg++; hub.deg++; } }
       }
@@ -109,7 +119,10 @@ export default function GraphView() {
     for (const n of nodes) {
       if (n.note) n.group = computeNodeGroupKey(n.note, n.deg, g().groupBy);
       const p = lastPos.get(n.id);
-      if (p) { n.x = p.x; n.y = p.y; }
+      // Read without tracking: dropping a node must not rebuild the whole graph.
+      const pin = untrack(() => g().pins?.[n.id]);
+      if (p) { n.x = p.x; n.y = p.y; n.pinned = p.pinned; }
+      else if (pin) { n.x = pin[0]; n.y = pin[1]; n.pinned = true; }
     }
     lastPos = new Map(nodes.map((n) => [n.id, n]));
     return { nodes, edges };
@@ -141,10 +154,10 @@ export default function GraphView() {
 
   const groups = createMemo(() => [...new Set(graph().nodes.map((n) => n.group))]);
   const palette = () => (g().colorMode === "custom" ? g().customPalette : GRAPH_PALETTE_PRESETS[0].colors);
-  const colorOf = (n: N, maxDeg: number, minT: number, maxT: number) => {
+  const colorOf = (n: N, maxDeg: number, minT: number, maxT: number, accent: string) => {
     if (n.tag) return "#94a3b8";
     if (n.shared) return "#d4a64a";
-    if (g().colorMode === "monochrome") return getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#3b7ddd";
+    if (g().colorMode === "monochrome") return accent;
     if (g().colorMode === "heatmap") return `hsl(${220 - (n.deg / Math.max(1, maxDeg)) * 200},75%,58%)`;
     if (g().colorMode === "age") return `hsl(${200 + ((n.created - minT) / Math.max(1, maxT - minT)) * 120},65%,60%)`;
     const pal = palette();
@@ -153,51 +166,37 @@ export default function GraphView() {
 
   // ---------- Simulation + drawing ----------
   let raf = 0, alpha = 1, dragging: N | null = null, panning = false, last = { x: 0, y: 0 };
+  /** Where the node was grabbed, so it does not jump to the pointer. */
+  let grab = { x: 0, y: 0 };
+  /** The view was moved or zoomed by hand; until then a settled graph is fitted to the screen once. */
+  let touched = false, fitted = false;
   createEffect(on(visible, () => { alpha = 1; kick(); }));
   const step = () => {
     const { nodes, edges } = visible();
     if (alpha > 0.02 && !settings.accessibility.reduceMotion) {
-      const rep = g().repulsion, dist = g().linkDistance;
-      // How strongly nodes are pulled in: low spreads the graph out, high packs it in the middle.
-      const pull = ((g().centerForce ?? 2) / 1000) * alpha;
       const layout = g().layout ?? "network";
       const gs = groups();
       const ring = 160 + gs.length * 26;
-      const anchor = (n: N): [number, number] => {
-        if (layout !== "islands" || gs.length < 2) return [0, 0];
-        const a = (Math.max(0, gs.indexOf(n.group)) / gs.length) * Math.PI * 2;
-        return [Math.cos(a) * ring, Math.sin(a) * ring];
-      };
-      for (let i = 0; i < nodes.length; i++) {
-        const a = nodes[i];
-        for (let j = i + 1; j < nodes.length; j++) {
-          const b = nodes[j];
-          let dx = a.x - b.x, dy = a.y - b.y;
-          let d2 = dx * dx + dy * dy;
-          if (d2 < 1) { dx = Math.random(); dy = Math.random(); d2 = 1; }
-          if (d2 > 360000) continue;
-          const f = (rep * alpha) / d2;
-          a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f;
-        }
-        if (layout === "ring") {
-          // Keep every node near a circle whose size follows the node count.
-          const r = Math.sqrt(a.x * a.x + a.y * a.y) || 1, target = 80 + nodes.length * 4;
-          const k = ((r - target) / r) * pull * 6;
-          a.vx -= a.x * k; a.vy -= a.y * k;
-        } else {
-          const [ax, ay] = anchor(a);
-          const k = layout === "islands" ? pull * 4 : pull;
-          a.vx -= (a.x - ax) * k; a.vy -= (a.y - ay) * k;
-        }
-      }
-      for (const e of edges) {
-        const dx = e.b.x - e.a.x, dy = e.b.y - e.a.y;
-        const d = Math.sqrt(dx * dx + dy * dy) || 1;
-        const f = ((d - dist) / d) * 0.04 * alpha;
-        e.a.vx += dx * f; e.a.vy += dy * f; e.b.vx -= dx * f; e.b.vy -= dy * f;
-      }
-      for (const n of nodes) { if (n === dragging) continue; n.vx *= 0.6; n.vy *= 0.6; n.x += n.vx; n.y += n.vy; }
-      alpha *= 0.985;
+      for (const n of nodes) n.r = radius(n);
+      const moved = tick(nodes, edges, {
+        alpha,
+        repulsion: g().repulsion,
+        linkDistance: g().linkDistance,
+        // How strongly nodes are pulled in: low spreads the graph out, high packs it in the middle.
+        pull: ((g().centerForce ?? 2) / 1000) * alpha,
+        layout,
+        anchor: (n) => {
+          if (gs.length < 2) return [0, 0];
+          const a = (Math.max(0, gs.indexOf((n as N).group)) / gs.length) * Math.PI * 2;
+          return [Math.cos(a) * ring, Math.sin(a) * ring];
+        },
+        spacing: g().spacing ?? 18,
+      });
+      // While a node is held the rest drifts gently; otherwise cool down, and
+      // stop early once nothing visibly moves.
+      alpha = dragging ? Math.max(alpha * 0.985, 0.2) : alpha * 0.985;
+      if (!dragging && moved < 0.02 && alpha < 0.5) alpha = 0;
+      if (alpha <= 0.02 && !dragging && !touched && !fitted && nodes.length) { fitted = true; fit(false); }
     }
     draw();
     // Keep animating only while the layout is still settling or a node is held;
@@ -230,6 +229,11 @@ export default function GraphView() {
     ctx.translate(w / 2 + view.x, h / 2 + view.y);
     ctx.scale(view.k, view.k);
     const { nodes, edges } = visible();
+    // What is on screen, in graph units, so off-screen nodes and lines are skipped.
+    const vx0 = (-w / 2 - view.x) / view.k, vy0 = (-h / 2 - view.y) / view.k;
+    const vx1 = (w / 2 - view.x) / view.k, vy1 = (h / 2 - view.y) / view.k;
+    const pad = 60 / view.k;
+    const off = (x: number, y: number, m: number) => x < vx0 - m || x > vx1 + m || y < vy0 - m || y > vy1 + m;
     const hv = hover();
     const near = new Set<N>();
     if (hv) for (const e of edges) { if (e.a === hv) near.add(e.b); if (e.b === hv) near.add(e.a); }
@@ -239,6 +243,7 @@ export default function GraphView() {
     ctx.lineWidth = g().edgeWidth / view.k;
     const accent = css.getPropertyValue("--accent").trim() || "#3b7ddd";
     for (const e of edges) {
+      if ((e.a.x < vx0 && e.b.x < vx0) || (e.a.x > vx1 && e.b.x > vx1) || (e.a.y < vy0 && e.b.y < vy0) || (e.a.y > vy1 && e.b.y > vy1)) continue;
       const lit = hv && (e.a === hv || e.b === hv);
       ctx.globalAlpha = lit ? 0.9 : hv ? g().edgeOpacity * 0.4 : e.kind === "manual" ? Math.min(1, g().edgeOpacity + 0.25) : g().edgeOpacity;
       ctx.strokeStyle = lit || e.kind === "manual" ? accent : edgeCol;
@@ -251,17 +256,23 @@ export default function GraphView() {
     const times = nodes.filter((n) => n.note).map((n) => n.created);
     const minT = Math.min(...times), maxT = Math.max(...times);
     const active = activePath();
+    const bg = css.getPropertyValue("--bg-primary").trim() || "#fff";
     for (const n of nodes) {
+      // Never smaller than a dot on screen, however far out the view is zoomed.
+      const r = Math.max(radius(n), 1.3 / view.k);
+      if (off(n.x, n.y, r + pad)) continue;
       const dim = hv && n !== hv && !near.has(n);
       ctx.globalAlpha = dim ? 0.25 : 1;
-      ctx.fillStyle = colorOf(n, maxDeg, minT, maxT);
-      const r = radius(n);
+      ctx.fillStyle = colorOf(n, maxDeg, minT, maxT, accent);
       if (n.shared) { ctx.beginPath(); ctx.moveTo(n.x, n.y - r); ctx.lineTo(n.x + r, n.y); ctx.lineTo(n.x, n.y + r); ctx.lineTo(n.x - r, n.y); ctx.closePath(); }
       else shape(ctx, n.x, n.y, r);
       ctx.fill();
       if (linking() && n.id === linking()) { ctx.lineWidth = 3 / view.k; ctx.strokeStyle = accent; ctx.stroke(); }
       if (n.id === active) { ctx.lineWidth = 2.5 / view.k; ctx.strokeStyle = css.getPropertyValue("--text-primary").trim(); ctx.stroke(); }
-      if (view.k > 0.55 || n === hv || near.has(n)) {
+      // A dropped node shows a small dot in its middle: it stays where it was put.
+      if (n.pinned && n !== dragging && r * view.k > 4) { ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(n.x, n.y, Math.min(r * 0.32, 3.5 / view.k), 0, Math.PI * 2); ctx.fill(); }
+      // Labels show when zoomed in, and for big nodes even when zoomed out.
+      if (view.k > 0.55 || r * view.k > 9 || n === hv || near.has(n)) {
         ctx.fillStyle = text;
         ctx.font = `${g().labelFontSize / Math.max(0.8, view.k)}px var(--font-ui, sans-serif)`;
         ctx.textAlign = "center";
@@ -279,7 +290,7 @@ export default function GraphView() {
     const p = toWorld(e);
     return visible().nodes.find((n) => (n.x - p.x) ** 2 + (n.y - p.y) ** 2 <= (radius(n) + 4) ** 2) ?? null;
   };
-  let moved = false;
+  let moved = false, wasPinned = false;
   // Two fingers pinch to zoom (and pan) on phones and touch screens.
   const touches = new Map<number, { x: number; y: number }>();
   let pinch: { d: number; k: number; mx: number; my: number } | null = null;
@@ -291,10 +302,24 @@ export default function GraphView() {
   const zoomAt = (k: number, cx: number, cy: number) => {
     const r = canvas.getBoundingClientRect();
     const px = cx - r.left - r.width / 2, py = cy - r.top - r.height / 2;
-    const nk = Math.min(4, Math.max(0.15, k));
+    const nk = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, k));
+    touched = true;
     view.x = px - ((px - view.x) / view.k) * nk;
     view.y = py - ((py - view.y) / view.k) * nk;
     view.k = nk;
+    kick();
+  };
+  /** Fit every visible node on screen. */
+  const fit = (byHand = true) => {
+    const b = bounds(visible().nodes);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!b || !w || !h) { view.x = 0; view.y = 0; view.k = 1; kick(); return; }
+    // Only fit on its own when the graph does not fit the screen as it is.
+    const k = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.min(1.5, Math.min((w - 48) / (b.x1 - b.x0 || 1), (h - 48) / (b.y1 - b.y0 || 1)))));
+    if (!byHand && k >= view.k) return;
+    view.k = k;
+    view.x = -((b.x0 + b.x1) / 2) * k;
+    view.y = -((b.y0 + b.y1) / 2) * k;
     kick();
   };
   const zoomBy = (f: number) => { const r = canvas.getBoundingClientRect(); zoomAt(view.k * f, r.left + r.width / 2, r.top + r.height / 2); };
@@ -310,6 +335,7 @@ export default function GraphView() {
     }
     if (touches.size > 2) return;
     dragging = pick(e); panning = !dragging; last = { x: e.clientX, y: e.clientY }; moved = false;
+    if (dragging) { const p = toWorld(e); grab = { x: dragging.x - p.x, y: dragging.y - p.y }; wasPinned = !!dragging.pinned; dragging.pinned = true; }
   };
   const endTouch = (e: PointerEvent) => {
     touches.delete(e.pointerId);
@@ -329,8 +355,13 @@ export default function GraphView() {
       zoomAt(pinch.k * (p.d / pinch.d), p.mx, p.my);
       return;
     }
-    if (dragging) { const p = toWorld(e); dragging.x = p.x; dragging.y = p.y; alpha = Math.max(alpha, 0.3); moved = true; }
-    else if (panning) { view.x += e.clientX - last.x; view.y += e.clientY - last.y; moved = moved || Math.abs(e.clientX - last.x) + Math.abs(e.clientY - last.y) > 2; }
+    if (dragging) {
+      if (!moved && Math.abs(e.clientX - last.x) + Math.abs(e.clientY - last.y) < 3) return;
+      const p = toWorld(e); dragging.x = p.x + grab.x; dragging.y = p.y + grab.y; dragging.vx = 0; dragging.vy = 0;
+      // Wake the layout gently, so the neighbours follow without the whole graph jumping.
+      alpha = Math.max(alpha, 0.2); moved = true;
+    }
+    else if (panning) { view.x += e.clientX - last.x; view.y += e.clientY - last.y; touched = true; moved = moved || Math.abs(e.clientX - last.x) + Math.abs(e.clientY - last.y) > 2; }
     else setHover(pick(e));
     last = { x: e.clientX, y: e.clientY };
     kick();
@@ -341,6 +372,11 @@ export default function GraphView() {
     if (e.button !== 0 || wasPinch) return;
     const hit = dragging;
     dragging = null; panning = false;
+    if (hit) {
+      // Pinned where it was dropped; its neighbours get time to settle around it.
+      if (moved) { pinAt(hit); alpha = Math.max(alpha, 0.35); kick(); }
+      else hit.pinned = wasPinned;
+    }
     if (moved) return;
     const n = hit ?? pick(e);
     if (linking() !== null) { if (n) linkTap(n); return; }
@@ -348,7 +384,23 @@ export default function GraphView() {
     else if (n?.tag) window.dispatchEvent(new CustomEvent("nosidian:search", { detail: n.label }));
     else if (n?.shared) setFilter(n.label);
   };
-  const wheel = (e: WheelEvent) => { e.preventDefault(); zoomAt(view.k * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX, e.clientY); };
+  // Smooth wheel zoom: follows how far the wheel or touchpad moved, not just its direction.
+  const wheel = (e: WheelEvent) => {
+    e.preventDefault();
+    const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+    zoomAt(view.k * Math.exp(-Math.max(-120, Math.min(120, dy)) * 0.0016), e.clientX, e.clientY);
+  };
+  /** Keep a dropped node where it was put, also after reopening the graph. */
+  const pinAt = (n: N) => {
+    n.pinned = true;
+    graphPrefs.update((s) => { s.pins = { ...(s.pins ?? {}), [n.id]: [Math.round(n.x), Math.round(n.y)] }; });
+  };
+  const unpinAll = () => {
+    for (const n of graph().nodes) n.pinned = false;
+    graphPrefs.update((s) => { s.pins = {}; });
+    alpha = Math.max(alpha, 0.5); kick();
+  };
+  const pinCount = () => Object.keys(g().pins ?? {}).length;
 
   // Hand-made links: tap one note, then another.
   const linkTap = (n: N) => {
@@ -383,8 +435,8 @@ export default function GraphView() {
   onCleanup(() => { cancelAnimationFrame(raf); raf = -1; ro?.disconnect(); clearInterval(lapseTimer); });
 
   const set = <K extends keyof (GraphSettings & GraphExtra)>(k: K, v: (GraphSettings & GraphExtra)[K]) => { graphPrefs.update((s) => { (s as unknown as Record<string, unknown>)[k] = v; }); alpha = Math.max(alpha, 0.6); kick(); };
-  const slider = (k: "repulsion" | "linkDistance" | "nodeSize" | "edgeWidth" | "edgeOpacity" | "labelFontSize" | "centerForce", min: number, max: number, stepv = 1) => (
-    <label class="mixer-row"><span>{t(`graph-${k.toLowerCase()}` as "graph-repulsion")}</span><input type="range" min={min} max={max} step={stepv} value={g()[k]} onInput={(e) => set(k, Number(e.currentTarget.value))} /></label>
+  const slider = (k: "repulsion" | "linkDistance" | "nodeSize" | "edgeWidth" | "edgeOpacity" | "labelFontSize" | "centerForce" | "spacing", min: number, max: number, stepv = 1) => (
+    <label class="mixer-row"><span>{t(`graph-${k.toLowerCase()}` as "graph-repulsion")}</span><input type="range" min={min} max={max} step={stepv} value={g()[k] ?? DEFAULTS[k]} onInput={(e) => set(k, Number(e.currentTarget.value))} /></label>
   );
 
   return (
@@ -399,12 +451,12 @@ export default function GraphView() {
         <button class="icon-btn" aria-pressed={panel()} title={t("graph-settings")} aria-label={t("graph-settings")} onClick={() => setPanel(!panel())}><Settings2 /></button>
       </div>
       <div class="graph-body">
-        <canvas ref={canvas} class="graph-canvas" aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={(e) => { endTouch(e); dragging = null; panning = false; }} onPointerLeave={() => setHover(null)} onWheel={wheel}
+        <canvas ref={canvas} class="graph-canvas" aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={(e) => { endTouch(e); if (dragging) dragging.pinned = wasPinned; dragging = null; panning = false; }} onPointerLeave={() => setHover(null)} onWheel={wheel}
           onContextMenu={(e) => { const n = pick(e); if (n?.note) noteItemMenu(e, n.note.path); else if (n?.tag) tagMenu(e, n.label.replace(/^#/, "")); else e.preventDefault(); }} />
         <div class="graph-zoom glass-modal" role="group" aria-label={t("graph-zoom")}>
           <button class="icon-btn" title={t("graph-zoom-in")} aria-label={t("graph-zoom-in")} onClick={() => zoomBy(1.3)}><ZoomIn /></button>
           <button class="icon-btn" title={t("graph-zoom-out")} aria-label={t("graph-zoom-out")} onClick={() => zoomBy(1 / 1.3)}><ZoomOut /></button>
-          <button class="icon-btn" title={t("graph-zoom-reset")} aria-label={t("graph-zoom-reset")} onClick={() => { view.x = 0; view.y = 0; view.k = 1; kick(); }}><Maximize /></button>
+          <button class="icon-btn" title={t("graph-zoom-reset")} aria-label={t("graph-zoom-reset")} onClick={() => fit()}><Maximize /></button>
         </div>
         <Show when={hover()}>{(n) => <div class="graph-tip glass-modal" dir="auto">{n().label} · {n().shared ? t("graph-shared-tip", { name: n().shared!.join(", "), count: n().deg }) : t("graph-links", { count: n().deg })}</div>}</Show>
         <Show when={linking() !== null}>
@@ -466,7 +518,11 @@ export default function GraphView() {
             {slider("repulsion", 200, 3000, 20)}
             {slider("linkDistance", 30, 480, 5)}
             {slider("centerForce", 0, 12, 0.5)}
-            <button class="btn sm" onClick={() => { for (const n of visible().nodes) { n.x = (Math.random() - 0.5) * 400; n.y = (Math.random() - 0.5) * 400; n.vx = 0; n.vy = 0; } alpha = 1; kick(); }}>{t("graph-rearrange")}</button>
+            {slider("spacing", 0, 80, 2)}
+            <div class="row graph-actions">
+              <button class="btn sm" onClick={() => { unpinAll(); for (const n of visible().nodes) { n.x = (Math.random() - 0.5) * 400; n.y = (Math.random() - 0.5) * 400; n.vx = 0; n.vy = 0; } alpha = 1; touched = false; fitted = false; kick(); }}>{t("graph-rearrange")}</button>
+              <Show when={pinCount()}><button class="btn sm" onClick={unpinAll}>{t("graph-unpin-all", { count: pinCount() })}</button></Show>
+            </div>
             {slider("nodeSize", 4, 16)}
             {slider("edgeWidth", 0.5, 6, 0.1)}
             {slider("edgeOpacity", 0.1, 0.9, 0.05)}
