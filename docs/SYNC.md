@@ -21,7 +21,7 @@ For every file it compares the local file, the remote file and the state at the 
 | unchanged | deleted | by default: upload it again. With "Sync deletions too": move local file to `.nosidian/trash/sync-<time>/` |
 | changed | deleted | upload (the edit wins) |
 | deleted | changed | download (the edit wins) |
-| changed | changed | notes: keep local, save the other as `Name (conflict 2026-11-28 2040 Android).md`; app data in `.nosidian/*.json`: newer wins, the other copy goes to `.nosidian/sync/conflicts/` |
+| changed | changed | notes: keep local, save the other as `Name (conflict 2026-11-28 2040 Android).md`; app data in `.nosidian/*.json` (shelf, flashcards, dashboards...): both versions are merged, keeping the items of both sides (same id: later `updatedAt` wins; same plain setting: the newer file wins), and the other copy also goes to `.nosidian/sync/conflicts/` |
 
 What syncs: every visible file, `.nosidian/<name>.json` (flashcards, projects, people, ...) and `.nosidian/assets/`. What does not: `.nosidian/workspace.json` (open tabs), `vault.json`, history, trash, the sync folder, dot folders such as `.git` and `.obsidian`, temp files, and files above the size limit (50 MB by default).
 

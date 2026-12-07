@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/nosidian-core", "crates/nosidian-i18n", "crates/tauri-plugin-nosidian-device", "src-tauri"]
 
 [workspace.package]
-version = "1.3.3"
+version = "1.3.4"
 edition = "2021"
 license = "MIT"
 rust-version = "1.80"
