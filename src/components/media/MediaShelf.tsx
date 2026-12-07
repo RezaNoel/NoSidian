@@ -5,8 +5,8 @@ import { For, Show, createEffect, createMemo, createResource, createSignal, crea
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, BookmarkPlus, CalendarDays, Camera, Check, Clapperboard, Dices, Ellipsis, FileStack, FileText,
   Film, Hash, Hourglass, ImagePlus, Layers, Library, Link, ListChecks, ListVideo, Minus, MonitorPlay, NotebookPen, PenLine, Plus, Quote,
-  Search, Share2, SkipForward, Star, Tablet, Target, Timer, Trash2, Trophy, Tv, Unlink, UserRound, Video, X,
-  Building2, ChevronDown, CircleCheck, Feather, FilePlus, Languages, LibraryBig, ListOrdered, MessageSquareText, Sparkle, Tags, UserRoundPlus, Users,
+  Search, Share2, SkipForward, Star, Tablet, Target, Timer, Trash2, Trophy, Tv, Unlink, UserRound, X,
+  Building2, ChevronDown, CircleCheck, FilePlus, LibraryBig, ListOrdered, MessageSquareText, Sparkle, UserRoundPlus, Users,
 } from "lucide-solid";
 import { shareImage } from "../../backend/share";
 import { blobUrl } from "../../lib/attachments";
@@ -162,7 +162,6 @@ function Cover(props: { title: string; sub?: string; kind: Kind; series?: boolea
   return (
     <div class="cover" classList={{ poster: props.kind === "cinema", "has-image": !!props.image && !!url() }} style={{ "--cover": coverColor(props.title || "?") }} aria-hidden="true">
       <Show when={props.image && url()}>{(u) => <img class="cover-img" src={u()} alt="" draggable={false} />}</Show>
-      <span class="cover-icon">{props.kind === "books" ? <Library /> : props.series ? <Tv /> : <Clapperboard />}</span>
       <strong dir="auto">{props.title}</strong>
       <Show when={props.sub}><span class="cover-sub" dir="auto">{props.sub}</span></Show>
       <Show when={props.progress !== undefined && props.progress > 0 && props.progress < 100}><span class="cover-progress" style={{ width: `${props.progress}%` }} /></Show>
@@ -176,7 +175,7 @@ const EntryCover = (props: { e: Entry; sub?: boolean; progress?: boolean }) => (
 
 /** A form field with a small icon before its label. */
 function F(props: { icon: JSX.Element; label: string; children: JSX.Element; class?: string }) {
-  return <label class={`field mf ${props.class ?? ""}`}><span>{props.icon}{props.label}</span>{props.children}</label>;
+  return <label class={`field mf ${props.class ?? ""}`}><span>{props.label}</span>{props.children}</label>;
 }
 
 /** Want / in progress / done, each with its icon. */
@@ -222,11 +221,6 @@ function ChipInput(props: { values: string[]; onChange: (v: string[]) => void; s
 
 const allGenres = () => [...new Set([...media.state.books, ...media.state.movies].flatMap((e) => genresOf(e.genre)))].sort((a, b) => a.localeCompare(b, locale()));
 
-const ROLE_ICON: Record<MediaCreditRole, () => JSX.Element> = {
-  director: () => <Video aria-hidden="true" />, cast: () => <Users aria-hidden="true" />, writer: () => <Feather aria-hidden="true" />,
-  studio: () => <Building2 aria-hidden="true" />, author: () => <Feather aria-hidden="true" />, translator: () => <Languages aria-hidden="true" />,
-  publisher: () => <Building2 aria-hidden="true" />,
-};
 const roleLabel = (r: MediaCreditRole) => t(`media-role-${r}` as "media-role-cast");
 
 /** Names already used for a role anywhere on the shelf, plus person notes. */
@@ -262,11 +256,14 @@ function CreditsEditor(props: { roles: MediaCreditRole[]; credits: MediaCredit[]
     items.push({ label: t("media-remove-item", { name: c.name }), icon: <X />, danger: true, sep: true, run: () => props.onChange(props.credits.filter((x) => x !== c)) });
     openMenu(ev, items);
   };
+  const [shown, setShown] = createSignal<MediaCreditRole[]>([]);
+  const visible = () => props.roles.filter((r, i) => i === 0 || of(r).length || shown().includes(r));
+  const hidden = () => props.roles.filter((r) => !visible().includes(r));
   return (
     <div class="credits">
-      <For each={props.roles}>{(r) => (
+      <For each={visible()}>{(r) => (
         <div class="credit-row">
-          <span class="credit-label">{ROLE_ICON[r]()}{roleLabel(r)}</span>
+          <span class="credit-label">{roleLabel(r)}</span>
           <ChipInput values={of(r).map((c) => c.name)} onChange={(v) => setRole(r, v)} suggestions={creditSuggestions(r)} label={roleLabel(r)} placeholder={t("media-add-name")}
             chip={(name) => {
               const c = () => of(r).find((x) => x.name === name)!;
@@ -282,6 +279,11 @@ function CreditsEditor(props: { roles: MediaCreditRole[]; credits: MediaCredit[]
             }} />
         </div>
       )}</For>
+      <Show when={hidden().length}>
+        <div class="add-row">
+          <For each={hidden()}>{(r) => <button type="button" class="btn sm ghost" onClick={() => setShown([...shown(), r])}><Plus />{roleLabel(r)}</button>}</For>
+        </div>
+      </Show>
       <Show when={props.hint}><p class="muted sm credits-hint">{t("media-credits-hint")}</p></Show>
     </div>
   );
@@ -341,17 +343,14 @@ function ChaptersSection(props: { b: BookEntry }) {
 function CollectionSection(props: { e: Entry; onOpen: (id: string) => void }) {
   const cols = () => collectionsOf(media.state, props.e.id);
   const [picking, setPicking] = createSignal<string | null>(null);
-  const addMenu = (ev: MouseEvent) => openMenu(ev, [
-    ...(media.state.collections ?? []).filter((c) => !c.ids.includes(props.e.id)).map((c) => ({ label: c.name, icon: <LibraryBig />, run: () => media.update((m) => toggleInCollection(m, c.id, props.e.id)) })),
-    { label: t("media-collection-new"), icon: <Plus />, sep: !!(media.state.collections ?? []).length, run: () => void newCollection([props.e.id]) },
-  ]);
+  const addMenu = (ev: MouseEvent) => collectionMenu(ev, props.e.id);
   return (
     <section class="stack">
       <div class="section-head">
         <h3 class="section-title"><LibraryBig aria-hidden="true" />{t("media-collection")}</h3>
         <button class="btn sm" aria-haspopup="menu" onClick={addMenu}><Plus />{t("media-collection-add")}</button>
       </div>
-      <For each={cols()} fallback={<p class="muted sm">{t("media-collection-empty")}</p>}>{(c) => (
+      <For each={cols()}>{(c) => (
         <CollectionCard c={c} current={props.e.id} onOpen={props.onOpen} onPick={() => setPicking(c.id)} />
       )}</For>
       <Show when={picking()} keyed>{(cid) => (
@@ -359,6 +358,13 @@ function CollectionSection(props: { e: Entry; onOpen: (id: string) => void }) {
       )}</Show>
     </section>
   );
+}
+
+function collectionMenu(ev: MouseEvent, id: string) {
+  openMenu(ev, [
+    ...(media.state.collections ?? []).filter((c) => !c.ids.includes(id)).map((c) => ({ label: c.name, icon: <LibraryBig />, run: () => media.update((m) => toggleInCollection(m, c.id, id)) })),
+    { label: t("media-collection-new"), icon: <Plus />, sep: !!(media.state.collections ?? []).length, run: () => void newCollection([id]) },
+  ]);
 }
 
 async function newCollection(ids: string[]): Promise<void> {
@@ -535,7 +541,7 @@ function AddEntry(props: { kind: Kind; onClose: () => void; onAdded: (id: string
             <summary><ChevronDown class="add-more-chev" aria-hidden="true" />{t("media-add-more")}<span class="muted sm">{t("media-optional")}</span></summary>
             <div class="stack add-more-body">
               <CreditsEditor roles={books ? ["author"] : ["director", "cast"]} credits={credits()} onChange={setCredits} />
-              <div class="field mf"><span><Tags />{t("media-genres")}</span><ChipInput values={genres()} onChange={setGenres} suggestions={allGenres()} label={t("media-genres")} placeholder={t("media-genre-add")} /></div>
+              <div class="field mf"><span>{t("media-genres")}</span><ChipInput values={genres()} onChange={setGenres} suggestions={allGenres()} label={t("media-genres")} placeholder={t("media-genre-add")} /></div>
               <div class="form-grid">
                 <Show when={books}><F icon={<FileStack />} label={t("media-pages")}><input class="input num" type="number" min="1" value={pages()} onInput={(e) => setPages(int(e.currentTarget.value, 1))} /></F></Show>
                 <Show when={!books}><F icon={<CalendarDays />} label={t("media-year")}><input class="input num" inputmode="numeric" value={year()} onInput={(e) => setYear(e.currentTarget.value)} /></F></Show>
@@ -834,12 +840,14 @@ function EntryDetail(props: { id: string; onClose: () => void; onOpen: (id: stri
         const series = () => !book() && mv().mediaType === "series";
         const rank = () => rankOf(kind(), e().id);
         let editRef!: HTMLDetailsElement;
+        const [showChapters, setShowChapters] = createSignal(false);
+        const [pickingRelated, setPickingRelated] = createSignal(false);
         const openEdit = () => { editRef.open = true; requestAnimationFrame(() => editRef.scrollIntoView({ behavior: "smooth", block: "start" })); };
         const text = (k: string) => (ev: Event & { currentTarget: HTMLInputElement | HTMLTextAreaElement }) => patchEntry(e(), { [k]: ev.currentTarget.value });
         const more = (ev: MouseEvent) => openMenu(ev, [
           { label: e().cover ? t("media-cover-change") : t("media-cover-choose"), icon: <ImagePlus />, run: () => void chooseCover(e()) },
           ...(e().cover ? [{ label: t("media-cover-remove"), icon: <X />, run: () => clearCover(e()) }] : []),
-          { label: t("media-share"), icon: <Share2 />, run: () => void shareEntry(e()) },
+          { label: t("media-share"), icon: <Share2 />, sep: true, run: () => void shareEntry(e()) },
           { label: t("action-delete"), icon: <Trash2 />, danger: true, sep: true, run: () => void deleteEntry(e()).then((ok) => ok && props.onClose()) },
         ]);
         const setType = (s: boolean) => {
@@ -850,17 +858,17 @@ function EntryDetail(props: { id: string; onClose: () => void; onOpen: (id: stri
         };
         const metaBits = () => {
           const x = e();
-          const bits: { icon: JSX.Element; text: string }[] = [{ icon: <KindIcon entry={x} />, text: kindText(x) }];
+          const bits: string[] = [kindText(x)];
           if (isBookEntry(x)) {
-            if (x.author) bits.push({ icon: <Feather />, text: x.author });
-            if (x.totalPages) bits.push({ icon: <FileStack />, text: t("media-pages-n", { n: x.totalPages }) });
+            if (x.author) bits.push(x.author);
+            if (x.totalPages) bits.push(t("media-pages-n", { n: x.totalPages }));
           } else {
-            if (x.year) bits.push({ icon: <CalendarDays />, text: x.year });
-            if (x.director) bits.push({ icon: <Video />, text: x.director });
-            if (x.mediaType === "series") bits.push({ icon: <Layers />, text: t("media-seasons-n", { n: seasonCounts(x).length }) });
-            else if (x.runtimeMin) bits.push({ icon: <Timer />, text: t("media-minutes", { n: x.runtimeMin }) });
+            if (x.year) bits.push(x.year);
+            if (x.director) bits.push(x.director);
+            if (x.mediaType === "series") bits.push(t("media-seasons-n", { n: seasonCounts(x).length }));
+            else if (x.runtimeMin) bits.push(t("media-minutes", { n: x.runtimeMin }));
           }
-          if (x.genre) bits.push({ icon: <Tags />, text: genresOf(x.genre).join(" · ") });
+          bits.push(...genresOf(x.genre));
           return bits;
         };
         const dates = () => {
@@ -883,7 +891,7 @@ function EntryDetail(props: { id: string; onClose: () => void; onOpen: (id: stri
               </div>
               <div class="stack detail-main">
                 <ul class="detail-meta">
-                  <For each={metaBits()}>{(b) => <li>{b.icon}<span dir="auto">{b.text}</span></li>}</For>
+                  <For each={metaBits()}>{(b) => <li dir="auto">{b}</li>}</For>
                 </ul>
                 <StatusPicker kind={kind()} value={e().status} onPick={(s) => setStatus(e(), s)} />
                 <Show when={book()}><PageStepper b={bk()} /></Show>
@@ -898,7 +906,6 @@ function EntryDetail(props: { id: string; onClose: () => void; onOpen: (id: stri
                   <button class="btn sm best-btn" classList={{ on: !!rank() }} aria-pressed={!!rank()} title={rank() ? t("media-best-rank", { rank: rank()! }) : t("media-best-add")} onClick={() => toggleBest(kind(), e().id)}>
                     <Trophy /><span class="best-label">{rank() ? t("media-best-rank", { rank: rank()! }) : t("media-best-add")}</span>
                   </button>
-                  <button class="icon-btn" title={t("media-share")} aria-label={t("media-share")} onClick={() => void shareEntry(e())}><Share2 /></button>
                   <button class="icon-btn" title={t("media-more")} aria-label={t("media-more")} aria-haspopup="menu" onClick={more}><Ellipsis /></button>
                 </div>
                 <Show when={dates()}><p class="muted sm detail-dates"><CalendarDays aria-hidden="true" />{dates()}</p></Show>
@@ -909,9 +916,20 @@ function EntryDetail(props: { id: string; onClose: () => void; onOpen: (id: stri
               <h3 class="section-title"><Users aria-hidden="true" />{t("media-people")}</h3>
               <CreditsEditor roles={book() ? BOOK_ROLES : CINEMA_ROLES} credits={creditsOf(e())} onChange={(c) => setEntry(withCredits(copy(e()), c))} hint />
             </section>
-            <Show when={book()}><ChaptersSection b={bk()} /></Show>
-            <CollectionSection e={e()} onOpen={props.onOpen} />
-            <RelatedSection e={e()} onOpen={props.onOpen} />
+            <Show when={book() && (bk().chapters?.length || showChapters())}><ChaptersSection b={bk()} /></Show>
+            <Show when={collectionsOf(media.state, e().id).length}><CollectionSection e={e()} onOpen={props.onOpen} /></Show>
+            <Show when={(e().related ?? []).length}><RelatedSection e={e()} onOpen={props.onOpen} /></Show>
+            <Show when={(book() && !bk().chapters?.length && !showChapters()) || !collectionsOf(media.state, e().id).length || !(e().related ?? []).length}>
+              <div class="add-row" role="group" aria-label={t("media-add-more")}>
+                <Show when={book() && !bk().chapters?.length && !showChapters()}><button class="btn sm ghost" onClick={() => setShowChapters(true)}><Plus />{t("media-chapter-add")}</button></Show>
+                <Show when={!collectionsOf(media.state, e().id).length}><button class="btn sm ghost" aria-haspopup="menu" onClick={(ev) => collectionMenu(ev, e().id)}><Plus />{t("media-collection-add")}</button></Show>
+                <Show when={!(e().related ?? []).length}><button class="btn sm ghost" onClick={() => setPickingRelated(true)}><Plus />{t("media-related-add")}</button></Show>
+              </div>
+            </Show>
+            <Show when={pickingRelated()}>
+              <TitlePicker title={t("media-related-pick")} exclude={e().id} isOn={(id) => (e().related ?? []).includes(id)} onClose={() => setPickingRelated(false)}
+                toggle={(id) => media.update((m) => ((e().related ?? []).includes(id) ? unlinkEntries(m, e().id, id) : linkEntries(m, e().id, id)))} />
+            </Show>
             <QuotesSection e={e()} />
             <details class="detail-more" ref={editRef}>
               <summary><PenLine aria-hidden="true" />{t("media-edit-info")}</summary>
@@ -930,7 +948,7 @@ function EntryDetail(props: { id: string; onClose: () => void; onOpen: (id: stri
                 </Show>
                 <Show when={!book()}><F icon={<Timer />} label={series() ? t("media-episode-runtime") : t("media-runtime")}><input class="input num" type="number" min="0" value={mv().runtimeMin || ""} onChange={(ev) => patchEntry(e(), { runtimeMin: Math.max(0, Number(ev.currentTarget.value) || 0) })} /></F></Show>
               </div>
-              <div class="field mf"><span><Tags />{t("media-genres")}</span><ChipInput values={genresOf(e().genre)} onChange={(v) => patchEntry(e(), { genre: joinGenres(v) })} suggestions={allGenres()} label={t("media-genres")} placeholder={t("media-genre-add")} /></div>
+              <div class="field mf"><span>{t("media-genres")}</span><ChipInput values={genresOf(e().genre)} onChange={(v) => patchEntry(e(), { genre: joinGenres(v) })} suggestions={allGenres()} label={t("media-genres")} placeholder={t("media-genre-add")} /></div>
               <ExtraFields e={e()} />
               <F icon={<NotebookPen />} label={t("media-notes")}><textarea class="input" dir="auto" rows="3" value={e().notes} onChange={text("notes")} /></F>
             </details>
@@ -992,7 +1010,7 @@ function ShelfItem(props: { e: Entry; open: (id: string) => void }) {
       <Show when={rankOf(kind(), props.e.id)}>{(r) => <span class="rank-badge"><Trophy aria-hidden="true" />{num(r())}</span>}</Show>
       <span class="shelf-title" dir="auto">{props.e.title}</span>
       <span class="shelf-meta">
-        <StatusIcon status={props.e.status} class="inline-ic" /><span class="ellipsis">{progressText(props.e)}</span>
+        <span class="ellipsis">{progressText(props.e)}</span>
         <Show when={props.e.rating}><Stars small label="" value={props.e.rating} /></Show>
       </span>
     </button>
@@ -1127,7 +1145,7 @@ export default function MediaShelf() {
           <For each={["all", ...(kind() === "books" ? BOOK_STATUSES : MOVIE_STATUSES), "collections", "best"]}>
             {(s) => (
               <button class="chip" classList={{ "chip-best": s === "best" }} role="tab" aria-selected={filter() === s} onClick={() => setFilter(s)}>
-                {s === "best" ? <Trophy aria-hidden="true" /> : s === "collections" ? <LibraryBig aria-hidden="true" /> : s === "all" ? (kind() === "books" ? <Library aria-hidden="true" /> : <Clapperboard aria-hidden="true" />) : <StatusIcon status={s} />}
+                {s === "best" ? <Trophy aria-hidden="true" /> : s === "collections" ? <LibraryBig aria-hidden="true" /> : s === "all" ? null : <StatusIcon status={s} />}
                 <span>{s === "all" ? t("media-all") : s === "best" ? t("media-best") : s === "collections" ? t("media-collections") : statusLabel(kind(), s)}</span><span class="count">{num(count(s))}</span>
               </button>
             )}
