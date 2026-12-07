@@ -2,14 +2,14 @@
 // Drive, a WebDAV server or a private GitHub repository, or leave it off
 // (folder sync tools work too).
 import { For, Show, createSignal, onMount } from "solid-js";
-import { Cloud, CloudOff, FolderSync, GitBranch, GitMerge, HardDrive, LogIn, LogOut, RefreshCw, Server } from "lucide-solid";
+import { Cloud, CloudOff, FolderSync, GitBranch, GitMerge, HardDrive, LogIn, LogOut, RefreshCw, Server, Undo2 } from "lucide-solid";
 import { locale, t } from "../../i18n";
 import { backend } from "../../backend";
 import { inTauri } from "../../state/backend";
 import { setOverlay, toast } from "../../state/ui";
 import { isWeb } from "../../web/env";
 import {
-  cancelDriveSignIn, cancelGithubSignIn, configureSync, connectDrive, connectGithub, connectWebdav, disconnectDrive, disconnectGithub, disconnectWebdav,
+  cancelDriveSignIn, cancelGithubSignIn, configureSync, restoreSyncTrash, connectDrive, connectGithub, connectWebdav, disconnectDrive, disconnectGithub, disconnectWebdav,
   driveAuthUrl, driveStatus, githubCode, githubStatus,
   lastReport, refreshSyncInfo, remoteVaults, syncBusy, syncInfo, syncMessage, syncNow, syncPhase, syncPrefs, syncReady,
   type RemoteVault, type SyncProvider,
@@ -245,6 +245,9 @@ function SyncControls(props: { web?: boolean }) {
       <Show when={syncMessage()}><p class="hint" classList={{ "sync-warn": syncPhase() === "error" }} role="status">{syncMessage()}</p></Show>
       <Show when={report()?.skipped.length}><p class="hint">{t("sync-skipped", { count: report()!.skipped.length, mb: syncInfo()?.config.maxMb ?? 50 })}</p></Show>
       <Toggle label={t("sync-auto")} hint={t("sync-auto-help")} checked={syncPrefs.state.auto} onChange={(v) => syncPrefs.update((p) => { p.auto = v; })} />
+      <Show when={!props.web}>
+        <Toggle label={t("sync-deletes")} hint={t("sync-deletes-help")} checked={!!syncInfo()?.config.syncDeletes} onChange={(v) => void configureSync({ syncDeletes: v })} />
+      </Show>
       <div class="set-row">
         <label class="set-label" for="sync-every"><span>{t("sync-every")}</span></label>
         <div class="set-control">
@@ -264,6 +267,9 @@ function SyncControls(props: { web?: boolean }) {
       </div>
       </Show>
       <Show when={!props.web}><p class="hint">{t("sync-conflict-help")}</p></Show>
+      <Show when={!props.web}>
+        <button type="button" class="btn sm wb-self-start" onClick={() => void restoreSyncTrash()}><Undo2 />{t("sync-restore")}</button>
+      </Show>
     </div>
   );
 }

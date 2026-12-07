@@ -17,15 +17,20 @@ For every file it compares the local file, the remote file and the state at the 
 | --- | --- | --- |
 | changed | unchanged | upload |
 | unchanged | changed | download |
-| deleted | unchanged | delete remote (Drive bin, 30 days) |
-| unchanged | deleted | move local file to `.nosidian/trash/` |
+| deleted | unchanged | by default: download it again. With "Sync deletions too": delete remote (Drive bin 30 days, WebDAV `.nosidian-trash/`, GitHub history) |
+| unchanged | deleted | by default: upload it again. With "Sync deletions too": move local file to `.nosidian/trash/sync-<time>/` |
 | changed | deleted | upload (the edit wins) |
 | deleted | changed | download (the edit wins) |
 | changed | changed | notes: keep local, save the other as `Name (conflict 2026-11-28 2040 Android).md`; app data in `.nosidian/*.json`: newer wins, the other copy goes to `.nosidian/sync/conflicts/` |
 
 What syncs: every visible file, `.nosidian/<name>.json` (flashcards, projects, people, ...) and `.nosidian/assets/`. What does not: `.nosidian/workspace.json` (open tabs), `vault.json`, history, trash, the sync folder, dot folders such as `.git` and `.obsidian`, temp files, and files above the size limit (50 MB by default).
 
-Safety: a run that would delete more than half of the tracked files (and more than 10) stops and asks first. Offline is not an error: local edits are found on the next run.
+Safety (1.3.3, after a first sync between a full PC vault and an empty phone vault trashed every PC file):
+- Sync only adds and updates by default. Deletions travel only when Settings › Sync › "Sync deletions too" is on.
+- The state records which cloud folder it belongs to (`remote`, e.g. `drive:<id>`). A state for another folder is ignored, and a run that ends after the folder was changed does not write its state.
+- Even with deletions on, a side that holds under a tenth of the remembered files (an empty new vault, an emptied or different cloud folder) is merged with, as on a first sync: nothing is deleted.
+- A run that would delete more than 25 files, or more than 5 files and a fifth of the vault, asks first. The dialog names the count on each side and lists files, and Cancel has the focus.
+- "Bring back files the last sync deleted" moves the newest `.nosidian/trash/sync-*` folder back (files that exist again stay in the trash). Offline is not an error: local edits are found on the next run.
 
 When it runs: when a vault opens, one minute after edits stop, every 5 minutes (configurable), when the app comes back to the front, and with the Sync now button or the cloud icon in the status bar.
 

@@ -1930,10 +1930,16 @@ sync-conflicts = { $count ->
     [one] A note changed on two devices. Both versions are kept.
    *[other] { $count } notes changed on two devices. Both versions are kept.
 }
-sync-mass-title = Delete many files?
-sync-mass-body = This sync would delete { $count } files, because they are gone on the other side. They go to the trash and can be brought back. Go ahead?
-sync-mass-confirm = Delete and sync
 sync-mass-stopped = Sync stopped so nothing was deleted. Check the cloud folder, or choose the folder again.
+sync-mass-title = Delete { $count } files?
+sync-mass-body = This sync wants to delete { $local } files on this device and { $remote } in the cloud. Only go ahead if you deleted them yourself on another device. They go to the trash and can be brought back.
+sync-mass-confirm = Delete { $count } files
+sync-mass-more = …and { $count } more
+sync-deletes = Sync deletions too
+sync-deletes-help = Off: sync only adds and updates files, and a file deleted on one device comes back from the other. On: deleting a file removes it on every device.
+sync-restore = Bring back files the last sync deleted
+sync-restore-done = Files brought back: { $count }
+sync-restore-none = Nothing to bring back
 sync-done-counts = Synced: { $up } sent, { $down } received
 sync-done-nothing = Everything is already in sync
 sync-status-title = Sync now

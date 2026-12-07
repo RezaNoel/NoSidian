@@ -1855,10 +1855,16 @@ export interface MessageArgs {
   "sync-conflict-help": undefined;
   "sync-some-failed": { count: string | number };
   "sync-conflicts": { count: string | number };
-  "sync-mass-title": undefined;
-  "sync-mass-body": { count: string | number };
-  "sync-mass-confirm": undefined;
   "sync-mass-stopped": undefined;
+  "sync-mass-title": { count: string | number };
+  "sync-mass-body": { local: string | number; remote: string | number };
+  "sync-mass-confirm": { count: string | number };
+  "sync-mass-more": { count: string | number };
+  "sync-deletes": undefined;
+  "sync-deletes-help": undefined;
+  "sync-restore": undefined;
+  "sync-restore-done": { count: string | number };
+  "sync-restore-none": undefined;
   "sync-done-counts": { down: string | number; up: string | number };
   "sync-done-nothing": undefined;
   "sync-status-title": undefined;
@@ -4689,10 +4695,16 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "sync-conflict-help",
   "sync-some-failed",
   "sync-conflicts",
+  "sync-mass-stopped",
   "sync-mass-title",
   "sync-mass-body",
   "sync-mass-confirm",
-  "sync-mass-stopped",
+  "sync-mass-more",
+  "sync-deletes",
+  "sync-deletes-help",
+  "sync-restore",
+  "sync-restore-done",
+  "sync-restore-none",
   "sync-done-counts",
   "sync-done-nothing",
   "sync-status-title",

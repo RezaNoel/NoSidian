@@ -11,6 +11,8 @@ export interface PromptRequest {
   kind: "prompt" | "confirm";
   title: string;
   body?: string;
+  /** Short list shown under the body (e.g. the files a sync would delete). */
+  items?: string[];
   value?: string;
   confirmLabel: string;
   danger?: boolean;
@@ -58,9 +60,9 @@ export function askText(title: string, value = "", confirmLabel: string): Promis
 }
 
 /** Ask a yes/no question. */
-export function askConfirm(title: string, body: string, confirmLabel: string, danger = true): Promise<boolean> {
+export function askConfirm(title: string, body: string, confirmLabel: string, danger = true, items?: string[]): Promise<boolean> {
   return new Promise((resolve) =>
-    ui.setDialog({ kind: "confirm", title, body, confirmLabel, danger, resolve: (v) => resolve(v === true) }),
+    ui.setDialog({ kind: "confirm", title, body, items, confirmLabel, danger, resolve: (v) => resolve(v === true) }),
   );
 }
 

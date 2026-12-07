@@ -63,6 +63,20 @@ pub struct SyncConfig {
     pub github_repo: Option<String>,
     /// Files above this size (MB) stay on this device.
     pub max_mb: u64,
+    /// Carry deletions between devices. Off: sync only adds and updates.
+    pub sync_deletes: bool,
+}
+
+impl SyncConfig {
+    /// Names the linked cloud folder; the sync state belongs to it.
+    fn remote_id(&self) -> String {
+        match self.provider.as_str() {
+            "drive" => format!("drive:{}", self.drive_folder_id.as_deref().unwrap_or("")),
+            "webdav" => format!("webdav:{}", self.webdav_folder.as_deref().unwrap_or("")),
+            "github" => format!("github:{}", self.github_repo.as_deref().unwrap_or("")),
+            _ => String::new(),
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -167,7 +181,7 @@ pub fn sync_configure(state: State<'_, AppState>, config: SyncConfig) -> CmdResu
     let old = load_config(&root);
     let mut next = config;
     next.max_mb = next.max_mb.clamp(1, 2000);
-    let relinked = old.provider != next.provider || old.drive_folder_id != next.drive_folder_id || old.webdav_folder != next.webdav_folder || old.github_repo != next.github_repo;
+    let relinked = old.remote_id() != next.remote_id() || old.provider != next.provider || old.drive_folder_id != next.drive_folder_id || old.webdav_folder != next.webdav_folder || old.github_repo != next.github_repo;
     let dir = sync_dir(&root);
     write_json_atomic(&dir.join("config.json"), &next)?;
     if relinked {
@@ -243,6 +257,14 @@ pub fn sync_remote_vaults(app: AppHandle, g: State<'_, Google>, gh: State<'_, Gi
     }
 }
 
+/// Put back the files the last sync moved to `.nosidian/trash/sync-<time>/`.
+/// A file that exists again is left in the trash. Returns how many came back.
+#[tauri::command(async)]
+pub fn sync_restore_trash(state: State<'_, AppState>) -> CmdResult<usize> {
+    let root = active_root(&state)?;
+    engine::restore_last_trash(&root).map_err(internal)
+}
+
 /// Stop the running sync after the file in hand.
 #[tauri::command]
 pub fn sync_cancel(runner: State<'_, SyncRunner>) {
@@ -263,7 +285,15 @@ pub fn sync_run(app: AppHandle, state: State<'_, AppState>, g: State<'_, Google>
         let mut st: SyncState = read_or_default(&state_path);
         let device = label.rsplit(' ').next().unwrap_or("").chars().take(40).collect::<String>();
         runner.cancel.store(false, Ordering::SeqCst);
-        let opts = SyncOptions { conflict_label: label, max_bytes: config.max_mb * 1024 * 1024, allow_mass_delete, now_ms: now_ms(), cancel: Some(runner.cancel.clone()) };
+        let mut opts = SyncOptions {
+            conflict_label: label,
+            max_bytes: config.max_mb * 1024 * 1024,
+            allow_mass_delete,
+            now_ms: now_ms(),
+            cancel: Some(runner.cancel.clone()),
+            remote_id: String::new(),
+            sync_deletes: config.sync_deletes,
+        };
         // Progress for the UI's bar: every stage change, and files at most ~8 times a second.
         let mut last_emit = std::time::Instant::now() - std::time::Duration::from_secs(1);
         let mut last_stage = "";
@@ -283,6 +313,7 @@ pub fn sync_run(app: AppHandle, state: State<'_, AppState>, g: State<'_, Google>
                     st = SyncState::default();
                 }
                 write_json_atomic(&dir.join("config.json"), &config)?;
+                opts.remote_id = config.remote_id();
                 engine::sync_with_progress(&root, &mut remote, &mut st, &opts, &mut progress)
             }
             "webdav" => {
@@ -294,6 +325,7 @@ pub fn sync_run(app: AppHandle, state: State<'_, AppState>, g: State<'_, Google>
                 }
                 let mut remote = Dav::new(&account, &folder);
                 remote.ensure_base().map_err(from_remote)?;
+                opts.remote_id = format!("{}{}", config.remote_id(), account.url);
                 engine::sync_with_progress(&root, &mut remote, &mut st, &opts, &mut progress)
             }
             "github" => {
@@ -302,12 +334,19 @@ pub fn sync_run(app: AppHandle, state: State<'_, AppState>, g: State<'_, Google>
                     st = SyncState::default();
                 }
                 write_json_atomic(&dir.join("config.json"), &config)?;
+                opts.remote_id = config.remote_id();
                 engine::sync_with_progress(&root, &mut remote, &mut st, &opts, &mut progress)
             }
             _ => return Err(err("sync-not-configured", "sync is off")),
         };
-        // Keep what was done even when the run stopped half way.
-        write_json_atomic(&state_path, &st)?;
+        // Keep what was done even when the run stopped half way, unless the
+        // person linked another folder (or provider) while it ran: that state
+        // belongs to the old folder and must not be used with the new one.
+        if load_config(&root).remote_id() == config.remote_id() {
+            write_json_atomic(&state_path, &st)?;
+        } else {
+            let _ = std::fs::remove_file(&state_path);
+        }
         outcome.map_err(|e| CommandError { code: leak(e.code()), detail: e.detail() })
     })();
     runner.busy.store(false, Ordering::SeqCst);
@@ -913,8 +952,22 @@ impl Remote for Dav {
         Ok(f)
     }
 
+    /// Never a hard delete: the file moves to `.nosidian-trash/<day>/` in the
+    /// vault folder (dot folders do not sync), where it can be taken back.
     fn remove(&mut self, file: &RemoteFile) -> Result<(), RemoteError> {
-        match self.req("DELETE", &self.file_url(&file.path)).call() {
+        let day = now_ms() / 86_400_000;
+        let mut dir = format!("{}.nosidian-trash/", self.vault_url);
+        self.mkcol(&dir)?;
+        dir.push_str(&format!("{day}/"));
+        self.mkcol(&dir)?;
+        let parts: Vec<&str> = file.path.split('/').collect();
+        for p in &parts[..parts.len() - 1] {
+            dir.push_str(&percent_encode_path(p));
+            dir.push('/');
+            self.mkcol(&dir)?;
+        }
+        let dest = format!("{dir}{}", percent_encode_path(parts[parts.len() - 1]));
+        match self.req("MOVE", &self.file_url(&file.path)).set("Destination", &dest).set("Overwrite", "T").call() {
             Ok(_) | Err(ureq::Error::Status(404, _)) => Ok(()),
             Err(e) => Err(transport(e)),
         }
