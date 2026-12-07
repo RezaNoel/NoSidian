@@ -748,6 +748,8 @@ export interface CinemaEntry {
   status: CinemaWatchStatus;
   director: string;
   year: string;
+  /** Series only: the last year it ran (year to yearEnd, e.g. 2022 to 2024). */
+  yearEnd?: string;
   genre: string;
   runtimeMin: number;
   episodesWatched: number;

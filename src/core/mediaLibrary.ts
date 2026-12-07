@@ -351,7 +351,7 @@ type: ${entry.mediaType}
 status: ${entry.status}
 director: ${entry.director || 'Unknown'}
 year: ${entry.year || ''}
-genre: ${entry.genre || ''}
+${entry.mediaType === 'series' && entry.yearEnd ? `year_end: ${entry.yearEnd}\n` : ''}genre: ${entry.genre || ''}
 rating: ${entry.rating}
 runtime_min: ${entry.runtimeMin || 0}
 tags: [cinema, ${entry.mediaType}]
@@ -360,7 +360,7 @@ tags: [cinema, ${entry.mediaType}]
 # ${entry.title}
 
 - **Type**: ${entry.mediaType === 'series' ? 'TV Series' : 'Feature Film'} · **Status**: \`${entry.status}\`
-- **Director / Creator**: ${entry.director || '—'} · **Year**: ${entry.year || '—'}
+- **Director / Creator**: ${entry.director || '—'} · **Year**: ${yearText(entry) || '—'}
 - **Personal Rating**: ${stars}
 ${creditLines(entry, [['cast', 'Cast'], ['writer', 'Writers'], ['studio', 'Studio']])}${entry.mediaType === 'series' ? `- **Episodes**: ${entry.episodesWatched} / ${entry.episodesTotal}${entry.seasons?.length ? ` · **Seasons**: ${entry.seasons.length}` : ''}\n` : ''}
 ## Takeaways & Review
@@ -438,6 +438,22 @@ export function withCredits<T extends CinemaEntry | BookEntry>(e: T, credits: Me
   return 'author' in e
     ? { ...e, credits: clean, author: names('author'), updatedAt: now }
     : { ...e, credits: clean, director: names('director'), updatedAt: now };
+}
+
+// ---------- Years ----------
+
+/** "2022" for a film, "2022–2024" for a series that ran over several years. */
+export function yearText(e: Pick<CinemaEntry, 'year' | 'yearEnd' | 'mediaType'>): string {
+  const a = (e.year ?? '').trim();
+  const b = e.mediaType === 'series' ? (e.yearEnd ?? '').trim() : '';
+  if (!b || b === a) return a;
+  return a ? `${a}\u2013${b}` : b;
+}
+
+/** Reads "2022-2024" (any dash) typed into one field as a start and an end year. */
+export function splitYearRange(s: string): { year: string; yearEnd?: string } {
+  const m = s.trim().match(/^(\S+?)\s*[-\u2013\u2014\u2212]\s*(\S+)$/);
+  return m ? { year: m[1], yearEnd: m[2] } : { year: s.trim() };
 }
 
 // ---------- Genres ----------

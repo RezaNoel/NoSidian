@@ -2174,7 +2174,7 @@ button.prop-chip svg { inline-size: 11px; block-size: 11px; }
 }
 
 /* Chips you type into: genres, people and companies */
-.chip-input {
+.chip-input { position: relative;
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-block-size: 38px; padding: 5px 6px; min-inline-size: 0;
   border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: rgb(var(--l3) / 0.6); cursor: text;
 }
@@ -2263,7 +2263,7 @@ button.part-no:hover { background: var(--hover); color: var(--text-primary); }
   .part-review-preview { padding-inline-start: 8px; }
   .season-block .part-list { padding-inline-start: 0; }
 }
-.chip-input-field::-webkit-calendar-picker-indicator { display: none !important; opacity: 0; }
+.chip-suggest { inset-inline-start: 0; inline-size: max(220px, 100%); max-inline-size: min(360px, 100%); }
 
 /* Calmer detail view: optional sections start as one quiet row of "add" buttons */
 .add-row { display: flex; flex-wrap: wrap; gap: 4px 6px; }
@@ -2290,3 +2290,6 @@ button.part-no:hover { background: var(--hover); color: var(--text-primary); }
 .cropper-controls .cropper-zoom { flex: 1; min-inline-size: 0; }
 .cropper-replace { margin-inline-end: auto; }
 .graph-actions { flex-wrap: wrap; gap: 6px; }
+.year-range { display: flex; align-items: center; gap: 6px; min-inline-size: 0; }
+.year-range .input { flex: 1 1 0; min-inline-size: 0; }
+.year-range-dash { color: var(--text-muted); flex: none; }

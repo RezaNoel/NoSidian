@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createCollection, creditsOf, genresOf, joinGenres, linkEntries, moveInCollection, normalizeMediaLibrary, removeEntry, seasonCounts,
   seasonPosition, seasonWatched, setSeasonEpisode, toggleInCollection, unlinkEntries, withCredits, withSeasons,
+  splitYearRange, yearText,
 } from "./mediaLibrary";
 import type { BookEntry, CinemaEntry, MediaLibraryState } from "./types";
 
@@ -70,5 +71,12 @@ describe("links, collections and credits", () => {
   it("splits and joins genres", () => {
     expect(genresOf("Sci-Fi · Thriller, sci-fi")).toEqual(["Sci-Fi", "Thriller"]);
     expect(joinGenres(["Drama", " ", "Crime"])).toBe("Drama, Crime");
+  });
+  it("shows a series' years as a range", () => {
+    expect(yearText(series({ year: "2022", yearEnd: "2024" }))).toBe("2022\u20132024");
+    expect(yearText(series({ year: "2022", yearEnd: "2022" }))).toBe("2022");
+    expect(yearText({ mediaType: "movie", year: "2010", yearEnd: "2012" })).toBe("2010");
+    expect(splitYearRange("2022 - 2024")).toEqual({ year: "2022", yearEnd: "2024" });
+    expect(splitYearRange("2019")).toEqual({ year: "2019" });
   });
 });

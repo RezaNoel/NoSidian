@@ -2,6 +2,7 @@
 // a favourite line) or a "best of my life" ranking. Drawn in the user's theme.
 import { locale, t } from "../../i18n";
 import type { BookEntry, CinemaEntry } from "../../core/types";
+import { yearText } from "../../core/mediaLibrary";
 import { blobUrl } from "../../lib/attachments";
 import { cardBytes, drawCover, fitLine, loadImage, newCard, roundRect, wrapText, type CardCtx } from "../../lib/cardCanvas";
 export { safeFileName as safeName } from "../../lib/cardCanvas";
@@ -13,7 +14,7 @@ export const isBook = (e: Entry): e is BookEntry => "author" in e;
 const COVERS = ["#35507a", "#6b4a3a", "#2f5d50", "#5a3f6b", "#7a5a2c", "#3e4a5c", "#6a3440", "#2c5566", "#4f5a2e", "#5c4a6e"];
 export const coverColor = (title: string) => { let h = 0; for (const c of title) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COVERS[h % COVERS.length]; };
 
-export const subtitle = (e: Entry) => (isBook(e) ? e.author : [e.year, e.director].filter(Boolean).join(" · "));
+export const subtitle = (e: Entry) => (isBook(e) ? e.author : [yearText(e), e.director].filter(Boolean).join(" · "));
 export const scoreText = (n: number) => n.toLocaleString(locale(), { maximumFractionDigits: 1 });
 
 async function coverImage(e: Entry): Promise<HTMLImageElement | null> {
