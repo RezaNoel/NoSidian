@@ -1,5 +1,5 @@
 // Prompt and confirm dialogs driven by askText()/askConfirm() in state/ui.
-import { Show, createSignal } from "solid-js";
+import { For, Show, createSignal } from "solid-js";
 import { t } from "../i18n";
 import { closeDialog, dialog } from "../state/ui";
 import { Modal } from "./Modal";
@@ -17,6 +17,9 @@ export function Dialogs() {
           <Modal title={d.title} onClose={() => closeDialog(null)} class="modal-sm">
             <form onSubmit={submit} class="dialog-form">
               <Show when={d.body}><p class="dialog-body" dir="auto">{d.body}</p></Show>
+              <Show when={d.items?.length}>
+                <ul class="dialog-items" dir="auto"><For each={d.items}>{(it) => <li>{it}</li>}</For></ul>
+              </Show>
               <Show when={d.kind === "prompt"}>
                 <input
                   class="input"
@@ -29,12 +32,12 @@ export function Dialogs() {
                 />
               </Show>
               <div class="dialog-actions">
-                <button type="button" class="btn" onClick={() => closeDialog(null)}>{t("action-cancel")}</button>
+                <button type="button" class="btn" onClick={() => closeDialog(null)} data-autofocus={d.kind === "confirm" && d.danger ? true : undefined}>{t("action-cancel")}</button>
                 <button
                   type="submit"
                   class={`btn ${d.danger ? "danger" : "primary"}`}
                   disabled={d.kind === "prompt" && !value().trim()}
-                  data-autofocus={d.kind === "confirm" ? true : undefined}
+                  data-autofocus={d.kind === "confirm" && !d.danger ? true : undefined}
                 >
                   {d.confirmLabel}
                 </button>

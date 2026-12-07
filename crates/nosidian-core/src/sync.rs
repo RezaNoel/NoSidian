@@ -14,6 +14,14 @@
 //!   syncs too, so nothing is lost. App data files in `.nosidian/` take the
 //!   newer version and keep the older one in `.nosidian/sync/conflicts/`.
 //!
+//! By default ([`SyncOptions::sync_deletes`] off) nothing is ever deleted:
+//! a file missing on one side is copied back to it. With deletions on, they
+//! only travel when the state clearly belongs to this cloud folder
+//! and both sides still hold some of the files it remembers. A first sync, a
+//! newly linked folder, a state written for another folder, or a side that
+//! holds none of the remembered files (an empty new vault, an emptied cloud
+//! folder) is a merge: every file is copied across and nothing is deleted.
+//!
 //! The state stores each file's hash, size and modification time, so files
 //! that did not change are not read again. Offline is not an error state of
 //! the vault: local edits are found on the next run by comparing with the
@@ -90,6 +98,10 @@ pub struct SyncState {
     pub files: BTreeMap<String, BaseEntry>,
     #[serde(default)]
     pub last_sync_ms: u64,
+    /// Which cloud folder these files were in sync with (see
+    /// [`SyncOptions::remote_id`]). Empty in states from before 1.3.3.
+    #[serde(default)]
+    pub remote: String,
 }
 
 #[derive(Debug, Clone)]
@@ -104,6 +116,12 @@ pub struct SyncOptions {
     /// Set from another thread to stop the run after the file in hand. Files
     /// already handled stay recorded, so the next run picks up the rest.
     pub cancel: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+    /// Names the cloud folder, e.g. "drive:<folder id>". A state written for
+    /// another folder is not trusted to delete anything.
+    pub remote_id: String,
+    /// Carry deletions to the other side. Off by default: sync then only
+    /// adds and updates, and a file gone on one side is copied back to it.
+    pub sync_deletes: bool,
 }
 
 impl SyncOptions {
@@ -132,8 +150,9 @@ pub struct SyncReport {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SyncError {
     Remote(RemoteError),
-    /// The run would delete `count` files; ask before doing it.
-    MassDelete { count: usize },
+    /// The run would delete `count` files (`local` of them on this device);
+    /// ask before doing it.
+    MassDelete { count: usize, local: usize, sample: Vec<String> },
     Io(String),
 }
 
@@ -154,7 +173,7 @@ impl SyncError {
     pub fn detail(&self) -> String {
         match self {
             SyncError::Remote(e) => e.detail.clone(),
-            SyncError::MassDelete { count } => count.to_string(),
+            SyncError::MassDelete { count, local, sample } => serde_json::json!({ "count": count, "local": local, "sample": sample }).to_string(),
             SyncError::Io(d) => d.clone(),
         }
     }
@@ -284,6 +303,57 @@ fn trash_local(root: &Path, rel: &str, now_ms: u64) -> std::io::Result<()> {
     fs::rename(&src, &dest)
 }
 
+/// Move the files of the newest `.nosidian/trash/sync-<time>/` folder back to
+/// where they were. Files that exist again stay in the trash. Returns how many
+/// came back.
+pub fn restore_last_trash(root: &Path) -> std::io::Result<usize> {
+    let trash = root.join(VAULT_DATA_DIR).join("trash");
+    let Ok(entries) = fs::read_dir(&trash) else { return Ok(0) };
+    let newest = entries
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            let t: u64 = name.strip_prefix("sync-")?.parse().ok()?;
+            Some((t, e.path()))
+        })
+        .max_by_key(|(t, _)| *t);
+    let Some((_, dir)) = newest else { return Ok(0) };
+    let mut n = 0;
+    let mut stack = vec![dir.clone()];
+    while let Some(d) = stack.pop() {
+        for e in fs::read_dir(&d)?.flatten() {
+            let p = e.path();
+            if e.file_type()?.is_dir() {
+                stack.push(p);
+                continue;
+            }
+            let Ok(rel) = p.strip_prefix(&dir) else { continue };
+            let dest = root.join(rel);
+            if dest.exists() {
+                continue;
+            }
+            if let Some(parent) = dest.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            fs::rename(&p, &dest)?;
+            n += 1;
+        }
+    }
+    // Drop the folder once it is empty (only empty folders are removed).
+    let mut dirs = vec![dir.clone()];
+    let mut i = 0;
+    while i < dirs.len() {
+        if let Ok(rd) = fs::read_dir(&dirs[i]) {
+            dirs.extend(rd.flatten().filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false)).map(|e| e.path()));
+        }
+        i += 1;
+    }
+    for d in dirs.iter().rev() {
+        let _ = fs::remove_dir(d);
+    }
+    Ok(n)
+}
+
 fn conflict_name(rel: &str, label: &str, taken: &dyn Fn(&str) -> bool) -> String {
     let (dir, name) = match rel.rsplit_once('/') {
         Some((d, n)) => (format!("{d}/"), n),
@@ -397,6 +467,11 @@ pub fn sync_with_progress(
         }
     }
     let mut ctx = Ctx { root, opts, report: SyncReport::default(), local, remote: remote_map };
+    if !trust_state(state, &ctx.local, &ctx.remote, &opts.remote_id) {
+        // Merge both sides as on a first sync: nothing can be deleted.
+        state.files.clear();
+    }
+    state.remote = opts.remote_id.clone();
 
     let paths: BTreeSet<String> = ctx.local.keys().chain(ctx.remote.keys()).chain(state.files.keys()).cloned().collect();
 
@@ -431,11 +506,11 @@ pub fn sync_with_progress(
                 }
             }
             (Some(h), None) => match base {
-                Some(b) if &b.hash == h => Plan::RemoveLocal,
+                Some(b) if &b.hash == h && opts.sync_deletes => Plan::RemoveLocal,
                 _ => Plan::Upload,
             },
             (None, Some(r)) => match base {
-                Some(b) if b.rev == r.rev => Plan::RemoveRemote,
+                Some(b) if b.rev == r.rev && opts.sync_deletes => Plan::RemoveRemote,
                 _ => Plan::Download,
             },
             (None, None) => Plan::Forget,
@@ -443,9 +518,11 @@ pub fn sync_with_progress(
         plans.push((rel.clone(), plan, lhash));
     }
 
-    let removals = plans.iter().filter(|(_, p, _)| matches!(p, Plan::RemoveLocal | Plan::RemoveRemote)).count();
-    if !opts.allow_mass_delete && removals > 10 && removals * 2 > state.files.len().max(1) {
-        return Err(SyncError::MassDelete { count: removals });
+    let local_removals = plans.iter().filter(|(_, p, _)| *p == Plan::RemoveLocal).count();
+    let removals = local_removals + plans.iter().filter(|(_, p, _)| *p == Plan::RemoveRemote).count();
+    if !opts.allow_mass_delete && needs_confirm(removals, state.files.len()) {
+        let sample = plans.iter().filter(|(_, p, _)| matches!(p, Plan::RemoveLocal | Plan::RemoveRemote)).take(8).map(|(r, _, _)| r.clone()).collect();
+        return Err(SyncError::MassDelete { count: removals, local: local_removals, sample });
     }
 
     // What the remote side looked like before this run, to undo the record
@@ -491,6 +568,38 @@ pub fn sync_with_progress(
     }
     state.last_sync_ms = opts.now_ms;
     Ok(ctx.report)
+}
+
+/// Remembered files that are notes or attachments (not app data documents).
+const MIN_TRUSTED: usize = 3;
+
+/// Whether the last-sync state may be used to tell deletions from new files.
+/// Not when it was written for another cloud folder, and not when one side
+/// holds none of the files it remembers: that side is a new or emptied vault
+/// (or the wrong folder), not one where every file was deleted on purpose.
+fn trust_state(state: &SyncState, local: &BTreeMap<String, LocalFile>, remote: &BTreeMap<String, RemoteFile>, remote_id: &str) -> bool {
+    if state.files.is_empty() {
+        return true;
+    }
+    if !state.remote.is_empty() && !remote_id.is_empty() && state.remote != remote_id {
+        return false;
+    }
+    let known: Vec<(&String, &BaseEntry)> = state.files.iter().filter(|(p, _)| !is_app_doc(p)).collect();
+    if known.len() < MIN_TRUSTED {
+        return true;
+    }
+    // At least a tenth of the remembered files must still be there, the cloud
+    // ones unchanged (a same-named note made elsewhere does not count).
+    let need = known.len().div_ceil(10);
+    let on_local = known.iter().filter(|(p, _)| local.contains_key(*p)).count();
+    let on_remote = known.iter().filter(|(p, b)| remote.get(*p).is_some_and(|r| r.rev == b.rev)).count();
+    on_local >= need && on_remote >= need
+}
+
+/// Ask before a run that deletes more than a handful of files, or a large
+/// part of the vault.
+fn needs_confirm(removals: usize, known: usize) -> bool {
+    removals > 25 || (removals > 5 && removals * 5 > known)
 }
 
 fn io(e: std::io::Error) -> SyncError {
@@ -681,7 +790,7 @@ mod tests {
     }
 
     fn opts() -> SyncOptions {
-        SyncOptions { conflict_label: "2026-11-28 2040 Phone".into(), max_bytes: 1 << 20, allow_mass_delete: false, now_ms: 1, cancel: None }
+        SyncOptions { conflict_label: "2026-11-28 2040 Phone".into(), max_bytes: 1 << 20, allow_mass_delete: false, now_ms: 1, cancel: None, remote_id: "mem:1".into(), sync_deletes: true }
     }
 
     fn write(root: &Path, rel: &str, body: &str) {
@@ -883,21 +992,176 @@ mod tests {
     #[test]
     fn offline_stops_and_mass_delete_asks() {
         let a = tempfile::tempdir().unwrap();
+        let b = tempfile::tempdir().unwrap();
         let mut remote = Mem::default();
-        let mut s = SyncState::default();
-        for i in 0..20 {
+        let (mut sa, mut sb) = (SyncState::default(), SyncState::default());
+        for i in 0..40 {
             write(a.path(), &format!("n{i}.md"), "x");
         }
-        sync(a.path(), &mut remote, &mut s, &opts()).unwrap();
+        sync(a.path(), &mut remote, &mut sa, &opts()).unwrap();
+        sync(b.path(), &mut remote, &mut sb, &opts()).unwrap();
         remote.offline = true;
-        assert!(matches!(sync(a.path(), &mut remote, &mut s, &opts()), Err(SyncError::Remote(e)) if e.code == "offline"));
+        assert!(matches!(sync(a.path(), &mut remote, &mut sa, &opts()), Err(SyncError::Remote(e)) if e.code == "offline"));
         remote.offline = false;
-        remote.files.clear(); // someone emptied the cloud folder
-        assert!(matches!(sync(a.path(), &mut remote, &mut s, &opts()), Err(SyncError::MassDelete { count: 20 })));
-        assert!(a.path().join("n0.md").exists());
+        // Thirty deleted on B (ten stay): A asks before trashing them.
+        for i in 0..30 {
+            fs::remove_file(b.path().join(format!("n{i}.md"))).unwrap();
+        }
+        assert!(matches!(sync(b.path(), &mut remote, &mut sb, &opts()), Err(SyncError::MassDelete { count: 30, local: 0, .. })));
         let mut o = opts();
         o.allow_mass_delete = true;
-        assert_eq!(sync(a.path(), &mut remote, &mut s, &o).unwrap().removed_local, 20);
+        assert_eq!(sync(b.path(), &mut remote, &mut sb, &o).unwrap().removed_remote, 30);
+        let e = sync(a.path(), &mut remote, &mut sa, &opts()).unwrap_err();
+        assert!(matches!(&e, SyncError::MassDelete { count: 30, local: 30, sample } if sample.len() == 8));
+        assert!(e.detail().contains("\"local\":30"));
+        assert!(a.path().join("n0.md").exists());
+        assert_eq!(sync(a.path(), &mut remote, &mut sa, &o).unwrap().removed_local, 30);
+        assert_eq!(read(a.path(), ".nosidian/trash/sync-1/n0.md").as_deref(), Some("x"));
+        assert!(a.path().join("n35.md").exists());
+    }
+
+    /// The reported bug: files on the PC, an empty vault on the phone.
+    #[test]
+    fn empty_vault_never_wipes_the_other_side() {
+        let pc = tempfile::tempdir().unwrap();
+        let phone = tempfile::tempdir().unwrap();
+        let mut remote = Mem::default();
+        let mut spc = SyncState::default();
+        for i in 0..30 {
+            write(pc.path(), &format!("Notes/n{i}.md"), &format!("note {i}"));
+        }
+        sync(pc.path(), &mut remote, &mut spc, &opts()).unwrap();
+        // The phone kept a state from an earlier vault, but its folder is empty now.
+        let mut sphone = spc.clone();
+        let mut o = opts();
+        o.allow_mass_delete = true; // even when the person presses "go ahead"
+        let r = sync(phone.path(), &mut remote, &mut sphone, &o).unwrap();
+        assert_eq!((r.removed_remote, r.downloaded), (0, 30));
+        assert_eq!(remote.files.len(), 30);
+        let r = sync(pc.path(), &mut remote, &mut spc, &o).unwrap();
+        assert_eq!(r.removed_local, 0);
+        assert_eq!(read(pc.path(), "Notes/n7.md").as_deref(), Some("note 7"));
+    }
+
+    /// A cloud folder that holds none of the remembered files (emptied, or a
+    /// different vault's folder) is merged with, never mirrored.
+    #[test]
+    fn empty_or_foreign_cloud_folder_is_merged() {
+        let pc = tempfile::tempdir().unwrap();
+        let mut remote = Mem::default();
+        let mut s = SyncState::default();
+        for i in 0..30 {
+            write(pc.path(), &format!("n{i}.md"), "x");
+        }
+        sync(pc.path(), &mut remote, &mut s, &opts()).unwrap();
+        // The folder now holds another device's sample notes only.
+        let mut other = Mem::default();
+        other.put("Welcome.md", "hi");
+        other.put("n3.md", "phone text");
+        let mut o = opts();
+        o.allow_mass_delete = true;
+        // Same folder id (the person emptied it, then the phone added its
+        // sample note and a daily note named like one of ours): nothing is deleted.
+        let mut emptied = Mem::default();
+        emptied.put("Welcome.md", "hi");
+        emptied.put("n5.md", "today");
+        let mut s2 = s.clone();
+        let r = sync(pc.path(), &mut emptied, &mut s2, &o).unwrap();
+        assert_eq!(r.removed_local, 0);
+        assert_eq!(emptied.files.len(), 32);
+        assert_eq!(read(pc.path(), "n5.md").as_deref(), Some("x"));
+        // Another folder id: the state is not used at all, same names conflict.
+        o.remote_id = "mem:2".into();
+        let r = sync(pc.path(), &mut other, &mut s, &o).unwrap();
+        assert_eq!(r.removed_local, 0);
+        assert_eq!(read(pc.path(), "n3.md").as_deref(), Some("x"));
+        assert_eq!(r.conflicts.len(), 1);
+        assert_eq!(read(pc.path(), "Welcome.md").as_deref(), Some("hi"));
+        assert_eq!(s.remote, "mem:2");
+    }
+
+    /// A state written for another folder (provider switched while a run was
+    /// going) must not delete, even when the new folder shares a few names.
+    #[test]
+    fn state_from_another_folder_is_ignored() {
+        let pc = tempfile::tempdir().unwrap();
+        let mut old = Mem::default();
+        let mut s = SyncState::default();
+        for i in 0..30 {
+            write(pc.path(), &format!("n{i}.md"), "x");
+        }
+        sync(pc.path(), &mut old, &mut s, &opts()).unwrap();
+        assert_eq!(s.remote, "mem:1");
+        let mut new = Mem::default();
+        new.put("n0.md", "x");
+        let mut o = opts();
+        o.remote_id = "drive:other".into();
+        o.allow_mass_delete = true;
+        let r = sync(pc.path(), &mut new, &mut s, &o).unwrap();
+        assert_eq!(r.removed_local, 0);
+        assert_eq!(new.files.len(), 30);
+    }
+
+    #[test]
+    fn last_sync_trash_comes_back() {
+        let a = tempfile::tempdir().unwrap();
+        write(a.path(), ".nosidian/trash/sync-5/old.md", "old");
+        write(a.path(), ".nosidian/trash/sync-9/Notes/n.md", "n");
+        write(a.path(), ".nosidian/trash/sync-9/kept.md", "trash copy");
+        write(a.path(), "kept.md", "new");
+        assert_eq!(restore_last_trash(a.path()).unwrap(), 1);
+        assert_eq!(read(a.path(), "Notes/n.md").as_deref(), Some("n"));
+        assert_eq!(read(a.path(), "kept.md").as_deref(), Some("new"));
+        assert_eq!(read(a.path(), ".nosidian/trash/sync-9/kept.md").as_deref(), Some("trash copy"));
+        assert!(!a.path().join("old.md").exists());
+    }
+
+    #[test]
+    fn add_only_by_default() {
+        let a = tempfile::tempdir().unwrap();
+        let b = tempfile::tempdir().unwrap();
+        let mut remote = Mem::default();
+        let (mut sa, mut sb) = (SyncState::default(), SyncState::default());
+        let mut o = opts();
+        o.sync_deletes = false;
+        write(a.path(), "x.md", "x");
+        write(b.path(), "y.md", "y");
+        sync(a.path(), &mut remote, &mut sa, &o).unwrap();
+        sync(b.path(), &mut remote, &mut sb, &o).unwrap();
+        sync(a.path(), &mut remote, &mut sa, &o).unwrap();
+        assert!(a.path().join("y.md").exists() && b.path().join("x.md").exists());
+        // Deleted on A: comes back from the cloud, B keeps it.
+        fs::remove_file(a.path().join("x.md")).unwrap();
+        let r = sync(a.path(), &mut remote, &mut sa, &o).unwrap();
+        assert_eq!((r.removed_remote, r.downloaded), (0, 1));
+        assert_eq!(read(a.path(), "x.md").as_deref(), Some("x"));
+        // Gone from the cloud: B sends it again instead of deleting it.
+        remote.files.remove("y.md");
+        let r = sync(b.path(), &mut remote, &mut sb, &o).unwrap();
+        assert_eq!((r.removed_local, r.uploaded), (0, 1));
+        assert!(b.path().join("y.md").exists() && remote.get("y.md").is_some());
+    }
+
+    #[test]
+    fn few_deletes_need_no_question() {
+        let a = tempfile::tempdir().unwrap();
+        let b = tempfile::tempdir().unwrap();
+        let mut remote = Mem::default();
+        let (mut sa, mut sb) = (SyncState::default(), SyncState::default());
+        for i in 0..40 {
+            write(a.path(), &format!("n{i}.md"), "x");
+        }
+        sync(a.path(), &mut remote, &mut sa, &opts()).unwrap();
+        sync(b.path(), &mut remote, &mut sb, &opts()).unwrap();
+        for i in 0..4 {
+            fs::remove_file(b.path().join(format!("n{i}.md"))).unwrap();
+        }
+        sync(b.path(), &mut remote, &mut sb, &opts()).unwrap();
+        assert_eq!(sync(a.path(), &mut remote, &mut sa, &opts()).unwrap().removed_local, 4);
+        // Deleting most of a small vault asks.
+        assert!(needs_confirm(6, 10));
+        assert!(!needs_confirm(6, 100));
+        assert!(needs_confirm(26, 10_000));
     }
 
     #[test]

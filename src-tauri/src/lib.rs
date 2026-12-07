@@ -103,6 +103,7 @@ pub fn run() {
             github::github_wait,
             github::github_cancel,
             sync::sync_cancel,
+            sync::sync_restore_trash,
             github::github_disconnect,
             commands::vault_backup,
             commands::reveal_in_os,

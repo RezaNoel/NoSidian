@@ -30,6 +30,8 @@ export interface SyncConfig {
   /** "owner/name" of the linked GitHub repository. */
   githubRepo: string | null;
   maxMb: number;
+  /** Carry deletions between devices. Off (default): sync only adds and updates. */
+  syncDeletes?: boolean;
 }
 
 export interface SyncInfo {
@@ -252,6 +254,17 @@ export async function disconnectGithub(): Promise<void> {
   try { s.setGithub(await call<GithubStatus>("github_disconnect")); } catch (e) { toast(syncErrorText(e), true); }
 }
 
+/** Put back the files the last sync moved to the vault's trash. */
+export async function restoreSyncTrash(): Promise<void> {
+  try {
+    const n = await call<number>("sync_restore_trash");
+    if (!n) { toast(t("sync-restore-none")); return; }
+    toast(t("sync-restore-done", { count: n }));
+    await reloadChanged([]);
+    await loadVaultDocs();
+  } catch (e) { toast(syncErrorText(e), true); }
+}
+
 export async function remoteVaults(provider: SyncProvider): Promise<RemoteVault[]> {
   try { return await call<RemoteVault[]>("sync_remote_vaults", { provider }); } catch (e) { toast(syncErrorText(e), true); return []; }
 }
@@ -333,8 +346,11 @@ async function run(manual: boolean, allowMassDelete = false): Promise<void> {
     const code = (e as { code?: string })?.code ?? "";
     if (code === "sync-mass-delete") {
       s.setPhase("idle");
-      const count = Number((e as { detail?: string }).detail) || 0;
-      const ok = await askConfirm(t("sync-mass-title"), t("sync-mass-body", { count }), t("sync-mass-confirm"));
+      let info = { count: 0, local: 0, sample: [] as string[] };
+      try { info = { ...info, ...JSON.parse((e as { detail?: string }).detail ?? "") }; } catch { info.count = Number((e as { detail?: string }).detail) || 0; }
+      const { count, local, sample } = info;
+      const items = sample.length < count ? [...sample, t("sync-mass-more", { count: count - sample.length })] : sample;
+      const ok = await askConfirm(t("sync-mass-title", { count }), t("sync-mass-body", { local, remote: count - local }), t("sync-mass-confirm", { count }), true, items);
       if (ok) return run(manual, true);
       s.setMessage(t("sync-mass-stopped"));
       return;
