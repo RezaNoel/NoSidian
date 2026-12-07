@@ -271,3 +271,19 @@ de:site-sec-text
 de:site-style-website
 es:site-starter-f3
 pt-BR:site-item-n
+# Media shelf (same word or format as English)
+de:media-genres
+de:media-optional
+es:media-episode-short
+es:media-minutes
+fr:media-genres
+fr:media-minutes
+fr:media-pages-n
+fr:media-stat-films
+it:media-episode-short
+it:media-minutes
+it:media-role-cast
+it:media-se-short
+ko:media-se-short
+pt-BR:media-episode-short
+pt-BR:media-minutes

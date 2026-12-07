@@ -6,9 +6,10 @@ import { createEffect, createRoot, on } from "solid-js";
 import { t } from "../i18n";
 import { askConfirm } from "./ui";
 import { buildFrontmatter, parseFrontmatter } from "../core/markdown";
-import type { BookEntry, BookReadStatus, CinemaEntry, CinemaWatchStatus } from "../core/types";
+import type { BookEntry, BookReadStatus, CinemaEntry, CinemaWatchStatus, MediaCredit, MediaCreditRole } from "../core/types";
 import { backend } from "../backend";
 import { media } from "./media";
+import { creditsOf, removeEntry } from "../core/mediaLibrary";
 import { pref } from "./prefs";
 import { contents, ensureLoaded, markdownPaths, onTrashed, setContent, tree, vault } from "./vault";
 
@@ -27,6 +28,35 @@ const opt = (v: string) => v || undefined;
 /** "[[People/Ana]]" or "Ana" -> "People/Ana.md" (what the shelf stores). */
 const notePathOf = (v: string) => { const x = v.replace(/^["']|["']$/g, "").replace(/^\[\[|\]\]$/g, "").split("|")[0].trim(); return x ? (/\.md$/i.test(x) ? x : `${x}.md`) : undefined; };
 
+// Extra credit roles kept in the frontmatter as lists (author and director stay plain text).
+const CREDIT_KEYS: Record<"book" | "movie", [MediaCreditRole, string][]> = {
+  book: [["translator", "translator"], ["publisher", "publisher"]],
+  movie: [["cast", "cast"], ["writer", "writers"], ["studio", "studio"]],
+};
+const creditValue = (c: MediaCredit) => {
+  if (!c.path) return /[,\[\]"]/.test(c.name) ? `"${c.name.replace(/"/g, "'")}"` : c.name;
+  const p = c.path.replace(/\.md$/i, "");
+  return `"[[${p}${p.split("/").pop() !== c.name ? `|${c.name}` : ""}]]"`;
+};
+function creditFrom(role: MediaCreditRole, raw: string): MediaCredit | null {
+  const v = raw.trim().replace(/^["']|["']$/g, "").trim();
+  if (!v) return null;
+  const m = v.match(/^\[\[(.+)\]\]$/);
+  if (!m) return { role, name: v };
+  const [target, alias] = m[1].split("|");
+  const path = notePathOf(target);
+  return { role, name: (alias ?? target.split("/").pop() ?? target).trim(), ...(path ? { path } : {}) };
+}
+function creditsFromProps(kind: "book" | "movie", props: Record<string, string | string[]>, main: string): MediaCredit[] {
+  const mainRole: MediaCreditRole = kind === "book" ? "author" : "director";
+  const out: MediaCredit[] = main.split(/\s*[,،;]\s*/).filter(Boolean).map((name) => ({ role: mainRole, name }));
+  for (const [role, key] of CREDIT_KEYS[kind]) for (const v of list(props[key])) { const c = creditFrom(role, v); if (c) out.push(c); }
+  return out;
+}
+/** Keep note links the shelf knew for names the note lists as plain text. */
+const keepPaths = (next: MediaCredit[], old: MediaCredit[]) =>
+  next.map((c) => (c.path ? c : { ...c, ...(old.find((o) => o.role === c.role && o.name === c.name && o.path) ? { path: old.find((o) => o.role === c.role && o.name === c.name)!.path } : {}) }));
+
 const BOOK_STATUS: BookReadStatus[] = ["to-read", "reading", "finished"];
 const MOVIE_STATUS: CinemaWatchStatus[] = ["watchlist", "watching", "watched"];
 
@@ -37,6 +67,7 @@ function bookFromNote(path: string, text: string): BookEntry {
   const now = Date.now();
   return {
     id: uid(), title: str(props.title) || titleOf(path, body), author: str(props.author).replace(/^Unknown$/, ""),
+    credits: creditsFromProps("book", props, str(props.author).replace(/^Unknown$/, "")),
     status: BOOK_STATUS.includes(status) ? status : "to-read",
     currentPage: num(props.page, progress ? Number(progress[1]) : 0), totalPages: num(props.pages, progress ? Number(progress[2]) : 0),
     genre: str(props.genre), rating: Math.max(0, Math.min(5, Math.round(num(props.rating)))), score: num(props.score) || undefined,
@@ -56,7 +87,8 @@ function movieFromNote(path: string, text: string): CinemaEntry {
     id: uid(), title: str(props.title) || titleOf(path, body), mediaType: str(props.type) === "series" ? "series" : "movie",
     status: MOVIE_STATUS.includes(status) ? status : "watchlist",
     director: str(props.director).replace(/^Unknown$/, ""), year: str(props.year), genre: str(props.genre),
-    runtimeMin: num(props.runtime_min), episodesWatched: num(props.episodes), episodesTotal: num(props.episodes_total),
+    credits: creditsFromProps("movie", props, str(props.director).replace(/^Unknown$/, "")),
+    runtimeMin: num(props.runtime_min), episodesWatched: num(props.episodes), episodesTotal: num(props.episodes_total), seasons: seasonsOf(props.seasons, num(props.episodes_total)),
     rating: Math.max(0, Math.min(5, Math.round(num(props.rating)))), score: num(props.score) || undefined,
     cover: opt(str(props.cover)), watchedDate: opt(str(props.watched)), platform: opt(str(props.platform)),
     recommendedBy: notePathOf(str(props.recommended_by)), link: opt(str(props.link)), tags: list(props.tags).filter((x) => x !== "cinema" && x !== "movie" && x !== "series"),
@@ -65,9 +97,18 @@ function movieFromNote(path: string, text: string): CinemaEntry {
   };
 }
 
+/** "10, 8, 8" -> [10, 8, 8], kept only when it adds up to the episode total. */
+function seasonsOf(v: string | string[] | undefined, total: number): number[] | undefined {
+  const xs = list(v).map((x) => Math.round(Number(x))).filter((x) => Number.isFinite(x) && x > 0);
+  return xs.length && (!total || xs.reduce((n, x) => n + x, 0) === total) ? xs : undefined;
+}
+
 /** The frontmatter fields the shelf owns for one entry ("" removes a field). */
 function fieldsOf(kind: MediaKind, e: BookEntry | CinemaEntry): Record<string, string | string[]> {
+  const cs = creditsOf(e);
+  const credits = Object.fromEntries(CREDIT_KEYS[kind].map(([role, key]) => [key, cs.filter((c) => c.role === role).map(creditValue)]));
   const common = {
+    ...credits,
     title: e.title, genre: e.genre, rating: String(e.rating), score: e.score ? String(e.score) : "",
     cover: e.cover ?? "", recommended_by: e.recommendedBy ? `"[[${e.recommendedBy.replace(/\.md$/i, "")}]]"` : "", link: e.link ?? "",
   };
@@ -79,6 +120,7 @@ function fieldsOf(kind: MediaKind, e: BookEntry | CinemaEntry): Record<string, s
   const m = e as CinemaEntry;
   return { type: m.mediaType, ...common, director: m.director, year: m.year, status: m.status, runtime_min: m.runtimeMin ? String(m.runtimeMin) : "",
     episodes: m.mediaType === "series" ? String(m.episodesWatched) : "", episodes_total: m.mediaType === "series" ? String(m.episodesTotal) : "",
+    seasons: m.mediaType === "series" && m.seasons && m.seasons.length > 1 ? m.seasons.map(String) : "",
     watched: m.watchedDate ?? "", platform: m.platform ?? "", tags: ["cinema", m.mediaType, ...(m.tags ?? [])] };
 }
 
@@ -197,7 +239,7 @@ function pullFromNote(path: string): void {
       const n = bookFromNote(path, text);
       Object.assign(b, { title: n.title, author: n.author, status: n.status, currentPage: n.currentPage, totalPages: n.totalPages, genre: n.genre,
         rating: n.rating, score: n.score, format: n.format, cover: n.cover, startedDate: n.startedDate, finishedDate: n.finishedDate,
-        recommendedBy: n.recommendedBy, link: n.link, tags: n.tags });
+        recommendedBy: n.recommendedBy, link: n.link, tags: n.tags, credits: keepPaths(n.credits ?? [], creditsOf(b)) });
       if (notesSec !== null) b.notes = notesSec;
       if (quotesSec !== null) {
         const old = b.highlights;
@@ -206,8 +248,8 @@ function pullFromNote(path: string): void {
     } else if (mv) {
       const n = movieFromNote(path, text);
       Object.assign(mv, { title: n.title, mediaType: n.mediaType, status: n.status, director: n.director, year: n.year, genre: n.genre,
-        runtimeMin: n.runtimeMin, episodesWatched: n.episodesWatched, episodesTotal: n.episodesTotal, rating: n.rating, score: n.score,
-        cover: n.cover, watchedDate: n.watchedDate, platform: n.platform, recommendedBy: n.recommendedBy, link: n.link, tags: n.tags });
+        runtimeMin: n.runtimeMin, episodesWatched: n.episodesWatched, episodesTotal: n.episodesTotal, seasons: n.seasons ?? (mv.seasons && mv.seasons.reduce((a, x) => a + x, 0) === n.episodesTotal && mv.seasons.length > 1 ? mv.seasons : undefined), rating: n.rating, score: n.score,
+        cover: n.cover, watchedDate: n.watchedDate, platform: n.platform, recommendedBy: n.recommendedBy, link: n.link, tags: n.tags, credits: keepPaths(n.credits ?? [], creditsOf(mv)) });
       if (notesSec !== null) mv.notes = notesSec;
       if (quotesSec !== null) mv.favoriteQuotes = parseQuotes(quotesSec).map((q) => q.quote);
     }
@@ -316,7 +358,7 @@ onTrashed(async (gone) => {
   const yes = await askConfirm(t("media-delete-also-title"), t("media-delete-also-body", { name: names }), t("action-delete"));
   const ids = new Set(hit.map((e) => e.id));
   media.update((m) => {
-    if (yes) { m.books = m.books.filter((e) => !ids.has(e.id)); m.movies = m.movies.filter((e) => !ids.has(e.id)); return; }
+    if (yes) { for (const id of ids) removeEntry(m, id); return; }
     for (const e of [...m.books, ...m.movies]) if (ids.has(e.id)) e.linkedNotePath = undefined;
   });
 });
