@@ -2012,3 +2012,4 @@ button.prop-chip svg { inline-size: 11px; block-size: 11px; }
 .gd-welcome-body > p { margin: 0; color: var(--text-secondary); line-height: 1.7; font-size: 1.02em; }
 .gd-welcome .gd-video { grid-template-columns: minmax(0, 1fr); }
 .gd-welcome .gd-video-text h3 { display: none; }
+.graph-actions { flex-wrap: wrap; gap: 6px; }

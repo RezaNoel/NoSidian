@@ -1622,6 +1622,8 @@ export interface MessageArgs {
   "graph-layout-ring": undefined;
   "graph-centerforce": undefined;
   "graph-rearrange": undefined;
+  "graph-spacing": undefined;
+  "graph-unpin-all": { count: string | number };
   "cal-google-manual": undefined;
   "cal-google-open-link": undefined;
   "cal-google-copy-link": undefined;
@@ -3881,6 +3883,8 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "graph-layout-ring",
   "graph-centerforce",
   "graph-rearrange",
+  "graph-spacing",
+  "graph-unpin-all",
   "cal-google-manual",
   "cal-google-open-link",
   "cal-google-copy-link",
