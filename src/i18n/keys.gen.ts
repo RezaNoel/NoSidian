@@ -2836,6 +2836,10 @@ export interface MessageArgs {
   "crop-rotate": undefined;
   "crop-replace": undefined;
   "crop-failed": undefined;
+  "view-update-ready": undefined;
+  "view-load-failed": undefined;
+  "view-reload": undefined;
+  "retry": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -5675,5 +5679,9 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "crop-zoom-out",
   "crop-rotate",
   "crop-replace",
-  "crop-failed"
+  "crop-failed",
+  "view-update-ready",
+  "view-load-failed",
+  "view-reload",
+  "retry"
 ];

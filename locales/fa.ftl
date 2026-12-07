@@ -2900,3 +2900,9 @@ crop-zoom-out = کوچک‌تر
 crop-rotate = چرخاندن
 crop-replace = انتخاب تصویر دیگر
 crop-failed = این تصویر باز نشد.
+
+## Browser version: views that fail to load
+view-update-ready = نسخه تازه نوسیدین آماده است. برای باز کردن این صفحه، دوباره بارگذاری کنید.
+view-load-failed = این صفحه باز نشد.
+view-reload = بارگذاری دوباره
+retry = دوباره امتحان کنید

@@ -1,11 +1,12 @@
 // Renders a full-page app view tab (dashboard, graph, flashcards...). Each
 // view is loaded on first use to keep startup fast.
-import { Match, Suspense, Switch, lazy } from "solid-js";
+import { ErrorBoundary, Match, Suspense, Switch, lazy } from "solid-js";
 import { t } from "../i18n";
 import { viewOf } from "../state/views";
 import { closeTab } from "../state/vault";
 import { setZenPage } from "../state/ui";
 import { StartPage } from "./StartPage";
+import { isChunkError, reloadForNewBuild } from "../web/chunks";
 
 const Dashboard = lazy(() => import("./dashboard/Dashboard"));
 const GraphView = lazy(() => import("./graph/GraphView"));
@@ -25,9 +26,25 @@ function ZenRedirect(props: { path: string }) {
   return null;
 }
 
+/** A view that failed to load (usually an app update in the browser version): offer a reload. */
+function ViewLoadError(props: { err: unknown; retry: () => void }) {
+  console.error(props.err);
+  const stale = isChunkError(props.err);
+  if (stale) reloadForNewBuild();
+  return (
+    <div class="empty view-error">
+      <p>{t(stale ? "view-update-ready" : "view-load-failed")}</p>
+      <div class="row">
+        <button class="btn primary" onClick={() => (stale ? location.reload() : props.retry())}>{t(stale ? "view-reload" : "retry")}</button>
+      </div>
+    </div>
+  );
+}
+
 export function AppViewHost(props: { path: string }) {
   return (
     <div class="app-view" data-view={viewOf(props.path)}>
+      <ErrorBoundary fallback={(err, retry) => <ViewLoadError err={err} retry={retry} />}>
       <Suspense fallback={<p class="empty">{t("loading")}</p>}>
         <Switch>
           <Match when={viewOf(props.path) === "start"}><StartPage /></Match>
@@ -46,6 +63,7 @@ export function AppViewHost(props: { path: string }) {
           <Match when={viewOf(props.path) === "zen"}><ZenRedirect path={props.path} /></Match>
         </Switch>
       </Suspense>
+      </ErrorBoundary>
     </div>
   );
 }

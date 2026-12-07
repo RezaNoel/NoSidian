@@ -1,7 +1,7 @@
 // Service worker of the NoSidian web version (PWA). Keeps the app itself
 // available offline and quick to open. Notes are never cached here: they
 // come from Google Drive (other origins are not touched).
-const CACHE = "nosidian-web-v2";
+const CACHE = "nosidian-web-v3";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "manifest.webmanifest", "icon-192.png"])).then(() => self.skipWaiting()));
@@ -20,12 +20,15 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || !url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
-  // The page: from the cache at once (opens instantly, also offline), and
-  // fetched again in the background so the next start has the newest build.
+  // The page: from the network when it answers within a few seconds, so an
+  // update shows at once (an old cached page asks for code files that are
+  // gone after an update). Offline or slow: the cached copy.
   if (req.mode === "navigate") {
-    const fresh = fetch(req).then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put("./", copy)); } return res; });
+    const fresh = fetch(req, { cache: "no-store" }).then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put("./", copy)); } return res; });
     e.waitUntil(fresh.catch(() => undefined));
-    e.respondWith(caches.match("./").then((hit) => hit || fresh).catch(() => fresh));
+    const cached = () => caches.match("./").then((hit) => hit || fresh);
+    const slow = new Promise((resolve) => setTimeout(resolve, 3500)).then(() => caches.match("./"));
+    e.respondWith(Promise.race([fresh.then((res) => (res.ok ? res : cached())), slow.then((hit) => hit || fresh)]).catch(cached));
     return;
   }
   // Built files have a content hash in their name: cache first.

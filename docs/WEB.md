@@ -11,7 +11,8 @@ The web version has no vault on disk. It signs in with Google and opens the vaul
 - Layout matches the sync engine (`src-tauri/src/sync.rs`): `NoSidian` folder (app property `nosidian=root`), one folder per vault (`nosidian=vault`, `device=Web` for vaults made here), every item below it with `nsv=<vault folder id>`. App data is in `.nosidian/<name>.json`, images in `.nosidian/assets/`. Open tabs and layout stay in the browser (like `workspace.json` on the desktop).
 - A sync run first sends local edits, then fetches what other devices changed. A note edited here and elsewhere keeps the local edit.
 - Sign-in: Google Identity Services token flow (`src/web/google.ts`), scope `drive.file`, no client secret. The access token (one hour) is kept in localStorage so reloads need no sign-in; after that a silent renewal is tried, and if it fails the vault still works from the local copy and the cloud button asks to sign in again.
-- Offline: the service worker (`public/sw.js`) keeps the app itself; notes need a connection.
+- Offline: the service worker (`public/sw.js`) keeps the app itself; notes need a connection. The page itself is fetched from the network first (cached copy only when offline or slow), so an update shows on the next open.
+- Updates: each build has new file names for its code. A page still open from the previous build that asks for a file that is gone reloads once by itself (`src/web/chunks.ts`), and a view that still fails shows a Reload button. When publishing, keep the previous build's `assets/` files next to the new ones so pages open from the old build keep working.
 - Not in the web version: the system shell, the MCP bridge, Google Calendar, note history across reloads.
 
 ## Google Cloud setup (once)

@@ -2961,3 +2961,9 @@ crop-zoom-out = Zoom out
 crop-rotate = Rotate
 crop-replace = Choose another picture
 crop-failed = This picture could not be opened.
+
+## Browser version: views that fail to load
+view-update-ready = A new version of NoSidian is ready. Reload to open this page.
+view-load-failed = This page could not be opened.
+view-reload = Reload
+retry = Try again
