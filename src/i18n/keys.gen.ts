@@ -2454,6 +2454,29 @@ export interface MessageArgs {
   "site-err-offline": undefined;
   "site-err-failed": undefined;
   "site-err-desktop": undefined;
+  "site-err-private-free": undefined;
+  "site-gh-check": undefined;
+  "site-gh-checking": undefined;
+  "site-gh-fix": undefined;
+  "site-gh-make-public": undefined;
+  "site-gh-all-good": undefined;
+  "site-gh-fixed": undefined;
+  "site-gh-incident": { detail: string | number };
+  "site-gh-private-free": undefined;
+  "site-gh-actions-off": undefined;
+  "site-gh-pages-workflow": { detail: string | number };
+  "site-gh-pages-branch": { detail: string | number };
+  "site-gh-pages-off": undefined;
+  "site-gh-needs-approval": undefined;
+  "site-gh-branch-blocked": { detail: string | number };
+  "site-gh-runs-queued": { detail: string | number };
+  "site-gh-run-stuck": undefined;
+  "site-gh-build-errored": { detail: string | number };
+  "site-gh-run-queued": { minutes: string | number };
+  "site-gh-run-progress": undefined;
+  "site-gh-run-done": undefined;
+  "site-gh-run-failed": undefined;
+  "site-gh-run-open": undefined;
   "site-note-publish": undefined;
   "site-note-unpublish": undefined;
   "site-note-on": undefined;
@@ -5298,6 +5321,29 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "site-err-offline",
   "site-err-failed",
   "site-err-desktop",
+  "site-err-private-free",
+  "site-gh-check",
+  "site-gh-checking",
+  "site-gh-fix",
+  "site-gh-make-public",
+  "site-gh-all-good",
+  "site-gh-fixed",
+  "site-gh-incident",
+  "site-gh-private-free",
+  "site-gh-actions-off",
+  "site-gh-pages-workflow",
+  "site-gh-pages-branch",
+  "site-gh-pages-off",
+  "site-gh-needs-approval",
+  "site-gh-branch-blocked",
+  "site-gh-runs-queued",
+  "site-gh-run-stuck",
+  "site-gh-build-errored",
+  "site-gh-run-queued",
+  "site-gh-run-progress",
+  "site-gh-run-done",
+  "site-gh-run-failed",
+  "site-gh-run-open",
   "site-note-publish",
   "site-note-unpublish",
   "site-note-on",

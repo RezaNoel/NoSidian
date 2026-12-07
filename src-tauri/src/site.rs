@@ -44,8 +44,8 @@ pub struct SiteTarget {
     /// "folder", "github", "ftp" or "webdav".
     kind: String,
     folder: String,
-    repo: String,
-    branch: String,
+    pub(crate) repo: String,
+    pub(crate) branch: String,
     domain: String,
     host: String,
     port: u16,
@@ -63,9 +63,15 @@ pub struct PublishReport {
     unchanged: usize,
     /// Where the site can be seen, when known.
     url: Option<String>,
+    /// GitHub only: what the setup check found (and fixed) before sending.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    issues: Vec<crate::site_check::SiteIssue>,
+    /// GitHub only: the Pages build started by this publish, when seen.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    run: Option<crate::site_check::RunInfo>,
 }
 
-fn err(code: &'static str, detail: impl ToString) -> CommandError {
+pub(crate) fn err(code: &'static str, detail: impl ToString) -> CommandError {
     CommandError { code, detail: detail.to_string() }
 }
 
@@ -187,12 +193,12 @@ fn publish_folder(root: &Path, t: &SiteTarget, built: &[Built]) -> CmdResult<Pub
     }
     save_manifest(&mpath, built)?;
     let url = dir.join("index.html").to_string_lossy().to_string();
-    Ok(PublishReport { sent: send.len(), removed: remove.len(), unchanged, url: Some(url) })
+    Ok(PublishReport { sent: send.len(), removed: remove.len(), unchanged, url: Some(url), ..Default::default() })
 }
 
 // ---------- GitHub Pages ----------
 
-fn gh_err(e: ureq::Error) -> CommandError {
+pub(crate) fn gh_err(e: ureq::Error) -> CommandError {
     match e {
         ureq::Error::Status(401, _) => err("sync-signed-out", "GitHub sign-in expired"),
         ureq::Error::Status(code, r) => {
@@ -203,7 +209,7 @@ fn gh_err(e: ureq::Error) -> CommandError {
     }
 }
 
-fn gh(api: &Api, method: &str, path: &str, body: Option<&Value>) -> Result<Value, ureq::Error> {
+pub(crate) fn gh(api: &Api, method: &str, path: &str, body: Option<&Value>) -> Result<Value, ureq::Error> {
     let resp = with_retry(|| match body {
         Some(b) => api.req(method, path).send_json(b.clone()),
         None => api.req(method, path).call(),
@@ -212,16 +218,17 @@ fn gh(api: &Api, method: &str, path: &str, body: Option<&Value>) -> Result<Value
 }
 
 fn publish_github(app: &AppHandle, ghs: &GitHub, t: &SiteTarget, built: &[Built]) -> CmdResult<PublishReport> {
-    let token = github_token(app, ghs).ok_or_else(|| err("sync-signed-out", "sign in to GitHub first"))?;
-    let api = Api { token };
-    let me = gh(&api, "GET", "/user", None).map_err(gh_err)?;
+    let (api, me, full, branch) = github_target(app, ghs, t)?;
     let login = me.get("login").and_then(|x| x.as_str()).unwrap_or("").to_string();
     let name = t.repo.trim().trim_matches('/');
-    if name.is_empty() {
-        return Err(err("site-no-repo", "choose a repository name"));
+
+    // Look at the repository's Pages and Actions setup first, and put right
+    // what can be put right, so the build GitHub runs after the push is not
+    // left waiting.
+    let mut issues = crate::site_check::check(&api, &me, &full, &branch, true);
+    if issues.iter().any(|i| i.code == "private-free") {
+        return Err(err("site-private-free", full));
     }
-    let full = if name.contains('/') { name.to_string() } else { format!("{login}/{name}") };
-    let branch = if t.branch.trim().is_empty() { "gh-pages".to_string() } else { t.branch.trim().to_string() };
 
     // The repository: made public on first publish (Pages on a free account needs that).
     let repo = match gh(&api, "GET", &format!("/repos/{full}"), None) {
@@ -287,7 +294,8 @@ fn publish_github(app: &AppHandle, ghs: &GitHub, t: &SiteTarget, built: &[Built]
     let removed = remote.keys().filter(|p| !now.contains(p.as_str())).count();
 
     if sent == 0 && removed == 0 && head.is_some() {
-        return Ok(PublishReport { sent, removed, unchanged, url: pages_url(&api, &full, &login, t) });
+        let run = crate::site_check::latest_run(&api, &full);
+        return Ok(PublishReport { sent, removed, unchanged, url: pages_url(&api, &full, &login, t), issues, run });
     }
     // Large sites: send the tree in parts, each building on the last.
     let mut tree_sha: Option<String> = None;
@@ -321,7 +329,7 @@ fn publish_github(app: &AppHandle, ghs: &GitHub, t: &SiteTarget, built: &[Built]
     }
 
     // Turn on Pages for the branch (or point it there), with the custom domain.
-    let source = json!({ "source": { "branch": branch, "path": "/" } });
+    let source = json!({ "build_type": "legacy", "source": { "branch": branch, "path": "/" } });
     match gh(&api, "POST", &format!("/repos/{full}/pages"), Some(&source)) {
         Ok(_) => {}
         Err(ureq::Error::Status(409, _)) | Err(ureq::Error::Status(422, _)) => {
@@ -331,7 +339,26 @@ fn publish_github(app: &AppHandle, ghs: &GitHub, t: &SiteTarget, built: &[Built]
     }
     let domain = t.domain.trim().trim_start_matches("https://").trim_start_matches("http://").trim_end_matches('/');
     let _ = gh(&api, "PUT", &format!("/repos/{full}/pages"), Some(&json!({ "cname": if domain.is_empty() { Value::Null } else { json!(domain) } })));
-    Ok(PublishReport { sent, removed, unchanged, url: pages_url(&api, &full, &login, t) })
+    // GitHub starts the build a moment after the push; give it a few seconds
+    // so the app can show whether it is running or stuck in the queue.
+    let run = crate::site_check::wait_for_run(&api, &full, &csha);
+    crate::site_check::note_run(&mut issues, run.as_ref());
+    Ok(PublishReport { sent, removed, unchanged, url: pages_url(&api, &full, &login, t), issues, run })
+}
+
+/// The signed-in account, the `owner/name` repository and the branch for a GitHub target.
+pub(crate) fn github_target(app: &AppHandle, ghs: &GitHub, t: &SiteTarget) -> CmdResult<(Api, Value, String, String)> {
+    let token = github_token(app, ghs).ok_or_else(|| err("sync-signed-out", "sign in to GitHub first"))?;
+    let api = Api { token };
+    let me = gh(&api, "GET", "/user", None).map_err(gh_err)?;
+    let login = me.get("login").and_then(|x| x.as_str()).unwrap_or("").to_string();
+    let name = t.repo.trim().trim_matches('/');
+    if name.is_empty() {
+        return Err(err("site-no-repo", "choose a repository name"));
+    }
+    let full = if name.contains('/') { name.to_string() } else { format!("{login}/{name}") };
+    let branch = if t.branch.trim().is_empty() { "gh-pages".to_string() } else { t.branch.trim().to_string() };
+    Ok((api, me, full, branch))
 }
 
 fn pages_url(api: &Api, full: &str, login: &str, t: &SiteTarget) -> Option<String> {
@@ -414,7 +441,7 @@ fn publish_ftp(root: &Path, t: &SiteTarget, password: &str, built: &[Built]) -> 
     }
     let _ = ftp.quit();
     save_manifest(&mpath, built)?;
-    Ok(PublishReport { sent: send.len(), removed: remove.len(), unchanged, url: None })
+    Ok(PublishReport { sent: send.len(), removed: remove.len(), unchanged, url: None, ..Default::default() })
 }
 
 // ---------- WebDAV ----------
@@ -474,7 +501,7 @@ fn publish_webdav(root: &Path, t: &SiteTarget, password: &str, built: &[Built]) 
         let _ = req("DELETE", &format!("{base}{}", enc_path(r))).call();
     }
     save_manifest(&mpath, built)?;
-    Ok(PublishReport { sent: send.len(), removed: remove.len(), unchanged, url: None })
+    Ok(PublishReport { sent: send.len(), removed: remove.len(), unchanged, url: None, ..Default::default() })
 }
 
 // ---------- Command ----------
