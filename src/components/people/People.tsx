@@ -16,7 +16,7 @@ import { t, type MessageKey } from "../../i18n";
 import { backlinks } from "../../lib/links";
 import { resolveLink } from "../../lib/markdown";
 import { copyDroppedFiles } from "../../state/dropFiles";
-import { media } from "../../state/media";
+import { media, openMediaEntry } from "../../state/media";
 import { PERSON_FIELDS, createPerson, linkTo, peoplePaths, personFrontmatter, readPerson, type Person, type PersonField } from "../../state/people";
 import { pref } from "../../state/prefs";
 import { askText, toast } from "../../state/ui";
@@ -315,8 +315,8 @@ function Profile(props: { path: string; onBack: () => void; select: (p: string) 
         <section class="person-section">
           <h2 class="section-title">{t("people-recommended")}</h2>
           <ul class="person-links">
-            <For each={books()}>{(b) => <li><button class="link-btn" onClick={() => (b.linkedNotePath ? openNote(b.linkedNotePath) : openNote("app:media"))}><BookOpen aria-hidden="true" /><span dir="auto">{b.title}</span></button><span class="muted sm">{t(`media-book-${b.status}`)}</span></li>}</For>
-            <For each={movies()}>{(m) => <li><button class="link-btn" onClick={() => (m.linkedNotePath ? openNote(m.linkedNotePath) : openNote("app:media"))}><Clapperboard aria-hidden="true" /><span dir="auto">{m.title}</span></button><span class="muted sm">{t(`media-status-${m.status}`)}</span></li>}</For>
+            <For each={books()}>{(b) => <li><button class="link-btn" onClick={() => openMediaEntry(b.id)}><BookOpen aria-hidden="true" /><span dir="auto">{b.title}</span></button><span class="muted sm">{t(`media-book-${b.status}`)}</span></li>}</For>
+            <For each={movies()}>{(m) => <li><button class="link-btn" onClick={() => openMediaEntry(m.id)}><Clapperboard aria-hidden="true" /><span dir="auto">{m.title}</span></button><span class="muted sm">{t(`media-status-${m.status}`)}</span></li>}</For>
           </ul>
         </section>
       </Show>

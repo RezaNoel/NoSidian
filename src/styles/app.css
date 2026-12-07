@@ -71,12 +71,15 @@ body.resizing { cursor: col-resize; user-select: none; }
   padding: 10px 10px 6px 14px; padding-inline: 14px 8px;
 }
 /* Tool strips (the file tree's buttons) stay in reach; titles scroll away with the list. */
-.panel-head.tools-only { position: sticky; inset-block-start: 0; z-index: 2; background: rgb(var(--l1)); border-block-end: 1px solid var(--border); }
+/* No solid strip of its own: the sidebar's colour shows through, and the list blurs under it while scrolling. */
+.panel-head.tools-only { position: sticky; inset-block-start: 0; z-index: 2; background: transparent; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 /* Explorer buttons: one shared bar across the panel width, large enough to hit easily. */
 .panel-head.tools-only { padding: 8px; }
 .panel-head.tools-only .panel-tools {
   flex: 1; min-inline-size: 0; gap: 2px; padding: 3px; border-radius: 12px;
-  background: rgb(var(--l2) / 0.95); border: 1px solid var(--border);
+  /* A soft tint of the theme's own text colour, lifted off the sidebar by a very small shadow. */
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent); border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 1px rgb(0 0 0 / 0.06);
 }
 .panel-head.tools-only .icon-btn { flex: 1 1 0; min-inline-size: 0; inline-size: auto; block-size: 36px; border-radius: 9px; background: transparent; border: 0; }
 .panel-head.tools-only .icon-btn svg { inline-size: 19px; block-size: 19px; }

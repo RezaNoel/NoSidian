@@ -5,6 +5,17 @@ import { normalizeMediaLibrary, buildMediaNotePath, generateBookNoteMarkdown, ge
 import type { BookEntry, CinemaEntry, MediaLibraryState } from "../core/types";
 import { createNote, markdownPaths, openNote } from "./vault";
 import { pref } from "./prefs";
+import { createSignal } from "solid-js";
+
+/** A title the shelf should open on its own page once it shows (set from People and other places). */
+const [pendingEntry, setPendingEntry] = createSignal<string | null>(null);
+export { pendingEntry };
+export const clearPendingEntry = () => setPendingEntry(null);
+/** Open the shelf straight on one book, film or series. */
+export function openMediaEntry(id: string) {
+  setPendingEntry(id);
+  openNote("app:media");
+}
 
 export const media = vaultDoc<MediaLibraryState>("media", () => ({ movies: [], books: [] }));
 export const normalizeMedia = (raw: Partial<MediaLibraryState> | null) => normalizeMediaLibrary(raw);
