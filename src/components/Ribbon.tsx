@@ -111,12 +111,8 @@ export function Ribbon() {
   ]);
 
   return (
+    <>
     <nav class="ribbon glass" classList={{ shut: !profile.panels.ribbon }} aria-label={t("shell-ribbon-label")} onContextMenu={menu}>
-      {/* Half-hidden shutter at the top: rolls the tool bar up into itself and back down. */}
-      <button class="ribbon-shutter" aria-expanded={profile.panels.ribbon} title={profile.panels.ribbon ? t("ribbon-shutter-close") : t("ribbon-shutter-open")} aria-label={profile.panels.ribbon ? t("ribbon-shutter-close") : t("ribbon-shutter-open")}
-        onClick={() => updateProfile((p) => { p.panels.ribbon = !p.panels.ribbon; })}>
-        {profile.panels.ribbon ? <ChevronsUp /> : <ChevronsDown />}
-      </button>
       <div class="ribbon-group" inert={!profile.panels.ribbon} role="toolbar" aria-orientation="vertical" aria-label={t("shell-ribbon-label")} onKeyDown={rovingKeydown("button", "vertical")}>
         <Show when={!hasTitleBar()}><button class="icon-btn" tabIndex={0} aria-pressed={profile.panels.left} title={t("ribbon-toggle-left")} aria-label={t("ribbon-toggle-left")} onClick={() => updateProfile((p) => { p.panels.left = !p.panels.left; })}>
           <PanelLeft class="flip-rtl" />
@@ -168,5 +164,11 @@ export function Ribbon() {
         </button></Show>
       </div>
     </nav>
+      {/* Shutter: a small tab hanging from the bottom of the header. It sits over the panels and takes no room of its own. */}
+      <button class="ribbon-shutter" aria-expanded={profile.panels.ribbon} title={profile.panels.ribbon ? t("ribbon-shutter-close") : t("ribbon-shutter-open")} aria-label={profile.panels.ribbon ? t("ribbon-shutter-close") : t("ribbon-shutter-open")}
+        onClick={() => updateProfile((p) => { p.panels.ribbon = !p.panels.ribbon; })}>
+        {profile.panels.ribbon ? <ChevronsUp /> : <ChevronsDown />}
+      </button>
+    </>
   );
 }

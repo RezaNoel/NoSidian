@@ -91,7 +91,7 @@ export function Workspace() {
   return (
     <div
       class="workspace"
-      classList={{ mobile: isMobile(), "no-left": !showLeft(), "no-right": !showRight(), "float-left": narrowLeft(), "float-right": narrowRight() }}
+      classList={{ mobile: isMobile(), "ribbon-shut": !isMobile() && !profile.panels.ribbon, "no-left": !showLeft(), "no-right": !showRight(), "float-left": narrowLeft(), "float-right": narrowRight() }}
       style={{ "--left-width": `${profile.leftWidth}px`, "--right-width": `${profile.rightWidth}px` }}
       onKeyDown={(e) => { if (e.key === "Escape" && isMobile() && drawer() !== "none") setDrawer("none"); }}
     >

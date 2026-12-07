@@ -37,18 +37,24 @@ body.resizing { cursor: col-resize; user-select: none; }
   clip-path: inset(0 0 0 0 round var(--radius-lg));
   transition: inline-size 260ms cubic-bezier(.3,.7,.2,1), clip-path 320ms cubic-bezier(.3,.7,.2,1), margin 260ms;
 }
-/* Shutter: a slim handle across the top of the ribbon, shown on hover. */
+/* Shutter: a small tab hanging from the bottom edge of the header, above the tool bar. It is laid
+   over the panels (absolute, high z-index), so it takes no room, open or shut. */
+.ribbon { padding-block-start: 10px; }
 .ribbon-shutter {
-  flex: none; inline-size: 100%; block-size: 16px; display: grid; place-items: center; border: 0; padding: 0;
-  background: transparent; color: var(--text-muted); cursor: pointer; opacity: 0; transition: opacity 140ms, background 140ms;
+  position: absolute; z-index: 45; inset-block-start: 0;
+  inset-inline-start: calc(var(--gap) + (var(--ribbon-width) - 36px) / 2);
+  inline-size: 36px; block-size: 14px; display: grid; place-items: center; padding: 0;
+  border: 1px solid var(--border); border-block-start: 0; border-radius: 0 0 9px 9px;
+  background: rgb(var(--l2)); color: var(--text-muted); box-shadow: 0 2px 4px rgb(0 0 0 / 0.10);
+  cursor: pointer; opacity: 0; transition: opacity 140ms, background 140ms, block-size 140ms;
 }
-.ribbon-shutter svg { inline-size: 14px; block-size: 14px; }
-.ribbon:hover .ribbon-shutter, .ribbon-shutter:focus-visible { opacity: 1; }
-.ribbon-shutter:hover { background: var(--hover); color: var(--accent); }
-.ribbon.shut { inline-size: 18px; overflow: hidden; clip-path: inset(0 0 calc(100% - 44px) 0 round 9px); margin-inline-end: 4px; }
-.ribbon.shut .ribbon-shutter { opacity: 0.55; block-size: 44px; }
-.ribbon.shut:hover .ribbon-shutter { opacity: 1; }
-.ribbon.shut .ribbon-group { visibility: hidden; transition: visibility 0s 300ms; }
+.ribbon-shutter svg { inline-size: 13px; block-size: 13px; }
+.ribbon:hover + .ribbon-shutter, .ribbon-shutter:hover, .ribbon-shutter:focus-visible { opacity: 1; }
+.ribbon-shutter:hover { block-size: 18px; color: var(--accent); }
+/* Shut: the tool bar leaves the layout entirely; only the tab stays, floating over the next panel. */
+.ribbon.shut { inline-size: 0; margin-inline-end: 0; padding: 0; border-width: 0; overflow: hidden; clip-path: inset(0 0 100% 0); visibility: hidden; transition: inline-size 260ms cubic-bezier(.3,.7,.2,1), clip-path 320ms cubic-bezier(.3,.7,.2,1), margin 260ms, visibility 0s 320ms; }
+.ribbon.shut + .ribbon-shutter { opacity: 0.6; }
+.ribbon.shut + .ribbon-shutter:hover, .ribbon.shut + .ribbon-shutter:focus-visible { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .ribbon { transition: none; } }
 .logo { display: block; flex: none; object-fit: contain; user-select: none; -webkit-user-drag: none; }
 .ribbon .icon-btn[draggable="true"] { cursor: grab; }
@@ -746,6 +752,7 @@ label.btn:focus-within { box-shadow: var(--focus-ring); }
   position: absolute; z-index: 30; inset-block: var(--gap) calc(var(--gap) + 34px); max-inline-size: calc(100% - var(--ribbon-width) - 3 * var(--gap));
 }
 .workspace.float-left .slot-left { inset-inline-start: calc(var(--ribbon-width) + 2 * var(--gap)); }
+.workspace.ribbon-shut.float-left .slot-left { inset-inline-start: var(--gap); }
 .workspace.float-right .slot-right { inset-inline-end: var(--gap); }
 .workspace.float-left .slot-left > .sidebar, .workspace.float-right .slot-right > .sidebar { background: var(--bg-modal); box-shadow: var(--shadow); }
 
