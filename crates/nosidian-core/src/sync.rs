@@ -354,6 +354,66 @@ pub fn restore_last_trash(root: &Path) -> std::io::Result<usize> {
     Ok(n)
 }
 
+/// Merge two versions of an app data document, `newer` winning where both
+/// set the same plain value. Objects keep the keys of both; lists of items
+/// with an `id` keep the items of both (the later `updatedAt` wins for the
+/// same id). An empty value never replaces a filled one.
+pub fn merge_json(newer: &serde_json::Value, older: &serde_json::Value) -> serde_json::Value {
+    use serde_json::Value;
+    fn stamp(v: &Value) -> f64 {
+        ["updatedAt", "lastReviewed", "timestamp", "createdAt"].iter().filter_map(|k| v.get(*k).and_then(Value::as_f64)).fold(0.0, f64::max)
+    }
+    fn empty(v: &Value) -> bool {
+        match v {
+            Value::Null => true,
+            Value::Array(a) => a.is_empty(),
+            Value::Object(o) => o.is_empty(),
+            Value::String(s) => s.is_empty(),
+            _ => false,
+        }
+    }
+    fn id_of(v: &Value) -> Option<String> {
+        match v.get("id")? {
+            Value::String(s) => Some(s.clone()),
+            Value::Number(n) => Some(n.to_string()),
+            _ => None,
+        }
+    }
+    match (newer, older) {
+        (Value::Object(n), Value::Object(o)) => {
+            let mut out = o.clone();
+            for (k, v) in n {
+                let merged = match o.get(k) {
+                    Some(ov) => merge_json(v, ov),
+                    None => v.clone(),
+                };
+                out.insert(k.clone(), merged);
+            }
+            Value::Object(out)
+        }
+        (Value::Array(n), Value::Array(o)) if n.iter().chain(o).all(|x| id_of(x).is_some()) && !(n.is_empty() && o.is_empty()) => {
+            let mut order: Vec<String> = Vec::new();
+            let mut by: BTreeMap<String, Value> = BTreeMap::new();
+            for x in n.iter().chain(o) {
+                let id = id_of(x).unwrap_or_default();
+                match by.get(&id) {
+                    None => {
+                        order.push(id.clone());
+                        by.insert(id, x.clone());
+                    }
+                    Some(have) if stamp(x) > stamp(have) => {
+                        by.insert(id, x.clone());
+                    }
+                    _ => {}
+                }
+            }
+            Value::Array(order.into_iter().filter_map(|id| by.remove(&id)).collect())
+        }
+        (n, o) if empty(n) && !empty(o) => o.clone(),
+        (n, _) => n.clone(),
+    }
+}
+
 fn conflict_name(rel: &str, label: &str, taken: &dyn Fn(&str) -> bool) -> String {
     let (dir, name) = match rel.rsplit_once('/') {
         Some((d, n)) => (format!("{d}/"), n),
@@ -694,11 +754,29 @@ fn run_one(ctx: &mut Ctx, state: &mut SyncState, remote: &mut dyn Remote, rel: &
 
 fn resolve_conflict(ctx: &mut Ctx, state: &mut SyncState, remote: &mut dyn Remote, rel: &str, path: &Path, r: &RemoteFile, remote_bytes: Vec<u8>) -> Result<(), SyncError> {
     if is_app_doc(rel) {
-        // Newer wins; the other copy is kept on this device only.
+        // Both versions are kept: the documents are merged (every book,
+        // card, log entry ... from both sides), and the other copy also goes
+        // to `.nosidian/sync/conflicts/` on this device.
         let local_mtime = fs::metadata(path).map(|m| mtime_ms(&m)).unwrap_or(0);
         let keep = ctx.root.join(VAULT_DATA_DIR).join("sync").join("conflicts").join(ctx.opts.now_ms.to_string());
         fs::create_dir_all(&keep).map_err(io)?;
         let name = rel.rsplit('/').next().unwrap_or(rel);
+        let local_bytes = fs::read(path).map_err(io)?;
+        let parsed = (serde_json::from_slice::<serde_json::Value>(&local_bytes), serde_json::from_slice::<serde_json::Value>(&remote_bytes));
+        if let (Ok(lv), Ok(rv)) = parsed {
+            let remote_newer = r.modified_ms > local_mtime;
+            let merged = if remote_newer { merge_json(&rv, &lv) } else { merge_json(&lv, &rv) };
+            fs::write(keep.join(name), if remote_newer { &local_bytes } else { &remote_bytes }).map_err(io)?;
+            let bytes = serde_json::to_vec_pretty(&merged).map_err(|e| SyncError::Io(e.to_string()))?;
+            write_local(path, &bytes).map_err(io)?;
+            ctx.report.changed.push(rel.to_string());
+            ctx.report.conflicts.push(rel.to_string());
+            if md5_hex(&bytes) == md5_hex(&remote_bytes) {
+                ctx.record(state, rel, md5_hex(&bytes), r);
+                return Ok(());
+            }
+            return upload(ctx, state, remote, rel);
+        }
         if r.modified_ms > local_mtime {
             fs::copy(path, keep.join(name)).map_err(io)?;
             write_local(path, &remote_bytes).map_err(io)?;
@@ -982,11 +1060,34 @@ mod tests {
         let mut s = SyncState::default();
         // Remote is "newer" than the local file only if its time is later; make it far later.
         remote.next = u64::MAX / 2000;
-        remote.put(".nosidian/srs.json", "{\"remote\":1}");
+        remote.put(".nosidian/srs.json", "{\"local\":2}");
         let r = sync(a.path(), &mut remote, &mut s, &opts()).unwrap();
         assert_eq!(r.conflicts, vec![".nosidian/srs.json".to_string()]);
-        assert_eq!(read(a.path(), ".nosidian/srs.json").as_deref(), Some("{\"remote\":1}"));
+        let v: serde_json::Value = serde_json::from_str(&read(a.path(), ".nosidian/srs.json").unwrap()).unwrap();
+        assert_eq!(v["local"], 2);
         assert_eq!(read(a.path(), ".nosidian/sync/conflicts/1/srs.json").as_deref(), Some("{\"local\":1}"));
+    }
+
+    /// The second report: the phone's one book replaced the PC's whole shelf.
+    #[test]
+    fn app_docs_keep_items_from_both_sides() {
+        let pc = tempfile::tempdir().unwrap();
+        let mut remote = Mem::default();
+        write(pc.path(), ".nosidian/media.json", r#"{"books":[{"id":"b1","title":"PC book","updatedAt":5}],"movies":[{"id":"m1","title":"PC film"}],"collections":[{"id":"c1","ids":["m1"]}]}"#);
+        remote.next = u64::MAX / 2000; // the phone's copy is newer
+        remote.put(".nosidian/media.json", r#"{"books":[{"id":"b2","title":"Phone book"},{"id":"b1","title":"PC book (old)","updatedAt":1}],"movies":[]}"#);
+        let mut s = SyncState::default();
+        sync(pc.path(), &mut remote, &mut s, &opts()).unwrap();
+        for text in [read(pc.path(), ".nosidian/media.json").unwrap(), remote.get(".nosidian/media.json").unwrap()] {
+            let v: serde_json::Value = serde_json::from_str(&text).unwrap();
+            let titles: Vec<&str> = v["books"].as_array().unwrap().iter().map(|b| b["title"].as_str().unwrap()).collect();
+            assert_eq!(titles, vec!["Phone book", "PC book"]);
+            assert_eq!(v["movies"][0]["title"], "PC film");
+            assert_eq!(v["collections"][0]["id"], "c1");
+        }
+        // Next run: nothing left to do.
+        let r = sync(pc.path(), &mut remote, &mut s, &opts()).unwrap();
+        assert_eq!((r.uploaded, r.downloaded, r.conflicts.len()), (0, 0, 0));
     }
 
     #[test]
