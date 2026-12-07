@@ -1667,6 +1667,8 @@ graph-layout-islands = Islands by group
 graph-layout-ring = Ring
 graph-centerforce = Pull to center (spread ↔ packed)
 graph-rearrange = Rearrange
+graph-spacing = Space between notes
+graph-unpin-all = Release dropped notes ({ $count })
 cal-google-manual = If no browser opened, open the sign-in link yourself in a browser on this device.
 cal-google-open-link = Open sign-in link
 cal-google-copy-link = Copy sign-in link
@@ -2460,3 +2462,13 @@ media-season-episodes-show = Show episodes
 media-title-book-hint = For example: The Little Prince
 media-title-film-hint = For example: Breaking Bad
 media-watched-up-to = Watched up to here
+
+# Image cropper
+crop-title = Adjust picture
+crop-hint = Drag to move. Pinch, scroll or use the slider to zoom.
+crop-zoom = Zoom
+crop-zoom-in = Zoom in
+crop-zoom-out = Zoom out
+crop-rotate = Rotate
+crop-replace = Choose another picture
+crop-failed = This picture could not be opened.

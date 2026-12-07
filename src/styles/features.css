@@ -2275,3 +2275,18 @@ button.part-no:hover { background: var(--hover); color: var(--text-primary); }
 .credits-hint { font-size: 0.78em; }
 .credit-label { font-weight: 500; }
 .status-seg .status-ic { inline-size: 14px; block-size: 14px; }
+/* Image cropper (people photos, covers): picture under a fixed frame, the rest dimmed. */
+.cropper-modal { inline-size: min(100%, 560px); }
+.cropper-stage { position: relative; inline-size: 100%; block-size: min(52dvh, 400px); min-block-size: 220px; display: grid; place-items: center; overflow: hidden; border-radius: var(--radius-md); background: var(--bg-tertiary); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; outline: none; }
+.cropper-stage:active { cursor: grabbing; }
+.cropper-stage:focus-visible { box-shadow: var(--focus-ring); }
+.cropper-frame { position: relative; flex: none; }
+.cropper-frame img { position: absolute; inset-inline-start: 50%; inset-block-start: 50%; max-inline-size: none; max-block-size: none; transform-origin: center; pointer-events: none; image-rendering: auto; }
+.cropper-shade { position: absolute; inset: 0; pointer-events: none; box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.55); outline: 2px solid rgb(255 255 255 / 0.9); outline-offset: -1px; }
+.cropper-frame.round .cropper-shade { border-radius: 50%; }
+.cropper-msg { color: var(--text-muted); margin: 0; padding: 16px; text-align: center; }
+.cropper-hint { color: var(--text-muted); font-size: 0.85em; margin: 8px 0 4px; text-align: center; }
+.cropper-controls { display: flex; align-items: center; gap: 6px; min-inline-size: 0; }
+.cropper-controls .cropper-zoom { flex: 1; min-inline-size: 0; }
+.cropper-replace { margin-inline-end: auto; }
+.graph-actions { flex-wrap: wrap; gap: 6px; }

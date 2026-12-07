@@ -1622,6 +1622,8 @@ export interface MessageArgs {
   "graph-layout-ring": undefined;
   "graph-centerforce": undefined;
   "graph-rearrange": undefined;
+  "graph-spacing": undefined;
+  "graph-unpin-all": { count: string | number };
   "cal-google-manual": undefined;
   "cal-google-open-link": undefined;
   "cal-google-copy-link": undefined;
@@ -2345,6 +2347,14 @@ export interface MessageArgs {
   "media-title-book-hint": undefined;
   "media-title-film-hint": undefined;
   "media-watched-up-to": undefined;
+  "crop-title": undefined;
+  "crop-hint": undefined;
+  "crop-zoom": undefined;
+  "crop-zoom-in": undefined;
+  "crop-zoom-out": undefined;
+  "crop-rotate": undefined;
+  "crop-replace": undefined;
+  "crop-failed": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -3971,6 +3981,8 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "graph-layout-ring",
   "graph-centerforce",
   "graph-rearrange",
+  "graph-spacing",
+  "graph-unpin-all",
   "cal-google-manual",
   "cal-google-open-link",
   "cal-google-copy-link",
@@ -4693,5 +4705,13 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "media-season-episodes-show",
   "media-title-book-hint",
   "media-title-film-hint",
-  "media-watched-up-to"
+  "media-watched-up-to",
+  "crop-title",
+  "crop-hint",
+  "crop-zoom",
+  "crop-zoom-in",
+  "crop-zoom-out",
+  "crop-rotate",
+  "crop-replace",
+  "crop-failed"
 ];
