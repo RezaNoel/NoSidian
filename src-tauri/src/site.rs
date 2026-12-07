@@ -479,6 +479,13 @@ fn publish_webdav(root: &Path, t: &SiteTarget, password: &str, built: &[Built]) 
 
 // ---------- Command ----------
 
+/// Every file under a vault folder, for the site's "own files" folder.
+#[tauri::command(async)]
+pub fn site_files(state: State<'_, AppState>, folder: String) -> CmdResult<Vec<String>> {
+    let root = active_root(&state)?;
+    Ok(nosidian_core::files::files_under(&root, folder.trim().trim_matches('/'))?)
+}
+
 /// Send the built site to its target. `password` is used for this run only
 /// (FTP and WebDAV) and never stored.
 #[tauri::command(async)]

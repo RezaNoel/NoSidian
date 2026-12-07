@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildSite, isPublished, slugSegment } from "./build";
-import { defaultSite, normalizeSite } from "./config";
+import { defaultSite, normalizeSite, websiteStarter } from "./config";
 
 const notes: Record<string, string> = {
   "index.md": "---\npublish: true\ntitle: Welcome\n---\n# Hi\nSee [[Blog/First post]] and [[Secret]] and ![[cat.png]].",
@@ -88,5 +88,48 @@ describe("site builder", () => {
     expect(s.layout.left).toEqual(["explorer"]);
     expect(s.theme.fontSize).toBe(24);
     expect(s.deploy.github.branch).toBe("gh-pages");
+  });
+});
+
+describe("website style", () => {
+  const starter = {
+    home: "Home", about: "About", contact: "Contact", heroText: "Hello", readBlog: "Read the blog", contactMe: "Contact me",
+    aboutTitle: "About me", aboutText: "I write.", whatIDo: "What I do", f1: "Writing", f1t: "Notes", f2: "Code", f2t: "Apps", f3: "Ideas", f3t: "Many",
+    latest: "Latest", ctaTitle: "Talk", ctaText: "Say hi", contactTitle: "Get in touch", contactText: "Write me", journey: "Journey",
+    j1: "Now", j1t: "Today", j2: "Then", j2t: "Before", skills: "Skills",
+  };
+  const site = () => {
+    const c = cfg();
+    c.style = "website";
+    c.website.pages = websiteStarter("Test", starter);
+    c.website.pages[2].sections[0].form.email = "me@example.com";
+    c.code.js = "console.log(1)";
+    c.code.folder = "site-files";
+    return normalizeSite(c);
+  };
+
+  it("makes landing, pages, a blog and post pages", () => {
+    const b = buildSite({ notes, files: ["cat.png"], ownFiles: ["site-files/CNAME", "site-files/app/index.html"], config: site(), now: 0 });
+    const paths = b.files.map((f) => f.path);
+    for (const p of ["index.html", "about/index.html", "contact/index.html", "blog/index.html", "blog/first-post/index.html", "static/custom.js", "app/index.html", "CNAME", "404.html", "tags/writing/index.html"]) expect(paths).toContain(p);
+    const home = text(b, "index.html");
+    expect(home).toContain('class="sec sec-hero');
+    expect(home).toContain("<h1 dir=\"auto\">Test</h1>");
+    expect(home).toContain('href="./about/"');
+    expect(home).toContain('href="./blog/first-post/"');
+    expect(home).toContain('static/custom.js');
+    const post = text(b, "blog/first-post/index.html");
+    expect(post).toContain("data-share");
+    expect(post).toContain('class="back"');
+    const contact = text(b, "contact/index.html");
+    expect(contact).toContain('data-mailto="me@example.com"');
+    expect(b.files).toContainEqual({ path: "app/index.html", source: "site-files/app/index.html" });
+  });
+
+  it("keeps old configs working and fixes bad sections", () => {
+    const c = normalizeSite({ style: "website", website: { pages: [{ slug: "x", sections: [{ type: "nope" }, { type: "hero", columns: 99 }] }] } });
+    expect(c.website.pages[0].slug).toBe("");
+    expect(c.website.pages[0].sections[0].type).toBe("text");
+    expect(c.website.pages[0].sections[1].columns).toBe(4);
   });
 });

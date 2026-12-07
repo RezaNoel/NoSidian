@@ -185,6 +185,7 @@ export default function SiteDesign() {
         </div>
       </section>
 
+      <Show when={c().style === "garden"}>
       <section class="card glass site-card">
         <h2 class="section-title">{t("site-layout")}</h2>
         <div class="site-presets" role="radiogroup" aria-label={t("site-layout")}>
@@ -219,14 +220,42 @@ export default function SiteDesign() {
         <Toggle label={t("site-f-sitemap")} hint={t("site-f-sitemap-hint")} checked={c().features.sitemap} onChange={(v) => updateSite((s) => { s.features.sitemap = v; })} />
       </section>
 
+      </Show>
+      <Show when={c().style === "website"}>
+        <section class="card glass site-card">
+          <h2 class="section-title">{t("site-layout")}</h2>
+          <Field label={t("site-site-width")}>
+            {(id) => <div class="set-range"><input id={id} type="range" min="880" max="1440" step="20" value={c().website.width} onInput={(e) => updateSite((s) => { s.website.width = Number(e.currentTarget.value); })} /><output for={id}>{c().website.width}px</output></div>}
+          </Field>
+          <fieldset class="field">
+            <legend>{t("site-buttons")}</legend>
+            <div class="choice">
+              <For each={["rounded", "pill", "square"] as const}>
+                {(v) => (
+                  <label>
+                    <input type="radio" name="site-buttons" checked={c().website.buttons === v} onChange={() => updateSite((s) => { s.website.buttons = v; })} />
+                    <span>{t(`site-buttons-${v}` as "site-buttons-pill")}</span>
+                  </label>
+                )}
+              </For>
+            </div>
+          </fieldset>
+          <Toggle label={t("site-animations")} hint={t("site-animations-hint")} checked={c().website.animations} onChange={(v) => updateSite((s) => { s.website.animations = v; })} />
+          <Toggle label={t("site-to-top")} checked={c().website.backToTop} onChange={(v) => updateSite((s) => { s.website.backToTop = v; })} />
+        </section>
+        <section class="card glass site-card">
+          <h2 class="section-title">{t("site-features")}</h2>
+          <Toggle label={t("site-f-tags")} checked={c().features.tagPages} onChange={(v) => updateSite((s) => { s.features.tagPages = v; })} />
+          <Toggle label={t("site-f-dates")} checked={c().features.dates} onChange={(v) => updateSite((s) => { s.features.dates = v; })} />
+          <Toggle label={t("site-f-reading")} checked={c().features.readingTime} onChange={(v) => updateSite((s) => { s.features.readingTime = v; })} />
+          <Toggle label={t("site-f-popovers")} hint={t("site-f-popovers-hint")} checked={c().features.popovers} onChange={(v) => updateSite((s) => { s.features.popovers = v; })} />
+          <Toggle label={t("site-f-rss")} checked={c().features.rss} onChange={(v) => updateSite((s) => { s.features.rss = v; })} />
+          <Toggle label={t("site-f-sitemap")} hint={t("site-f-sitemap-hint")} checked={c().features.sitemap} onChange={(v) => updateSite((s) => { s.features.sitemap = v; })} />
+        </section>
+      </Show>
+
       <section class="card glass site-card">
-        <h2 class="section-title">{t("site-advanced")}</h2>
-        <Field label={t("site-css")} hint={t("site-css-hint")}>
-          {(id) => <textarea id={id} class="input site-code" dir="ltr" rows="6" spellcheck={false} value={c().css} onChange={(e) => updateSite((s) => { s.css = e.currentTarget.value; })} />}
-        </Field>
-        <Field label={t("site-head")} hint={t("site-head-hint")}>
-          {(id) => <textarea id={id} class="input site-code" dir="ltr" rows="3" spellcheck={false} value={c().head} onChange={(e) => updateSite((s) => { s.head = e.currentTarget.value; })} />}
-        </Field>
+        <h2 class="section-title">{t("site-quartz")}</h2>
         <div class="row wrap">
           <input ref={quartzInput} type="file" accept=".ts,.js,.mjs" multiple hidden onChange={(e) => { void importFiles(e.currentTarget.files); e.currentTarget.value = ""; }} />
           <button class="btn" onClick={() => quartzInput?.click()}><FileUp />{t("site-quartz-import")}</button>

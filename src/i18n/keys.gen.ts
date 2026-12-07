@@ -2390,7 +2390,6 @@ export interface MessageArgs {
   "site-f-rss": undefined;
   "site-f-sitemap": undefined;
   "site-f-sitemap-hint": undefined;
-  "site-advanced": undefined;
   "site-css": undefined;
   "site-css-hint": undefined;
   "site-head": undefined;
@@ -2448,6 +2447,283 @@ export interface MessageArgs {
   "site-note-unpublish": undefined;
   "site-note-on": undefined;
   "site-note-off": undefined;
+  "site-note-already": undefined;
+  "site-folder-use": undefined;
+  "site-folder-is-site": undefined;
+  "site-folder-set": undefined;
+  "site-tab-pages": undefined;
+  "site-tab-code": undefined;
+  "site-style": undefined;
+  "site-style-garden": undefined;
+  "site-style-garden-hint": undefined;
+  "site-style-website": undefined;
+  "site-style-website-hint": undefined;
+  "site-quartz": undefined;
+  "site-blog": undefined;
+  "site-blog-on": undefined;
+  "site-blog-on-hint": undefined;
+  "site-blog-folder": undefined;
+  "site-blog-folder-all": undefined;
+  "site-blog-folder-hint": undefined;
+  "site-blog-title": undefined;
+  "site-blog-address-hint": undefined;
+  "site-blog-per-page": undefined;
+  "site-blog-view": undefined;
+  "site-blog-menu": undefined;
+  "site-blog-covers": undefined;
+  "site-blog-covers-hint": undefined;
+  "site-blog-excerpts": undefined;
+  "site-blog-share": undefined;
+  "site-blog-related": undefined;
+  "site-blog-related-hint": undefined;
+  "site-blog-prev-next": undefined;
+  "site-comments": undefined;
+  "site-comments-hint": undefined;
+  "site-comments-repo": undefined;
+  "site-comments-category": undefined;
+  "site-seo": undefined;
+  "site-favicon": undefined;
+  "site-favicon-hint": undefined;
+  "site-share-image": undefined;
+  "site-share-image-hint": undefined;
+  "site-ga": undefined;
+  "site-ga-hint": undefined;
+  "site-plausible": undefined;
+  "site-plausible-hint": undefined;
+  "site-twitter": undefined;
+  "site-noindex": undefined;
+  "site-noindex-hint": undefined;
+  "site-image-placeholder": undefined;
+  "site-link-placeholder": undefined;
+  "site-pages-list": undefined;
+  "site-page-add": undefined;
+  "site-page-new": undefined;
+  "site-page-title": undefined;
+  "site-page-address": undefined;
+  "site-page-address-hint": undefined;
+  "site-page-home-hint": undefined;
+  "site-page-menu": undefined;
+  "site-page-delete": undefined;
+  "site-page-delete-ask": { name: string | number };
+  "site-page-delete-body": undefined;
+  "site-home-page": undefined;
+  "site-move-up": { name: string | number };
+  "site-move-down": { name: string | number };
+  "site-sections-of": { name: string | number };
+  "site-sections-hint": undefined;
+  "site-sections-none": undefined;
+  "site-sec-add": undefined;
+  "site-sec-hidden": undefined;
+  "site-sec-hide": { name: string | number };
+  "site-sec-show": { name: string | number };
+  "site-sec-copy": { name: string | number };
+  "site-sec-delete": { name: string | number };
+  "site-sec-delete-ask": { name: string | number };
+  "site-sec-look": undefined;
+  "site-sec-hero": undefined;
+  "site-sec-hero-hint": undefined;
+  "site-sec-about": undefined;
+  "site-sec-about-hint": undefined;
+  "site-sec-features": undefined;
+  "site-sec-features-hint": undefined;
+  "site-sec-stats": undefined;
+  "site-sec-stats-hint": undefined;
+  "site-sec-posts": undefined;
+  "site-sec-posts-hint": undefined;
+  "site-sec-projects": undefined;
+  "site-sec-projects-hint": undefined;
+  "site-sec-testimonials": undefined;
+  "site-sec-testimonials-hint": undefined;
+  "site-sec-timeline": undefined;
+  "site-sec-timeline-hint": undefined;
+  "site-sec-skills": undefined;
+  "site-sec-skills-hint": undefined;
+  "site-sec-faq": undefined;
+  "site-sec-faq-hint": undefined;
+  "site-sec-cta": undefined;
+  "site-sec-cta-hint": undefined;
+  "site-sec-contact": undefined;
+  "site-sec-contact-hint": undefined;
+  "site-sec-gallery": undefined;
+  "site-sec-gallery-hint": undefined;
+  "site-sec-text": undefined;
+  "site-sec-text-hint": undefined;
+  "site-sec-note": undefined;
+  "site-sec-note-hint": undefined;
+  "site-sec-code": undefined;
+  "site-sec-code-hint": undefined;
+  "site-f-eyebrow": undefined;
+  "site-f-eyebrow-hint": undefined;
+  "site-f-heading": undefined;
+  "site-f-body": undefined;
+  "site-f-body-hint": undefined;
+  "site-f-image": undefined;
+  "site-f-image-hint": undefined;
+  "site-f-count": undefined;
+  "site-f-note": undefined;
+  "site-f-note-hint": undefined;
+  "site-f-note-choose": undefined;
+  "site-f-email": undefined;
+  "site-f-phone": undefined;
+  "site-f-address": undefined;
+  "site-f-buttons": undefined;
+  "site-f-buttons-hint": undefined;
+  "site-button-add": undefined;
+  "site-f-variant": undefined;
+  "site-f-background": undefined;
+  "site-f-align": undefined;
+  "site-f-columns": undefined;
+  "site-f-anchor": undefined;
+  "site-f-anchor-hint": undefined;
+  "site-f-icon": undefined;
+  "site-f-title": undefined;
+  "site-f-text": undefined;
+  "site-f-link": undefined;
+  "site-f-tag-list": undefined;
+  "site-f-value": undefined;
+  "site-f-label": undefined;
+  "site-f-quote": undefined;
+  "site-f-name": undefined;
+  "site-f-role": undefined;
+  "site-f-photo": undefined;
+  "site-f-when": undefined;
+  "site-f-skill": undefined;
+  "site-f-level": undefined;
+  "site-f-question": undefined;
+  "site-f-answer": undefined;
+  "site-f-caption": undefined;
+  "site-items": undefined;
+  "site-item-add": undefined;
+  "site-item-n": { n: string | number };
+  "site-item-delete": { name: string | number };
+  "site-icon-none": undefined;
+  "site-icon-star": undefined;
+  "site-icon-bolt": undefined;
+  "site-icon-heart": undefined;
+  "site-icon-code": undefined;
+  "site-icon-book": undefined;
+  "site-icon-pen": undefined;
+  "site-icon-chart": undefined;
+  "site-icon-globe": undefined;
+  "site-icon-camera": undefined;
+  "site-icon-music": undefined;
+  "site-icon-shield": undefined;
+  "site-icon-users": undefined;
+  "site-icon-rocket": undefined;
+  "site-icon-cup": undefined;
+  "site-icon-check": undefined;
+  "site-icon-idea": undefined;
+  "site-icon-mail": undefined;
+  "site-icon-phone": undefined;
+  "site-icon-pin": undefined;
+  "site-icon-link": undefined;
+  "site-icon-rss": undefined;
+  "site-variant-center": undefined;
+  "site-variant-split": undefined;
+  "site-variant-image-start": undefined;
+  "site-variant-image-end": undefined;
+  "site-variant-cards": undefined;
+  "site-variant-plain": undefined;
+  "site-variant-list": undefined;
+  "site-variant-bars": undefined;
+  "site-variant-tags": undefined;
+  "site-bg-none": undefined;
+  "site-bg-soft": undefined;
+  "site-bg-accent": undefined;
+  "site-bg-image": undefined;
+  "site-align-start": undefined;
+  "site-align-center": undefined;
+  "site-form": undefined;
+  "site-form-hint": undefined;
+  "site-form-endpoint": undefined;
+  "site-form-endpoint-hint": undefined;
+  "site-header-title": undefined;
+  "site-logo": undefined;
+  "site-logo-hint": undefined;
+  "site-logo-title": undefined;
+  "site-sticky": undefined;
+  "site-sticky-hint": undefined;
+  "site-clear-header": undefined;
+  "site-clear-header-hint": undefined;
+  "site-header-search": undefined;
+  "site-header-theme": undefined;
+  "site-cta-label": undefined;
+  "site-cta-hint": undefined;
+  "site-cta-link": undefined;
+  "site-menu-extra": undefined;
+  "site-menu-extra-hint": undefined;
+  "site-footer-title": undefined;
+  "site-footer-about": undefined;
+  "site-copyright": undefined;
+  "site-copyright-hint": undefined;
+  "site-footer-menu": undefined;
+  "site-footer-social": undefined;
+  "site-social": undefined;
+  "site-social-hint": undefined;
+  "site-social-kind": undefined;
+  "site-social-add": undefined;
+  "site-social-email": undefined;
+  "site-social-phone": undefined;
+  "site-social-rss": undefined;
+  "site-social-website": undefined;
+  "site-site-width": undefined;
+  "site-buttons": undefined;
+  "site-buttons-rounded": undefined;
+  "site-buttons-pill": undefined;
+  "site-buttons-square": undefined;
+  "site-animations": undefined;
+  "site-animations-hint": undefined;
+  "site-to-top": undefined;
+  "site-code-title": undefined;
+  "site-code-intro": undefined;
+  "site-code-framework": undefined;
+  "site-code-framework-hint": undefined;
+  "site-code-plain": undefined;
+  "site-code-js": undefined;
+  "site-code-js-react": undefined;
+  "site-code-js-hint-none": undefined;
+  "site-code-js-hint-react": undefined;
+  "site-code-js-hint-vue": undefined;
+  "site-code-sec-hint-none": undefined;
+  "site-code-sec-hint-react": undefined;
+  "site-code-sec-hint-vue": undefined;
+  "site-code-body": undefined;
+  "site-code-body-hint": undefined;
+  "site-own-files": undefined;
+  "site-own-files-intro": undefined;
+  "site-own-folder": undefined;
+  "site-own-folder-hint": undefined;
+  "site-own-folder-none": undefined;
+  "site-own-tip-pages": undefined;
+  "site-own-tip-apps": undefined;
+  "site-own-tip-override": undefined;
+  "site-starter-blog": undefined;
+  "site-starter-home": undefined;
+  "site-starter-about": undefined;
+  "site-starter-contact": undefined;
+  "site-starter-hero-text": undefined;
+  "site-starter-read-blog": undefined;
+  "site-starter-contact-me": undefined;
+  "site-starter-about-title": undefined;
+  "site-starter-about-text": undefined;
+  "site-starter-what-i-do": undefined;
+  "site-starter-f1": undefined;
+  "site-starter-f1t": undefined;
+  "site-starter-f2": undefined;
+  "site-starter-f2t": undefined;
+  "site-starter-f3": undefined;
+  "site-starter-f3t": undefined;
+  "site-starter-latest": undefined;
+  "site-starter-cta-title": undefined;
+  "site-starter-cta-text": undefined;
+  "site-starter-contact-title": undefined;
+  "site-starter-contact-text": undefined;
+  "site-starter-journey": undefined;
+  "site-starter-j1": undefined;
+  "site-starter-j1t": undefined;
+  "site-starter-j2": undefined;
+  "site-starter-j2t": undefined;
+  "site-starter-skills": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -4842,7 +5118,6 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "site-f-rss",
   "site-f-sitemap",
   "site-f-sitemap-hint",
-  "site-advanced",
   "site-css",
   "site-css-hint",
   "site-head",
@@ -4899,5 +5174,282 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "site-note-publish",
   "site-note-unpublish",
   "site-note-on",
-  "site-note-off"
+  "site-note-off",
+  "site-note-already",
+  "site-folder-use",
+  "site-folder-is-site",
+  "site-folder-set",
+  "site-tab-pages",
+  "site-tab-code",
+  "site-style",
+  "site-style-garden",
+  "site-style-garden-hint",
+  "site-style-website",
+  "site-style-website-hint",
+  "site-quartz",
+  "site-blog",
+  "site-blog-on",
+  "site-blog-on-hint",
+  "site-blog-folder",
+  "site-blog-folder-all",
+  "site-blog-folder-hint",
+  "site-blog-title",
+  "site-blog-address-hint",
+  "site-blog-per-page",
+  "site-blog-view",
+  "site-blog-menu",
+  "site-blog-covers",
+  "site-blog-covers-hint",
+  "site-blog-excerpts",
+  "site-blog-share",
+  "site-blog-related",
+  "site-blog-related-hint",
+  "site-blog-prev-next",
+  "site-comments",
+  "site-comments-hint",
+  "site-comments-repo",
+  "site-comments-category",
+  "site-seo",
+  "site-favicon",
+  "site-favicon-hint",
+  "site-share-image",
+  "site-share-image-hint",
+  "site-ga",
+  "site-ga-hint",
+  "site-plausible",
+  "site-plausible-hint",
+  "site-twitter",
+  "site-noindex",
+  "site-noindex-hint",
+  "site-image-placeholder",
+  "site-link-placeholder",
+  "site-pages-list",
+  "site-page-add",
+  "site-page-new",
+  "site-page-title",
+  "site-page-address",
+  "site-page-address-hint",
+  "site-page-home-hint",
+  "site-page-menu",
+  "site-page-delete",
+  "site-page-delete-ask",
+  "site-page-delete-body",
+  "site-home-page",
+  "site-move-up",
+  "site-move-down",
+  "site-sections-of",
+  "site-sections-hint",
+  "site-sections-none",
+  "site-sec-add",
+  "site-sec-hidden",
+  "site-sec-hide",
+  "site-sec-show",
+  "site-sec-copy",
+  "site-sec-delete",
+  "site-sec-delete-ask",
+  "site-sec-look",
+  "site-sec-hero",
+  "site-sec-hero-hint",
+  "site-sec-about",
+  "site-sec-about-hint",
+  "site-sec-features",
+  "site-sec-features-hint",
+  "site-sec-stats",
+  "site-sec-stats-hint",
+  "site-sec-posts",
+  "site-sec-posts-hint",
+  "site-sec-projects",
+  "site-sec-projects-hint",
+  "site-sec-testimonials",
+  "site-sec-testimonials-hint",
+  "site-sec-timeline",
+  "site-sec-timeline-hint",
+  "site-sec-skills",
+  "site-sec-skills-hint",
+  "site-sec-faq",
+  "site-sec-faq-hint",
+  "site-sec-cta",
+  "site-sec-cta-hint",
+  "site-sec-contact",
+  "site-sec-contact-hint",
+  "site-sec-gallery",
+  "site-sec-gallery-hint",
+  "site-sec-text",
+  "site-sec-text-hint",
+  "site-sec-note",
+  "site-sec-note-hint",
+  "site-sec-code",
+  "site-sec-code-hint",
+  "site-f-eyebrow",
+  "site-f-eyebrow-hint",
+  "site-f-heading",
+  "site-f-body",
+  "site-f-body-hint",
+  "site-f-image",
+  "site-f-image-hint",
+  "site-f-count",
+  "site-f-note",
+  "site-f-note-hint",
+  "site-f-note-choose",
+  "site-f-email",
+  "site-f-phone",
+  "site-f-address",
+  "site-f-buttons",
+  "site-f-buttons-hint",
+  "site-button-add",
+  "site-f-variant",
+  "site-f-background",
+  "site-f-align",
+  "site-f-columns",
+  "site-f-anchor",
+  "site-f-anchor-hint",
+  "site-f-icon",
+  "site-f-title",
+  "site-f-text",
+  "site-f-link",
+  "site-f-tag-list",
+  "site-f-value",
+  "site-f-label",
+  "site-f-quote",
+  "site-f-name",
+  "site-f-role",
+  "site-f-photo",
+  "site-f-when",
+  "site-f-skill",
+  "site-f-level",
+  "site-f-question",
+  "site-f-answer",
+  "site-f-caption",
+  "site-items",
+  "site-item-add",
+  "site-item-n",
+  "site-item-delete",
+  "site-icon-none",
+  "site-icon-star",
+  "site-icon-bolt",
+  "site-icon-heart",
+  "site-icon-code",
+  "site-icon-book",
+  "site-icon-pen",
+  "site-icon-chart",
+  "site-icon-globe",
+  "site-icon-camera",
+  "site-icon-music",
+  "site-icon-shield",
+  "site-icon-users",
+  "site-icon-rocket",
+  "site-icon-cup",
+  "site-icon-check",
+  "site-icon-idea",
+  "site-icon-mail",
+  "site-icon-phone",
+  "site-icon-pin",
+  "site-icon-link",
+  "site-icon-rss",
+  "site-variant-center",
+  "site-variant-split",
+  "site-variant-image-start",
+  "site-variant-image-end",
+  "site-variant-cards",
+  "site-variant-plain",
+  "site-variant-list",
+  "site-variant-bars",
+  "site-variant-tags",
+  "site-bg-none",
+  "site-bg-soft",
+  "site-bg-accent",
+  "site-bg-image",
+  "site-align-start",
+  "site-align-center",
+  "site-form",
+  "site-form-hint",
+  "site-form-endpoint",
+  "site-form-endpoint-hint",
+  "site-header-title",
+  "site-logo",
+  "site-logo-hint",
+  "site-logo-title",
+  "site-sticky",
+  "site-sticky-hint",
+  "site-clear-header",
+  "site-clear-header-hint",
+  "site-header-search",
+  "site-header-theme",
+  "site-cta-label",
+  "site-cta-hint",
+  "site-cta-link",
+  "site-menu-extra",
+  "site-menu-extra-hint",
+  "site-footer-title",
+  "site-footer-about",
+  "site-copyright",
+  "site-copyright-hint",
+  "site-footer-menu",
+  "site-footer-social",
+  "site-social",
+  "site-social-hint",
+  "site-social-kind",
+  "site-social-add",
+  "site-social-email",
+  "site-social-phone",
+  "site-social-rss",
+  "site-social-website",
+  "site-site-width",
+  "site-buttons",
+  "site-buttons-rounded",
+  "site-buttons-pill",
+  "site-buttons-square",
+  "site-animations",
+  "site-animations-hint",
+  "site-to-top",
+  "site-code-title",
+  "site-code-intro",
+  "site-code-framework",
+  "site-code-framework-hint",
+  "site-code-plain",
+  "site-code-js",
+  "site-code-js-react",
+  "site-code-js-hint-none",
+  "site-code-js-hint-react",
+  "site-code-js-hint-vue",
+  "site-code-sec-hint-none",
+  "site-code-sec-hint-react",
+  "site-code-sec-hint-vue",
+  "site-code-body",
+  "site-code-body-hint",
+  "site-own-files",
+  "site-own-files-intro",
+  "site-own-folder",
+  "site-own-folder-hint",
+  "site-own-folder-none",
+  "site-own-tip-pages",
+  "site-own-tip-apps",
+  "site-own-tip-override",
+  "site-starter-blog",
+  "site-starter-home",
+  "site-starter-about",
+  "site-starter-contact",
+  "site-starter-hero-text",
+  "site-starter-read-blog",
+  "site-starter-contact-me",
+  "site-starter-about-title",
+  "site-starter-about-text",
+  "site-starter-what-i-do",
+  "site-starter-f1",
+  "site-starter-f1t",
+  "site-starter-f2",
+  "site-starter-f2t",
+  "site-starter-f3",
+  "site-starter-f3t",
+  "site-starter-latest",
+  "site-starter-cta-title",
+  "site-starter-cta-text",
+  "site-starter-contact-title",
+  "site-starter-contact-text",
+  "site-starter-journey",
+  "site-starter-j1",
+  "site-starter-j1t",
+  "site-starter-j2",
+  "site-starter-j2t",
+  "site-starter-skills"
 ];

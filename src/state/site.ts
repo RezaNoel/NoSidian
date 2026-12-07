@@ -1,50 +1,29 @@
 // The personal site: its settings (`.nosidian/site.json`), building it from
 // the vault, and sending it to its host.
-import { createMemo, createRoot, createSignal } from "solid-js";
+import { createRoot, createSignal } from "solid-js";
 import { backend } from "../backend";
 import { buildSite, publishedNotes, type SiteBuild } from "../core/site/build";
-import { normalizeSite, type SiteConfig } from "../core/site/config";
-import { setProp } from "../lib/frontmatter";
+import type { SiteConfig } from "../core/site/config";
 import { t } from "../i18n";
 import { inTauri } from "./backend";
-import { vaultDoc } from "./persist";
-import { contents, ensureLoadedMany, markdownPaths, setContent, tree, vault } from "./vault";
-
-const doc = vaultDoc<SiteConfig>("site", () => ({ ...normalizeSite({}), title: "" }));
+import { contents, ensureLoadedMany, markdownPaths, tree } from "./vault";
+import { isMarked, replaceSite, setPublished, siteConfig, siteReady, updateSite } from "./siteDoc";
 
 const s = createRoot(() => {
-  const config = createMemo(() => normalizeSite(JSON.parse(JSON.stringify(doc.state)), vault()?.meta.name));
   const [busy, setBusy] = createSignal<"" | "build" | "publish">("");
   const [last, setLast] = createSignal<PublishResult | null>(null);
-  return { config, busy, setBusy, last, setLast };
+  return { config: siteConfig, busy, setBusy, last, setLast };
 });
 
 export interface PublishResult { sent: number; removed: number; unchanged: number; url: string | null; at: number }
 
-export const siteConfig = s.config;
-export const siteReady = doc.ready;
+export { siteConfig, siteReady, updateSite, replaceSite, setPublished, isMarked };
 export const siteBusy = s.busy;
 export const lastPublish = s.last;
-
-export function updateSite(fn: (c: SiteConfig) => void): void {
-  const next = JSON.parse(JSON.stringify(s.config())) as SiteConfig;
-  fn(next);
-  doc.replace(normalizeSite(next, vault()?.meta.name));
-}
-
-export function replaceSite(next: SiteConfig): void {
-  doc.replace(normalizeSite(next, vault()?.meta.name));
-}
 
 /** Notes that would go on the site now (texts must be loaded). */
 export function sitePages(): string[] {
   return publishedNotes(contents, s.config());
-}
-
-/** Mark a note for the site (or take it off) with `publish:` in its properties. */
-export async function setPublished(path: string, on: boolean): Promise<void> {
-  await ensureLoadedMany([path]);
-  setContent(path, setProp(contents[path] ?? "", "publish", on ? "true" : "false"));
 }
 
 export async function loadAllNotes(): Promise<void> {
@@ -56,10 +35,23 @@ export async function build(config = s.config()): Promise<SiteBuild> {
   await loadAllNotes();
   const notes: Record<string, string> = {};
   for (const p of markdownPaths()) notes[p] = contents[p] ?? "";
-  const files = tree.notes.filter((n) => n.kind !== "markdown").map((n) => n.path);
+  // Images, audio and video are not in the note tree; ask for them too.
+  const attachments = await backend.attachments().catch(() => [] as string[]);
+  const files = [...new Set([...tree.notes.filter((n) => n.kind !== "markdown").map((n) => n.path), ...attachments])];
+  const own = config.code.folder.trim().replace(/^\/+|\/+$/g, "");
+  let ownFiles: string[] = [];
+  if (own) {
+    if (inTauri()) {
+      const { invoke } = await import("@tauri-apps/api/core");
+      ownFiles = await invoke<string[]>("site_files", { folder: own }).catch(() => []);
+    } else {
+      const prefix = own.toLowerCase() + "/";
+      ownFiles = [...files, ...markdownPaths()].filter((f) => f.toLowerCase().startsWith(prefix));
+    }
+  }
   const mtimes: Record<string, number> = {};
   for (const n of tree.notes) mtimes[n.path] = n.modified;
-  return buildSite({ notes, files, mtimes, config });
+  return buildSite({ notes, files, ownFiles, mtimes, config });
 }
 
 const ERR: Record<string, string> = {

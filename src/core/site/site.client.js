@@ -345,4 +345,78 @@
       drawGraph(c, "global");
     });
   });
+  // ---------- website style ----------
+  // Header menu on phones.
+  var navToggle = document.querySelector("[data-nav-toggle]");
+  var nav = document.getElementById("w-nav");
+  if (navToggle && nav) {
+    function setNav(open) { nav.classList.toggle("open", open); navToggle.setAttribute("aria-expanded", open ? "true" : "false"); }
+    navToggle.addEventListener("click", function (e) { e.stopPropagation(); setNav(!nav.classList.contains("open")); });
+    document.addEventListener("click", function (e) { if (nav.classList.contains("open") && !nav.contains(e.target)) setNav(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && nav.classList.contains("open")) { setNav(false); navToggle.focus(); } });
+    nav.addEventListener("click", function (e) { if (e.target.closest("a")) setNav(false); });
+  }
+  // Header over the hero: solid once the page scrolls; back-to-top button.
+  var header = document.querySelector(".w-header");
+  var toTop = document.querySelector("[data-to-top]");
+  if (header || toTop) {
+    var onScroll = function () {
+      var y = window.scrollY || 0;
+      if (header) header.classList.toggle("scrolled", y > 10);
+      if (toTop) toTop.classList.toggle("show", y > 600);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  }
+  if (toTop) toTop.addEventListener("click", function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
+  // Fade sections in as they scroll into view.
+  if (document.body.hasAttribute("data-animate") && "IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.body.classList.add("animate");
+    var io = new IntersectionObserver(function (list) {
+      list.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
+    }, { rootMargin: "0px 0px -8% 0px" });
+    document.querySelectorAll(".reveal").forEach(function (n) { io.observe(n); });
+  }
+  // Share links for this page.
+  document.querySelectorAll("[data-share]").forEach(function (box) {
+    var url = location.href, title = document.title;
+    var targets = {
+      x: "https://x.com/intent/tweet?url=" + encodeURIComponent(url) + "&text=" + encodeURIComponent(title),
+      telegram: "https://t.me/share/url?url=" + encodeURIComponent(url) + "&text=" + encodeURIComponent(title),
+      linkedin: "https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(url),
+      whatsapp: "https://wa.me/?text=" + encodeURIComponent(title + " " + url),
+      email: "mailto:?subject=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(url),
+    };
+    box.querySelectorAll("[data-share-to]").forEach(function (a) { a.href = targets[a.getAttribute("data-share-to")] || "#"; });
+    var copy = box.querySelector("[data-share-copy]");
+    if (copy) copy.addEventListener("click", function () {
+      var label = copy.textContent;
+      navigator.clipboard && navigator.clipboard.writeText(url).then(function () {
+        copy.textContent = copy.getAttribute("data-done") || label;
+        setTimeout(function () { copy.textContent = label; }, 1600);
+      });
+    });
+  });
+  // Contact form: sent with fetch to the form service, or opened in the mail app.
+  document.querySelectorAll("form[data-contact]").forEach(function (form) {
+    var status = form.querySelector(".form-status");
+    var button = form.querySelector("button[type=submit]");
+    function say(text, bad) { if (status) { status.textContent = text; status.classList.toggle("error", !!bad); } }
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (form.elements._gotcha && form.elements._gotcha.value) return;
+      var mail = form.getAttribute("data-mailto");
+      if (mail) {
+        var body = form.elements.message.value + "\n\n" + form.elements.name.value + " <" + form.elements.email.value + ">";
+        location.href = "mailto:" + mail + "?subject=" + encodeURIComponent(document.title) + "&body=" + encodeURIComponent(body);
+        return;
+      }
+      button.disabled = true;
+      say(W.sending);
+      fetch(form.action, { method: "POST", body: new FormData(form), headers: { Accept: "application/json" } })
+        .then(function (r) { if (!r.ok) throw new Error(String(r.status)); form.reset(); say(W.sent); })
+        .catch(function () { say(W.sendFailed, true); })
+        .then(function () { button.disabled = false; });
+    });
+  });
 })();

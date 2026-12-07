@@ -1,20 +1,23 @@
 // Personal site studio: choose what goes on the site, shape how it looks,
 // and publish it to GitHub Pages, any host (FTP, WebDAV) or a folder/zip,
 // with a live preview of the real pages next to the settings.
-import { Show, Suspense, createSignal, lazy, onCleanup, onMount, createEffect, on } from "solid-js";
+import { For, Show, Suspense, createSignal, lazy, onCleanup, onMount, createEffect, on } from "solid-js";
 import { Eye, EyeOff, Globe, Upload } from "lucide-solid";
 import { t } from "../../i18n";
 import type { SiteBuild } from "../../core/site/build";
 import { build, publish, siteBusy, siteConfig, siteErrorText } from "../../state/site";
 import { textRev } from "../../state/vault";
+import { backend } from "../../backend";
 import { isMobile, toast } from "../../state/ui";
 import { PasswordDialog, askPassword } from "./SitePublish";
 import SiteContent from "./SiteContent";
 import SiteDesign from "./SiteDesign";
 import SitePublish from "./SitePublish";
+import SitePages from "./SitePages";
+import SiteCode from "./SiteCode";
 
 const SitePreview = lazy(() => import("./SitePreview"));
-type Tab = "content" | "design" | "publish";
+type Tab = "content" | "pages" | "design" | "code" | "publish";
 
 export default function SiteStudio() {
   const [tab, setTab] = createSignal<Tab>("content");
@@ -22,6 +25,12 @@ export default function SiteStudio() {
   const [building, setBuilding] = createSignal(false);
   const [showPreview, setShowPreview] = createSignal(!isMobile());
   const [start, setStart] = createSignal<string | undefined>();
+  const tabs = (): Tab[] => (siteConfig().style === "website" ? ["content", "pages", "design", "code", "publish"] : ["content", "design", "code", "publish"]);
+  createEffect(() => { if (!tabs().includes(tab())) setTab("content"); });
+  // Vault images for the image fields, and the notes on the site for the note section.
+  const [images, setImages] = createSignal<string[]>([]);
+  onMount(() => void backend.attachments().then((a) => setImages(a.filter((f) => /\.(png|jpe?g|gif|webp|svg|avif)$/i.test(f)))).catch(() => {}));
+  const published = () => Object.keys(preview()?.pages ?? {}).sort();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let alive = true;
   onCleanup(() => { alive = false; clearTimeout(timer); });
@@ -72,13 +81,15 @@ export default function SiteStudio() {
       <div class="site-body" classList={{ "with-preview": showPreview() }}>
         <div class="site-settings">
           <div class="segmented site-tabs" role="tablist" aria-label={t("view-site")}>
-            <button role="tab" aria-selected={tab() === "content"} aria-checked={tab() === "content"} onClick={() => setTab("content")}>{t("site-tab-content")}</button>
-            <button role="tab" aria-selected={tab() === "design"} aria-checked={tab() === "design"} onClick={() => setTab("design")}>{t("site-tab-design")}</button>
-            <button role="tab" aria-selected={tab() === "publish"} aria-checked={tab() === "publish"} onClick={() => setTab("publish")}>{t("site-tab-publish")}</button>
+            <For each={tabs()}>
+              {(x) => <button role="tab" aria-selected={tab() === x} aria-checked={tab() === x} onClick={() => setTab(x)}>{t(`site-tab-${x}` as "site-tab-content")}</button>}
+            </For>
           </div>
           <div role="tabpanel" class="site-panel">
-            <Show when={tab() === "content"}><SiteContent onShow={showPage} /></Show>
+            <Show when={tab() === "content"}><SiteContent onShow={showPage} images={images()} /></Show>
+            <Show when={tab() === "pages" && siteConfig().style === "website"}><SitePages published={published()} images={images()} /></Show>
             <Show when={tab() === "design"}><SiteDesign /></Show>
+            <Show when={tab() === "code"}><SiteCode /></Show>
             <Show when={tab() === "publish"}><SitePublish onPublish={() => void runPublish()} /></Show>
           </div>
         </div>

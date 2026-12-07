@@ -97,6 +97,7 @@ pub fn run() {
             sync::webdav_connect,
             sync::webdav_disconnect,
             site::site_publish,
+            site::site_files,
             github::github_status,
             github::github_start,
             github::github_wait,

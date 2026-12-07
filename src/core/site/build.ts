@@ -10,8 +10,10 @@
 import { renderMarkdown, resolveLink, slugify, splitFrontMatter, stats, stripCode } from "../../lib/markdown";
 import { getProp } from "../../lib/frontmatter";
 import type { SiteComponent, SiteConfig } from "./config";
-import { fill, isRtl, siteWords } from "./words";
+import { fill, isRtl, siteWords, websiteWords } from "./words";
+import { buildWebsite, type ShellIn } from "./website";
 import siteCss from "./siteStyle";
+import websiteCss from "./websiteStyle";
 import siteJs from "./site.client.js?raw";
 import katexPkg from "katex/package.json";
 
@@ -20,6 +22,8 @@ export interface SiteInput {
   notes: Record<string, string>;
   /** Every other vault file (images, PDFs, audio), vault-relative. */
   files: string[];
+  /** Files of the "own files" folder (vault paths), copied into the site as they are. */
+  ownFiles?: string[];
   /** Last change time per path in ms, when known. */
   mtimes?: Record<string, number>;
   config: SiteConfig;
@@ -70,6 +74,8 @@ export function isPublished(path: string, src: string, cfg: SiteConfig): boolean
   if (lower.split("/").some((p) => p.startsWith("."))) return false;
   const sel = cfg.selection;
   if (sel.ignore.some((ig) => { const i = ig.trim().toLowerCase().replace(/^\/+|\/+$/g, ""); return i && (lower === i || lower.startsWith(i + "/") || lower === i + ".md"); })) return false;
+  const own = cfg.code.folder.trim().replace(/^\/+|\/+$/g, "").toLowerCase();
+  if (own && lower.startsWith(own + "/")) return false;
   const publish = getProp(src, "publish");
   if (falsy(publish)) return false;
   if (sel.skipDrafts && truthy(getProp(src, "draft"))) return false;
@@ -117,8 +123,13 @@ export function buildSite(input: SiteInput): SiteBuild {
   // 1. Pick the notes and give each a unique slug.
   const published = Object.keys(input.notes).filter((p) => /\.md$/i.test(p) && isPublished(p, input.notes[p], cfg)).sort();
   const taken = new Set<string>(["tags", "static", "404"]);
+  const site = cfg.style === "website";
+  if (site) {
+    for (const wp of cfg.website.pages) if (wp.slug) taken.add(wp.slug);
+    if (cfg.website.blog.enabled) taken.add(cfg.website.blog.slug);
+  }
   const pages = new Map<string, Page>();
-  const homePath = cfg.home && published.includes(cfg.home) ? cfg.home : published.find((p) => rel(p).toLowerCase() === "index.md") ?? null;
+  const homePath = site ? null : cfg.home && published.includes(cfg.home) ? cfg.home : published.find((p) => rel(p).toLowerCase() === "index.md") ?? null;
   for (const path of published) {
     const src = input.notes[path];
     let slug: string;
@@ -302,6 +313,74 @@ export function buildSite(input: SiteInput): SiteBuild {
     : "";
   const absBase = cfg.baseUrl.trim() ? cfg.baseUrl.trim().replace(/\/*$/, "/") : "";
 
+
+  // Shared by both page shells: <html>, <head> and the scripts at the end of <body>.
+  const htmlOpen = (s: { slug: string }) =>
+    `<html lang="${esc(cfg.language)}" dir="${rtl ? "rtl" : "ltr"}" data-theme-default="${cfg.theme.mode}" data-root="${up(depthOf(s.slug))}" data-slug="${esc(s.slug)}"${cfg.features.popovers ? ' data-popovers=""' : ""}${site ? ' data-style="website"' : ""}>`;
+  const imageUrl = (v: string, depth: number, abs = false): string => {
+    const x = v.trim();
+    if (!x) return "";
+    if (/^([a-z]+:|\/\/|data:)/i.test(x)) return x;
+    const a = assetOf(x, "");
+    if (!a) return "";
+    return abs && absBase ? absBase + a : up(depth) + a;
+  };
+  const seo = cfg.seo;
+  const analytics = [
+    seo.googleAnalytics.trim() ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(seo.googleAnalytics.trim())}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config",${JSON.stringify(seo.googleAnalytics.trim())});</script>` : "",
+    seo.plausible.trim() ? `<script defer data-domain="${esc(seo.plausible.trim())}" src="https://plausible.io/js/script.js"></script>` : "",
+  ].join("");
+  const headHtml = (s: { slug: string; title: string; description: string; content: string; page?: Page; image?: string }) => {
+    const depth = depthOf(s.slug);
+    const r = up(depth);
+    const pageTitle = s.slug ? `${s.title} | ${cfg.title}` : cfg.title;
+    const canonical = absBase ? absBase + pageUrl(s.slug) : "";
+    const mathCss = /class="katex/.test(s.content) ? `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@${katexPkg.version}/dist/katex.min.css" crossorigin="anonymous">` : "";
+    const og = imageUrl(s.image || seo.image, depth, true);
+    const icon = imageUrl(seo.favicon, depth);
+    return `<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(pageTitle)}</title>
+<meta name="description" content="${esc(s.description || cfg.description)}">
+<meta property="og:title" content="${esc(s.title || cfg.title)}">
+<meta property="og:description" content="${esc(s.description || cfg.description)}">
+<meta property="og:type" content="${s.page && s.slug ? "article" : "website"}">
+<meta property="og:site_name" content="${esc(cfg.title)}">
+${og ? `<meta property="og:image" content="${esc(og)}"><meta name="twitter:card" content="summary_large_image">` : ""}
+${seo.twitter.trim() ? `<meta name="twitter:site" content="${esc(seo.twitter.trim())}">` : ""}
+${seo.noindex ? '<meta name="robots" content="noindex">' : ""}
+${icon ? `<link rel="icon" href="${esc(icon)}">` : ""}
+${canonical ? `<link rel="canonical" href="${esc(canonical)}"><meta property="og:url" content="${esc(canonical)}">` : ""}
+${cfg.author ? `<meta name="author" content="${esc(cfg.author)}">` : ""}
+${cfg.features.rss ? `<link rel="alternate" type="application/rss+xml" title="${esc(cfg.title)}" href="${r}index.xml">` : ""}
+<script>(function(){var d=document.documentElement,s=null;try{s=localStorage.getItem("site-theme")}catch(e){}var m=s||d.getAttribute("data-theme-default");if(m==="auto")m=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";d.setAttribute("data-theme",m)})()</script>
+${fontLink}
+${mathCss}
+<link rel="stylesheet" href="${r}static/site.css">
+${analytics}
+${cfg.head}
+</head>`;
+  };
+  const FRAMEWORK_SCRIPTS: Record<string, string> = {
+    react: '<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" crossorigin></script><script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script><script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7/babel.min.js" crossorigin></script>',
+    vue: '<script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js" crossorigin></script>',
+  };
+  /** Framework libraries this page needs: the site-wide choice, plus any code section's. */
+  const frameworksFor = (content: string) => {
+    const need = new Set<string>();
+    if (cfg.code.framework !== "none") need.add(cfg.code.framework);
+    for (const m of content.matchAll(/data-framework="(react|vue)"/g)) need.add(m[1]);
+    return [...need].map((f) => FRAMEWORK_SCRIPTS[f] ?? "").join("");
+  };
+  const bodyEnd = (s: { slug: string; content: string }) => {
+    const r = up(depthOf(s.slug));
+    const own = cfg.code.js.trim()
+      ? (cfg.code.framework === "react" ? `<script type="text/babel" data-presets="react" src="${r}static/custom.js"></script>` : `<script src="${r}static/custom.js" defer></script>`)
+      : "";
+    return `${frameworksFor(s.content)}<script src="${r}static/site.js" defer></script>${own}${cfg.code.bodyEnd}`;
+  };
+
   interface Shell { slug: string; title: string; description: string; content: string; page?: Page; listing?: boolean; headings?: { level: number; text: string; id: string }[] }
 
   const comp = (c: SiteComponent, s: Shell, depth: number): string => {
@@ -386,7 +465,6 @@ export function buildSite(input: SiteInput): SiteBuild {
   const L = cfg.layout;
   const shell = (s: Shell): string => {
     const depth = depthOf(s.slug);
-    const r = up(depth);
     const side = (list: SiteComponent[]) => {
       const out: string[] = [];
       for (let i = 0; i < list.length; i++) {
@@ -398,31 +476,12 @@ export function buildSite(input: SiteInput): SiteBuild {
     };
     const left = side(L.left);
     const right = side(L.right);
-    const pageTitle = s.slug ? `${s.title} | ${cfg.title}` : cfg.title;
-    const canonical = absBase ? absBase + pageUrl(s.slug) : "";
     const header = L.header
       ? `<header class="site-header"><div class="header-inner">${comp("title", s, depth)}${navHtml(depth)}<div class="header-tools">${comp("search", s, depth)}${comp("darkmode", s, depth)}</div></div></header>`
       : "";
-    const mathCss = /class="katex/.test(s.content) ? `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@${katexPkg.version}/dist/katex.min.css" crossorigin="anonymous">` : "";
     return `<!DOCTYPE html>
-<html lang="${esc(cfg.language)}" dir="${rtl ? "rtl" : "ltr"}" data-theme-default="${cfg.theme.mode}" data-root="${r}" data-slug="${esc(s.slug)}"${cfg.features.popovers ? ' data-popovers=""' : ""}>
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(pageTitle)}</title>
-<meta name="description" content="${esc(s.description || cfg.description)}">
-<meta property="og:title" content="${esc(s.title || cfg.title)}">
-<meta property="og:description" content="${esc(s.description || cfg.description)}">
-<meta property="og:type" content="${s.page && s.slug ? "article" : "website"}">
-${canonical ? `<link rel="canonical" href="${esc(canonical)}"><meta property="og:url" content="${esc(canonical)}">` : ""}
-${cfg.author ? `<meta name="author" content="${esc(cfg.author)}">` : ""}
-${cfg.features.rss ? `<link rel="alternate" type="application/rss+xml" title="${esc(cfg.title)}" href="${r}index.xml">` : ""}
-<script>(function(){var d=document.documentElement,s=null;try{s=localStorage.getItem("site-theme")}catch(e){}var m=s||d.getAttribute("data-theme-default");if(m==="auto")m=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";d.setAttribute("data-theme",m)})()</script>
-${fontLink}
-${mathCss}
-<link rel="stylesheet" href="${r}static/site.css">
-${cfg.head}
-</head>
+${htmlOpen(s)}
+${headHtml(s)}
 <body class="layout-${L.preset}${L.header ? " has-header" : ""}${left ? " has-left" : ""}${right ? " has-right" : ""}">
 ${header}
 ${left ? `<div class="mobile-bar">${L.header ? "" : comp("title", s, depth)}<div class="header-tools">${L.left.includes("search") && !L.header ? comp("search", s, depth) : ""}<button type="button" class="menu-button" data-menu aria-label="${esc(w.menu)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></div>` : ""}
@@ -439,7 +498,7 @@ ${side(L.afterBody)}
 ${right ? `<aside class="sidebar right">${right}</aside>` : ""}
 </div>
 <footer class="site-footer">${cfg.footer.text ? `<p dir="auto">${esc(cfg.footer.text)}</p>` : ""}${cfg.footer.links.length ? `<ul>${cfg.footer.links.map((l) => `<li><a href="${esc(linkUrl(l.url, depth))}">${esc(l.label)}</a></li>`).join("")}</ul>` : ""}<p class="made-with">NoSidian</p></footer>
-<script src="${r}static/site.js" defer></script>
+${bodyEnd(s)}
 </body>
 </html>
 `;
@@ -455,49 +514,66 @@ ${right ? `<aside class="sidebar right">${right}</aside>` : ""}
     const parts = p.slug.split("/");
     for (let i = 1; i < parts.length; i++) folderSlugs.add(parts.slice(0, i).join("/"));
   }
-  for (const p of pages.values()) {
-    let content = p.html;
-    let listing = false;
-    if (!p.slug && !p.body.trim()) {
-      content = `<h2>${esc(w.recent)}</h2>` + listHtml(recent.slice(0, 20), 0);
-      listing = true;
-    } else if (folderSlugs.has(p.slug) && cfg.features.folderPages) {
-      const kids = [...pages.values()].filter((x) => x.slug.startsWith(p.slug + "/") && x.slug.split("/").length === p.slug.split("/").length + 1);
-      if (kids.length) content += listHtml(kids.sort((a, b) => a.title.localeCompare(b.title, cfg.language)), depthOf(p.slug));
+  let webShell: ((s: ShellIn) => string) | null = null;
+  if (site) {
+    webShell = buildWebsite({
+      cfg, w, ww: websiteWords(cfg.language), pages: [...pages.values()], esc, up, pageUrl, depthOf, dateFmt, slugSegment, linkUrl,
+      imageUrl: (v, depth) => imageUrl(v, depth),
+      renderMd: (src, depth) => renderBody({ path: "", slug: "", title: "", src, body: src, tags: [], date: 0, description: "", links: new Set(), html: "", text: "", minutes: 0 }, depth, 1),
+      noteHtml: (name, depth) => {
+        const target = pageOf(name);
+        if (!target) return null;
+        return depth === depthOf(target.slug) ? target.html : renderBody(target, depth, 1);
+      },
+      htmlOpen, headHtml, bodyEnd, headingsOf, emit,
+    }).shell;
+  } else {
+    for (const p of pages.values()) {
+      let content = p.html;
+      let listing = false;
+      if (!p.slug && !p.body.trim()) {
+        content = `<h2>${esc(w.recent)}</h2>` + listHtml(recent.slice(0, 20), 0);
+        listing = true;
+      } else if (folderSlugs.has(p.slug) && cfg.features.folderPages) {
+        const kids = [...pages.values()].filter((x) => x.slug.startsWith(p.slug + "/") && x.slug.split("/").length === p.slug.split("/").length + 1);
+        if (kids.length) content += listHtml(kids.sort((a, b) => a.title.localeCompare(b.title, cfg.language)), depthOf(p.slug));
+      }
+      emit(p.slug, shell({ slug: p.slug, title: p.title, description: p.description, content, page: p, listing, headings: headingsOf(p.html) }));
     }
-    emit(p.slug, shell({ slug: p.slug, title: p.title, description: p.description, content, page: p, listing, headings: headingsOf(p.html) }));
-  }
-  if (!homePath) {
-    emit("", shell({ slug: "", title: cfg.title, description: cfg.description, content: (cfg.description ? `<p dir="auto">${esc(cfg.description)}</p>` : "") + `<h2>${esc(w.recent)}</h2>` + listHtml(recent.slice(0, 20), 0), listing: true }));
-  }
-
-  // 7. Folder pages for folders without their own index note.
-  if (cfg.features.folderPages) {
-    for (const f of folderSlugs) {
-      if ([...pages.values()].some((p) => p.slug === f)) continue;
-      const depth = depthOf(f);
-      const prefix = f + "/";
-      const notes = [...pages.values()].filter((x) => x.slug.startsWith(prefix) && !x.slug.slice(prefix.length).includes("/"));
-      const subs = [...folderSlugs].filter((s) => s.startsWith(prefix) && !s.slice(prefix.length).includes("/"));
-      const subHtml = subs.length ? `<ul class="folder-list">${subs.map((s) => `<li><a href="${up(depth)}${s}/">${esc(folderTitle(s))}</a></li>`).join("")}</ul>` : "";
-      const count = `<p class="muted">${esc(fill(w.notes, { n: notes.length.toLocaleString(cfg.language) }))}</p>`;
-      emit(f, shell({ slug: f, title: folderTitle(f), description: "", content: count + subHtml + listHtml(notes.sort((a, b) => a.title.localeCompare(b.title, cfg.language)), depth), listing: true }));
+    if (!homePath) {
+      emit("", shell({ slug: "", title: cfg.title, description: cfg.description, content: (cfg.description ? `<p dir="auto">${esc(cfg.description)}</p>` : "") + `<h2>${esc(w.recent)}</h2>` + listHtml(recent.slice(0, 20), 0), listing: true }));
     }
-  }
 
-  // 8. Tag pages.
-  if (cfg.features.tagPages && tagMap.size) {
-    const all = [...tagMap.entries()].sort((a, b) => a[0].localeCompare(b[0], cfg.language));
-    emit("tags", shell({ slug: "tags", title: w.tags, description: "", listing: true, content: `<ul class="tag-index">${all.map(([t, l]) => `<li><a class="tag" href="${t.split("/").map(slugSegment).join("/")}/">#${esc(t)}</a> <span class="muted">${l.length.toLocaleString(cfg.language)}</span></li>`).join("")}</ul>` }));
-    for (const [t, list] of all) {
-      const slug = "tags/" + t.split("/").map(slugSegment).join("/");
-      emit(slug, shell({ slug, title: fill(w.tagged, { tag: "#" + t }), description: "", listing: true, content: listHtml(list.sort((a, b) => b.date - a.date), depthOf(slug)) }));
+    // 7. Folder pages for folders without their own index note.
+    if (cfg.features.folderPages) {
+      for (const f of folderSlugs) {
+        if ([...pages.values()].some((p) => p.slug === f)) continue;
+        const depth = depthOf(f);
+        const prefix = f + "/";
+        const notes = [...pages.values()].filter((x) => x.slug.startsWith(prefix) && !x.slug.slice(prefix.length).includes("/"));
+        const subs = [...folderSlugs].filter((s) => s.startsWith(prefix) && !s.slice(prefix.length).includes("/"));
+        const subHtml = subs.length ? `<ul class="folder-list">${subs.map((s) => `<li><a href="${up(depth)}${s}/">${esc(folderTitle(s))}</a></li>`).join("")}</ul>` : "";
+        const count = `<p class="muted">${esc(fill(w.notes, { n: notes.length.toLocaleString(cfg.language) }))}</p>`;
+        emit(f, shell({ slug: f, title: folderTitle(f), description: "", content: count + subHtml + listHtml(notes.sort((a, b) => a.title.localeCompare(b.title, cfg.language)), depth), listing: true }));
+      }
+    }
+
+    // 8. Tag pages.
+    if (cfg.features.tagPages && tagMap.size) {
+      const all = [...tagMap.entries()].sort((a, b) => a[0].localeCompare(b[0], cfg.language));
+      emit("tags", shell({ slug: "tags", title: w.tags, description: "", listing: true, content: `<ul class="tag-index">${all.map(([t, l]) => `<li><a class="tag" href="${t.split("/").map(slugSegment).join("/")}/">#${esc(t)}</a> <span class="muted">${l.length.toLocaleString(cfg.language)}</span></li>`).join("")}</ul>` }));
+      for (const [t, list] of all) {
+        const slug = "tags/" + t.split("/").map(slugSegment).join("/");
+        emit(slug, shell({ slug, title: fill(w.tagged, { tag: "#" + t }), description: "", listing: true, content: listHtml(list.sort((a, b) => b.date - a.date), depthOf(slug)) }));
+      }
     }
   }
 
   // 9. Not found page: served at any depth, so it links from the site root.
   const basePath = absBase ? new URL(absBase).pathname : "/";
-  const notFound = shell({ slug: "", title: w.notFound, description: "", content: `<p>${esc(w.notFoundBody)}</p><p><a href="${esc(basePath)}">${esc(w.home)}</a></p>` })
+  const notFound = (webShell
+    ? webShell({ slug: "", title: w.notFound, description: "", content: `<section class="sec align-center"><div class="wrap narrow"><h1>${esc(w.notFound)}</h1><p>${esc(w.notFoundBody)}</p><p><a class="btn btn-primary" href="./">${esc(w.home)}</a></p></div></section>` })
+    : shell({ slug: "", title: w.notFound, description: "", content: `<p>${esc(w.notFoundBody)}</p><p><a href="${esc(basePath)}">${esc(w.home)}</a></p>` }))
     .replace(/(href|src)="\.\/(?!\/)/g, `$1="${basePath}`).replace('data-root="./"', `data-root="${basePath}"`);
   files.push({ path: "404.html", text: notFound });
 
@@ -509,8 +585,10 @@ ${right ? `<aside class="sidebar right">${right}</aside>` : ""}
     index[p.slug] = { t: p.title, g: p.tags, l: [...p.links].map((l) => pages.get(l)!.slug), x: p.text.slice(0, 6000), d: p.date };
   }
   files.push({ path: "static/content-index.json", text: JSON.stringify({ pages: index, folders: folderNames }) });
-  files.push({ path: "static/site.css", text: themeCss(cfg) + "\n" + siteCss + "\n/* custom */\n" + cfg.css });
-  files.push({ path: "static/site.js", text: siteJs.replace("__WORDS__", JSON.stringify({ search: w.search, noResults: w.noResults, copy: w.copy, copied: w.copied, close: w.close, graph: w.graph, folderPages: cfg.features.folderPages })) });
+  files.push({ path: "static/site.css", text: themeCss(cfg) + "\n" + siteCss + (site ? "\n" + websiteCss : "") + "\n/* custom */\n" + cfg.css });
+  if (cfg.code.js.trim()) files.push({ path: "static/custom.js", text: cfg.code.js });
+  const ww = websiteWords(cfg.language);
+  files.push({ path: "static/site.js", text: siteJs.replace("__WORDS__", JSON.stringify({ search: w.search, noResults: w.noResults, copy: w.copy, copied: w.copied, close: w.close, graph: w.graph, folderPages: cfg.features.folderPages, sending: ww.sending, sent: ww.sent, sendFailed: ww.sendFailed })) });
 
   // 11. RSS, sitemap, host files.
   const absOr = (slug: string) => (absBase || "") + pageUrl(slug);
@@ -520,13 +598,23 @@ ${right ? `<aside class="sidebar right">${right}</aside>` : ""}
   }
   if (cfg.features.sitemap && absBase) {
     files.push({ path: "sitemap.xml", text: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[...pages.values()].map((p) => `<url><loc>${esc(absBase + pageUrl(p.slug))}</loc><lastmod>${new Date(p.date).toISOString().slice(0, 10)}</lastmod></url>`).join("")}</urlset>\n` });
-    files.push({ path: "robots.txt", text: `User-agent: *\nAllow: /\nSitemap: ${absBase}sitemap.xml\n` });
+    files.push({ path: "robots.txt", text: `User-agent: *\n${cfg.seo.noindex ? "Disallow" : "Allow"}: /\nSitemap: ${absBase}sitemap.xml\n` });
   }
   if (cfg.deploy.target === "github") {
     files.push({ path: ".nojekyll", text: "" });
     if (cfg.deploy.github.domain.trim()) files.push({ path: "CNAME", text: cfg.deploy.github.domain.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "") + "\n" });
   }
   for (const [source, path] of copied) files.push({ path, source });
+
+  // 12. Own files: copied as they are, over anything made above.
+  const own = cfg.code.folder.trim().replace(/^\/+|\/+$/g, "");
+  if (own && input.ownFiles?.length) {
+    const prefix = own.toLowerCase() + "/";
+    const mine = input.ownFiles.filter((f) => f.toLowerCase().startsWith(prefix)).map((f) => ({ path: f.slice(prefix.length), source: f }));
+    const over = new Set(mine.map((f) => f.path.toLowerCase()));
+    for (let i = files.length - 1; i >= 0; i--) if (over.has(files[i].path.toLowerCase())) files.splice(i, 1);
+    files.push(...mine);
+  }
 
   if (!pages.size) warnings.push("empty");
   const pageMap: Record<string, string> = {};
@@ -539,7 +627,7 @@ export function themeCss(cfg: SiteConfig): string {
   const t = cfg.theme;
   const vars = (p: SiteConfig["theme"]["light"]) => Object.entries(p).map(([k, v]) => `--${k}:${v};`).join("");
   const font = (f: string, fallback: string) => (f ? `"${f.replace(/"/g, "")}", ${fallback}` : fallback);
-  return `:root{${vars(t.light)}--font-heading:${font(t.fonts.heading, "system-ui, sans-serif")};--font-body:${font(t.fonts.body, "system-ui, sans-serif")};--font-code:${font(t.fonts.code, "ui-monospace, monospace")};--font-size:${t.fontSize}px;--radius:${t.radius}px;--width:${cfg.layout.width}px;color-scheme:light}
+  return `:root{${vars(t.light)}--font-heading:${font(t.fonts.heading, "system-ui, sans-serif")};--font-body:${font(t.fonts.body, "system-ui, sans-serif")};--font-code:${font(t.fonts.code, "ui-monospace, monospace")};--font-size:${t.fontSize}px;--radius:${t.radius}px;--width:${cfg.layout.width}px;--site-width:${cfg.website.width}px;color-scheme:light}
 :root[data-theme="dark"]{${vars(t.dark)}color-scheme:dark}`;
 }
 

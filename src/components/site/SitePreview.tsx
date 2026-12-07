@@ -75,6 +75,13 @@ var r=parent.__sitePreviewText&&parent.__sitePreviewText(PAGE,u);if(r!=null)retu
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a)return;var h=a.getAttribute("href");if(/^#/.test(h))return;e.preventDefault();if(/^(https?:|mailto:)/i.test(h)){parent.__sitePreviewOpen&&parent.__sitePreviewOpen(h);return}parent.__sitePreviewGo&&parent.__sitePreviewGo(PAGE,h)},true);})()</script>`;
     out = out.replace(/<link rel="stylesheet" href="[^"]*static\/site\.css">/, () => `<style>${css}</style>`);
     out = out.replace(/<script src="[^"]*static\/site\.js" defer><\/script>/, () => `<script>${js.replace(/<\/script/gi, "<\\/script")}</script>`);
+    // Other scripts made by the build (the site's own script) go inline too.
+    out = out.replace(/<script([^>]*?)\ssrc="([^"]+)"([^>]*)><\/script>/g, (all, before: string, src: string, after: string) => {
+      const target = resolveSitePath(p, src.replace(/&amp;/g, "&"));
+      const body = target ? text(target) : null;
+      if (body == null) return all;
+      return `<script${(before + after).replace(/\sdefer(="")?/g, "")}>${body.replace(/<\/script/gi, "<\\/script")}</script>`;
+    });
     out = out.replace("<head>", () => `<head>${shim}`);
     return out;
   }

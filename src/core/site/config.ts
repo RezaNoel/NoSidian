@@ -57,7 +57,84 @@ export interface SiteDeploy {
   webdav: { url: string; user: string; dir: string };
 }
 
+/** "garden" is the Quartz-like note site; "website" is a regular site with a landing page, blog and pages. */
+export type SiteStyle = "garden" | "website";
+
+export type SectionType =
+  | "hero" | "about" | "features" | "stats" | "posts" | "projects" | "testimonials" | "timeline"
+  | "skills" | "faq" | "cta" | "contact" | "gallery" | "text" | "note" | "code";
+
+export const SECTION_TYPES: SectionType[] = ["hero", "about", "features", "stats", "posts", "projects", "testimonials", "timeline", "skills", "faq", "cta", "contact", "gallery", "text", "note", "code"];
+
+/** One card, row or entry of a section. Each section type uses the fields it needs. */
+export interface SectionItem { title: string; text: string; image: string; url: string; meta: string }
+
+export type Framework = "none" | "react" | "vue";
+
+export interface SiteSection {
+  id: string;
+  type: SectionType;
+  hidden: boolean;
+  /** In-page anchor, so menu links like #contact scroll to it. */
+  anchor: string;
+  title: string;
+  subtitle: string;
+  /** Markdown. */
+  text: string;
+  /** Vault path or web address. */
+  image: string;
+  buttons: SiteLink[];
+  items: SectionItem[];
+  /** Layout of the section; what it means depends on the type. */
+  variant: string;
+  columns: number;
+  background: "none" | "soft" | "accent" | "image";
+  align: "start" | "center";
+  /** posts: how many; gallery: unused. */
+  count: number;
+  /** note: the vault note shown here. */
+  note: string;
+  code: { html: string; css: string; js: string; framework: Framework };
+  /** contact: where the form is sent (Formspree, Getform, own endpoint) and the address shown. */
+  form: { enabled: boolean; endpoint: string; email: string; phone: string; address: string };
+}
+
+export interface SitePage { id: string; slug: string; title: string; menu: boolean; sections: SiteSection[] }
+
+export interface SiteSocial { kind: string; url: string }
+
+export const SOCIAL_KINDS = ["github", "gitlab", "linkedin", "x", "mastodon", "bluesky", "telegram", "instagram", "youtube", "facebook", "whatsapp", "discord", "dribbble", "behance", "medium", "email", "phone", "rss", "website"];
+
+export interface SiteWebsite {
+  pages: SitePage[];
+  blog: {
+    enabled: boolean;
+    /** Notes in this folder are posts; "" makes every published note that is not a page a post. */
+    folder: string;
+    title: string;
+    slug: string;
+    menu: boolean;
+    perPage: number;
+    view: "cards" | "list";
+    covers: boolean;
+    excerpts: boolean;
+    share: boolean;
+    related: boolean;
+    prevNext: boolean;
+    comments: { repo: string; repoId: string; category: string; categoryId: string };
+  };
+  header: { logo: string; showTitle: boolean; sticky: boolean; transparent: boolean; search: boolean; themeToggle: boolean; cta: SiteLink };
+  footer: { about: string; social: boolean; copyright: string; menu: boolean };
+  social: SiteSocial[];
+  /** Widest the page content gets, in px. */
+  width: number;
+  buttons: "rounded" | "pill" | "square";
+  animations: boolean;
+  backToTop: boolean;
+}
+
 export interface SiteConfig {
+  style: SiteStyle;
   title: string;
   description: string;
   author: string;
@@ -105,6 +182,10 @@ export interface SiteConfig {
   css: string;
   /** Extra HTML for <head> (analytics, verification tags). */
   head: string;
+  /** Code for people who write their own: a script for every page, HTML before </body>, and a vault folder copied into the site as is. */
+  code: { js: string; bodyEnd: string; folder: string; framework: Framework };
+  seo: { favicon: string; image: string; googleAnalytics: string; plausible: string; noindex: boolean; twitter: string };
+  website: SiteWebsite;
   deploy: SiteDeploy;
 }
 
@@ -177,6 +258,7 @@ export const LAYOUT_PRESETS: Record<LayoutPreset, Omit<SiteLayout, "width" | "pr
 export function defaultSite(vaultName = ""): SiteConfig {
   const preset = THEME_PRESETS[0];
   return {
+    style: "garden",
     title: vaultName,
     description: "",
     author: "",
@@ -191,6 +273,22 @@ export function defaultSite(vaultName = ""): SiteConfig {
     features: { popovers: true, rss: true, sitemap: true, tagPages: true, folderPages: true, readingTime: true, dates: true, globalGraph: false },
     css: "",
     head: "",
+    code: { js: "", bodyEnd: "", folder: "", framework: "none" },
+    seo: { favicon: "", image: "", googleAnalytics: "", plausible: "", noindex: false, twitter: "" },
+    website: {
+      pages: [],
+      blog: {
+        enabled: true, folder: "", title: "Blog", slug: "blog", menu: true, perPage: 9, view: "cards", covers: true, excerpts: true, share: true, related: true, prevNext: true,
+        comments: { repo: "", repoId: "", category: "", categoryId: "" },
+      },
+      header: { logo: "", showTitle: true, sticky: true, transparent: false, search: true, themeToggle: true, cta: { label: "", url: "" } },
+      footer: { about: "", social: true, copyright: "", menu: true },
+      social: [],
+      width: 1120,
+      buttons: "rounded",
+      animations: true,
+      backToTop: true,
+    },
     deploy: {
       target: "folder",
       folder: "",
@@ -227,7 +325,49 @@ export function normalizeSite(raw: unknown, vaultName?: string): SiteConfig {
   s.theme.fontSize = Math.min(24, Math.max(12, s.theme.fontSize || 17));
   s.nav = s.nav.filter((l) => l && typeof l.label === "string" && typeof l.url === "string");
   s.footer.links = s.footer.links.filter((l) => l && typeof l.label === "string" && typeof l.url === "string");
+  if (s.style !== "website") s.style = "garden";
+  const w = s.website;
+  w.width = Math.min(1600, Math.max(640, w.width || 1120));
+  w.blog.perPage = Math.min(60, Math.max(3, Math.round(w.blog.perPage) || 9));
+  w.blog.slug = w.blog.slug.trim().replace(/^\/+|\/+$/g, "") || "blog";
+  w.social = w.social.filter((x) => x && typeof x.kind === "string" && typeof x.url === "string");
+  const ids = new Set<string>();
+  w.pages = (w.pages as unknown[]).filter(isObj).map((p, i) => normalizePage(p, i, ids));
   return s;
+}
+
+let seq = 0;
+/** Short id for a new page, section or item. */
+export const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${(seq++).toString(36)}`;
+
+export function blankSection(type: SectionType): SiteSection {
+  return {
+    id: newId("s"), type, hidden: false, anchor: "", title: "", subtitle: "", text: "", image: "", buttons: [], items: [],
+    variant: "", columns: 3, background: "none", align: type === "hero" || type === "cta" ? "center" : "start", count: 3, note: "",
+    code: { html: "", css: "", js: "", framework: "none" }, form: { enabled: true, endpoint: "", email: "", phone: "", address: "" },
+  };
+}
+
+export const blankItem = (): SectionItem => ({ title: "", text: "", image: "", url: "", meta: "" });
+
+function normalizePage(raw: Plain, i: number, ids: Set<string>): SitePage {
+  const p = merge<SitePage>({ id: "", slug: "", title: "", menu: true, sections: [] }, raw);
+  if (!p.id || ids.has(p.id)) p.id = newId("p");
+  ids.add(p.id);
+  p.slug = i === 0 ? "" : p.slug.trim().replace(/^\/+|\/+$/g, "").toLowerCase();
+  p.sections = (p.sections as unknown[]).filter(isObj).map((x) => {
+    const t = SECTION_TYPES.includes(x.type as SectionType) ? x.type as SectionType : "text";
+    const sec = merge(blankSection(t), x);
+    sec.type = t;
+    if (!sec.id || ids.has(sec.id)) sec.id = newId("s");
+    ids.add(sec.id);
+    sec.columns = Math.min(4, Math.max(1, Math.round(sec.columns) || 3));
+    sec.count = Math.min(24, Math.max(1, Math.round(sec.count) || 3));
+    sec.items = (sec.items as unknown[]).filter(isObj).map((it) => merge(blankItem(), it));
+    sec.buttons = sec.buttons.filter((l) => l && typeof l.label === "string" && typeof l.url === "string");
+    return sec;
+  });
+  return p;
 }
 
 export function applyThemePreset(s: SiteConfig, id: string): SiteConfig {
@@ -238,4 +378,43 @@ export function applyThemePreset(s: SiteConfig, id: string): SiteConfig {
 
 export function applyLayoutPreset(s: SiteConfig, preset: LayoutPreset): SiteConfig {
   return { ...s, layout: { ...s.layout, preset, ...structuredClone(LAYOUT_PRESETS[preset]) } };
+}
+
+/** Words for the starter pages a new website gets; the studio passes them in the app's language. */
+export interface StarterText {
+  home: string; about: string; contact: string; heroText: string; readBlog: string; contactMe: string;
+  aboutTitle: string; aboutText: string; whatIDo: string;
+  f1: string; f1t: string; f2: string; f2t: string; f3: string; f3t: string;
+  latest: string; ctaTitle: string; ctaText: string; contactTitle: string; contactText: string;
+  journey: string; j1: string; j1t: string; j2: string; j2t: string; skills: string;
+}
+
+/** Home, About and Contact pages with sample sections, for a site switched to the website style. */
+export function websiteStarter(title: string, x: StarterText, blogSlug = "blog"): SitePage[] {
+  const sec = (type: SectionType, fill: Partial<SiteSection>): SiteSection => ({ ...blankSection(type), ...fill });
+  const item = (fill: Partial<SectionItem>): SectionItem => ({ ...blankItem(), ...fill });
+  return [
+    {
+      id: newId("p"), slug: "", title: x.home, menu: true,
+      sections: [
+        sec("hero", { title, text: x.heroText, buttons: [{ label: x.readBlog, url: `/${blogSlug}/` }, { label: x.contactMe, url: "/contact/" }] }),
+        sec("about", { title: x.aboutTitle, text: x.aboutText, buttons: [{ label: x.about, url: "/about/" }] }),
+        sec("features", { title: x.whatIDo, background: "soft", items: [item({ meta: "pen", title: x.f1, text: x.f1t }), item({ meta: "code", title: x.f2, text: x.f2t }), item({ meta: "idea", title: x.f3, text: x.f3t })] }),
+        sec("posts", { title: x.latest, count: 3 }),
+        sec("cta", { title: x.ctaTitle, text: x.ctaText, background: "accent", buttons: [{ label: x.contactMe, url: "/contact/" }] }),
+      ],
+    },
+    {
+      id: newId("p"), slug: "about", title: x.about, menu: true,
+      sections: [
+        sec("about", { title: x.aboutTitle, text: x.aboutText }),
+        sec("timeline", { title: x.journey, items: [item({ meta: "2026", title: x.j1, text: x.j1t }), item({ meta: "2024", title: x.j2, text: x.j2t })] }),
+        sec("skills", { title: x.skills, variant: "tags", items: [item({ title: "Markdown" }), item({ title: "NoSidian" })] }),
+      ],
+    },
+    {
+      id: newId("p"), slug: "contact", title: x.contact, menu: true,
+      sections: [sec("contact", { title: x.contactTitle, text: x.contactText, form: { enabled: true, endpoint: "", email: "", phone: "", address: "" } })],
+    },
+  ];
 }
