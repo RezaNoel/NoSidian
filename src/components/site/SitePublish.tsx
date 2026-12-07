@@ -1,12 +1,13 @@
 // Where the site goes: GitHub Pages, any web host over FTP/FTPS or WebDAV,
 // a folder, or a zip to upload by hand.
 import { For, Match, Show, Switch, createSignal, onMount } from "solid-js";
-import { ExternalLink, FolderOpen, Link2, Rocket, Upload } from "lucide-solid";
+import { AlertTriangle, CheckCircle2, ExternalLink, FolderOpen, Link2, Loader2, Rocket, Stethoscope, Upload, Wrench, XCircle } from "lucide-solid";
 import { t } from "../../i18n";
 import { Fold } from "./SiteFold";
 import { backend } from "../../backend";
 import { inTauri } from "../../state/backend";
-import { lastPublish, siteBusy, siteConfig, updateSite } from "../../state/site";
+import { AUTO_FIXABLE, checkGithub, githubCheck, githubRun, lastPublish, siteBusy, siteConfig, siteErrorText, updateSite, type GithubIssue } from "../../state/site";
+import { toast } from "../../state/ui";
 import { githubStatus, refreshSyncInfo } from "../../state/sync";
 import type { SiteDeploy } from "../../core/site/config";
 import { GithubAccount } from "../settings/sync";
@@ -48,6 +49,71 @@ export function PasswordDialog() {
         </form>
       </Modal>
     </Show>
+  );
+}
+
+// ---------- GitHub setup check ----------
+
+function issueText(i: GithubIssue): string {
+  return t(`site-gh-${i.code}` as "site-gh-incident", { detail: i.detail });
+}
+
+/** What the check found on the GitHub side, with buttons to put it right, and the newest build. */
+function GithubHealth() {
+  const run = async (fix?: "all" | "make-public") => {
+    try {
+      await checkGithub(fix);
+    } catch (e) {
+      toast(siteErrorText(e), true);
+    }
+  };
+  const open = () => githubCheck()?.issues.filter((i) => !i.fixed) ?? [];
+  const fixed = () => githubCheck()?.issues.filter((i) => i.fixed) ?? [];
+  const canFix = () => open().some((i) => AUTO_FIXABLE.has(i.code));
+  const privateRepo = () => open().some((i) => i.code === "private-free");
+  const runText = () => {
+    const r = githubRun();
+    if (!r) return "";
+    if (r.status === "completed") return r.conclusion === "success" ? t("site-gh-run-done") : t("site-gh-run-failed");
+    if (r.status === "in_progress") return t("site-gh-run-progress");
+    return t("site-gh-run-queued", { minutes: Math.max(1, Math.round(r.age / 60)) });
+  };
+  const runIcon = () => {
+    const r = githubRun();
+    if (!r) return null;
+    if (r.status === "completed") return r.conclusion === "success" ? <CheckCircle2 class="ok" /> : <XCircle class="bad" />;
+    return <Loader2 class="spin" />;
+  };
+  onMount(() => { if (!githubCheck()) void run(); });
+
+  return (
+    <div class="site-gh-health" aria-live="polite">
+      <Show when={githubCheck()}>
+        <Show when={open().length} fallback={<p class="site-gh-line"><CheckCircle2 class="ok" />{t("site-gh-all-good")}</p>}>
+          <ul class="site-gh-issues">
+            <For each={open()}>{(i) => <li class="site-gh-line"><AlertTriangle class="warn" /><span>{issueText(i)}</span></li>}</For>
+          </ul>
+        </Show>
+        <Show when={fixed().length}>
+          <ul class="site-gh-issues">
+            <For each={fixed()}>{(i) => <li class="site-gh-line muted"><CheckCircle2 class="ok" /><span><b>{t("site-gh-fixed")}:</b> {issueText(i)}</span></li>}</For>
+          </ul>
+        </Show>
+      </Show>
+      <Show when={githubRun()}>
+        {(r) => (
+          <p class="site-gh-line">
+            {runIcon()}<span>{runText()}</span>
+            <Show when={r().url}><button class="btn ghost sm" onClick={() => void backend.openUrl(r().url)}><ExternalLink />{t("site-gh-run-open")}</button></Show>
+          </p>
+        )}
+      </Show>
+      <div class="row wrap">
+        <button class="btn" disabled={!!siteBusy()} onClick={() => void run()}><Stethoscope />{siteBusy() === "check" ? t("site-gh-checking") : t("site-gh-check")}</button>
+        <Show when={canFix()}><button class="btn primary" disabled={!!siteBusy()} onClick={() => void run("all")}><Wrench />{t("site-gh-fix")}</button></Show>
+        <Show when={privateRepo()}><button class="btn" disabled={!!siteBusy()} onClick={() => void run("make-public")}><Wrench />{t("site-gh-make-public")}</button></Show>
+      </div>
+    </div>
   );
 }
 
@@ -110,6 +176,7 @@ export default function SitePublish(props: { onPublish: () => void }) {
               <Text label={t("site-github-repo")} value={d().github.repo} placeholder={suggestedRepo()} hint={t("site-github-repo-hint")} onChange={(v) => set((x) => { x.github.repo = v; })} />
               <Text label={t("site-github-branch")} value={d().github.branch} placeholder="gh-pages" onChange={(v) => set((x) => { x.github.branch = v || "gh-pages"; })} />
               <Text label={t("site-domain")} value={d().github.domain} placeholder="notes.example.com" hint={t("site-domain-hint", { url: pagesHost() || "name.github.io" })} onChange={(v) => set((x) => { x.github.domain = v.replace(/^https?:\/\//, "").replace(/\/.*$/, ""); })} />
+              <Show when={d().github.repo.trim()}><GithubHealth /></Show>
             </Show>
           </Match>
           <Match when={d().target === "ftp"}>

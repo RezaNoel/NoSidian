@@ -8,6 +8,7 @@ mod updates;
 mod github;
 mod sync;
 mod site;
+mod site_check;
 
 use std::sync::Mutex;
 
@@ -98,6 +99,9 @@ pub fn run() {
             sync::webdav_disconnect,
             site::site_publish,
             site::site_files,
+            site_check::site_github_check,
+            site_check::site_github_fix,
+            site_check::site_github_run,
             github::github_status,
             github::github_start,
             github::github_wait,

@@ -10,16 +10,28 @@ import { contents, ensureLoadedMany, markdownPaths, tree } from "./vault";
 import { isMarked, replaceSite, setPublished, siteConfig, siteReady, siteSnapshot, updateSite } from "./siteDoc";
 
 const s = createRoot(() => {
-  const [busy, setBusy] = createSignal<"" | "build" | "publish">("");
+  const [busy, setBusy] = createSignal<"" | "build" | "publish" | "check">("");
   const [last, setLast] = createSignal<PublishResult | null>(null);
-  return { config: siteConfig, busy, setBusy, last, setLast };
+  const [check, setCheck] = createSignal<GithubCheck | null>(null);
+  const [run, setRun] = createSignal<GithubRun | null>(null);
+  return { config: siteConfig, busy, setBusy, last, setLast, check, setCheck, run, setRun };
 });
 
-export interface PublishResult { sent: number; removed: number; unchanged: number; url: string | null; at: number }
+/** Something the GitHub setup check found; `code` names the sentence (site-gh-<code>). */
+export interface GithubIssue { code: string; detail: string; fixed: boolean; fixable: boolean }
+/** A Pages build on GitHub. `age` is in seconds. */
+export interface GithubRun { status: string; conclusion: string | null; age: number; url: string; sha: string }
+export interface GithubCheck { repo: string; issues: GithubIssue[]; run: GithubRun | null; at: number }
+export interface PublishResult { sent: number; removed: number; unchanged: number; url: string | null; at: number; issues?: GithubIssue[]; run?: GithubRun | null }
+
+/** Issues "Fix it" can put right without asking anything. */
+export const AUTO_FIXABLE = new Set(["actions-off", "pages-workflow", "pages-branch", "branch-blocked", "runs-queued", "run-stuck"]);
 
 export { siteConfig, siteSnapshot, siteReady, updateSite, replaceSite, setPublished, isMarked };
 export const siteBusy = s.busy;
 export const lastPublish = s.last;
+export const githubCheck = s.check;
+export const githubRun = s.run;
 
 /** Notes that would go on the site now (texts must be loaded). */
 export function sitePages(): string[] {
@@ -57,7 +69,7 @@ export async function build(config = siteSnapshot()): Promise<SiteBuild> {
 const ERR: Record<string, string> = {
   "site-empty": "site-err-empty", "site-no-folder": "site-err-folder", "site-folder-in-vault": "site-err-folder-in-vault",
   "site-no-repo": "site-err-repo", "site-no-host": "site-err-host", "site-login-failed": "site-err-login",
-  "sync-signed-out": "site-err-signed-out", "sync-offline": "site-err-offline",
+  "sync-signed-out": "site-err-signed-out", "site-private-free": "site-err-private-free", "sync-offline": "site-err-offline",
 };
 export function siteErrorText(e: unknown): string {
   const code = (e as { code?: string })?.code ?? "";
@@ -95,22 +107,99 @@ export async function publish(password = ""): Promise<PublishResult | null> {
     } else {
       if (!inTauri()) throw { code: "site-desktop-only", detail: t("site-err-desktop") };
       const { invoke } = await import("@tauri-apps/api/core");
-      const target = {
-        kind: d.target,
-        folder: d.folder,
-        repo: d.github.repo, branch: d.github.branch, domain: d.github.domain,
-        host: d.ftp.host, port: d.ftp.port, user: d.target === "webdav" ? d.webdav.user : d.ftp.user, dir: d.target === "webdav" ? d.webdav.dir : d.ftp.dir, secure: d.ftp.secure,
-        url: d.webdav.url,
-      };
+      const target = targetOf(cfg);
       const files = b.files.map((f) => ("text" in f ? { path: f.path, text: f.text } : { path: f.path, source: f.source }));
-      const r = await invoke<{ sent: number; removed: number; unchanged: number; url: string | null }>("site_publish", { target, files, password: password || null });
+      let r: Omit<PublishResult, "at">;
+      try {
+        r = await invoke<Omit<PublishResult, "at">>("site_publish", { target, files, password: password || null });
+      } catch (e) {
+        // A private repository on a free plan: show the "Make it public" button.
+        if ((e as { code?: string })?.code === "site-private-free") {
+          s.setCheck({ repo: target.repo, issues: [{ code: "private-free", detail: target.repo, fixed: false, fixable: true }], run: null, at: Date.now() });
+        }
+        throw e;
+      }
       result = { ...r, url: r.url ?? (cfg.baseUrl || null), at: Date.now() };
+      if (d.target === "github") {
+        s.setCheck({ repo: target.repo, issues: r.issues ?? [], run: r.run ?? null, at: Date.now() });
+        s.setRun(r.run ?? null);
+        followRun();
+      }
     }
     s.setLast(result);
     return result;
   } finally {
     s.setBusy("");
   }
+}
+
+function targetOf(cfg: SiteConfig) {
+  const d = cfg.deploy;
+  return {
+    kind: d.target,
+    folder: d.folder,
+    repo: d.github.repo, branch: d.github.branch, domain: d.github.domain,
+    host: d.ftp.host, port: d.ftp.port, user: d.target === "webdav" ? d.webdav.user : d.ftp.user, dir: d.target === "webdav" ? d.webdav.dir : d.ftp.dir, secure: d.ftp.secure,
+    url: d.webdav.url,
+  };
+}
+
+/**
+ * Looks the GitHub Pages target over (`fix` undefined), or repairs it:
+ * "all" makes every safe repair, "make-public" turns a private repository
+ * public (only from its own button).
+ */
+export async function checkGithub(fix?: "all" | "make-public"): Promise<GithubCheck | null> {
+  if (!inTauri() || s.busy()) return null;
+  const cfg = siteSnapshot();
+  if (cfg.deploy.target !== "github" || !cfg.deploy.github.repo.trim()) return null;
+  s.setBusy("check");
+  try {
+    const { invoke } = await import("@tauri-apps/api/core");
+    const target = targetOf(cfg);
+    const r = fix
+      ? await invoke<Omit<GithubCheck, "at">>("site_github_fix", { target, action: fix })
+      : await invoke<Omit<GithubCheck, "at">>("site_github_check", { target });
+    const c = { ...r, at: Date.now() };
+    s.setCheck(c);
+    s.setRun(r.run);
+    if (r.run && !done(r.run)) followRun();
+    return c;
+  } finally {
+    s.setBusy("");
+  }
+}
+
+const done = (r: GithubRun) => r.status === "completed";
+let following = 0;
+
+/** Follows the newest Pages build until it ends (or 15 minutes pass). */
+function followRun() {
+  const id = ++following;
+  const started = Date.now();
+  const tick = async () => {
+    if (id !== following) return;
+    const cur = s.run();
+    if (cur && done(cur)) return;
+    if (Date.now() - started > 15 * 60_000) return;
+    try {
+      const { invoke } = await import("@tauri-apps/api/core");
+      const r = await invoke<GithubRun | null>("site_github_run", { target: targetOf(siteSnapshot()) });
+      if (id !== following) return;
+      s.setRun(r);
+      // Still queued after a few minutes: look again for the reason.
+      const c = s.check();
+      if (r && r.status === "queued" && r.age > 180 && c && Date.now() - c.at > 5 * 60_000 && !s.busy()) {
+        void checkGithub().catch(() => undefined);
+        return;
+      }
+      if (r && done(r)) return;
+    } catch {
+      /* offline for a moment: try again on the next tick */
+    }
+    setTimeout(() => void tick(), 15_000);
+  };
+  setTimeout(() => void tick(), 10_000);
 }
 
 function slugName(s: string): string {
