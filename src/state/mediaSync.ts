@@ -86,7 +86,7 @@ function movieFromNote(path: string, text: string): CinemaEntry {
   return {
     id: uid(), title: str(props.title) || titleOf(path, body), mediaType: str(props.type) === "series" ? "series" : "movie",
     status: MOVIE_STATUS.includes(status) ? status : "watchlist",
-    director: str(props.director).replace(/^Unknown$/, ""), year: str(props.year), genre: str(props.genre),
+    director: str(props.director).replace(/^Unknown$/, ""), year: str(props.year), yearEnd: opt(str(props.year_end)), genre: str(props.genre),
     credits: creditsFromProps("movie", props, str(props.director).replace(/^Unknown$/, "")),
     runtimeMin: num(props.runtime_min), episodesWatched: num(props.episodes), episodesTotal: num(props.episodes_total), seasons: seasonsOf(props.seasons, num(props.episodes_total)),
     rating: Math.max(0, Math.min(5, Math.round(num(props.rating)))), score: num(props.score) || undefined,
@@ -118,7 +118,7 @@ function fieldsOf(kind: MediaKind, e: BookEntry | CinemaEntry): Record<string, s
       started: b.startedDate ?? "", finished: b.finishedDate ?? "", format: b.format ?? "", tags: ["books", ...(b.tags ?? [])] };
   }
   const m = e as CinemaEntry;
-  return { type: m.mediaType, ...common, director: m.director, year: m.year, status: m.status, runtime_min: m.runtimeMin ? String(m.runtimeMin) : "",
+  return { type: m.mediaType, ...common, director: m.director, year: m.year, year_end: m.mediaType === "series" ? m.yearEnd ?? "" : "", status: m.status, runtime_min: m.runtimeMin ? String(m.runtimeMin) : "",
     episodes: m.mediaType === "series" ? String(m.episodesWatched) : "", episodes_total: m.mediaType === "series" ? String(m.episodesTotal) : "",
     seasons: m.mediaType === "series" && m.seasons && m.seasons.length > 1 ? m.seasons.map(String) : "",
     watched: m.watchedDate ?? "", platform: m.platform ?? "", tags: ["cinema", m.mediaType, ...(m.tags ?? [])] };
@@ -247,7 +247,7 @@ function pullFromNote(path: string): void {
       }
     } else if (mv) {
       const n = movieFromNote(path, text);
-      Object.assign(mv, { title: n.title, mediaType: n.mediaType, status: n.status, director: n.director, year: n.year, genre: n.genre,
+      Object.assign(mv, { title: n.title, mediaType: n.mediaType, status: n.status, director: n.director, year: n.year, yearEnd: n.yearEnd, genre: n.genre,
         runtimeMin: n.runtimeMin, episodesWatched: n.episodesWatched, episodesTotal: n.episodesTotal, seasons: n.seasons ?? (mv.seasons && mv.seasons.reduce((a, x) => a + x, 0) === n.episodesTotal && mv.seasons.length > 1 ? mv.seasons : undefined), rating: n.rating, score: n.score,
         cover: n.cover, watchedDate: n.watchedDate, platform: n.platform, recommendedBy: n.recommendedBy, link: n.link, tags: n.tags, credits: keepPaths(n.credits ?? [], creditsOf(mv)) });
       if (notesSec !== null) mv.notes = notesSec;

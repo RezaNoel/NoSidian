@@ -809,6 +809,9 @@ export interface MessageArgs {
   "media-series": undefined;
   "media-status": undefined;
   "media-year": undefined;
+  "media-years": undefined;
+  "media-year-start": undefined;
+  "media-year-end": undefined;
   "media-director": undefined;
   "media-genre": undefined;
   "media-episodes-total": undefined;
@@ -3168,6 +3171,9 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "media-series",
   "media-status",
   "media-year",
+  "media-years",
+  "media-year-start",
+  "media-year-end",
   "media-director",
   "media-genre",
   "media-episodes-total",

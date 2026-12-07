@@ -1,7 +1,7 @@
 // Cinema and books: a shelf of covers, what you are reading or watching now
 // with one-tap progress, a yearly reading goal, and a detail view for status,
 // seasons and episodes, rating, linked titles, highlights or quotes and notes.
-import { For, Show, createEffect, createMemo, createResource, createSignal, createUniqueId, onCleanup, type JSX } from "solid-js";
+import { For, Show, createEffect, createMemo, createResource, createSignal, onCleanup, type JSX } from "solid-js";
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, BookmarkPlus, CalendarDays, Camera, Check, Clapperboard, Dices, Ellipsis, FileStack, FileText,
   Film, Hash, Hourglass, ImagePlus, Layers, Library, Link, ListChecks, ListVideo, Minus, MonitorPlay, NotebookPen, PenLine, Plus, Quote,
@@ -17,11 +17,11 @@ import { locale, t, tPlain } from "../../i18n";
 import {
   addBookHighlight, computeBookProgressPercent, computeSeriesProgressPercent, linkEntries, removeEntry, seasonCounts, seasonPosition,
   seasonWatched, setSeasonEpisode, unlinkEntries, updateBookReadingPage, updateMovieProgress, withSeasons,
-  BOOK_ROLES, CINEMA_ROLES, COMPANY_ROLES, collectionsOf, createCollection, creditsOf, episodeKey, genresOf, joinGenres, moveInCollection, toggleInCollection, withCredits,
+  BOOK_ROLES, CINEMA_ROLES, COMPANY_ROLES, collectionsOf, createCollection, creditsOf, episodeKey, genresOf, joinGenres, moveInCollection, toggleInCollection, withCredits, splitYearRange, yearText,
 } from "../../core/mediaLibrary";
 import type { BookChapter, BookEntry, BookReadStatus, CinemaEntry, CinemaWatchStatus, MediaCollection, MediaCredit, MediaCreditRole, MediaPartNote } from "../../core/types";
 import { createNote, markdownPaths, openNote } from "../../state/vault";
-import { findMediaEntry, media, openMediaNote } from "../../state/media";
+import { clearPendingEntry, findMediaEntry, media, openMediaNote, pendingEntry } from "../../state/media";
 import { newId } from "../../state/projects";
 import { createPerson, peoplePaths } from "../../state/people";
 import { askConfirm, askText, toast } from "../../state/ui";
@@ -39,7 +39,7 @@ const fmtDate = (s?: string) => (s ? new Date(`${s}T12:00:00`).toLocaleDateStrin
 const statusLabel = (kind: Kind, s: string) => statusText(kind === "books", s);
 const isBookEntry = (e: Entry): e is BookEntry => "author" in e;
 const kindOf = (e: Entry): Kind => (isBookEntry(e) ? "books" : "cinema");
-const subOf = (e: Entry) => (isBookEntry(e) ? e.author : [e.year, e.director].filter(Boolean).join(" · "));
+const subOf = (e: Entry) => (isBookEntry(e) ? e.author : [yearText(e), e.director].filter(Boolean).join(" · "));
 const personName = (p: string) => p.split("/").pop()!.replace(/\.md$/i, "");
 
 function setBook(next: BookEntry) { media.update((m) => { const i = m.books.findIndex((x) => x.id === next.id); if (i >= 0) m.books[i] = next; else m.books.unshift(next); }); }
@@ -178,6 +178,30 @@ function F(props: { icon: JSX.Element; label: string; children: JSX.Element; cla
   return <label class={`field mf ${props.class ?? ""}`}><span>{props.label}</span>{props.children}</label>;
 }
 
+/** A film's year, or a series' first and last year ("2022 – 2024"). Typing "2022-2024" in the first box also works. */
+function YearField(props: { series: boolean; year: string; yearEnd?: string; onChange: (year: string, yearEnd: string) => void; live?: boolean }) {
+  const set = (year: string, end: string) => {
+    const r = splitYearRange(year);
+    props.onChange(r.year, r.yearEnd ?? end);
+  };
+  const ev = (f: (v: string) => void) => props.live
+    ? { onInput: (e: InputEvent & { currentTarget: HTMLInputElement }) => f(e.currentTarget.value) }
+    : { onChange: (e: Event & { currentTarget: HTMLInputElement }) => f(e.currentTarget.value) };
+  return (
+    <Show when={props.series} fallback={
+      <F icon={<CalendarDays />} label={t("media-year")}><input class="input num" inputmode="numeric" value={props.year} {...ev((v) => set(v, ""))} /></F>
+    }>
+      <div class="field mf"><span>{t("media-years")}</span>
+        <div class="year-range">
+          <input class="input num" inputmode="numeric" aria-label={t("media-year-start")} placeholder={t("media-year-start")} value={props.year} {...ev((v) => set(v, props.yearEnd ?? ""))} />
+          <span class="year-range-dash" aria-hidden="true">–</span>
+          <input class="input num" inputmode="numeric" aria-label={t("media-year-end")} placeholder={t("media-year-end")} value={props.yearEnd ?? ""} {...ev((v) => props.onChange(props.year, v.trim()))} />
+        </div>
+      </div>
+    </Show>
+  );
+}
+
 /** Want / in progress / done, each with its icon. */
 function StatusPicker(props: { kind: Kind; value: string; onPick: (s: string) => void }) {
   return (
@@ -189,32 +213,66 @@ function StatusPicker(props: { kind: Kind; value: string; onPick: (s: string) =>
   );
 }
 
-/** Values as removable chips; type and press Enter (or a comma) to add one. */
+/** Values as removable chips; type and press Enter (or a comma) to add one. Suggestions use the themed list, like People. */
 function ChipInput(props: { values: string[]; onChange: (v: string[]) => void; suggestions?: string[]; placeholder: string; label: string; chip?: (v: string, i: number) => JSX.Element }) {
-  const listId = createUniqueId();
   const [draft, setDraft] = createSignal("");
+  const [open, setOpen] = createSignal(false);
+  const [hi, setHi] = createSignal(0);
   let input!: HTMLInputElement;
-  const commit = () => {
-    const parts = draft().split(/[,،]/).map((x) => x.trim()).filter(Boolean);
-    setDraft("");
+  const addValues = (parts: string[]) => {
     if (!parts.length) return;
     const next = [...props.values];
     for (const x of parts) if (!next.some((y) => y.toLowerCase() === x.toLowerCase())) next.push(x);
-    props.onChange(next);
+    if (next.length !== props.values.length) props.onChange(next);
   };
+  const commit = () => {
+    const parts = draft().split(/[,،]/).map((x) => x.trim()).filter(Boolean);
+    setDraft(""); setHi(0);
+    addValues(parts);
+  };
+  const pick = (x: string) => { setDraft(""); setHi(0); addValues([x]); };
+  const matches = createMemo(() => {
+    const list = props.suggestions;
+    if (!list?.length) return [];
+    const q = draft().trim().toLowerCase();
+    const have = new Set(props.values.map((x) => x.toLowerCase()));
+    return list.filter((o) => !have.has(o.toLowerCase()) && (!q || o.toLowerCase().includes(q))).slice(0, 50);
+  });
+  const shown = () => open() && matches().length > 0;
   return (
     <div class="chip-input" onClick={(e) => { if (e.target === e.currentTarget) input.focus(); }}>
       <For each={props.values}>{(v, i) => props.chip ? props.chip(v, i()) : (
         <span class="ci-chip"><span dir="auto">{v}</span><button type="button" class="chip-x" title={t("media-remove-item", { name: v })} aria-label={t("media-remove-item", { name: v })} onClick={() => props.onChange(props.values.filter((_, j) => j !== i()))}><X /></button></span>
       )}</For>
-      <input ref={input} class="chip-input-field" dir={draft() ? "auto" : undefined} list={listId} aria-label={props.label} placeholder={props.values.length ? t("media-chip-more") : props.placeholder} value={draft()}
-        onInput={(e) => { setDraft(e.currentTarget.value); if (/[,،]\s*$/.test(e.currentTarget.value) || (e as InputEvent).inputType === "insertReplacementText" || !(e as InputEvent).inputType) commit(); }}
+      <input ref={input} class="chip-input-field" dir={draft() ? "auto" : undefined} autocomplete="off" aria-label={props.label}
+        role={props.suggestions ? "combobox" : undefined} aria-expanded={props.suggestions ? shown() : undefined}
+        placeholder={props.values.length ? t("media-chip-more") : props.placeholder} value={draft()}
+        onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
+        onInput={(e) => { setDraft(e.currentTarget.value); setHi(0); setOpen(true); if (/[,،]\s*$/.test(e.currentTarget.value)) commit(); }}
         onKeyDown={(e) => {
-          if (e.key === "Enter") { e.preventDefault(); commit(); }
+          const n = matches().length;
+          if (shown() && e.key === "ArrowDown") { e.preventDefault(); setHi((i) => (i + 1) % n); }
+          else if (shown() && e.key === "ArrowUp") { e.preventDefault(); setHi((i) => (i - 1 + n) % n); }
+          else if (e.key === "Escape" && shown()) { e.stopPropagation(); setOpen(false); }
+          else if (e.key === "Enter") {
+            e.preventDefault();
+            const m = matches()[hi()];
+            const q = draft().trim().toLowerCase();
+            if (shown() && m && (!q || m.toLowerCase().includes(q))) pick(m); else commit();
+          }
           else if (e.key === "Backspace" && !draft() && props.values.length) props.onChange(props.values.slice(0, -1));
         }}
-        onBlur={commit} />
-      <datalist id={listId}><For each={(props.suggestions ?? []).filter((x) => !props.values.includes(x)).slice(0, 200)}>{(x) => <option value={x} />}</For></datalist>
+        onBlur={() => { setOpen(false); commit(); }} />
+      <Show when={shown()}>
+        <ul class="person-suggest chip-suggest" role="listbox">
+          <For each={matches()}>{(o, i) => (
+            <li role="option" aria-selected={i() === hi()} classList={{ hi: i() === hi() }}
+              onMouseDown={(e) => { e.preventDefault(); pick(o); }} onMouseEnter={() => setHi(i())}>
+              <span dir="auto">{o}</span>
+            </li>
+          )}</For>
+        </ul>
+      </Show>
     </div>
   );
 }
@@ -493,6 +551,7 @@ function AddEntry(props: { kind: Kind; onClose: () => void; onAdded: (id: string
   const [perSeason, setPerSeason] = createSignal(10);
   const [runtime, setRuntime] = createSignal("");
   const [year, setYear] = createSignal("");
+  const [yearEnd, setYearEnd] = createSignal("");
   const [status, setStatus] = createSignal<string>(books ? "to-read" : "watchlist");
   const [atSeason, setAtSeason] = createSignal(1);
   const [atEpisode, setAtEpisode] = createSignal(0);
@@ -514,7 +573,7 @@ function AddEntry(props: { kind: Kind; onClose: () => void; onAdded: (id: string
       props.onAdded(b.id);
     } else {
       const counts = Array.from({ length: Math.max(1, seasons()) }, () => Math.max(1, perSeason()));
-      let m: CinemaEntry = withCredits({ id: newId("mov"), title: title().trim(), mediaType: series() ? "series" : "movie", status: "watchlist", director: "", year: year().trim(), genre: joinGenres(genres()), runtimeMin: int(runtime()), episodesWatched: 0, episodesTotal: 1, rating: 0, favoriteQuotes: [], notes: "", ...extra, createdAt: now, updatedAt: now }, credits(), now);
+      let m: CinemaEntry = withCredits({ id: newId("mov"), title: title().trim(), mediaType: series() ? "series" : "movie", status: "watchlist", director: "", year: year().trim(), ...(series() && yearEnd().trim() ? { yearEnd: yearEnd().trim() } : {}), genre: joinGenres(genres()), runtimeMin: int(runtime()), episodesWatched: 0, episodesTotal: 1, rating: 0, favoriteQuotes: [], notes: "", ...extra, createdAt: now, updatedAt: now }, credits(), now);
       if (series()) m = withSeasons(m, counts, now);
       setMovie(m); setMovieStatus(m, status() as CinemaWatchStatus);
       if (series() && status() === "watching") { m = media.state.movies.find((x) => x.id === m.id)!; setMovie(setSeasonEpisode(copy(m), atSeason(), atEpisode())); }
@@ -544,7 +603,7 @@ function AddEntry(props: { kind: Kind; onClose: () => void; onAdded: (id: string
               <div class="field mf"><span>{t("media-genres")}</span><ChipInput values={genres()} onChange={setGenres} suggestions={allGenres()} label={t("media-genres")} placeholder={t("media-genre-add")} /></div>
               <div class="form-grid">
                 <Show when={books}><F icon={<FileStack />} label={t("media-pages")}><input class="input num" type="number" min="1" value={pages()} onInput={(e) => setPages(int(e.currentTarget.value, 1))} /></F></Show>
-                <Show when={!books}><F icon={<CalendarDays />} label={t("media-year")}><input class="input num" inputmode="numeric" value={year()} onInput={(e) => setYear(e.currentTarget.value)} /></F></Show>
+                <Show when={!books}><YearField live series={series()} year={year()} yearEnd={yearEnd()} onChange={(a, b) => { setYear(a); setYearEnd(b); }} /></Show>
                 <Show when={!books && !series()}><F icon={<Timer />} label={t("media-runtime")}><input class="input num" type="number" min="0" value={runtime()} onInput={(e) => setRuntime(e.currentTarget.value)} /></F></Show>
                 <Show when={!books && series()}>
                   <F icon={<Layers />} label={t("media-seasons-count")}><input class="input num" type="number" min="1" max="99" value={seasons()} onInput={(e) => setSeasons(Math.min(99, int(e.currentTarget.value, 1)))} /></F>
@@ -863,7 +922,7 @@ function EntryDetail(props: { id: string; onClose: () => void; onOpen: (id: stri
             if (x.author) bits.push(x.author);
             if (x.totalPages) bits.push(t("media-pages-n", { n: x.totalPages }));
           } else {
-            if (x.year) bits.push(x.year);
+            if (x.year || x.yearEnd) bits.push(yearText(x));
             if (x.director) bits.push(x.director);
             if (x.mediaType === "series") bits.push(t("media-seasons-n", { n: seasonCounts(x).length }));
             else if (x.runtimeMin) bits.push(t("media-minutes", { n: x.runtimeMin }));
@@ -942,7 +1001,7 @@ function EntryDetail(props: { id: string; onClose: () => void; onOpen: (id: stri
               <div class="form-grid">
                 <F icon={<PenLine />} label={t("media-title")}><input class="input" dir="auto" value={e().title} onChange={text("title")} /></F>
                 <Show when={book()} fallback={
-                  <F icon={<CalendarDays />} label={t("media-year")}><input class="input num" value={mv().year} onChange={text("year")} /></F>
+                  <YearField series={series()} year={mv().year} yearEnd={mv().yearEnd} onChange={(year, yearEnd) => patchEntry(e(), { year, yearEnd: yearEnd || undefined })} />
                 }>
                   <F icon={<FileStack />} label={t("media-pages")}><input class="input num" type="number" min="1" value={bk().totalPages} onChange={(ev) => setBook(updateBookReadingPage({ ...copy(bk()), totalPages: Math.max(1, Number(ev.currentTarget.value) || 1) }, bk().currentPage))} /></F>
                 </Show>
@@ -1039,7 +1098,7 @@ export default function MediaShelf() {
   };
   const names = (e: Entry) => creditsOf(e).map((c) => c.name);
   const books = createMemo(() => sorted(media.state.books.filter((b) => (filter() === "all" || b.status === filter()) && match(b.title, b.author, b.genre, ...names(b), ...(b.tags ?? [])))));
-  const movies = createMemo(() => sorted(media.state.movies.filter((m) => (filter() === "all" || m.status === filter()) && (type() === "all" || m.mediaType === type()) && match(m.title, m.director, m.genre, m.year, ...names(m), ...(m.tags ?? [])))));
+  const movies = createMemo(() => sorted(media.state.movies.filter((m) => (filter() === "all" || m.status === filter()) && (type() === "all" || m.mediaType === type()) && match(m.title, m.director, m.genre, yearText(m), ...names(m), ...(m.tags ?? [])))));
   const nowBooks = () => media.state.books.filter((b) => b.status === "reading");
   const nowMovies = () => media.state.movies.filter((m) => m.status === "watching");
   const finishedThisYear = () => media.state.books.filter((b) => b.status === "finished" && (b.finishedDate ?? "").startsWith(year)).length;
@@ -1059,6 +1118,13 @@ export default function MediaShelf() {
     if (k !== kind()) { setKind(k); setFilter("all"); }
     setOpen(id);
   };
+  // Opened from elsewhere (People's recommended titles): go straight to that title's page.
+  createEffect(() => {
+    const id = pendingEntry();
+    if (!id) return;
+    clearPendingEntry();
+    openEntry(id);
+  });
   const pickOne = () => {
     const pool: Entry[] = kind() === "books" ? media.state.books.filter((b) => b.status === "to-read") : media.state.movies.filter((m) => m.status === "watchlist");
     if (!pool.length) return toast(t("media-pick-empty"));
@@ -1107,7 +1173,7 @@ export default function MediaShelf() {
                   <button class="cover-btn" onClick={() => setOpen(m.id)} aria-label={m.title}><EntryCover e={m} /></button>
                   <div class="stack">
                     <strong dir="auto" class="ellipsis">{m.title}</strong>
-                    <span class="muted sm ellipsis" dir="auto"><KindIcon entry={m} class="inline-ic" />{[m.year, m.director].filter(Boolean).join(" · ") || kindText(m)}</span>
+                    <span class="muted sm ellipsis" dir="auto"><KindIcon entry={m} class="inline-ic" />{[yearText(m), m.director].filter(Boolean).join(" · ") || kindText(m)}</span>
                     <Show when={m.mediaType === "series"} fallback={<button class="btn sm align-start" onClick={() => setMovieStatus(m, "watched")}><StatusIcon status="watched" />{t("media-mark-watched")}</button>}>
                       <div class="meter sm"><span style={{ width: `${computeSeriesProgressPercent(m)}%` }} /></div>
                       <div class="row now-row">

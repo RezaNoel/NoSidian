@@ -11,7 +11,7 @@ import { findMediaEntry, media, openMediaNote } from "../../state/media";
 import { openView } from "../../state/views";
 import { openNote } from "../../state/vault";
 import { noteTitle } from "../../lib/markdown";
-import { computeBookProgressPercent, computeSeriesProgressPercent, seasonPosition } from "../../core/mediaLibrary";
+import { computeBookProgressPercent, computeSeriesProgressPercent, seasonPosition, yearText } from "../../core/mediaLibrary";
 import type { BookEntry, CinemaEntry } from "../../core/types";
 import { coverColor } from "./mediaCard";
 import { KindIcon, StatusIcon } from "./mediaIcons";
@@ -32,7 +32,7 @@ export function MediaNoteHero(props: { path: string }) {
       {(f) => {
         const [res] = createResource(() => f().e.cover, (p) => blobUrl(p).catch(() => ""));
         const url = () => (f().e.cover ? res() : "");
-        const sub = () => (f().kind === "book" ? (f().e as BookEntry).author : [(f().e as CinemaEntry).year, (f().e as CinemaEntry).director].filter(Boolean).join(" · "));
+        const sub = () => (f().kind === "book" ? (f().e as BookEntry).author : [yearText(f().e as CinemaEntry), (f().e as CinemaEntry).director].filter(Boolean).join(" · "));
         const status = () => (f().kind === "book" ? t(`media-book-${(f().e as BookEntry).status}` as "media-book-reading") : t(`media-status-${(f().e as CinemaEntry).status}` as "media-status-watched"));
         const se = () => (f().kind === "movie" && (f().e as CinemaEntry).mediaType === "series" && f().e.status === "watching" ? seasonPosition(f().e as CinemaEntry) : null);
         const related = () => (f().e.related ?? []).map((id) => findMediaEntry(id)).filter((x): x is NonNullable<typeof x> => !!x);
