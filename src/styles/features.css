@@ -2027,3 +2027,4 @@ button.prop-chip svg { inline-size: 11px; block-size: 11px; }
 .cropper-controls { display: flex; align-items: center; gap: 6px; min-inline-size: 0; }
 .cropper-controls .cropper-zoom { flex: 1; min-inline-size: 0; }
 .cropper-replace { margin-inline-end: auto; }
+.graph-actions { flex-wrap: wrap; gap: 6px; }
