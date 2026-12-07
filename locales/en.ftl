@@ -2364,3 +2364,13 @@ learn-welcome-title = Welcome to NoSidian
 learn-welcome-body = New here, or just updated? This short video shows what NoSidian can do. You can come back to it and to a full guide of every feature any time in Settings › Learn.
 learn-later = Maybe later
 learn-open-guide = Open the guide
+
+# Image cropper
+crop-title = Adjust picture
+crop-hint = Drag to move. Pinch, scroll or use the slider to zoom.
+crop-zoom = Zoom
+crop-zoom-in = Zoom in
+crop-zoom-out = Zoom out
+crop-rotate = Rotate
+crop-replace = Choose another picture
+crop-failed = This picture could not be opened.

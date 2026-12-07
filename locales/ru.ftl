@@ -2328,3 +2328,13 @@ learn-later = Позже
 learn-open-guide = Открыть руководство
 focus-part-statusBar = Строка состояния
 focus-part-formatBar = Панель форматирования
+
+# Image cropper
+crop-title = Настроить изображение
+crop-hint = Перетащите, чтобы сдвинуть. Сведите пальцы, прокрутите или используйте ползунок для масштаба.
+crop-zoom = Масштаб
+crop-zoom-in = Увеличить
+crop-zoom-out = Уменьшить
+crop-rotate = Повернуть
+crop-replace = Выбрать другое изображение
+crop-failed = Не удалось открыть изображение.

@@ -2345,3 +2345,13 @@ learn-later = Plus tard
 learn-open-guide = Ouvrir le guide
 focus-part-statusBar = Barre d'état
 focus-part-formatBar = Barre de mise en forme
+
+# Image cropper
+crop-title = Ajuster l’image
+crop-hint = Faites glisser pour déplacer. Pincez, faites défiler ou utilisez le curseur pour zoomer.
+crop-zoom = Agrandissement
+crop-zoom-in = Zoomer
+crop-zoom-out = Dézoomer
+crop-rotate = Pivoter
+crop-replace = Choisir une autre image
+crop-failed = Impossible d’ouvrir cette image.
