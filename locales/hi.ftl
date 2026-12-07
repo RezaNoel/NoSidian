@@ -2787,3 +2787,5 @@ site-starter-j1t = आप अभी किस पर काम कर रहे 
 site-starter-j2 = पहले
 site-starter-j2t = आपने कहां से शुरुआत की।
 site-starter-skills = कौशल
+site-colors = रंग
+site-page-settings = { $name } की सेटिंग

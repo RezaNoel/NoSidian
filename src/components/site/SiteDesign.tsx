@@ -2,8 +2,9 @@
 // parts sit where, extra features, and custom CSS. Also imports the look of
 // an existing Quartz site.
 import { For, Show, createSignal } from "solid-js";
-import { FileUp, GripVertical, Plus, X } from "lucide-solid";
+import { Columns3, FileUp, GripVertical, Palette as PaletteIcon, Pipette, Plus, Sparkles, Type, X } from "lucide-solid";
 import { t } from "../../i18n";
+import { Fold } from "./SiteFold";
 import {
   BODY_COMPONENTS, SIDE_COMPONENTS, SITE_FONTS, THEME_PRESETS, applyLayoutPreset, applyThemePreset,
   type LayoutPreset, type Palette, type SiteComponent, type SiteConfig,
@@ -121,8 +122,7 @@ export default function SiteDesign() {
     <div class="site-section-list">
       <datalist id="site-fonts"><For each={SITE_FONTS}>{(f) => <option value={f} />}</For></datalist>
 
-      <section class="card glass site-card">
-        <h2 class="section-title">{t("site-theme")}</h2>
+      <Fold id="site-theme" icon={<PaletteIcon />} title={t("site-theme")} open>
         <div class="site-presets" role="radiogroup" aria-label={t("site-theme")}>
           <For each={THEME_PRESETS}>
             {(p) => (
@@ -148,6 +148,9 @@ export default function SiteDesign() {
             </For>
           </div>
         </fieldset>
+      </Fold>
+
+      <Fold id="site-colors" icon={<Pipette />} title={t("site-colors")}>
         <div class="site-colors">
           <For each={["light", "dark"] as const}>
             {(mode) => (
@@ -162,10 +165,9 @@ export default function SiteDesign() {
             )}
           </For>
         </div>
-      </section>
+      </Fold>
 
-      <section class="card glass site-card">
-        <h2 class="section-title">{t("site-type")}</h2>
+      <Fold id="site-type" icon={<Type />} title={t("site-type")}>
         <div class="site-grid-3">
           <FontField k="heading" label={t("site-font-heading")} />
           <FontField k="body" label={t("site-font-body")} />
@@ -183,11 +185,10 @@ export default function SiteDesign() {
             {(id) => <div class="set-range"><input id={id} type="range" min="0" max="20" step="1" value={c().theme.radius} onInput={(e) => updateSite((s) => { s.theme.radius = Number(e.currentTarget.value); })} /><output for={id}>{c().theme.radius}px</output></div>}
           </Field>
         </div>
-      </section>
+      </Fold>
 
       <Show when={c().style === "garden"}>
-      <section class="card glass site-card">
-        <h2 class="section-title">{t("site-layout")}</h2>
+      <Fold id="site-layout" icon={<Columns3 />} title={t("site-layout")}>
         <div class="site-presets" role="radiogroup" aria-label={t("site-layout")}>
           <For each={["garden", "docs", "blog", "minimal"] as LayoutPreset[]}>
             {(l) => (
@@ -206,10 +207,9 @@ export default function SiteDesign() {
         <div class="site-areas">
           <For each={AREAS}>{(a) => <AreaEditor area={a} />}</For>
         </div>
-      </section>
+      </Fold>
 
-      <section class="card glass site-card">
-        <h2 class="section-title">{t("site-features")}</h2>
+      <Fold id="site-features" icon={<Sparkles />} title={t("site-features")}>
         <Toggle label={t("site-f-popovers")} hint={t("site-f-popovers-hint")} checked={c().features.popovers} onChange={(v) => updateSite((s) => { s.features.popovers = v; })} />
         <Toggle label={t("site-f-global-graph")} checked={c().features.globalGraph} onChange={(v) => updateSite((s) => { s.features.globalGraph = v; })} />
         <Toggle label={t("site-f-tags")} checked={c().features.tagPages} onChange={(v) => updateSite((s) => { s.features.tagPages = v; })} />
@@ -218,12 +218,11 @@ export default function SiteDesign() {
         <Toggle label={t("site-f-reading")} checked={c().features.readingTime} onChange={(v) => updateSite((s) => { s.features.readingTime = v; })} />
         <Toggle label={t("site-f-rss")} checked={c().features.rss} onChange={(v) => updateSite((s) => { s.features.rss = v; })} />
         <Toggle label={t("site-f-sitemap")} hint={t("site-f-sitemap-hint")} checked={c().features.sitemap} onChange={(v) => updateSite((s) => { s.features.sitemap = v; })} />
-      </section>
+      </Fold>
 
       </Show>
       <Show when={c().style === "website"}>
-        <section class="card glass site-card">
-          <h2 class="section-title">{t("site-layout")}</h2>
+        <Fold id="site-layout" icon={<Columns3 />} title={t("site-layout")}>
           <Field label={t("site-site-width")}>
             {(id) => <div class="set-range"><input id={id} type="range" min="880" max="1440" step="20" value={c().website.width} onInput={(e) => updateSite((s) => { s.website.width = Number(e.currentTarget.value); })} /><output for={id}>{c().website.width}px</output></div>}
           </Field>
@@ -242,26 +241,24 @@ export default function SiteDesign() {
           </fieldset>
           <Toggle label={t("site-animations")} hint={t("site-animations-hint")} checked={c().website.animations} onChange={(v) => updateSite((s) => { s.website.animations = v; })} />
           <Toggle label={t("site-to-top")} checked={c().website.backToTop} onChange={(v) => updateSite((s) => { s.website.backToTop = v; })} />
-        </section>
-        <section class="card glass site-card">
-          <h2 class="section-title">{t("site-features")}</h2>
+        </Fold>
+        <Fold id="site-features" icon={<Sparkles />} title={t("site-features")}>
           <Toggle label={t("site-f-tags")} checked={c().features.tagPages} onChange={(v) => updateSite((s) => { s.features.tagPages = v; })} />
           <Toggle label={t("site-f-dates")} checked={c().features.dates} onChange={(v) => updateSite((s) => { s.features.dates = v; })} />
           <Toggle label={t("site-f-reading")} checked={c().features.readingTime} onChange={(v) => updateSite((s) => { s.features.readingTime = v; })} />
           <Toggle label={t("site-f-popovers")} hint={t("site-f-popovers-hint")} checked={c().features.popovers} onChange={(v) => updateSite((s) => { s.features.popovers = v; })} />
           <Toggle label={t("site-f-rss")} checked={c().features.rss} onChange={(v) => updateSite((s) => { s.features.rss = v; })} />
           <Toggle label={t("site-f-sitemap")} hint={t("site-f-sitemap-hint")} checked={c().features.sitemap} onChange={(v) => updateSite((s) => { s.features.sitemap = v; })} />
-        </section>
+        </Fold>
       </Show>
 
-      <section class="card glass site-card">
-        <h2 class="section-title">{t("site-quartz")}</h2>
+      <Fold id="site-quartz" icon={<FileUp />} title={t("site-quartz")}>
         <div class="row wrap">
           <input ref={quartzInput} type="file" accept=".ts,.js,.mjs" multiple hidden onChange={(e) => { void importFiles(e.currentTarget.files); e.currentTarget.value = ""; }} />
           <button class="btn" onClick={() => quartzInput?.click()}><FileUp />{t("site-quartz-import")}</button>
           <span class="hint">{t("site-quartz-hint")}</span>
         </div>
-      </section>
+      </Fold>
     </div>
   );
 }

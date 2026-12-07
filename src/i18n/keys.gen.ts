@@ -2725,6 +2725,8 @@ export interface MessageArgs {
   "site-starter-j2": undefined;
   "site-starter-j2t": undefined;
   "site-starter-skills": undefined;
+  "site-colors": undefined;
+  "site-page-settings": { name: string | number };
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -5453,5 +5455,7 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "site-starter-j1t",
   "site-starter-j2",
   "site-starter-j2t",
-  "site-starter-skills"
+  "site-starter-skills",
+  "site-colors",
+  "site-page-settings"
 ];

@@ -2823,3 +2823,5 @@ site-starter-j1t = En qué trabajas ahora.
 site-starter-j2 = Antes
 site-starter-j2t = Dónde empezaste.
 site-starter-skills = Habilidades
+site-colors = Colores
+site-page-settings = Ajustes de { $name }

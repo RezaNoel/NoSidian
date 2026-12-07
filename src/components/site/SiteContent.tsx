@@ -1,8 +1,9 @@
 // What the site shows: its name and language, which notes go on it, the home
 // page, the menu and the footer.
 import { For, Show, createMemo, createSignal, onMount } from "solid-js";
-import { Eye, Plus, Search, Trash2 } from "lucide-solid";
+import { Eye, Files, House, Info, LayoutTemplate, ListChecks, Newspaper, Plus, Search, Trash2 } from "lucide-solid";
 import { t } from "../../i18n";
+import { Fold } from "./SiteFold";
 import { LANGUAGES } from "../../i18n/languages";
 import { noteTitle } from "../../lib/markdown";
 import { isPublished } from "../../core/site/build";
@@ -79,8 +80,7 @@ export default function SiteContent(props: { onShow: (path: string) => void; ima
 
   return (
     <div class="site-section-list">
-      <section class="card glass site-card">
-        <h2 class="section-title">{t("site-about")}</h2>
+      <Fold id="site-about" icon={<Info />} title={t("site-about")} open>
         <Field label={t("site-title")}>{(id) => <input id={id} class="input" dir="auto" value={c().title} onChange={(e) => updateSite((s) => { s.title = e.currentTarget.value; })} />}</Field>
         <Field label={t("site-description")} hint={t("site-description-hint")}>{(id) => <textarea id={id} class="input" dir="auto" rows="2" value={c().description} onChange={(e) => updateSite((s) => { s.description = e.currentTarget.value; })} />}</Field>
         <div class="site-grid-2">
@@ -93,10 +93,9 @@ export default function SiteContent(props: { onShow: (path: string) => void; ima
             )}
           </Field>
         </div>
-      </section>
+      </Fold>
 
-      <section class="card glass site-card">
-        <h2 class="section-title">{t("site-style")}</h2>
+      <Fold id="site-style" icon={<LayoutTemplate />} title={t("site-style")} open>
         <div class="site-presets site-styles" role="radiogroup" aria-label={t("site-style")}>
           <For each={["garden", "website"] as SiteStyle[]}>
             {(x) => (
@@ -110,10 +109,9 @@ export default function SiteContent(props: { onShow: (path: string) => void; ima
             )}
           </For>
         </div>
-      </section>
+      </Fold>
 
-      <section class="card glass site-card">
-        <h2 class="section-title">{t("site-which")}</h2>
+      <Fold id="site-which" icon={<ListChecks />} title={t("site-which")} open>
         <fieldset class="field">
           <legend class="sr-only">{t("site-which")}</legend>
           <div class="choice">
@@ -142,13 +140,10 @@ export default function SiteContent(props: { onShow: (path: string) => void; ima
           {(id) => <input id={id} class="input" dir="auto" value={c().selection.ignore.join(", ")} onChange={(e) => updateSite((s) => { s.selection.ignore = e.currentTarget.value.split(",").map((x) => x.trim()).filter(Boolean); })} />}
         </Field>
         <Toggle label={t("site-skip-drafts")} hint={t("site-skip-drafts-hint")} checked={c().selection.skipDrafts} onChange={(v) => updateSite((s) => { s.selection.skipDrafts = v; })} />
-      </section>
+      </Fold>
 
-      <section class="card glass site-card">
-        <div class="site-card-head">
-          <h2 class="section-title">{t("site-notes")}</h2>
+      <Fold id="site-notes" icon={<Files />} title={t("site-notes")}>
           <span class="hint" aria-live="polite">{loaded() ? t("site-notes-count", { count: onCount() }) : t("loading")}</span>
-        </div>
         <div class="site-note-tools">
           <label class="site-search">
             <Search aria-hidden="true" />
@@ -179,11 +174,10 @@ export default function SiteContent(props: { onShow: (path: string) => void; ima
         </ul>
         <Show when={rows().length > MAX_ROWS}><p class="hint">{t("site-notes-more", { count: rows().length - MAX_ROWS })}</p></Show>
         <p class="hint">{t("site-notes-hint")}</p>
-      </section>
+      </Fold>
 
       <Show when={c().style === "garden"}>
-      <section class="card glass site-card">
-        <h2 class="section-title">{t("site-pages")}</h2>
+      <Fold id="site-pages" icon={<House />} title={t("site-pages")}>
         <Field label={t("site-home")} hint={t("site-home-hint")}>
           {(id) => (
             <select id={id} value={c().home} onChange={(e) => updateSite((s) => { s.home = e.currentTarget.value; })}>
@@ -195,11 +189,10 @@ export default function SiteContent(props: { onShow: (path: string) => void; ima
         <LinksEditor label={t("site-menu")} hint={t("site-menu-hint")} links={c().nav} onChange={(l) => updateSite((s) => { s.nav = l; })} />
         <Field label={t("site-footer-text")}>{(id) => <input id={id} class="input" dir="auto" value={c().footer.text} onChange={(e) => updateSite((s) => { s.footer.text = e.currentTarget.value; })} />}</Field>
         <LinksEditor label={t("site-footer-links")} hint={t("site-footer-links-hint")} links={c().footer.links} onChange={(l) => updateSite((s) => { s.footer.links = l; })} />
-      </section>
+      </Fold>
       </Show>
       <Show when={c().style === "website"}>
-        <section class="card glass site-card">
-          <h2 class="section-title">{t("site-blog")}</h2>
+        <Fold id="site-blog" icon={<Newspaper />} title={t("site-blog")}>
           <Toggle label={t("site-blog-on")} hint={t("site-blog-on-hint")} checked={c().website.blog.enabled} onChange={(v) => updateSite((s) => { s.website.blog.enabled = v; })} />
           <Show when={c().website.blog.enabled}>
             <Field label={t("site-blog-folder")} hint={t("site-blog-folder-hint")}>
@@ -247,11 +240,10 @@ export default function SiteContent(props: { onShow: (path: string) => void; ima
               </div>
             </details>
           </Show>
-        </section>
+        </Fold>
       </Show>
 
-      <section class="card glass site-card">
-        <h2 class="section-title">{t("site-seo")}</h2>
+      <Fold id="site-seo" icon={<Search />} title={t("site-seo")}>
         <datalist id="site-images-seo"><For each={images()}>{(f) => <option value={f} />}</For></datalist>
         <div class="site-grid-2">
           <Field label={t("site-favicon")} hint={t("site-favicon-hint")}>{(id) => <input id={id} class="input" dir="ltr" list="site-images-seo" placeholder={t("site-image-placeholder")} value={c().seo.favicon} onChange={(e) => updateSite((s) => { s.seo.favicon = e.currentTarget.value.trim(); })} />}</Field>
@@ -261,7 +253,7 @@ export default function SiteContent(props: { onShow: (path: string) => void; ima
           <Field label={t("site-twitter")}>{(id) => <input id={id} class="input" dir="ltr" placeholder="@name" value={c().seo.twitter} onChange={(e) => updateSite((s) => { s.seo.twitter = e.currentTarget.value.trim(); })} />}</Field>
         </div>
         <Toggle label={t("site-noindex")} hint={t("site-noindex-hint")} checked={c().seo.noindex} onChange={(v) => updateSite((s) => { s.seo.noindex = v; })} />
-      </section>
+      </Fold>
     </div>
   );
 }

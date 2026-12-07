@@ -2773,3 +2773,5 @@ site-starter-j1t = 你现在在做的事。
 site-starter-j2 = 以前
 site-starter-j2t = 你开始的地方。
 site-starter-skills = 技能
+site-colors = 颜色
+site-page-settings = { $name } 的设置

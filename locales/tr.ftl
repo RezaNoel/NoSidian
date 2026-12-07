@@ -2787,3 +2787,5 @@ site-starter-j1t = Şu an üzerinde çalıştığın şey.
 site-starter-j2 = Önce
 site-starter-j2t = Başladığın yer.
 site-starter-skills = Beceriler
+site-colors = Renkler
+site-page-settings = { $name } ayarları

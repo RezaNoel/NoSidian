@@ -3,7 +3,11 @@
 // header, footer and social links around them. Every control is a plain
 // field, toggle or list; nothing here needs code.
 import { For, Show, createMemo, createSignal } from "solid-js";
-import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Plus, Trash2 } from "lucide-solid";
+import {
+  AlignLeft, ArrowDown, ArrowUp, BarChart3, Briefcase, Code2, Copy, Eye, EyeOff, Flag, Gauge, HelpCircle, Images, LayoutGrid, LayoutList,
+  Mail, Megaphone, Milestone, MoreHorizontal, Newspaper, NotebookText, PanelBottom, PanelTop, Plus, Quote, Rows3, Share2, Trash2, UserRound,
+} from "lucide-solid";
+import type { JSX } from "solid-js";
 import { t } from "../../i18n";
 import {
   SECTION_TYPES, SOCIAL_KINDS, blankItem, blankSection, newId,
@@ -12,6 +16,8 @@ import {
 import { SECTION_ICONS, SOCIAL_NAMES } from "../../core/site/website";
 import { siteConfig, updateSite } from "../../state/site";
 import { askConfirm } from "../../state/ui";
+import { openMenu } from "../ContextMenu";
+import { Fold } from "./SiteFold";
 import { Field, Toggle } from "../controls";
 import { LinksEditor } from "./SiteContent";
 
@@ -41,6 +47,13 @@ const HAS_IMAGE: SectionType[] = ["hero", "about"];
 const HAS_BUTTONS: SectionType[] = ["hero", "about", "text", "features", "projects", "cta"];
 const HAS_COLUMNS: SectionType[] = ["features", "stats", "projects", "testimonials", "gallery"];
 const NO_TEXT: SectionType[] = ["code", "gallery"];
+
+/** One plain picture per section type, shown next to its name. */
+const TYPE_ICON: Record<SectionType, () => JSX.Element> = {
+  hero: () => <Flag />, about: () => <UserRound />, features: () => <LayoutGrid />, stats: () => <BarChart3 />, posts: () => <Newspaper />,
+  projects: () => <Briefcase />, testimonials: () => <Quote />, timeline: () => <Milestone />, skills: () => <Gauge />, faq: () => <HelpCircle />,
+  cta: () => <Megaphone />, contact: () => <Mail />, gallery: () => <Images />, text: () => <AlignLeft />, note: () => <NotebookText />, code: () => <Code2 />,
+};
 
 const move = <T,>(list: T[], from: number, to: number) => {
   const next = [...list];
@@ -139,6 +152,7 @@ function SectionEditor(props: { page: SitePage; sec: SiteSection; index: number;
     <div class="site-sec" classList={{ hidden: s().hidden }}>
     <details>
       <summary>
+        <span class="site-sec-icon" aria-hidden="true">{TYPE_ICON[s().type]?.()}</span>
         <span class="site-sec-name">
           <strong dir="auto">{label()}</strong>
           <span class="hint">{typeName()}{s().hidden ? ` · ${t("site-sec-hidden")}` : ""}</span>
@@ -204,9 +218,11 @@ function SectionEditor(props: { page: SitePage; sec: SiteSection; index: number;
     </details>
       <div class="site-sec-tools" role="toolbar" aria-label={label()}>
         <MoveButtons index={props.index} count={props.page.sections.length} label={label()} onMove={(to) => setPage((p) => { p.sections = move(p.sections, props.index, to); })} />
-        <button class="icon-btn sm" aria-pressed={s().hidden} aria-label={s().hidden ? t("site-sec-show", { name: label() }) : t("site-sec-hide", { name: label() })} title={s().hidden ? t("site-sec-show", { name: label() }) : t("site-sec-hide", { name: label() })} onClick={() => set((x) => { x.hidden = !x.hidden; })}>{s().hidden ? <EyeOff /> : <Eye />}</button>
-        <button class="icon-btn sm" aria-label={t("site-sec-copy", { name: label() })} title={t("site-sec-copy", { name: label() })} onClick={duplicate}><Copy /></button>
-        <button class="icon-btn sm" aria-label={t("site-sec-delete", { name: label() })} title={t("site-sec-delete", { name: label() })} onClick={() => void remove()}><Trash2 /></button>
+        <button class="icon-btn sm" aria-label={t("more-actions")} title={t("more-actions")} aria-haspopup="menu" onClick={(e) => openMenu(e, [
+          { label: s().hidden ? t("site-sec-show", { name: label() }) : t("site-sec-hide", { name: label() }), icon: s().hidden ? <Eye /> : <EyeOff />, run: () => set((x) => { x.hidden = !x.hidden; }) },
+          { label: t("site-sec-copy", { name: label() }), icon: <Copy />, run: duplicate },
+          { label: t("site-sec-delete", { name: label() }), icon: <Trash2 />, danger: true, sep: true, run: () => void remove() },
+        ])}><MoreHorizontal /></button>
       </div>
     </div>
   );
@@ -239,19 +255,17 @@ export default function SitePages(props: { published: string[]; images: string[]
     <div class="site-section-list">
       <datalist id="site-images"><For each={props.images}>{(f) => <option value={f} />}</For></datalist>
 
-      <section class="card glass site-card">
-        <div class="site-card-head">
-          <h2 class="section-title">{t("site-pages-list")}</h2>
-          <button class="btn sm" onClick={addPage}><Plus />{t("site-page-add")}</button>
-        </div>
+      <Fold id="site-pages-list" icon={<LayoutList />} title={t("site-pages-list")} open>
         <div class="site-page-tabs" role="tablist" aria-label={t("site-pages-list")}>
           <For each={W().pages}>
             {(p) => <button role="tab" aria-selected={page()?.id === p.id} onClick={() => setCurrent(p.id)}><span dir="auto">{p.title || p.slug || t("site-home-page")}</span></button>}
           </For>
+          <button class="site-page-add" onClick={addPage}><Plus aria-hidden="true" />{t("site-page-add")}</button>
         </div>
         <Show when={page()}>
           {(p) => (
-            <div class="site-page-form">
+            <details class="site-more site-page-form">
+              <summary>{t("site-page-settings", { name: p().title || t("site-home-page") })}</summary>
               <div class="site-grid-2">
                 <TextField label={t("site-page-title")} value={p().title} onChange={(v) => setPage((x) => { x.title = v; })} />
                 <Show when={p().slug !== ""} fallback={<Field label={t("site-page-address")} hint={t("site-page-home-hint")}>{(id) => <input id={id} class="input" dir="ltr" value="/" disabled />}</Field>}>
@@ -265,17 +279,14 @@ export default function SitePages(props: { published: string[]; images: string[]
                   <button class="btn sm" onClick={() => void removePage()}><Trash2 />{t("site-page-delete")}</button>
                 </Show>
               </div>
-            </div>
+            </details>
           )}
         </Show>
-      </section>
+      </Fold>
 
       <Show when={page()}>
         {(p) => (
-          <section class="card glass site-card">
-            <div class="site-card-head">
-              <h2 class="section-title">{t("site-sections-of", { name: p().title || t("site-home-page") })}</h2>
-            </div>
+          <Fold id="site-sections" icon={<Rows3 />} title={t("site-sections-of", { name: p().title || t("site-home-page") })} open>
             <p class="hint">{t("site-sections-hint")}</p>
             <div class="site-secs">
               <For each={p().sections} fallback={<p class="empty">{t("site-sections-none")}</p>}>
@@ -289,12 +300,11 @@ export default function SitePages(props: { published: string[]; images: string[]
                 <For each={SECTION_TYPES}>{(x) => <option value={x}>{tk(`site-sec-${x}`)} · {tk(`site-sec-${x}-hint`)}</option>}</For>
               </select>
             </label>
-          </section>
+          </Fold>
         )}
       </Show>
 
-      <section class="card glass site-card">
-        <h2 class="section-title">{t("site-header-title")}</h2>
+      <Fold id="site-header-title" icon={<PanelTop />} title={t("site-header-title")}>
         <TextField label={t("site-logo")} hint={t("site-logo-hint")} ltr list="site-images" placeholder={t("site-image-placeholder")} value={W().header.logo} onChange={(v) => setW((w) => { w.header.logo = v; })} />
         <Toggle label={t("site-logo-title")} checked={W().header.showTitle} onChange={(v) => setW((w) => { w.header.showTitle = v; })} />
         <Toggle label={t("site-sticky")} hint={t("site-sticky-hint")} checked={W().header.sticky} onChange={(v) => setW((w) => { w.header.sticky = v; })} />
@@ -306,20 +316,18 @@ export default function SitePages(props: { published: string[]; images: string[]
           <TextField label={t("site-cta-link")} ltr placeholder={t("site-link-placeholder")} value={W().header.cta.url} onChange={(v) => setW((w) => { w.header.cta.url = v; })} />
         </div>
         <LinksEditor label={t("site-menu-extra")} hint={t("site-menu-extra-hint")} links={c().nav} onChange={(l) => updateSite((s) => { s.nav = l; })} />
-      </section>
+      </Fold>
 
-      <section class="card glass site-card">
-        <h2 class="section-title">{t("site-footer-title")}</h2>
+      <Fold id="site-footer-title" icon={<PanelBottom />} title={t("site-footer-title")}>
         <TextField label={t("site-footer-about")} area rows={2} value={W().footer.about} onChange={(v) => setW((w) => { w.footer.about = v; })} />
         <TextField label={t("site-copyright")} hint={t("site-copyright-hint")} value={W().footer.copyright} placeholder={`© [year] ${c().author || c().title}`} onChange={(v) => setW((w) => { w.footer.copyright = v; })} />
         <Toggle label={t("site-footer-menu")} checked={W().footer.menu} onChange={(v) => setW((w) => { w.footer.menu = v; })} />
         <Toggle label={t("site-footer-social")} checked={W().footer.social} onChange={(v) => setW((w) => { w.footer.social = v; })} />
         <LinksEditor label={t("site-footer-links")} hint={t("site-footer-links-hint")} links={c().footer.links} onChange={(l) => updateSite((s) => { s.footer.links = l; })} />
         <TextField label={t("site-footer-text")} value={c().footer.text} onChange={(v) => updateSite((s) => { s.footer.text = v; })} />
-      </section>
+      </Fold>
 
-      <section class="card glass site-card">
-        <h2 class="section-title">{t("site-social")}</h2>
+      <Fold id="site-social" icon={<Share2 />} title={t("site-social")}>
         <p class="hint">{t("site-social-hint")}</p>
         <For each={W().social}>
           {(x, i) => (
@@ -333,7 +341,7 @@ export default function SitePages(props: { published: string[]; images: string[]
           )}
         </For>
         <button class="btn sm site-add" onClick={() => setW((w) => { w.social.push({ kind: "github", url: "" }); })}><Plus />{t("site-social-add")}</button>
-      </section>
+      </Fold>
     </div>
   );
 }

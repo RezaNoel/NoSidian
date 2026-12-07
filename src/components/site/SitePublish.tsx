@@ -1,8 +1,9 @@
 // Where the site goes: GitHub Pages, any web host over FTP/FTPS or WebDAV,
 // a folder, or a zip to upload by hand.
 import { For, Match, Show, Switch, createSignal, onMount } from "solid-js";
-import { ExternalLink, FolderOpen, Upload } from "lucide-solid";
+import { ExternalLink, FolderOpen, Link2, Rocket, Upload } from "lucide-solid";
 import { t } from "../../i18n";
+import { Fold } from "./SiteFold";
 import { backend } from "../../backend";
 import { inTauri } from "../../state/backend";
 import { lastPublish, siteBusy, siteConfig, updateSite } from "../../state/site";
@@ -88,8 +89,7 @@ export default function SitePublish(props: { onPublish: () => void }) {
 
   return (
     <div class="site-section-list">
-      <section class="card glass site-card">
-        <h2 class="section-title">{t("site-target")}</h2>
+      <Fold id="site-target" icon={<Rocket />} title={t("site-target")} open>
         <div class="choice site-targets" role="radiogroup" aria-label={t("site-target")}>
           <For each={TARGETS.filter((x) => desktop || x.id === "zip")}>
             {(x) => (
@@ -157,12 +157,11 @@ export default function SitePublish(props: { onPublish: () => void }) {
             {(u) => <button class="btn" onClick={() => void backend.openUrl(/^[a-z]+:/i.test(u()) ? u() : `file://${u()}`)}><ExternalLink />{t("site-open")}</button>}
           </Show>
         </div>
-      </section>
+      </Fold>
 
-      <section class="card glass site-card">
-        <h2 class="section-title">{t("site-address")}</h2>
+      <Fold id="site-address" icon={<Link2 />} title={t("site-address")}>
         <Text label={t("site-base-url")} value={siteConfig().baseUrl} placeholder={pagesHost() ? `https://${pagesHost()}/` : "https://notes.example.com/"} hint={t("site-base-url-hint")} onChange={(v) => updateSite((c) => { c.baseUrl = v && !/^https?:\/\//.test(v) ? `https://${v}` : v; })} />
-      </section>
+      </Fold>
     </div>
   );
 }

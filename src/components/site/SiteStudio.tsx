@@ -2,7 +2,8 @@
 // and publish it to GitHub Pages, any host (FTP, WebDAV) or a folder/zip,
 // with a live preview of the real pages next to the settings.
 import { For, Show, Suspense, createSignal, lazy, onCleanup, onMount, createEffect, on } from "solid-js";
-import { Eye, EyeOff, Globe, Upload } from "lucide-solid";
+import { Code2, Eye, EyeOff, FileText, Globe, LayoutList, Palette, Rocket, Upload } from "lucide-solid";
+import type { JSX } from "solid-js";
 import { t } from "../../i18n";
 import type { SiteBuild } from "../../core/site/build";
 import { build, publish, siteBusy, siteConfig, siteErrorText } from "../../state/site";
@@ -18,6 +19,7 @@ import SiteCode from "./SiteCode";
 
 const SitePreview = lazy(() => import("./SitePreview"));
 type Tab = "content" | "pages" | "design" | "code" | "publish";
+const TAB_ICON: Record<Tab, () => JSX.Element> = { content: () => <FileText />, pages: () => <LayoutList />, design: () => <Palette />, code: () => <Code2 />, publish: () => <Rocket /> };
 
 export default function SiteStudio() {
   const [tab, setTab] = createSignal<Tab>("content");
@@ -82,7 +84,7 @@ export default function SiteStudio() {
         <div class="site-settings">
           <div class="segmented site-tabs" role="tablist" aria-label={t("view-site")}>
             <For each={tabs()}>
-              {(x) => <button role="tab" aria-selected={tab() === x} aria-checked={tab() === x} onClick={() => setTab(x)}>{t(`site-tab-${x}` as "site-tab-content")}</button>}
+              {(x) => <button role="tab" aria-selected={tab() === x} aria-checked={tab() === x} title={t(`site-tab-${x}` as "site-tab-content")} onClick={() => setTab(x)}>{TAB_ICON[x]()}<span class="site-tab-label">{t(`site-tab-${x}` as "site-tab-content")}</span></button>}
             </For>
           </div>
           <div role="tabpanel" class="site-panel">

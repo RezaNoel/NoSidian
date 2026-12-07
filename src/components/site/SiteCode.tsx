@@ -4,7 +4,9 @@
 // extra HTML pages, fonts, a CNAME file). Code sections of single pages
 // live in the Pages tab.
 import { For } from "solid-js";
+import { Code2, FolderOpen } from "lucide-solid";
 import { t } from "../../i18n";
+import { Fold } from "./SiteFold";
 import type { Framework } from "../../core/site/config";
 import { siteConfig, updateSite } from "../../state/site";
 import { tree } from "../../state/vault";
@@ -14,8 +16,7 @@ export default function SiteCode() {
   const c = siteConfig;
   return (
     <div class="site-section-list">
-      <section class="card glass site-card">
-        <h2 class="section-title">{t("site-code-title")}</h2>
+      <Fold id="site-code-title" icon={<Code2 />} title={t("site-code-title")} open>
         <p class="hint">{t("site-code-intro")}</p>
         <Field label={t("site-css")} hint={t("site-css-hint")}>
           {(id) => <textarea id={id} class="input site-code" dir="ltr" rows="8" spellcheck={false} placeholder={":root { --secondary: #d4a017; }\n.w-header { box-shadow: none; }"} value={c().css} onChange={(e) => updateSite((s) => { s.css = e.currentTarget.value; })} />}
@@ -38,10 +39,9 @@ export default function SiteCode() {
         <Field label={t("site-code-body")} hint={t("site-code-body-hint")}>
           {(id) => <textarea id={id} class="input site-code" dir="ltr" rows="4" spellcheck={false} value={c().code.bodyEnd} onChange={(e) => updateSite((s) => { s.code.bodyEnd = e.currentTarget.value; })} />}
         </Field>
-      </section>
+      </Fold>
 
-      <section class="card glass site-card">
-        <h2 class="section-title">{t("site-own-files")}</h2>
+      <Fold id="site-own-files" icon={<FolderOpen />} title={t("site-own-files")}>
         <p class="hint">{t("site-own-files-intro")}</p>
         <Field label={t("site-own-folder")} hint={t("site-own-folder-hint")}>
           {(id) => (
@@ -56,7 +56,7 @@ export default function SiteCode() {
           <li>{t("site-own-tip-apps")}</li>
           <li>{t("site-own-tip-override")}</li>
         </ul>
-      </section>
+      </Fold>
     </div>
   );
 }

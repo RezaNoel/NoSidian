@@ -2773,3 +2773,5 @@ site-starter-j1t = いま取り組んでいること。
 site-starter-j2 = 以前
 site-starter-j2t = 始めたところ。
 site-starter-skills = スキル
+site-colors = 色
+site-page-settings = { $name } の設定

@@ -2787,3 +2787,5 @@ site-starter-j1t = کاری که الان انجام می‌دهید.
 site-starter-j2 = پیش‌تر
 site-starter-j2t = جایی که شروع کردید.
 site-starter-skills = مهارت‌ها
+site-colors = رنگ‌ها
+site-page-settings = تنظیمات { $name }
