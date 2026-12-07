@@ -2311,3 +2311,13 @@ learn-later = बाद में
 learn-open-guide = गाइड खोलें
 focus-part-statusBar = स्टेटस बार
 focus-part-formatBar = फ़ॉर्मेट बार
+
+# Image cropper
+crop-title = चित्र समायोजित करें
+crop-hint = खिसकाने के लिए खींचें। ज़ूम के लिए पिंच करें, स्क्रॉल करें या स्लाइडर इस्तेमाल करें।
+crop-zoom = ज़ूम
+crop-zoom-in = ज़ूम इन
+crop-zoom-out = ज़ूम आउट
+crop-rotate = घुमाएँ
+crop-replace = दूसरा चित्र चुनें
+crop-failed = यह चित्र खोला नहीं जा सका।

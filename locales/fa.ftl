@@ -2311,3 +2311,13 @@ learn-later = بعداً
 learn-open-guide = باز کردن راهنما
 focus-part-statusBar = نوار وضعیت
 focus-part-formatBar = نوار قالب‌بندی
+
+# Image cropper
+crop-title = تنظیم تصویر
+crop-hint = برای جابه‌جایی بکشید. برای بزرگ‌نمایی دو انگشتی باز کنید، اسکرول کنید یا از نوار لغزنده استفاده کنید.
+crop-zoom = بزرگ‌نمایی
+crop-zoom-in = بزرگ‌تر
+crop-zoom-out = کوچک‌تر
+crop-rotate = چرخاندن
+crop-replace = انتخاب تصویر دیگر
+crop-failed = این تصویر باز نشد.

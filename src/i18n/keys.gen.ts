@@ -2257,6 +2257,14 @@ export interface MessageArgs {
   "learn-welcome-body": undefined;
   "learn-later": undefined;
   "learn-open-guide": undefined;
+  "crop-title": undefined;
+  "crop-hint": undefined;
+  "crop-zoom": undefined;
+  "crop-zoom-in": undefined;
+  "crop-zoom-out": undefined;
+  "crop-rotate": undefined;
+  "crop-replace": undefined;
+  "crop-failed": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -4517,5 +4525,13 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "learn-welcome-title",
   "learn-welcome-body",
   "learn-later",
-  "learn-open-guide"
+  "learn-open-guide",
+  "crop-title",
+  "crop-hint",
+  "crop-zoom",
+  "crop-zoom-in",
+  "crop-zoom-out",
+  "crop-rotate",
+  "crop-replace",
+  "crop-failed"
 ];

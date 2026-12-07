@@ -2311,3 +2311,13 @@ learn-later = Sonra
 learn-open-guide = Rehberi aç
 focus-part-statusBar = Durum çubuğu
 focus-part-formatBar = Biçim çubuğu
+
+# Image cropper
+crop-title = Resmi ayarla
+crop-hint = Taşımak için sürükleyin. Yakınlaştırmak için iki parmakla açın, kaydırın veya kaydırıcıyı kullanın.
+crop-zoom = Yakınlaştırma
+crop-zoom-in = Yakınlaştır
+crop-zoom-out = Uzaklaştır
+crop-rotate = Döndür
+crop-replace = Başka resim seç
+crop-failed = Bu resim açılamadı.

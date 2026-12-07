@@ -2347,3 +2347,13 @@ learn-later = Später
 learn-open-guide = Anleitung öffnen
 focus-part-statusBar = Statusleiste
 focus-part-formatBar = Formatleiste
+
+# Image cropper
+crop-title = Bild anpassen
+crop-hint = Zum Verschieben ziehen. Zum Zoomen mit zwei Fingern ziehen, scrollen oder den Regler nutzen.
+crop-zoom = Vergrößerung
+crop-zoom-in = Vergrößern
+crop-zoom-out = Verkleinern
+crop-rotate = Drehen
+crop-replace = Anderes Bild wählen
+crop-failed = Dieses Bild konnte nicht geöffnet werden.

@@ -2347,3 +2347,13 @@ learn-later = Más tarde
 learn-open-guide = Abrir la guía
 focus-part-statusBar = Barra de estado
 focus-part-formatBar = Barra de formato
+
+# Image cropper
+crop-title = Ajustar imagen
+crop-hint = Arrastra para mover. Pellizca, desplaza o usa el control para hacer zoom.
+crop-zoom = Ampliación
+crop-zoom-in = Acercar
+crop-zoom-out = Alejar
+crop-rotate = Girar
+crop-replace = Elegir otra imagen
+crop-failed = No se pudo abrir esta imagen.

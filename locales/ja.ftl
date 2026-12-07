@@ -2303,3 +2303,13 @@ learn-later = あとで
 learn-open-guide = ガイドを開く
 focus-part-statusBar = ステータスバー
 focus-part-formatBar = 書式バー
+
+# Image cropper
+crop-title = 画像を調整
+crop-hint = ドラッグで移動。ピンチ、スクロール、スライダーで拡大縮小します。
+crop-zoom = 拡大率
+crop-zoom-in = 拡大
+crop-zoom-out = 縮小
+crop-rotate = 回転
+crop-replace = 別の画像を選ぶ
+crop-failed = この画像を開けませんでした。

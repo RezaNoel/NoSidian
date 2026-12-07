@@ -2322,3 +2322,13 @@ learn-later = لاحقًا
 learn-open-guide = فتح الدليل
 focus-part-statusBar = شريط الحالة
 focus-part-formatBar = شريط التنسيق
+
+# Image cropper
+crop-title = ضبط الصورة
+crop-hint = اسحب للتحريك. باعد بإصبعين أو مرّر أو استخدم المنزلق للتكبير.
+crop-zoom = التكبير
+crop-zoom-in = تكبير
+crop-zoom-out = تصغير
+crop-rotate = تدوير
+crop-replace = اختيار صورة أخرى
+crop-failed = تعذّر فتح هذه الصورة.

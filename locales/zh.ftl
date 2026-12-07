@@ -2303,3 +2303,13 @@ learn-later = 稍后
 learn-open-guide = 打开指南
 focus-part-statusBar = 状态栏
 focus-part-formatBar = 格式栏
+
+# Image cropper
+crop-title = 调整图片
+crop-hint = 拖动以移动。双指缩放、滚动或使用滑块来缩放。
+crop-zoom = 缩放
+crop-zoom-in = 放大
+crop-zoom-out = 缩小
+crop-rotate = 旋转
+crop-replace = 选择其他图片
+crop-failed = 无法打开此图片。

@@ -22,6 +22,7 @@ import { pref } from "../../state/prefs";
 import { askText, toast } from "../../state/ui";
 import { contents, ensureLoaded, markdownPaths, openNote, setContent } from "../../state/vault";
 import { Avatar } from "./Avatar";
+import { cropImage, pickAndCropImage } from "../ImageCropper";
 import { DatePicker } from "../DatePicker";
 import { mapUrl, telUrl } from "../../lib/platformLinks";
 
@@ -58,20 +59,18 @@ function patchPerson(path: string, patch: Record<string, string | string[]>) {
   setContent(path, personFrontmatter(contents[path] ?? "", patch));
 }
 
-function pickPhoto(): Promise<string | null> {
-  return new Promise((resolve) => {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = "image/*";
-    input.onchange = async () => {
-      const f = input.files?.[0];
-      if (!f) return resolve(null);
-      const folder = pref("attachmentFolder").trim().replace(/^\/+|\/+$/g, "");
-      const [path] = await copyDroppedFiles([f], `${folder ? `${folder}/` : ""}attachments/people`, true);
-      resolve(path ?? null);
-    };
-    input.click();
-  });
+/**
+ * Pick a photo (or adjust the current one) in the cropper, save the cropped
+ * square in the people attachments folder and return its vault path.
+ */
+async function pickPhoto(current: string | undefined, name: string): Promise<string | null> {
+  const file = current
+    ? await cropImage({ src: current, aspect: 1, round: true, title: t("people-photo"), name })
+    : await pickAndCropImage({ aspect: 1, round: true, title: t("people-photo"), name });
+  if (!file) return null;
+  const folder = pref("attachmentFolder").trim().replace(/^\/+|\/+$/g, "");
+  const [path] = await copyDroppedFiles([file], `${folder ? `${folder}/` : ""}attachments/people`, true);
+  return path ?? null;
 }
 
 /** Chips with an add box; used for traits, places and connections. */
@@ -245,7 +244,7 @@ function Profile(props: { path: string; onBack: () => void; select: (p: string) 
     <article class="person-profile">
       <header class="person-head">
         <button class="icon-btn person-back" data-back aria-label={t("action-back")} onClick={props.onBack}><ArrowLeft class="flip-rtl" /></button>
-        <button class="person-photo" title={t("people-photo")} aria-label={t("people-photo")} onClick={async () => { const p = await pickPhoto(); if (p) patchPerson(props.path, { photo: `"[[${p}]]"` }); }}>
+        <button class="person-photo" title={t("people-photo")} aria-label={t("people-photo")} onClick={async () => { const p = await pickPhoto(person().photo, nameOf(props.path)); if (p) patchPerson(props.path, { photo: `"[[${p}]]"` }); }}>
           <Avatar path={props.path} photo={person().photo} size="lg" />
           <span class="person-photo-edit"><Camera aria-hidden="true" /></span>
         </button>

@@ -2303,3 +2303,13 @@ learn-later = 나중에
 learn-open-guide = 가이드 열기
 focus-part-statusBar = 상태 표시줄
 focus-part-formatBar = 서식 막대
+
+# Image cropper
+crop-title = 이미지 조정
+crop-hint = 끌어서 이동합니다. 핀치, 스크롤 또는 슬라이더로 확대/축소합니다.
+crop-zoom = 확대/축소
+crop-zoom-in = 확대
+crop-zoom-out = 축소
+crop-rotate = 회전
+crop-replace = 다른 이미지 선택
+crop-failed = 이 이미지를 열 수 없습니다.
