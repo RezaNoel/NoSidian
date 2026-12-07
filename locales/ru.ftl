@@ -2718,6 +2718,7 @@ site-align-start = К началу
 site-align-center = По центру
 site-form = Форма обратной связи
 site-form-hint = Без сервиса форм форма откроет почтовую программу читателя с вашим адресом.
+site-form-needs = Форма появится на сайте, когда вы укажете свою почту или адрес сервиса форм.
 site-form-endpoint = Адрес сервиса форм
 site-form-endpoint-hint = От Formspree, Getform, Web3Forms или вашего сервера. Сообщения придут вам на почту.
 site-header-title = Шапка и меню

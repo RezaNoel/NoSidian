@@ -45,7 +45,7 @@ export default String.raw`
 .nav-list a[aria-current="page"]{color:var(--secondary)}
 .w-tools{display:flex;align-items:center;gap:.2rem}
 .nav-toggle{display:none}
-@media (max-width:900px){
+@media (max-width:760px){
   .nav-toggle{display:inline-grid}
   .w-nav{display:none;position:absolute;inset-inline:0;top:100%;flex-direction:column;align-items:stretch;gap:.5rem;padding:.75rem var(--pad) 1.25rem;background:var(--light);border-bottom:1px solid var(--lightgray);box-shadow:0 18px 30px rgba(0,0,0,.08);max-height:calc(100vh - 4rem);overflow-y:auto}
   .w-nav.open{display:flex}

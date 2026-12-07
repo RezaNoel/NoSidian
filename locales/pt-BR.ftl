@@ -2733,6 +2733,7 @@ site-align-start = Início
 site-align-center = Centro
 site-form = Formulário de contato
 site-form-hint = Sem serviço de formulário, o formulário abre o app de e-mail do leitor com o seu endereço.
+site-form-needs = O formulário aparece no site quando você adiciona seu e-mail ou o endereço de um serviço de formulários.
 site-form-endpoint = Endereço do serviço de formulário
 site-form-endpoint-hint = Do Formspree, Getform, Web3Forms ou do seu servidor. As mensagens chegam na sua caixa.
 site-header-title = Cabeçalho e menu

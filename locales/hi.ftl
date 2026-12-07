@@ -2697,6 +2697,7 @@ site-align-start = शुरुआत
 site-align-center = बीच
 site-form = संपर्क फ़ॉर्म
 site-form-hint = फ़ॉर्म सेवा के बिना, फ़ॉर्म पाठक का ईमेल ऐप आपके पते के साथ खोलता है।
+site-form-needs = अपना ईमेल या किसी फ़ॉर्म सेवा का पता जोड़ने पर फ़ॉर्म साइट पर दिखता है।
 site-form-endpoint = फ़ॉर्म सेवा का पता
 site-form-endpoint-hint = Formspree, Getform, Web3Forms या आपके अपने सर्वर से। संदेश आपके इनबॉक्स में आते हैं।
 site-header-title = हेडर और मेन्यू

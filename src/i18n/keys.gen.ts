@@ -2635,6 +2635,7 @@ export interface MessageArgs {
   "site-align-center": undefined;
   "site-form": undefined;
   "site-form-hint": undefined;
+  "site-form-needs": undefined;
   "site-form-endpoint": undefined;
   "site-form-endpoint-hint": undefined;
   "site-header-title": undefined;
@@ -5363,6 +5364,7 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "site-align-center",
   "site-form",
   "site-form-hint",
+  "site-form-needs",
   "site-form-endpoint",
   "site-form-endpoint-hint",
   "site-header-title",

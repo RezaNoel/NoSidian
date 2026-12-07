@@ -2714,6 +2714,7 @@ site-align-start = البداية
 site-align-center = الوسط
 site-form = نموذج التواصل
 site-form-hint = بدون خدمة نماذج، يفتح النموذج تطبيق البريد لدى القارئ بعنوانك.
+site-form-needs = يظهر النموذج في الموقع عند إضافة بريدك أو عنوان خدمة نماذج.
 site-form-endpoint = عنوان خدمة النماذج
 site-form-endpoint-hint = من Formspree أو Getform أو Web3Forms أو خادمك. تصل الرسائل إلى بريدك.
 site-header-title = الترويسة والقائمة

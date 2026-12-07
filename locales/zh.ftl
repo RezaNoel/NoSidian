@@ -2683,6 +2683,7 @@ site-align-start = 开头
 site-align-center = 居中
 site-form = 联系表单
 site-form-hint = 没有表单服务时，表单会用你的邮箱打开读者的邮件应用。
+site-form-needs = 填写你的邮箱或表单服务地址后，表单才会显示在网站上。
 site-form-endpoint = 表单服务地址
 site-form-endpoint-hint = 来自 Formspree、Getform、Web3Forms 或你自己的服务器。消息会发到你的邮箱。
 site-header-title = 页头和菜单

@@ -2733,6 +2733,7 @@ site-align-start = Inizio
 site-align-center = Centro
 site-form = Modulo di contatto
 site-form-hint = Senza un servizio per moduli, il modulo apre l'app di posta del lettore con il tuo indirizzo.
+site-form-needs = Il modulo compare sul sito quando aggiungi la tua email o l’indirizzo di un servizio per moduli.
 site-form-endpoint = Indirizzo del servizio per moduli
 site-form-endpoint-hint = Da Formspree, Getform, Web3Forms o dal tuo server. I messaggi arrivano nella tua casella.
 site-header-title = Intestazione e menu

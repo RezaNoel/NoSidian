@@ -50,7 +50,7 @@ export interface DashboardWidgetCatalogItem {
 
 export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetCatalogItem[] = [
   { type: 'cover', defaultSpan: 3, category: 'core', iconKey: 'image', titleEn: 'Hero Cover Banner', titleFa: 'بنر معرفی هاب' },
-  { type: 'stats', defaultSpan: 1, category: 'core', iconKey: 'bar-chart', titleEn: 'Vault Telemetry', titleFa: 'آمار و وضعیت والت' },
+  { type: 'stats', defaultSpan: 1, category: 'core', iconKey: 'bar-chart', titleEn: 'Vault Telemetry', titleFa: 'آمار و وضعیت گنجینه' },
   { type: 'shortcuts', defaultSpan: 2, category: 'core', iconKey: 'zap', titleEn: 'Quick Shortcuts', titleFa: 'میانبرهای سریع' },
   { type: 'recent-notes', defaultSpan: 1, category: 'core', iconKey: 'clock', titleEn: 'Recent Files', titleFa: 'فایل‌های اخیر' },
   { type: 'starred-notes', defaultSpan: 1, category: 'core', iconKey: 'star', titleEn: 'Starred Notes', titleFa: 'یادداشت‌های نشان‌شده' },

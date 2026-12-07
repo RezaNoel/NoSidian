@@ -2752,6 +2752,7 @@ site-align-start = Start
 site-align-center = Center
 site-form = Contact form
 site-form-hint = Without a form service, the form opens the reader's mail app with your email.
+site-form-needs = The form shows on the site once you add your email or a form service address.
 site-form-endpoint = Form service address
 site-form-endpoint-hint = From Formspree, Getform, Web3Forms or your own server. Messages then go to your inbox.
 site-header-title = Header and menu

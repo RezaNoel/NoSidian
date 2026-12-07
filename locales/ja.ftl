@@ -2683,6 +2683,7 @@ site-align-start = 先頭
 site-align-center = 中央
 site-form = 問い合わせフォーム
 site-form-hint = フォームサービスがない場合、フォームは読者のメールアプリをあなたの宛先で開きます。
+site-form-needs = メールアドレスかフォームサービスのアドレスを入れると、フォームがサイトに表示されます。
 site-form-endpoint = フォームサービスのアドレス
 site-form-endpoint-hint = Formspree、Getform、Web3Forms、または自分のサーバーのもの。メッセージが受信箱に届きます。
 site-header-title = ヘッダーとメニュー

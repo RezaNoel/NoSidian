@@ -133,7 +133,7 @@ function SectionEditor(props: { page: SitePage; sec: SiteSection; index: number;
   };
   const duplicate = () => setPage((p) => {
     const i = p.sections.findIndex((x) => x.id === props.sec.id);
-    p.sections.splice(i + 1, 0, { ...structuredClone(props.sec), id: newId("s") });
+    if (i >= 0) p.sections.splice(i + 1, 0, { ...JSON.parse(JSON.stringify(p.sections[i])) as SiteSection, id: newId("s") });
   });
   return (
     <div class="site-sec" classList={{ hidden: s().hidden }}>
@@ -165,6 +165,7 @@ function SectionEditor(props: { page: SitePage; sec: SiteSection; index: number;
         </Show>
         <Show when={s().type === "contact"}>
           <Toggle label={t("site-form")} hint={t("site-form-hint")} checked={s().form.enabled} onChange={(v) => set((x) => { x.form.enabled = v; })} />
+          <Show when={s().form.enabled && !s().form.endpoint.trim() && !s().form.email.trim()}><p class="hint site-warn" role="note">{t("site-form-needs")}</p></Show>
           <TextField label={t("site-form-endpoint")} hint={t("site-form-endpoint-hint")} ltr placeholder="https://formspree.io/f/..." value={s().form.endpoint} onChange={(v) => set((x) => { x.form.endpoint = v; })} />
           <div class="site-grid-2">
             <TextField label={t("site-f-email")} ltr value={s().form.email} onChange={(v) => set((x) => { x.form.email = v; })} />

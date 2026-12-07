@@ -2683,6 +2683,7 @@ site-align-start = 시작
 site-align-center = 가운데
 site-form = 연락 양식
 site-form-hint = 양식 서비스가 없으면 양식이 독자의 메일 앱을 당신의 주소로 엽니다.
+site-form-needs = 이메일이나 양식 서비스 주소를 넣으면 양식이 사이트에 표시됩니다.
 site-form-endpoint = 양식 서비스 주소
 site-form-endpoint-hint = Formspree, Getform, Web3Forms 또는 직접 운영하는 서버의 주소입니다. 메시지가 메일함으로 옵니다.
 site-header-title = 머리글과 메뉴

@@ -7,7 +7,7 @@ import type { SiteConfig } from "../core/site/config";
 import { t } from "../i18n";
 import { inTauri } from "./backend";
 import { contents, ensureLoadedMany, markdownPaths, tree } from "./vault";
-import { isMarked, replaceSite, setPublished, siteConfig, siteReady, updateSite } from "./siteDoc";
+import { isMarked, replaceSite, setPublished, siteConfig, siteReady, siteSnapshot, updateSite } from "./siteDoc";
 
 const s = createRoot(() => {
   const [busy, setBusy] = createSignal<"" | "build" | "publish">("");
@@ -17,7 +17,7 @@ const s = createRoot(() => {
 
 export interface PublishResult { sent: number; removed: number; unchanged: number; url: string | null; at: number }
 
-export { siteConfig, siteReady, updateSite, replaceSite, setPublished, isMarked };
+export { siteConfig, siteSnapshot, siteReady, updateSite, replaceSite, setPublished, isMarked };
 export const siteBusy = s.busy;
 export const lastPublish = s.last;
 
@@ -31,7 +31,7 @@ export async function loadAllNotes(): Promise<void> {
 }
 
 /** Build the whole site in memory from the open vault. */
-export async function build(config = s.config()): Promise<SiteBuild> {
+export async function build(config = siteSnapshot()): Promise<SiteBuild> {
   await loadAllNotes();
   const notes: Record<string, string> = {};
   for (const p of markdownPaths()) notes[p] = contents[p] ?? "";
@@ -82,7 +82,7 @@ export async function publish(password = ""): Promise<PublishResult | null> {
   if (s.busy()) return null;
   s.setBusy("publish");
   try {
-    const cfg = s.config();
+    const cfg = siteSnapshot();
     const b = await build(cfg);
     if (!Object.keys(b.pages).length) throw { code: "site-empty" };
     const d = cfg.deploy;

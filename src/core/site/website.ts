@@ -117,7 +117,7 @@ export function buildWebsite(ctx: WebsiteCtx): { shell: (s: ShellIn) => string }
   const buttons = (list: { label: string; url: string }[], depth: number) => (list.filter((b) => b.label.trim()).length
     ? `<div class="btns">${list.filter((b) => b.label.trim()).map((b, i) => `<a class="${btnClass(i)}" href="${esc(ctx.linkUrl(b.url, depth))}">${esc(b.label)}</a>`).join("")}</div>`
     : "");
-  const socialHtml = (depth: number) => (W.social.length
+  const socialHtml = (depth: number) => (W.social.some((x) => x.url.trim())
     ? `<ul class="social">${W.social.filter((x) => x.url.trim()).map((x) => {
         const name = SOCIAL_NAMES[x.kind] ?? x.kind;
         const href = x.kind === "email" && !/^mailto:/i.test(x.url) ? `mailto:${x.url.trim()}` : x.kind === "phone" && !/^tel:/i.test(x.url) ? `tel:${x.url.trim().replace(/\s+/g, "")}` : ctx.linkUrl(x.url, depth);

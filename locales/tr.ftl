@@ -2697,6 +2697,7 @@ site-align-start = Başa
 site-align-center = Ortaya
 site-form = İletişim formu
 site-form-hint = Form hizmeti yoksa form, okurun e-posta uygulamasını senin adresinle açar.
+site-form-needs = Form, e-postanı ya da bir form hizmetinin adresini eklediğinde sitede görünür.
 site-form-endpoint = Form hizmeti adresi
 site-form-endpoint-hint = Formspree, Getform, Web3Forms ya da kendi sunucundan. Mesajlar gelen kutuna düşer.
 site-header-title = Üst bilgi ve menü
