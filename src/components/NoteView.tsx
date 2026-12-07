@@ -21,6 +21,7 @@ import { isAppView, openView, tabTitle } from "../state/views";
 import { setSlidesFor } from "../state/ui";
 import { exportHtml, exportMarkdown, printNote } from "../state/export";
 import { openMenu, type MenuItem } from "./ContextMenu";
+import { siteMenuItems } from "./siteMenu";
 import { PdfView } from "./PdfView";
 import { KanbanView } from "./KanbanView";
 import { MindmapView } from "./MindmapView";
@@ -88,6 +89,7 @@ function noteMenu(e: MouseEvent, path: string) {
     { label: t("export-md"), run: () => void exportMarkdown(path) },
     { label: t("export-html"), run: () => void exportHtml(path) },
     { label: t("export-print"), run: () => void printNote(path) },
+    ...siteMenuItems(path, "markdown"),
   ]);
 }
 

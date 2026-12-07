@@ -43,10 +43,11 @@ pub enum ModuleId {
     MoodLog,
     Habits,
     Bookmarks,
+    PersonalSite,
 }
 
 impl ModuleId {
-    pub const ALL: [ModuleId; 25] = [
+    pub const ALL: [ModuleId; 26] = [
         ModuleId::Dashboard,
         ModuleId::Flashcards,
         ModuleId::MediaShelf,
@@ -72,6 +73,7 @@ impl ModuleId {
         ModuleId::MoodLog,
         ModuleId::Habits,
         ModuleId::Bookmarks,
+        ModuleId::PersonalSite,
     ];
 
     /// Lowest experience level at which this module is on by default.
@@ -82,7 +84,7 @@ impl ModuleId {
             DailyCalendar | RecentFiles | PdfSupport | ZenFocus | AmbientEffects
             | CompanionPet | Meditation | MoodLog | Habits | Bookmarks => ExperienceLevel::Beginner,
             // Core PKM and study tools.
-            Dashboard | Flashcards | MediaShelf | People | KnowledgeGraph | Mindmap | Canvas | Kanban | Slides => {
+            Dashboard | Flashcards | MediaShelf | People | KnowledgeGraph | Mindmap | Canvas | Kanban | Slides | PersonalSite => {
                 ExperienceLevel::Intermediate
             }
             // Power and developer surfaces.

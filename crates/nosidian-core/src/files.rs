@@ -68,6 +68,39 @@ pub fn attachments(root: &Path) -> CoreResult<Vec<String>> {
     Ok(out)
 }
 
+/// Every file under `folder` (vault-relative), whatever its type; hidden
+/// folders and the app's own data are skipped. For the personal site's
+/// "own files" folder (HTML, CSS, JS, fonts, a built app).
+pub fn files_under(root: &Path, folder: &str) -> CoreResult<Vec<String>> {
+    let start = resolve(root, folder)?;
+    let mut out = Vec::new();
+    if !start.is_dir() {
+        return Ok(out);
+    }
+    let mut stack = vec![start];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = fs::read_dir(&dir) else { continue };
+        for e in entries.flatten() {
+            let name = e.file_name().to_string_lossy().into_owned();
+            let Ok(ft) = e.file_type() else { continue };
+            if name.starts_with('.') && name != ".nojekyll" && name != ".htaccess" && name != ".well-known" {
+                continue;
+            }
+            if ft.is_dir() {
+                if !SKIP_DIRS.contains(&name.as_str()) {
+                    stack.push(e.path());
+                }
+            } else if ft.is_file() {
+                if let Ok(rel) = e.path().strip_prefix(root) {
+                    out.push(rel.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect::<Vec<_>>().join("/"));
+                }
+            }
+        }
+    }
+    out.sort();
+    Ok(out)
+}
+
 pub fn read_file(root: &Path, rel: &str) -> CoreResult<Vec<u8>> {
     let p = resolve(root, rel)?;
     let md = fs::metadata(&p).map_err(|e| match e.kind() {

@@ -14,6 +14,7 @@ import { profile, updateProfile } from "../state/workspace";
 import { askConfirm, askText, isMobile, setDrawer, toast } from "../state/ui";
 import type { NoteSummary, SortMode } from "../state/types";
 import { openMenu } from "./ContextMenu";
+import { siteMenuItems } from "./siteMenu";
 import { Dynamic } from "solid-js/web";
 import { themedIcon } from "./Christmas";
 import { hoverRow, leaveRow } from "./HoverPreview";
@@ -163,6 +164,7 @@ export function FileTree() {
       { label: t("menu-copy-link-as"), icon: <Link />, sep: true, run: () => queueMicrotask(() => copyMenu(e, n)) },
       ...(pref("pkmMethod") === "para" && !isFolder ? [{ label: t("menu-move-para"), icon: <FolderInput />, run: () => queueMicrotask(() => openMenu(e, PARA.map((f) => ({ label: t(`para-${f.slice(2).toLowerCase()}` as "para-projects"), icon: <Folder />, run: () => void moveToPara(n.path, f) })))) }] : []),
       ...(desktop ? [{ label: t("menu-reveal-os"), icon: <FolderSearch />, run: () => void backend.revealInOs(n.path).catch(() => toast(t("menu-failed"))) }] : []),
+      ...siteMenuItems(n.path, n.kind),
       { label: t("entry-style-title"), icon: <Palette />, sep: true, run: () => openEntryStyle(n.path) },
       { label: t("action-rename"), icon: <Pencil />, run: () => void promptRename(n) },
       { label: t("action-move-to"), icon: <FolderInput />, run: () => queueMicrotask(() => moveMenu(e, n)) },

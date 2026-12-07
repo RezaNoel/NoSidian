@@ -13,6 +13,7 @@ Media controls in the notification and lock screen, installing a downloaded upda
 - `allow-contacts-list`
 - `allow-contacts-add`
 - `allow-contacts-add-data`
+- `allow-contacts-photos`
 - `allow-register-listener`
 - `allow-remove-listener`
 
@@ -99,6 +100,32 @@ Enables the contacts_list command without any pre-configured scope.
 <td>
 
 Denies the contacts_list command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`nosidian-device:allow-contacts-photos`
+
+</td>
+<td>
+
+Enables the contacts_photos command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`nosidian-device:deny-contacts-photos`
+
+</td>
+<td>
+
+Denies the contacts_photos command without any pre-configured scope.
 
 </td>
 </tr>

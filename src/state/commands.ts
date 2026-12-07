@@ -97,6 +97,7 @@ export const COMMANDS: Command[] = [
   { id: "open-mood", label: "view-mood", when: () => moduleOn("mood-log"), run: () => void openView("mood") },
   { id: "open-habits", label: "view-habits", when: () => moduleOn("habits"), run: () => void openView("habits") },
   { id: "open-bookmarks", label: "view-bookmarks", when: () => moduleOn("bookmarks"), run: () => void openView("bookmarks") },
+  { id: "open-site", label: "view-site", when: () => moduleOn("personal-site"), run: () => void openView("site") },
   { id: "open-conflicts", label: "view-conflicts", run: () => void openView("conflicts") },
   { id: "new-person", label: "people-new", run: async () => { const { askText } = await import("./ui"); const { createPerson } = await import("./people"); const n = await askText(t("people-new"), "", t("action-add")); if (n?.trim()) await createPerson(n, true); } },
   { id: "new-zettel", label: "cmd-new-zettel", run: async () => { const { askText } = await import("./ui"); const { newZettel } = await import("./pkm"); const n = await askText(t("cmd-new-zettel"), "", t("action-create")); if (n !== null) { const cur = activePath(); await newZettel(n, cur && !cur.startsWith("app:") ? cur : undefined); } } },

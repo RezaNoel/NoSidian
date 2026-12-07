@@ -4,7 +4,7 @@ import { For, Show, createMemo, createSignal } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { themedIcon } from "./Christmas";
 import { hasTitleBar } from "./TitleBar";
-import { Blocks, Bookmark, Brain, Calendar, CalendarDays, CloudSun, Settings as SettingsIcon, Command, FileSearch, Film, FolderKanban, Flower2, LayoutDashboard, ListChecks, Network, SmilePlus, PanelLeft, PanelRight, PawPrint, ChevronsDown, ChevronsUp, RotateCcw, Terminal, Timer, Users } from "lucide-solid";
+import { Blocks, Bookmark, Globe, Brain, Calendar, CalendarDays, CloudSun, Settings as SettingsIcon, Command, FileSearch, Film, FolderKanban, Flower2, LayoutDashboard, ListChecks, Network, SmilePlus, PanelLeft, PanelRight, PawPrint, ChevronsDown, ChevronsUp, RotateCcw, Terminal, Timer, Users } from "lucide-solid";
 import { t, type MessageKey } from "../i18n";
 import { rovingKeydown } from "../a11y/roving";
 import { enabledModules } from "../state/modules";
@@ -51,6 +51,7 @@ export const TOOLS: Tool[] = [
   { key: "view-mood", icon: SmilePlus, module: "mood-log", run: () => void openView("mood") },
   { key: "view-habits", icon: ListChecks, module: "habits", run: () => void openView("habits") },
   { key: "view-bookmarks", icon: Bookmark, module: "bookmarks", run: () => void openView("bookmarks") },
+  { key: "view-site", icon: Globe, module: "personal-site", run: () => void openView("site") },
   { key: "ribbon-terminal", icon: Terminal, module: "integrated-terminal", desktopOnly: true, run: () => window.dispatchEvent(new CustomEvent("nosidian:terminal")) },
   { key: "pet-studio", icon: PawPrint, module: "companion-pet", run: () => window.dispatchEvent(new CustomEvent("nosidian:pet")) },
 ];

@@ -3,6 +3,7 @@
 import { CalendarHeart, CalendarPlus, Copy, ExternalLink, FileText, FolderSearch, Hash, Link, Search, Star, Trash2, X } from "lucide-solid";
 import { openMenu, type MenuItem } from "./ContextMenu";
 import { revealInFiles } from "./FileTree";
+import { siteMenuItems } from "./siteMenu";
 import { t } from "../i18n";
 import { openNote, toggleStar } from "../state/vault";
 import { profile, updateProfile } from "../state/workspace";
@@ -23,6 +24,7 @@ export function noteItemMenu(e: MouseEvent, path: string, extra: MenuItem[] = []
     { label: t("menu-copy-link"), icon: <Link />, sep: true, run: () => copy(`[[${path.replace(/\.md$/i, "")}]]`) },
     { label: t("tab-copy-path"), icon: <Copy />, run: () => copy(path) },
     { label: t("tab-show-in-files"), icon: <FolderSearch />, run: () => revealInFiles(path) },
+    ...siteMenuItems(path, /\.md$/i.test(path) ? "markdown" : "file"),
     ...extra.map((x, i) => (i === 0 ? { ...x, sep: true } : x)),
   ]);
 }

@@ -147,6 +147,7 @@ const MODULE_LABEL: Record<ModuleId, MessageKey> = {
   "mood-log": "view-mood",
   habits: "view-habits",
   bookmarks: "view-bookmarks",
+  "personal-site": "view-site",
 };
 
 const moduleOn = (id: ModuleId) => enabledModules(settings.experienceLevel, settings.moduleOverrides).has(id);
