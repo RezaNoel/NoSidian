@@ -711,6 +711,34 @@ export interface VaultWorkspaceProfile {
 }
 
 export type CinemaMediaKind = 'movie' | 'series';
+
+/** Who made a title: people and companies, each optionally linked to a note. */
+export type MediaCreditRole = 'director' | 'cast' | 'writer' | 'studio' | 'author' | 'translator' | 'publisher';
+export interface MediaCredit {
+  role: MediaCreditRole;
+  name: string;
+  /** Vault path of a person or company note, when there is one. */
+  path?: string;
+}
+
+/** Your own rating and review of one episode or chapter. */
+export interface MediaPartNote {
+  title?: string;
+  rating?: number; // 0..5
+  review?: string;
+}
+
+export interface BookChapter extends MediaPartNote {
+  id: string;
+  title: string;
+}
+
+/** A run of books or films that belong together (Harry Potter, The Lord of the Rings), in reading or watching order. */
+export interface MediaCollection {
+  id: string;
+  name: string;
+  ids: string[];
+}
 export type CinemaWatchStatus = 'watchlist' | 'watching' | 'watched';
 
 export interface CinemaEntry {
@@ -723,7 +751,14 @@ export interface CinemaEntry {
   genre: string;
   runtimeMin: number;
   episodesWatched: number;
+  /** Total episodes; for a series with seasons, the sum of `seasons`. */
   episodesTotal: number;
+  /** Series only: episodes in each season, first season first. */
+  seasons?: number[];
+  /** Series only: rating and review per episode, keyed "season-episode" (1-based). */
+  episodeNotes?: Record<string, MediaPartNote>;
+  /** Directors, cast, writers and studios. `director` keeps the directors' names for older readers. */
+  credits?: MediaCredit[];
   rating: number; // 0..5
   /** Personal score out of 10 (one decimal). */
   score?: number;
@@ -742,6 +777,8 @@ export interface CinemaEntry {
   repeats?: number;
   /** Where to watch it (service or cinema). */
   platform?: string;
+  /** Ids of linked books, films or series (kept on both sides). */
+  related?: string[];
   createdAt: number;
   updatedAt: number;
 }
@@ -782,6 +819,12 @@ export interface BookEntry {
   repeats?: number;
   /** Paper, e-book or audiobook. */
   format?: 'paper' | 'ebook' | 'audio';
+  /** Authors, translators and publishers. `author` keeps the authors' names for older readers. */
+  credits?: MediaCredit[];
+  /** Chapters or volumes, each with your own rating and review. */
+  chapters?: BookChapter[];
+  /** Ids of linked books, films or series (kept on both sides). */
+  related?: string[];
   createdAt: number;
   updatedAt: number;
 }
@@ -794,6 +837,8 @@ export interface MediaLibraryState {
   /** "Best of my life": ids in personal rank order, best first. */
   bestBooks?: string[];
   bestMovies?: string[];
+  /** Book and film series (collections), each in its own order. */
+  collections?: MediaCollection[];
 }
 
 export interface CustomScriptPlugin {
