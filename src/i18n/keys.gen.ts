@@ -2257,6 +2257,96 @@ export interface MessageArgs {
   "learn-welcome-body": undefined;
   "learn-later": undefined;
   "learn-open-guide": undefined;
+  "media-delete-title": undefined;
+  "media-delete-body": { name: string | number };
+  "media-se-short": { episode: string | number; season: string | number };
+  "media-se-long": { episode: string | number; season: string | number; total: string | number };
+  "media-season-episode": { episode: string | number; total: string | number };
+  "media-cover-add": undefined;
+  "media-cover-hint": undefined;
+  "media-seasons-count": undefined;
+  "media-episodes-per-season": undefined;
+  "media-season": undefined;
+  "media-season-n": { n: string | number };
+  "media-seasons": undefined;
+  "media-seasons-n": { n: string | number };
+  "media-episodes-seen": undefined;
+  "media-page-now": undefined;
+  "media-related": undefined;
+  "media-related-add": undefined;
+  "media-related-pick": undefined;
+  "media-related-empty": undefined;
+  "media-related-remove": undefined;
+  "media-season-add": undefined;
+  "media-season-remove": undefined;
+  "media-episodes-in-season": { n: string | number };
+  "media-season-watched": undefined;
+  "media-season-unwatch": undefined;
+  "media-book": undefined;
+  "media-pages-n": { n: string | number };
+  "media-minutes": { n: string | number };
+  "media-more": undefined;
+  "media-edit-info": undefined;
+  "media-episode-runtime": undefined;
+  "media-stat-films": undefined;
+  "media-stat-series": undefined;
+  "media-type-all": undefined;
+  "media-sort": undefined;
+  "media-sort-added": undefined;
+  "media-sort-updated": undefined;
+  "media-sort-title": undefined;
+  "media-sort-rating": undefined;
+  "media-add-hint": undefined;
+  "media-add-more": undefined;
+  "media-add-name": undefined;
+  "media-chapter-add": undefined;
+  "media-chapter-add-hint": undefined;
+  "media-chapter-n": { n: string | number };
+  "media-chapters": undefined;
+  "media-chip-more": undefined;
+  "media-chip-more-actions": undefined;
+  "media-collection": undefined;
+  "media-collection-add": undefined;
+  "media-collection-delete": undefined;
+  "media-collection-delete-body": { name: string | number };
+  "media-collection-earlier": undefined;
+  "media-collection-empty": undefined;
+  "media-collection-later": undefined;
+  "media-collection-leave": undefined;
+  "media-collection-new": undefined;
+  "media-collection-pick": undefined;
+  "media-collection-progress": { done: string | number; total: string | number };
+  "media-collection-rename": undefined;
+  "media-collections": undefined;
+  "media-collections-empty": undefined;
+  "media-collections-help": undefined;
+  "media-companies-folder": undefined;
+  "media-credits-hint": undefined;
+  "media-edit": undefined;
+  "media-episode-short": { n: string | number };
+  "media-genre-add": undefined;
+  "media-genres": undefined;
+  "media-make-note": undefined;
+  "media-make-note-hint": undefined;
+  "media-make-person": undefined;
+  "media-note-unlink": undefined;
+  "media-optional": undefined;
+  "media-part-title": undefined;
+  "media-people": undefined;
+  "media-remove-item": { name: string | number };
+  "media-review": undefined;
+  "media-review-placeholder": undefined;
+  "media-role-director": undefined;
+  "media-role-cast": undefined;
+  "media-role-writer": undefined;
+  "media-role-studio": undefined;
+  "media-role-author": undefined;
+  "media-role-translator": undefined;
+  "media-role-publisher": undefined;
+  "media-season-episodes-show": undefined;
+  "media-title-book-hint": undefined;
+  "media-title-film-hint": undefined;
+  "media-watched-up-to": undefined;
   "crop-title": undefined;
   "crop-hint": undefined;
   "crop-zoom": undefined;
@@ -4526,6 +4616,96 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "learn-welcome-body",
   "learn-later",
   "learn-open-guide",
+  "media-delete-title",
+  "media-delete-body",
+  "media-se-short",
+  "media-se-long",
+  "media-season-episode",
+  "media-cover-add",
+  "media-cover-hint",
+  "media-seasons-count",
+  "media-episodes-per-season",
+  "media-season",
+  "media-season-n",
+  "media-seasons",
+  "media-seasons-n",
+  "media-episodes-seen",
+  "media-page-now",
+  "media-related",
+  "media-related-add",
+  "media-related-pick",
+  "media-related-empty",
+  "media-related-remove",
+  "media-season-add",
+  "media-season-remove",
+  "media-episodes-in-season",
+  "media-season-watched",
+  "media-season-unwatch",
+  "media-book",
+  "media-pages-n",
+  "media-minutes",
+  "media-more",
+  "media-edit-info",
+  "media-episode-runtime",
+  "media-stat-films",
+  "media-stat-series",
+  "media-type-all",
+  "media-sort",
+  "media-sort-added",
+  "media-sort-updated",
+  "media-sort-title",
+  "media-sort-rating",
+  "media-add-hint",
+  "media-add-more",
+  "media-add-name",
+  "media-chapter-add",
+  "media-chapter-add-hint",
+  "media-chapter-n",
+  "media-chapters",
+  "media-chip-more",
+  "media-chip-more-actions",
+  "media-collection",
+  "media-collection-add",
+  "media-collection-delete",
+  "media-collection-delete-body",
+  "media-collection-earlier",
+  "media-collection-empty",
+  "media-collection-later",
+  "media-collection-leave",
+  "media-collection-new",
+  "media-collection-pick",
+  "media-collection-progress",
+  "media-collection-rename",
+  "media-collections",
+  "media-collections-empty",
+  "media-collections-help",
+  "media-companies-folder",
+  "media-credits-hint",
+  "media-edit",
+  "media-episode-short",
+  "media-genre-add",
+  "media-genres",
+  "media-make-note",
+  "media-make-note-hint",
+  "media-make-person",
+  "media-note-unlink",
+  "media-optional",
+  "media-part-title",
+  "media-people",
+  "media-remove-item",
+  "media-review",
+  "media-review-placeholder",
+  "media-role-director",
+  "media-role-cast",
+  "media-role-writer",
+  "media-role-studio",
+  "media-role-author",
+  "media-role-translator",
+  "media-role-publisher",
+  "media-season-episodes-show",
+  "media-title-book-hint",
+  "media-title-film-hint",
+  "media-watched-up-to",
   "crop-title",
   "crop-hint",
   "crop-zoom",

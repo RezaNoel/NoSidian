@@ -154,3 +154,49 @@
   html:not([data-desktop]) .card-row { padding: 6px 8px; gap: 8px; min-block-size: 52px; }
   html:not([data-desktop]) .card-row .icon-btn[aria-pressed] { display: none; }
 }
+
+/* Books and films shelf on phones: compact header and stats, tools in reach, no sideways scroll. */
+@media (max-width: 767px) {
+  html:not([data-desktop]) .media-head { gap: 8px; }
+  html:not([data-desktop]) .media-head h1 { flex: 1 1 100%; }
+  html:not([data-desktop]) .media-head .kind-seg { flex: 1; }
+  html:not([data-desktop]) .media-head .kind-seg > button { flex: 1; justify-content: center; min-block-size: 40px; }
+  html:not([data-desktop]) .media-head .add-btn { min-block-size: 40px; }
+  html:not([data-desktop]) .media-head .add-btn > span { display: none; }
+  html:not([data-desktop]) .media-stats { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 6px; }
+  html:not([data-desktop]) .media-stats .stat-tile { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: 8px 4px; row-gap: 2px; }
+  html:not([data-desktop]) .media-stats .stat-tile > svg { grid-row: auto; inline-size: 17px; block-size: 17px; }
+  html:not([data-desktop]) .media-stats .stat-tile strong { font-size: 1.05em; }
+  html:not([data-desktop]) .media-stats .stat-tile span { font-size: 0.7em; line-height: 1.25; }
+  html:not([data-desktop]) .media-stats .stat-tile .meter { grid-column: auto; inline-size: 80%; }
+  html:not([data-desktop]) .shelf-bar { flex-direction: column; align-items: stretch; }
+  html:not([data-desktop]) .shelf-bar .chip { padding-block: 5px; font-size: 0.85em; }
+  html:not([data-desktop]) .shelf-tools .search-field { flex: 1 1 100%; }
+  html:not([data-desktop]) .shelf-tools .mini-field { flex: 1; }
+  html:not([data-desktop]) .shelf-tools .mini-field .select { flex: 1; }
+  html:not([data-desktop]) .shelf { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 10px; }
+  html:not([data-desktop]) .modal.media-add { position: fixed; inset: 0; inline-size: 100vw; max-inline-size: 100vw; max-block-size: 100dvh; block-size: 100dvh; border-radius: 0; margin: 0; padding: calc(var(--safe-top) + 56px) 16px calc(var(--safe-bottom) + 24px); }
+  html:not([data-desktop]) .media-add .form-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  html:not([data-desktop]) .media-add .segmented > * { flex: 1; min-block-size: 44px; justify-content: center; }
+  html:not([data-desktop]) .media-add .modal-actions .btn { flex: 1; min-block-size: 44px; justify-content: center; }
+  html:not([data-desktop]) .media-detail .status-seg > button span { font-size: 0.9em; }
+  html:not([data-desktop]) .media-detail .detail-toolbar > .btn { flex: 1; justify-content: center; }
+  html:not([data-desktop]) .modal.related-picker { position: fixed; inset: 0; inline-size: 100vw; max-inline-size: 100vw; max-block-size: 100dvh; block-size: 100dvh; border-radius: 0; margin: 0; padding: calc(var(--safe-top) + 56px) 16px calc(var(--safe-bottom) + 24px); }
+  html:not([data-desktop]) .related-picker .pick-list { max-block-size: none; }
+}
+@media (max-width: 767px) {
+  html:not([data-desktop]) .media-stats { grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); gap: 5px; }
+  html:not([data-desktop]) .media-stats .stat-tile { padding: 7px 2px; }
+  html:not([data-desktop]) .media-stats .stat-tile span { font-size: 0.66em; }
+  html:not([data-desktop]) .media-detail .detail-toolbar { flex-wrap: nowrap; }
+  html:not([data-desktop]) .media-detail .detail-toolbar > .btn { flex: 1 1 0; min-inline-size: 0; }
+  html:not([data-desktop]) .media-detail .detail-toolbar > .best-btn { flex: none; }
+  html:not([data-desktop]) .media-detail .best-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  html:not([data-desktop]) .media-detail .detail-toolbar .icon-btn { flex: none; min-block-size: 44px; min-inline-size: 40px; }
+  html:not([data-desktop]) .media-detail .detail-cover { inline-size: min(130px, 36vw); }
+}
+@media (max-width: 767px) {
+  html:not([data-desktop]) .add-layout .cover-drop { inline-size: min(112px, 32vw); }
+  html:not([data-desktop]) .add-layout .cover-drop small { display: none; }
+  html:not([data-desktop]) .add-layout .cover-drop-icon svg { inline-size: 24px; block-size: 24px; }
+}

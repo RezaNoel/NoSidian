@@ -1,19 +1,20 @@
 // Top of a book, film or series note: the cover beside the title and the
 // shelf details (status, rating, progress, who recommended it). The note text
 // below stays as it is; this card only shows what the shelf knows.
-import { Show, createMemo, createResource } from "solid-js";
-import { BookOpen, ChevronDown, ChevronRight, Film, Library, Star, Tv, UserRound } from "lucide-solid";
+import { For, Show, createMemo, createResource } from "solid-js";
+import { BookOpen, ChevronDown, ChevronRight, Film, Layers, Library, Star, Tv, UserRound } from "lucide-solid";
 import { pref, setPref } from "../../state/prefs";
 import type { JSX } from "solid-js";
 import { t } from "../../i18n";
 import { blobUrl } from "../../lib/attachments";
-import { media } from "../../state/media";
+import { findMediaEntry, media, openMediaNote } from "../../state/media";
 import { openView } from "../../state/views";
 import { openNote } from "../../state/vault";
 import { noteTitle } from "../../lib/markdown";
-import { computeBookProgressPercent, computeSeriesProgressPercent } from "../../core/mediaLibrary";
+import { computeBookProgressPercent, computeSeriesProgressPercent, seasonPosition } from "../../core/mediaLibrary";
 import type { BookEntry, CinemaEntry } from "../../core/types";
 import { coverColor } from "./mediaCard";
+import { KindIcon, StatusIcon } from "./mediaIcons";
 
 type Found = { kind: "book"; e: BookEntry } | { kind: "movie"; e: CinemaEntry };
 
@@ -33,6 +34,8 @@ export function MediaNoteHero(props: { path: string }) {
         const url = () => (f().e.cover ? res() : "");
         const sub = () => (f().kind === "book" ? (f().e as BookEntry).author : [(f().e as CinemaEntry).year, (f().e as CinemaEntry).director].filter(Boolean).join(" · "));
         const status = () => (f().kind === "book" ? t(`media-book-${(f().e as BookEntry).status}` as "media-book-reading") : t(`media-status-${(f().e as CinemaEntry).status}` as "media-status-watched"));
+        const se = () => (f().kind === "movie" && (f().e as CinemaEntry).mediaType === "series" && f().e.status === "watching" ? seasonPosition(f().e as CinemaEntry) : null);
+        const related = () => (f().e.related ?? []).map((id) => findMediaEntry(id)).filter((x): x is NonNullable<typeof x> => !!x);
         const pct = () => (f().kind === "book" ? computeBookProgressPercent(f().e as BookEntry) : (f().e as CinemaEntry).mediaType === "series" ? computeSeriesProgressPercent(f().e as CinemaEntry) : -1);
         return (
           <HeroFold label={f().kind === "book" ? t("media-books") : t("media-movies")} title={f().e.title}>
@@ -46,7 +49,8 @@ export function MediaNoteHero(props: { path: string }) {
               <strong class="media-hero-title" dir="auto">{f().e.title}</strong>
               <Show when={sub()}><span class="muted" dir="auto">{sub()}</span></Show>
               <div class="media-hero-chips">
-                <span class="chip on">{status()}</span>
+                <span class="chip on"><StatusIcon status={f().e.status} class="inline-ic" />{status()}</span>
+                <Show when={se()}>{(p) => <span class="chip"><Layers class="inline-ic" aria-hidden="true" />{t("media-se-long", { season: p().season, episode: p().episode, total: p().total })}</span>}</Show>
                 <Show when={f().e.genre}><span class="chip" dir="auto">{f().e.genre}</span></Show>
                 <Show when={f().e.rating > 0}>
                   <span class="media-hero-stars" aria-label={t("media-rated", { n: f().e.rating })}>
@@ -62,6 +66,9 @@ export function MediaNoteHero(props: { path: string }) {
                 <Show when={f().e.recommendedBy}>
                   {(who) => <button class="btn sm" onClick={() => openNote(who())}><UserRound />{t("media-recommended-by", { name: noteTitle(who()) })}</button>}
                 </Show>
+                <For each={related()}>{(r) => (
+                  <button class="btn sm" title={t("media-related")} onClick={() => void openMediaNote(r.kind, r.e)}><KindIcon entry={r.e} /><span dir="auto">{r.e.title}</span></button>
+                )}</For>
                 <button class="btn sm" onClick={() => void openView("media")}><Library />{t("media-open-shelf")}</button>
               </div>
             </div>
