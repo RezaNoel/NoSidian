@@ -2429,7 +2429,7 @@ dependencies = [
 
 [[package]]
 name = "nosidian"
-version = "1.3.0"
+version = "1.3.2"
 dependencies = [
  "base64 0.22.1",
  "nosidian-core",
@@ -2454,7 +2454,7 @@ dependencies = [
 
 [[package]]
 name = "nosidian-core"
-version = "1.3.0"
+version = "1.3.2"
 dependencies = [
  "base64 0.22.1",
  "md-5",
@@ -2467,7 +2467,7 @@ dependencies = [
 
 [[package]]
 name = "nosidian-i18n"
-version = "1.3.0"
+version = "1.3.2"
 dependencies = [
  "fluent-syntax",
  "thiserror 2.0.21",

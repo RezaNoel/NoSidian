@@ -1889,7 +1889,7 @@ button.prop-chip svg { inline-size: 11px; block-size: 11px; }
 }
 [data-theme="christmas"] .panel-head.tools-only .icon-btn svg { color: var(--xmas-red); }
 [data-theme="christmas"] .panel-head.tools-only .icon-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--xmas-green) 16%, transparent); }
-[data-theme="christmas"] .ribbon-shutter:hover, [data-theme="christmas"] .ribbon.shut .ribbon-shutter { background: repeating-linear-gradient(135deg, #b11e31 0 5px, #ffffff 5px 10px); color: #fff; }
+[data-theme="christmas"] .ribbon-shutter:hover, [data-theme="christmas"] .ribbon.shut + .ribbon-shutter { background: repeating-linear-gradient(135deg, #b11e31 0 5px, #ffffff 5px 10px); color: #fff; }
 [data-theme="christmas"] .sync-progress-bar i { background-image: repeating-linear-gradient(45deg, #b11e31 0 6px, #ffffff 6px 12px); }
 [data-theme="christmas"] { --bullet: "✦"; --bullet-color: var(--xmas-red); }
 [data-theme="christmas"] .cm-line.cm-lp-h2 { color: var(--xmas-red); }
@@ -1912,7 +1912,7 @@ button.prop-chip svg { inline-size: 11px; block-size: 11px; }
 [data-theme="matrix"] .panel-head.tools-only .icon-btn:hover:not(:disabled) { background: rgb(0 255 65 / 0.1); }
 [data-theme="matrix"] .panel-head.tools-only .icon-btn:hover:not(:disabled) svg { color: var(--mx-bright); filter: drop-shadow(0 0 4px rgb(0 255 65 / 0.7)); }
 [data-theme="matrix"] .ribbon-shutter { font-family: var(--font-mono); }
-[data-theme="matrix"] .ribbon-shutter:hover, [data-theme="matrix"] .ribbon.shut .ribbon-shutter { background: repeating-linear-gradient(180deg, rgb(0 255 65 / 0.25) 0 2px, transparent 2px 4px); color: var(--mx-bright); }
+[data-theme="matrix"] .ribbon-shutter:hover, [data-theme="matrix"] .ribbon.shut + .ribbon-shutter { background: repeating-linear-gradient(180deg, rgb(0 255 65 / 0.25) 0 2px, transparent 2px 4px); color: var(--mx-bright); }
 [data-theme="matrix"] .sync-progress-bar { background: #000; border: 1px solid rgb(0 255 65 / 0.25); }
 [data-theme="matrix"] .sync-progress-bar i { background-image: repeating-linear-gradient(90deg, var(--mx-green) 0 6px, transparent 6px 8px); box-shadow: 0 0 8px rgb(0 255 65 / 0.5); }
 [data-theme="matrix"] .sync-progress-text { font-family: var(--font-mono); }
