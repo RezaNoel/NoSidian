@@ -2900,3 +2900,9 @@ crop-zoom-out = Uzaklaştır
 crop-rotate = Döndür
 crop-replace = Başka resim seç
 crop-failed = Bu resim açılamadı.
+
+## Browser version: views that fail to load
+view-update-ready = NoSidian'ın yeni sürümü hazır. Bu sayfayı açmak için yeniden yükleyin.
+view-load-failed = Bu sayfa açılamadı.
+view-reload = Yeniden yükle
+retry = Tekrar dene

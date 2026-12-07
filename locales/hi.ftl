@@ -2900,3 +2900,9 @@ crop-zoom-out = ज़ूम आउट
 crop-rotate = घुमाएँ
 crop-replace = दूसरा चित्र चुनें
 crop-failed = यह चित्र खोला नहीं जा सका।
+
+## Browser version: views that fail to load
+view-update-ready = NoSidian का नया संस्करण तैयार है। यह पेज खोलने के लिए फिर से लोड करें।
+view-load-failed = यह पेज नहीं खुल सका।
+view-reload = फिर से लोड करें
+retry = फिर से कोशिश करें

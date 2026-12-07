@@ -187,7 +187,8 @@ export function PluginSettings() {
 }
 
 export function ShellSettings() {
-  return <PrefToggle k="systemShell" label={t("dev-system-shell")} hint={t("dev-system-shell-hint")} />;
+  // The browser version has no system shell; only the built-in commands work there.
+  return <Show when={inTauri()}><PrefToggle k="systemShell" label={t("dev-system-shell")} hint={t("dev-system-shell-hint")} /></Show>;
 }
 
 export function VaultTools() {
