@@ -10,6 +10,7 @@ import { isAppView } from "../state/views";
 import { toast } from "../state/ui";
 import { openMenu, type MenuItem } from "./ContextMenu";
 import { revealInFiles } from "./FileTree";
+import { hoverTab, leaveTab } from "./HoverPreview";
 
 /** Right-click menu for a tab: close variants, star, copy path, show in files. */
 export function tabMenu(e: MouseEvent, path: string): void {
@@ -42,20 +43,28 @@ export function tabMenu(e: MouseEvent, path: string): void {
 
 export function TabBar(props: { inline?: boolean }) {
   return (
-    <div class="tabbar" classList={{ inline: props.inline }} role="tablist" aria-label={t("tabs-label")} onKeyDown={rovingKeydown("[role=tab]", "horizontal")}>
+    <div class="tabbar" classList={{ inline: props.inline }} role="tablist" aria-label={t("tabs-label")} onKeyDown={rovingKeydown("[role=tab]", "horizontal")}
+      // The mouse wheel scrolls the tabs sideways.
+      onWheel={(e) => {
+        const el = e.currentTarget;
+        if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+        e.preventDefault();
+        leaveTab();
+        const rtl = getComputedStyle(el).direction === "rtl";
+        el.scrollBy({ left: (rtl ? -1 : 1) * e.deltaY, behavior: Math.abs(e.deltaY) > 40 ? "smooth" : "auto" });
+      }}>
       <For each={profile.openTabs}>
         {(path) => {
           const active = () => activePath() === path;
           const pinned = () => isPinned(path);
           return (
-            <div class="tab" classList={{ active: active(), pinned: pinned() }} title={path} onAuxClick={(e) => e.button === 1 && closeTab(path)} onContextMenu={(e) => tabMenu(e, path)}>
+            <div class="tab" classList={{ active: active(), pinned: pinned() }} onMouseEnter={(e) => hoverTab(e.currentTarget, path)} onMouseLeave={leaveTab} onMouseDown={leaveTab} onAuxClick={(e) => e.button === 1 && closeTab(path)} onContextMenu={(e) => tabMenu(e, path)}>
               <button
                 role="tab"
                 aria-selected={active()}
                 aria-controls="note-view"
                 tabIndex={active() ? 0 : -1}
                 class="tab-main"
-                title={path}
                 onClick={() => openNote(path)}
                 onKeyDown={(e) => { if (e.key === "Delete") { e.preventDefault(); closeTab(path); } }}
               >

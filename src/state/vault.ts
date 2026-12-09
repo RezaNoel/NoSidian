@@ -298,6 +298,7 @@ async function relocate(from: string, to: string): Promise<boolean> {
       });
     });
     await refresh();
+    window.dispatchEvent(new CustomEvent("nosidian:moved", { detail: { from, to } }));
     return true;
   } catch (e) {
     reportError(e);

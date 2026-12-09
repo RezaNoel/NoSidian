@@ -18,6 +18,8 @@ import { setSlidesFor } from "./ui";
 import { setZenOpen } from "./focus";
 import { exportBackup, exportStandalone, importIntoVault } from "./export";
 import { openSettings } from "../components/settings/SettingsWindow";
+import { applyCallout, applyFormat, cycleHighlightColor, editorHasFocus, type FormatKind } from "../components/Editor";
+import { goBack, goForward } from "./history";
 
 export interface Command {
   id: string;
@@ -25,6 +27,8 @@ export interface Command {
   defaultKey?: string;
   /** Hidden from the palette when false (e.g. needs an open note). */
   when?: () => boolean;
+  /** "editor": a writing shortcut that only works while a note's text has the cursor; it wins over app shortcuts there. */
+  scope?: "editor";
   run: () => unknown;
 }
 
@@ -59,7 +63,7 @@ export function bindPrompts(note: typeof promptNote, folder: typeof promptFolder
 
 export const COMMANDS: Command[] = [
   { id: "quick-switcher", label: "ribbon-quick-switcher", defaultKey: "Mod+O", run: () => setOverlay("switcher") },
-  { id: "command-palette", label: "ribbon-command-palette", defaultKey: "Mod+K", run: () => setOverlay("palette") },
+  { id: "command-palette", label: "ribbon-command-palette", defaultKey: "Mod+P", run: () => setOverlay("palette") },
   { id: "new-note", label: "action-new-note", defaultKey: "Mod+N", run: () => promptNote() },
   { id: "new-folder", label: "action-new-folder", defaultKey: "Mod+Shift+N", run: () => promptFolder() },
   { id: "daily-note", label: "ribbon-daily-note", defaultKey: "Alt+D", run: () => openDailyNote(new Date()) },
@@ -119,6 +123,37 @@ export const COMMANDS: Command[] = [
   } },
 ];
 
+// Writing shortcuts: Obsidian's where it has one (bold, italic, link, checkbox, comment), and
+// keys that clash with nothing else for the rest. All can be changed in Settings › Shortcuts.
+const fmt = (kind: FormatKind, label: MessageKey, defaultKey: string): Command => ({ id: `fmt-${kind}`, label, defaultKey, scope: "editor", when: editorHasFocus, run: () => applyFormat(kind) });
+COMMANDS.push(
+  fmt("bold", "fmt-bold", "Mod+B"),
+  fmt("italic", "fmt-italic", "Mod+I"),
+  fmt("link", "fmt-link", "Mod+K"),
+  fmt("toggle-task", "fmt-toggle-task", "Mod+L"),
+  fmt("comment", "fmt-comment", "Mod+/"),
+  fmt("strike", "fmt-strike", "Mod+Shift+X"),
+  fmt("highlight", "fmt-highlight", "Alt+H"),
+  { id: "fmt-highlight-color", label: "hl-next", defaultKey: "Alt+Shift+H", scope: "editor", when: editorHasFocus, run: () => cycleHighlightColor() },
+  fmt("code", "fmt-code", "Alt+C"),
+  fmt("wikilink", "fmt-wikilink", "Alt+L"),
+  fmt("h1", "fmt-h1", "Alt+1"),
+  fmt("h2", "fmt-h2", "Alt+2"),
+  fmt("h3", "fmt-h3", "Alt+3"),
+  fmt("list", "fmt-list", "Mod+Shift+8"),
+  fmt("numbered", "fmt-numbered", "Mod+Shift+7"),
+  fmt("task", "fmt-task", "Mod+Shift+9"),
+  fmt("quote", "fmt-quote", "Mod+Shift+."),
+  { id: "fmt-callout", label: "fmt-callout", defaultKey: "Alt+Q", scope: "editor", when: editorHasFocus, run: () => applyCallout("note") },
+  fmt("codeblock", "fmt-codeblock", "Alt+Shift+C"),
+  fmt("math", "fmt-math", "Alt+M"),
+  fmt("table", "fmt-table", "Alt+T"),
+  fmt("divider", "fmt-divider", "Alt+R"),
+  { id: "nav-back", label: "nav-back", defaultKey: "Mod+Alt+Left", run: () => goBack() },
+  { id: "nav-forward", label: "nav-forward", defaultKey: "Mod+Alt+Right", run: () => goForward() },
+  { id: "readable-line", label: "cmd-readable-line", run: () => setPref("readableLine", !pref("readableLine")) },
+);
+
 export const commandById = (id: string) => COMMANDS.find((c) => c.id === id);
 
 const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -138,10 +173,11 @@ export function setKey(id: string, combo: string): void {
   setPref("hotkeys", map);
 }
 
-/** Command that already uses `combo`, other than `except`. */
+/** Command that already uses `combo`, other than `except`. Writing shortcuts and app shortcuts may share a key (the writing one wins in a note). */
 export function conflictFor(combo: string, except: string): Command | undefined {
   if (!combo) return undefined;
-  return COMMANDS.find((c) => c.id !== except && keyFor(c.id) === combo);
+  const scope = commandById(except)?.scope;
+  return COMMANDS.find((c) => c.id !== except && c.scope === scope && keyFor(c.id) === combo);
 }
 
 const NAMED: Record<string, string> = { " ": "Space", Escape: "Esc", ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right" };
@@ -165,6 +201,8 @@ export function comboOf(e: Pick<KeyboardEvent, "key" | "code" | "ctrlKey" | "met
   else if (e.code === "Period") key = ".";
   else if (e.code === "Slash") key = "/";
   else if (e.code === "Backquote") key = "`";
+  else if (e.code === "Minus") key = "-";
+  else if (e.code === "Equal") key = "=";
   else key = NAMED[e.key] ?? (e.key.length === 1 ? e.key.toUpperCase() : e.key);
   parts.push(key);
   return parts.join("+");
@@ -187,8 +225,9 @@ export function handleGlobalKey(e: KeyboardEvent): boolean {
   if (recording || e.defaultPrevented || e.isComposing) return false;
   const combo = comboOf(e);
   if (!combo || (!combo.includes("+") && !/^F\d+$/.test(combo))) return false;
-  const cmd = COMMANDS.find((c) => keyFor(c.id) === combo);
-  if (!cmd || (cmd.when && !cmd.when())) return false;
+  const matches = COMMANDS.filter((c) => keyFor(c.id) === combo && (!c.when || c.when()));
+  const cmd = matches.find((c) => c.scope === "editor") ?? matches[0];
+  if (!cmd) return false;
   e.preventDefault();
   e.stopPropagation();
   void cmd.run();

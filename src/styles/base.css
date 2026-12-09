@@ -9,7 +9,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus { outline: none; }
 :focus-visible { box-shadow: var(--focus-ring); }
-::selection { background: var(--accent-soft); }
+::selection { background: var(--selection); color: inherit; }
 /* Scrollbars: thin rounded accent-tinted thumb that grows on hover, no track.
    (Chromium ignores ::-webkit-scrollbar when scrollbar-width/color are set, so those stay off.) */
 ::-webkit-scrollbar { inline-size: 10px; block-size: 10px; width: 10px; height: 10px; }

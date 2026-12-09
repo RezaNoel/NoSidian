@@ -7,7 +7,9 @@ import {
   FolderPlus, GitMerge, Globe, GraduationCap, Highlighter, History, LayoutDashboard, Library, Lightbulb, Link, ListChecks,
   Network, Palette, PanelLeft, PanelRight, PanelsTopLeft, PawPrint, PenLine, PersonStanding, Play, Plus, Search, Shapes,
   SlidersHorizontal, Smartphone, SmilePlus, Star, Tags, Terminal, Timer, Users, Workflow, X,
+  Keyboard, Table, MessageSquareQuote, ArrowLeftRight, Ellipsis,
 } from "lucide-solid";
+import { commandById, formatCombo, keyFor } from "../../state/commands";
 import { Dynamic } from "solid-js/web";
 import { locale, t, type MessageKey } from "../../i18n";
 import { backend } from "../../backend";
@@ -25,7 +27,7 @@ const ICONS: Record<string, Icon> = {
   Clock, Cloud, CloudSun, Columns3, Contact, Crosshair, FilePlus, Film, Flower2, FolderKanban, FolderOpen, FolderPlus,
   GitMerge, Globe, Highlighter, History, LayoutDashboard, Library, Link, ListChecks, Network, Palette, PanelLeft,
   PanelRight, PanelsTopLeft, PawPrint, PenLine, PersonStanding, Play, Plus, Search, Shapes, SlidersHorizontal,
-  Smartphone, SmilePlus, Star, Tags, Terminal, Timer, Users, Workflow, X,
+  Smartphone, SmilePlus, Star, Tags, Terminal, Timer, Users, Workflow, X, Keyboard, Table, MessageSquareQuote, ArrowLeftRight, Ellipsis,
 };
 export const guideIcon = (name: string): Icon => ICONS[name] ?? Lightbulb;
 
@@ -75,6 +77,13 @@ export function GuideCard(props: { topic: GuideTopic; open?: boolean }) {
         <ol class="gd-steps" dir="auto">
           <For each={text(props.topic).steps}>{(s) => <li><Rich text={s} /></li>}</For>
         </ol>
+        <Show when={props.topic.keys?.length}>
+          <dl class="gd-keylist">
+            <For each={props.topic.keys!.filter((k) => commandById(k))}>{(k) => (
+              <div><dt>{t(commandById(k)!.label)}</dt><dd><Show when={keyFor(k)} fallback={<span class="muted">{t("hotkey-none")}</span>}><span class="gd-keys" dir="ltr"><For each={formatCombo(keyFor(k)).split("+")}>{(x) => <kbd>{x}</kbd>}</For></span></Show></dd></div>
+            )}</For>
+          </dl>
+        </Show>
         <Show when={text(props.topic).tip}>
           <p class="gd-tip" dir="auto"><Lightbulb aria-hidden="true" /><span><Rich text={text(props.topic).tip!} /></span></p>
         </Show>

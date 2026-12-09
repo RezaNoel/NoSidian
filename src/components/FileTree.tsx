@@ -346,7 +346,7 @@ export function FileTree() {
         icon: role ? <Dynamic component={roleIcon(role)} /> : <Folder style={{ color: entryStyle(f)?.color }} />,
         run: () => { void moveEntry(n.path, f); if (f) toggle(f, true); },
       };
-    }), { search: t("files-find-folder"), compact: true });
+    }), { search: true, compact: true });
 
   const cycleSort = (e: MouseEvent) =>
     openMenu(e.currentTarget instanceof HTMLElement ? rectPoint(e.currentTarget) : e, SORTS.map((s) => ({

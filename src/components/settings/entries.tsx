@@ -4,6 +4,7 @@
 import { DatePicker } from "../DatePicker";
 import { FontPicker } from "./FontPicker";
 import { TYPE_STYLES } from "../../core/typeStyles";
+import { TypeStylePicker } from "./noteStyle";
 import { FEATURES, FeatureList, FeatureSets, FocusLayouts, applyFocusLayout } from "./layouts";
 import { For, Index, Show, createSignal, type JSX } from "solid-js";
 import {
@@ -258,31 +259,6 @@ function ThemePackOptions() {
   );
 }
 
-/** Matched heading and text faces, each tile drawn in its own style. */
-function TypeStylePicker() {
-  return (
-    <div class="set-block">
-      <span class="set-label"><span>{t("type-style")}</span><small>{t("type-style-hint")}</small></span>
-      <div class="type-grid" role="radiogroup" aria-label={t("type-style")}>
-        <For each={TYPE_STYLES}>
-          {(s) => (
-            <button role="radio" aria-checked={pref("typeStyle") === s.id} class="type-tile" onClick={() => setPref("typeStyle", s.id)}
-              style={{ "--tile-h": s.heading || "var(--font-ui)", "--tile-b": s.body || "var(--font-ui)", "--tile-accent": s.vars["--h1-color"] ?? "var(--text-primary)" }}>
-              <span class="type-sample" aria-hidden="true">
-                <b>{t("type-sample-heading")}</b>
-                <i class="type-rule" style={{ "border-block-end": s.vars["--h1-rule"] ?? s.vars["--h2-rule"] ?? "1px solid var(--border)", "inline-size": s.vars["--h1-rule-width"] ?? "100%" }} />
-                <span>{t("type-sample-text")}</span>
-                <span class="type-bullet"><em style={{ color: s.vars["--bullet-color"] ?? "var(--text-muted)" }}>{(s.vars["--bullet"] ?? "'•'").replace(/'/g, "")}</em>{t("type-sample-item")}</span>
-              </span>
-              <span class="type-name">{t(`type-style-${s.id}` as MessageKey)}</span>
-            </button>
-          )}
-        </For>
-      </div>
-    </div>
-  );
-}
-
 function AccentPicker() {
   const fixed = () => settings.appearance.theme === "christmas" || settings.appearance.theme === "matrix";
   return (
@@ -385,7 +361,7 @@ export const ENTRIES: Entry[] = [
   e("appearance", Type, ["field-ui-font", "font-search", "font-load-system"], () => (
     <Row label={t("field-ui-font")}>{() => <FontPicker label={t("field-ui-font")} value={settings.appearance.uiFont} onChange={(v) => updateSettings((c) => { c.appearance.uiFont = v; })} />}</Row>
   ), { tags: "font typeface family typography face system google", wide: true }),
-  e("appearance", Heading, ["type-style", "type-style-hint", ...TYPE_STYLES.map((x) => `type-style-${x.id}` as MessageKey)], () => <TypeStylePicker />, { tags: "typography font heading title list bullet quote style pairing serif sans preset beautiful", wide: true }),
+  e("appearance", Heading, ["type-style", "type-style-hint", "ns-customize", ...TYPE_STYLES.map((x) => `type-style-${x.id}` as MessageKey)], () => <TypeStylePicker />, { tags: "typography font heading title list bullet quote style pairing serif sans preset beautiful mix combine custom", wide: true }),
   e("appearance", Type, ["field-ui-font-size"], () => (
     <Range label={t("field-ui-font-size")} value={settings.appearance.uiFontSize ?? 16} min={12} max={20} step={1} show={(v) => `${v}px`} onChange={(v) => updateSettings((c) => { c.appearance.uiFontSize = v; })} />
   ), { tags: "text size bigger smaller menus interface" }),
@@ -425,7 +401,14 @@ export const ENTRIES: Entry[] = [
   ), { tags: "font typeface family typography face writing", wide: true }),
   e("editor", Type, ["editor-font-size"], () => <Range label={t("editor-font-size")} value={pref("fontSize")} min={11} max={26} step={1} show={(v) => `${v}px`} onChange={(v) => setPref("fontSize", v)} />, { tags: "text size bigger smaller zoom" }),
   e("editor", AlignJustify, ["editor-line-height"], () => <Range label={t("editor-line-height")} value={pref("lineHeight")} min={1.2} max={2.4} step={0.1} show={(v) => v.toFixed(1)} onChange={(v) => setPref("lineHeight", v)} />, { tags: "spacing leading lines" }),
-  e("editor", Ruler, ["editor-readable"], () => <Toggle label={t("editor-readable")} checked={pref("readableLine")} onChange={(v) => setPref("readableLine", v)} />, { tags: "width narrow column wide" }),
+  e("editor", Ruler, ["editor-readable", "editor-readable-hint", "editor-line-width"], () => (
+    <>
+      <Toggle label={t("editor-readable")} hint={t("editor-readable-hint")} checked={pref("readableLine")} onChange={(v) => setPref("readableLine", v)} />
+      <Show when={pref("readableLine")}>
+        <Range label={t("editor-line-width")} value={pref("lineWidth")} min={480} max={1400} step={20} show={(v) => `${v}px`} onChange={(v) => setPref("lineWidth", v)} />
+      </Show>
+    </>
+  ), { tags: "width narrow column wide full centered readable line length margins obsidian" }),
   e("editor", ListOrdered, ["editor-line-numbers"], () => <Toggle label={t("editor-line-numbers")} checked={pref("lineNumbers")} onChange={(v) => setPref("lineNumbers", v)} />, { tags: "gutter numbers" }),
   e("editor", Play, ["pref-youtube-style", "pref-youtube-style-hint"], () => (
     <Select<"player" | "card"> label={t("pref-youtube-style")} hint={t("pref-youtube-style-hint")} value={pref("youtubeStyle")}

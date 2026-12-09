@@ -1,7 +1,7 @@
 // App context menu (right-click or long-press). Arrow keys move, Escape closes.
 // The webview's own menu (reload, save as...) never shows: areas with their
 // own menu open it, text fields get cut/copy/paste, everything else gets none.
-import { For, Show, createRoot, createSignal, onMount, type JSX } from "solid-js";
+import { For, Show, createMemo, createRoot, createSignal, onMount, type JSX } from "solid-js";
 import { Portal } from "solid-js/web";
 import { Check, ClipboardPaste, Copy, Scissors, TextSelect } from "lucide-solid";
 import { rovingKeydown } from "../a11y/roving";
@@ -21,17 +21,24 @@ export interface MenuItem {
   run: () => void;
 }
 
-interface MenuState { x: number; y: number; items: MenuItem[]; opener: HTMLElement | null; minWidth?: number; listbox?: boolean; at: number; search?: string; compact?: boolean }
+interface MenuState {
+  x: number; y: number; items: MenuItem[]; opener: HTMLElement | null; minWidth?: number; listbox?: boolean; at: number;
+  /** Top of the element the list drops from: the list opens above it when there is no room below. */
+  anchorTop?: number;
+  /** Show a filter field above the items (long lists of files, folders, fonts). */
+  search?: boolean;
+  /** Smaller rows for long lists such as folders. */
+  compact?: boolean;
+}
+
+/** Lists longer than this get a filter field. */
+const SEARCH_FROM = 7;
 const menu = createRoot(() => {
   const [state, setState] = createSignal<MenuState | null>(null);
   return { state, setState };
 });
 
-/**
- * Open the app menu at a point. `search` adds a filter field on top (its
- * placeholder); `compact` uses smaller rows for long lists such as folders.
- */
-export function openMenu(e: MouseEvent | { clientX: number; clientY: number }, items: MenuItem[], opts: { minWidth?: number; listbox?: boolean; search?: string; compact?: boolean } = {}): void {
+export function openMenu(e: MouseEvent | { clientX: number; clientY: number }, items: MenuItem[], opts: { minWidth?: number; listbox?: boolean; search?: boolean; anchorTop?: number; compact?: boolean } = {}): void {
   if ("preventDefault" in e) { e.preventDefault(); e.stopPropagation(); }
   if (!items.length) return;
   menu.setState({ x: e.clientX, y: e.clientY, items, opener: document.activeElement as HTMLElement | null, at: performance.now(), ...opts });
@@ -62,7 +69,7 @@ export function installSelectEnhancer(): void {
       });
       group = g;
     }
-    menu.setState({ x: rtl ? r.right - r.width : r.left, y: r.bottom + 4, items, opener: sel, minWidth: r.width, listbox: true, at: performance.now() });
+    menu.setState({ x: rtl ? r.right - r.width : r.left, y: r.bottom + 4, anchorTop: r.top - 4, items, opener: sel, minWidth: r.width, listbox: true, search: items.length >= SEARCH_FROM, at: performance.now() });
   };
   window.addEventListener("mousedown", (e) => {
     const sel = (e.target as HTMLElement | null)?.closest?.("select");
@@ -130,22 +137,30 @@ export function ContextMenu() {
     <Show when={menu.state()} keyed>
       {(s) => {
         let el!: HTMLDivElement;
-        const [q, setQ] = createSignal("");
-        const shown = () => {
-          const f = q().trim().toLowerCase();
-          return f ? s.items.filter((x) => x.label.toLowerCase().includes(f)) : s.items;
-        };
         // Phones: the menu is a sheet at the bottom with large rows, clear of the system bars.
         const sheet = !document.documentElement.hasAttribute("data-desktop") && window.matchMedia("(max-width: 767px)").matches;
+        const [query, setQuery] = createSignal("");
+        const shown = createMemo(() => {
+          const q = query().trim().toLocaleLowerCase();
+          return q ? s.items.filter((x) => x.label.toLocaleLowerCase().includes(q)) : s.items;
+        });
         onMount(() => {
-          // Keep the menu on screen.
+          // Keep the menu on screen: below the opener when it fits, above it when there is more room there,
+          // and never taller than the space it has (the list scrolls instead).
           if (!sheet) {
+            const vw = window.innerWidth, vh = window.innerHeight;
             const r = el.getBoundingClientRect();
-            el.style.left = `${Math.max(8, Math.min(s.x, window.innerWidth - r.width - 8))}px`;
-            el.style.top = `${Math.max(8, Math.min(s.y, window.innerHeight - r.height - 8))}px`;
+            const below = vh - s.y - 8;
+            const above = (s.anchorTop ?? s.y) - 8;
+            const up = r.height > below && above > below;
+            const room = Math.max(120, up ? above : below);
+            el.style.maxHeight = `${room}px`;
+            const h = Math.min(r.height, room);
+            el.style.left = `${Math.max(8, Math.min(s.x, vw - r.width - 8))}px`;
+            el.style.top = `${up ? Math.max(8, (s.anchorTop ?? s.y) - h) : Math.max(8, Math.min(s.y, vh - h - 8))}px`;
           }
           const current = el.querySelector<HTMLElement>("[aria-checked=true]:not(:disabled)");
-          if (s.search) el.querySelector<HTMLInputElement>(".menu-search")?.focus();
+          if (s.search && !sheet) el.querySelector<HTMLInputElement>(".menu-search")?.focus();
           else (current ?? el.querySelector<HTMLElement>("[role^=menuitem]:not(:disabled)"))?.focus();
           current?.scrollIntoView({ block: "nearest" });
         });
@@ -161,28 +176,36 @@ export function ContextMenu() {
             <div
               ref={el}
               class="glass-modal context-menu"
-              classList={{ listbox: !!s.listbox, sheet, compact: !!s.compact, searchable: !!s.search }}
+              classList={{ listbox: !!s.listbox, sheet, searchable: !!s.search, compact: !!s.compact }}
               role="menu"
               style={{ left: sheet ? undefined : `${s.x}px`, top: sheet ? undefined : `${s.y}px`, "min-inline-size": s.minWidth ? `${Math.max(160, s.minWidth)}px` : undefined }}
               onKeyDown={(e) => {
                 if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); close(); return; }
-                if (e.target instanceof HTMLInputElement && e.key !== "ArrowDown") return;
+                // Typing a letter while the list has focus filters it.
+                if (s.search && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !(e.target as HTMLElement).matches("input")) {
+                  el.querySelector<HTMLInputElement>(".menu-search")?.focus();
+                  return;
+                }
                 rovingKeydown("[role^=menuitem]:not(:disabled)", "vertical")(e);
               }}
             >
               <Show when={s.search}>
-                <input class="input sm menu-search" type="search" dir="auto" placeholder={s.search} aria-label={s.search} value={q()}
-                  onInput={(e) => setQ(e.currentTarget.value)}
+                <input class="input sm menu-search" type="search" dir="auto" placeholder={t("menu-filter")} aria-label={t("menu-filter")} value={query()}
+                  onInput={(e) => setQuery(e.currentTarget.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") { e.preventDefault(); const first = shown().find((x) => !x.disabled); if (first) { close(false); first.run(); } }
-                    else if (e.key === "ArrowDown") { e.preventDefault(); el.querySelector<HTMLElement>("[role^=menuitem]:not(:disabled)")?.focus(); }
+                    if (e.key === "ArrowDown") { e.preventDefault(); e.stopPropagation(); el.querySelector<HTMLElement>("[role^=menuitem]:not(:disabled)")?.focus(); }
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      const first = shown().find((x) => !x.disabled);
+                      if (first) { close(false); first.run(); }
+                    }
                   }} />
-                <Show when={!shown().length}><p class="menu-empty">{t("no-results")}</p></Show>
+                <Show when={!shown().length}><p class="empty sm">{t("menu-filter-none")}</p></Show>
               </Show>
               <For each={shown()}>
                 {(item, i) => (
                   <>
-                    <Show when={item.sep && i() > 0 && !q()}><div class="menu-sep" role="separator" /></Show>
+                    <Show when={item.sep && i() > 0 && !query()}><div class="menu-sep" role="separator" /></Show>
                     <button
                       role={item.checked !== undefined ? "menuitemcheckbox" : item.mark !== undefined ? "menuitemradio" : "menuitem"}
                       aria-checked={item.checked ?? item.mark}

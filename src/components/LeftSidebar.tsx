@@ -1,6 +1,6 @@
 // Left sidebar: section tabs (files, recent, search with tags, starred, calendar).
 import { For, Match, Show, Switch, createMemo, createResource, createSignal, onCleanup } from "solid-js";
-import { ArrowLeft, ArrowRight, Calendar, ChevronRight, Clock, Files, FolderOpen, Hash, RotateCcw, Search, Star, Tags } from "lucide-solid";
+import { ArrowLeft, ArrowRight, ArrowUpDown, Calendar, ChevronRight, Clock, Files, FolderOpen, Hash, RotateCcw, Search, Star, Tags } from "lucide-solid";
 import { openMenu } from "./ContextMenu";
 import { locale, t } from "../i18n";
 import { rovingKeydown } from "../a11y/roving";
@@ -170,15 +170,13 @@ function SearchPanel() {
     <div class="panel">
       <div class="panel-head">
         <h2 class="section-title">{t("tab-search")}</h2>
-        <SearchModeSwitch />
       </div>
+      <SearchModeSwitch />
       <Show when={searchMode() === "notes"} fallback={<TagsPanel embedded />}>
       <div class="panel-pad search-bar">
         <input id="search-input" class="input" type="search" placeholder={t("search-placeholder")} aria-label={t("tab-search")} aria-describedby="search-help"
           value={searchQuery()} onInput={(e) => onInput(e.currentTarget.value)} dir="auto" autofocus />
-        <select class="input select-sm" aria-label={t("search-sort-label")} value={searchSort()} onChange={(e) => setSearchSort(e.currentTarget.value as SearchSort)}>
-          <For each={SEARCH_SORTS}>{(s) => <option value={s}>{t(`search-sort-${s}`)}</option>}</For>
-        </select>
+        <SortButton value={searchSort()} options={SEARCH_SORTS.map((s) => ({ value: s, label: t(`search-sort-${s}`) }))} onChange={setSearchSort} />
       </div>
       <p id="search-help" class="hint panel-pad">{t("search-help")}</p>
       <Show when={debounced().trim()}>
@@ -217,10 +215,24 @@ function SearchPanel() {
   );
 }
 
+/** Sort order as a small button beside the search field, so the field keeps its width. */
+function SortButton<T extends string>(props: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  const current = () => props.options.find((o) => o.value === props.value)?.label ?? "";
+  return (
+    <button class="icon-btn sort-btn" title={`${t("search-sort-label")}: ${current()}`} aria-label={`${t("search-sort-label")}: ${current()}`} aria-haspopup="menu"
+      onClick={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        openMenu({ clientX: r.left, clientY: r.bottom + 4 }, props.options.map((o) => ({ label: o.label, mark: o.value === props.value, run: () => props.onChange(o.value) })), { anchorTop: r.top - 4 });
+      }}>
+      <ArrowUpDown />
+    </button>
+  );
+}
+
 /** Notes or tags, at the top of the search panel. */
 function SearchModeSwitch() {
   return (
-    <div class="segmented compact search-mode" role="radiogroup" aria-label={t("tab-search")}>
+    <div class="segmented search-mode" role="radiogroup" aria-label={t("tab-search")}>
       <button role="radio" aria-checked={searchMode() === "notes"} title={t("search-mode-notes")} onClick={() => setSearchMode("notes")}><Search /><span class="seg-label">{t("search-mode-notes")}</span></button>
       <button role="radio" aria-checked={searchMode() === "tags"} title={t("tab-tags")} onClick={() => setSearchMode("tags")}><Tags /><span class="seg-label">{t("tab-tags")}</span></button>
     </div>
@@ -250,10 +262,7 @@ function TagsPanel(props: { embedded?: boolean }) {
       <Show when={tags().length} fallback={<p class="empty">{t("no-tags")}</p>}>
         <div class="panel-pad search-bar">
           <input class="input" type="search" dir="auto" placeholder={t("tags-filter")} aria-label={t("tags-filter")} value={q()} onInput={(e) => setQ(e.currentTarget.value)} />
-          <select class="input select-sm" aria-label={t("search-sort-label")} value={sort()} onChange={(e) => setSort(e.currentTarget.value as TagSort)}>
-            <option value="count">{t("tags-sort-count")}</option>
-            <option value="name">{t("tags-sort-name")}</option>
-          </select>
+          <SortButton value={sort()} options={[{ value: "count" as TagSort, label: t("tags-sort-count") }, { value: "name" as TagSort, label: t("tags-sort-name") }]} onChange={setSort} />
         </div>
         <ul class="tag-list">
           <For each={shown()} fallback={<li class="empty">{t("no-results")}</li>}>

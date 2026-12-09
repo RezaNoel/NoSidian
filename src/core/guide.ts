@@ -15,6 +15,8 @@ export interface GuideTopic {
   icon: string;
   /** Where "Show me" goes: an app view, a settings tab or a command. */
   open?: { view?: string; settings?: string };
+  /** Commands whose current shortcuts are listed under the steps (they follow Settings › Shortcuts). */
+  keys?: string[];
   en: { title: string; steps: string[]; tip?: string };
   fa: { title: string; steps: string[]; tip?: string };
 }
@@ -83,6 +85,50 @@ export const GUIDE: GuideTopic[] = [
     ] },
   },
   {
+    id: "write-keys", cat: "write", icon: "Keyboard", open: { settings: "hotkeys" },
+    keys: ["fmt-bold", "fmt-italic", "fmt-strike", "fmt-highlight", "fmt-highlight-color", "fmt-code", "fmt-comment", "fmt-link", "fmt-wikilink",
+      "fmt-h1", "fmt-h2", "fmt-h3", "fmt-list", "fmt-numbered", "fmt-task", "fmt-toggle-task", "fmt-quote", "fmt-callout", "fmt-codeblock", "fmt-math", "fmt-table", "fmt-divider"],
+    en: { title: "Writing shortcuts", steps: [
+      "The common ones match Obsidian: [Ctrl+B] bold, [Ctrl+I] italic, [Ctrl+K] link, [Ctrl+L] checkbox (press again to tick it), [Ctrl+/] comment.",
+      "The rest use keys that clash with nothing else, listed below. They only work while you are writing in a note.",
+      "After a list, checkbox, heading or callout is added, the cursor sits right after it, ready to type.",
+      "Change any of them in Settings › Shortcuts, under Writing.",
+    ] },
+    fa: { title: "میان‌برهای نوشتن", steps: [
+      "میان‌برهای رایج مثل آبسیدین هستند: [Ctrl+B] پررنگ، [Ctrl+I] کج، [Ctrl+K] لینک، [Ctrl+L] چک‌باکس (دوباره بزنید تا تیک بخورد)، [Ctrl+/] توضیح پنهان.",
+      "بقیه کلیدهایی دارند که با چیز دیگری تداخل ندارند و پایین فهرست شده‌اند. فقط وقتی در یادداشت می‌نویسید کار می‌کنند.",
+      "بعد از اضافه شدن لیست، چک‌باکس، سرفصل یا کال‌اوت، نشانگر درست بعد از آن می‌ایستد تا تایپ کنید.",
+      "هر کدام را در تنظیمات › میان‌برها، بخش نوشتن عوض کنید.",
+    ] },
+  },
+  {
+    id: "tables-callouts", cat: "write", icon: "Table",
+    en: { title: "Tables, callouts and coloured highlights", steps: [
+      "Add a table with {Table} or [Alt+T]: pick its size on the grid. Type in the cells; Tab moves to the next cell, Enter goes down a row. Right-click a cell for rows, columns and alignment.",
+      "Callouts {MessageSquareQuote} show an icon and their type, or a title of your own written after the type: > [!todo] Before Friday.",
+      "Highlight with {Highlighter} or [Alt+H]. The small arrow beside it picks the colour; it stays until you pick another, so you can mark some parts blue and others pink. [Alt+Shift+H] moves to the next colour.",
+    ] },
+    fa: { title: "جدول، کال‌اوت و هایلایت رنگی", steps: [
+      "با {Table} یا [Alt+T] جدول بسازید: اندازه را روی شبکه انتخاب کنید. داخل خانه‌ها تایپ کنید؛ Tab به خانه بعد و Enter به ردیف پایین می‌رود. با راست‌کلیک روی یک خانه ردیف، ستون و چینش را عوض کنید.",
+      "کال‌اوت‌ها {MessageSquareQuote} آیکون و نوعشان را نشان می‌دهند، یا عنوانی که بعد از نوع بنویسید: > [!todo] تا جمعه.",
+      "با {Highlighter} یا [Alt+H] هایلایت کنید. فلش کوچک کنارش رنگ را انتخاب می‌کند و تا رنگ دیگری انتخاب نکنید می‌ماند؛ پس می‌توانید بخشی را آبی و بخشی را صورتی کنید. [Alt+Shift+H] به رنگ بعدی می‌رود.",
+    ] },
+  },
+  {
+    id: "navigate", cat: "write", icon: "ArrowLeftRight",
+    keys: ["nav-back", "nav-forward"],
+    en: { title: "Go back, switch tabs, choose the text width", steps: [
+      "The arrows at the start of the note header go back and forward through what you opened, like a web browser. The mouse's side buttons do the same.",
+      "Scroll the mouse wheel over the tabs to move through them. Rest the mouse on a tab to preview its note.",
+      "Readable line length keeps text in a centred column; turn it off from the note's {Ellipsis} menu for the full width, or set the column width in Settings › Editor.",
+    ] },
+    fa: { title: "برگشتن، جابه‌جایی بین تب‌ها، عرض متن", steps: [
+      "فلش‌های ابتدای سربرگ یادداشت مثل مرورگر وب بین چیزهایی که باز کرده‌اید عقب و جلو می‌روند. دکمه‌های کناری ماوس هم همین کار را می‌کنند.",
+      "چرخ ماوس را روی تب‌ها بچرخانید تا بینشان حرکت کنید. ماوس را روی یک تب نگه دارید تا پیش‌نمایش یادداشتش را ببینید.",
+      "طول خط خوانا متن را در ستونی وسط صفحه نگه می‌دارد؛ برای تمام عرض از منوی {Ellipsis} یادداشت خاموشش کنید، یا عرض ستون را در تنظیمات › ویرایشگر تنظیم کنید.",
+    ] },
+  },
+  {
     id: "links", cat: "write", icon: "Link",
     en: { title: "Link notes together", steps: [
       "Type [[ and pick a note to link it. Type @ to link a person from People.",
@@ -102,12 +148,12 @@ export const GUIDE: GuideTopic[] = [
     en: { title: "Search, tags and quick open", steps: [
       "Open Search {Search} or press [Ctrl+Shift+F]. Use tag:work, path:Projects, title:plan, \"exact words\" and -word to leave words out.",
       "Switch the search panel to Tags {Tags} to browse every #tag and the notes that use it.",
-      "Press [Ctrl+O] to jump to any note by name, and [Ctrl+K] for the command palette: every action in the app, searchable.",
+      "Press [Ctrl+O] to jump to any note by name, and [Ctrl+P] for the command palette: every action in the app, searchable.",
     ] },
     fa: { title: "جستجو، تگ‌ها و باز کردن سریع", steps: [
       "جستجو {Search} را باز کنید یا [Ctrl+Shift+F] را بزنید. از tag:work، path:Projects، title:plan، \"عبارت دقیق\" و -کلمه برای حذف کلمه استفاده کنید.",
       "پنل جستجو را روی تگ‌ها {Tags} بگذارید تا همه #تگ‌ها و یادداشت‌هایشان را ببینید.",
-      "با [Ctrl+O] به هر یادداشتی با نامش بروید و با [Ctrl+K] پالت فرمان را باز کنید: همه کارهای برنامه، قابل جستجو.",
+      "با [Ctrl+O] به هر یادداشتی با نامش بروید و با [Ctrl+P] پالت فرمان را باز کنید: همه کارهای برنامه، قابل جستجو.",
     ] },
   },
   {
