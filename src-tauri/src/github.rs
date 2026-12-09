@@ -50,7 +50,34 @@ const TREE_BATCH_BYTES: usize = 8 * 1024 * 1024;
 struct Account {
     token: String,
     login: String,
+    /// Set when the OAuth App gives expiring tokens (eight hours): the
+    /// refresh token gets a new pair without asking the person again.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    refresh: String,
+    /// Unix seconds when `token` stops working; 0 when it does not expire.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    expires_at: u64,
 }
+
+fn is_zero(n: &u64) -> bool {
+    *n == 0
+}
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
+/// Access token, refresh token and expiry from a token answer.
+fn token_answer(v: &Value) -> Option<(String, String, u64)> {
+    let token = v.get("access_token").and_then(|x| x.as_str()).filter(|t| !t.is_empty())?.to_string();
+    let refresh = v.get("refresh_token").and_then(|x| x.as_str()).unwrap_or("").to_string();
+    let expires_at = v.get("expires_in").and_then(|x| x.as_u64()).filter(|n| *n > 0).map_or(0, |n| now_secs() + n);
+    Some((token, refresh, expires_at))
+}
+
+/// Refresh this long before the token runs out, so a publish or sync that
+/// starts just before is not cut off half way.
+const REFRESH_MARGIN_SECS: u64 = 15 * 60;
 
 struct Pending {
     device_code: String,
@@ -119,10 +146,110 @@ fn save(app: &AppHandle, account: Option<&Account>) -> CmdResult<()> {
     Ok(())
 }
 
-/// The signed-in token, for sync runs.
+/// The signed-in token, renewed first when it is about to run out.
 pub(crate) fn github_token(app: &AppHandle, gh: &GitHub) -> Option<String> {
     load(app, gh);
-    gh.account.lock().ok()?.as_ref().map(|a| a.token.clone())
+    let mut slot = gh.account.lock().ok()?;
+    let a = slot.as_mut()?;
+    if a.expires_at != 0 && now_secs() + REFRESH_MARGIN_SECS >= a.expires_at && !a.refresh.is_empty() {
+        // A failed refresh here is not final (offline, say): keep the old
+        // token and let the request say what is wrong.
+        let _ = refresh_locked(app, a);
+    }
+    Some(a.token.clone())
+}
+
+/// What a refresh came to.
+enum Renew {
+    Done,
+    /// GitHub no longer accepts the sign-in: a new one is needed.
+    Gone,
+    /// Could not ask (offline, GitHub down): try again later.
+    Later,
+}
+
+/// Swap the refresh token for a new pair and save it. The account lock is
+/// held by the caller, so two requests never use the same (single use)
+/// refresh token.
+fn refresh_locked(app: &AppHandle, a: &mut Account) -> Renew {
+    let Some(client) = CLIENT_ID.filter(|c| !c.is_empty()) else { return Renew::Later };
+    if a.refresh.is_empty() {
+        return Renew::Gone;
+    }
+    // Device flow tokens refresh without the client secret.
+    let v = match form_post(TOKEN_URL, &[("client_id", client), ("grant_type", "refresh_token"), ("refresh_token", &a.refresh)]) {
+        Ok(v) => v,
+        Err(_) => return Renew::Later,
+    };
+    match token_answer(&v) {
+        Some((token, refresh, expires_at)) => {
+            a.token = token;
+            if !refresh.is_empty() {
+                a.refresh = refresh;
+            }
+            a.expires_at = expires_at;
+            let _ = save(app, Some(a));
+            Renew::Done
+        }
+        None => match v.get("error").and_then(|x| x.as_str()).unwrap_or("") {
+            "bad_refresh_token" | "unauthorized_client" | "incorrect_client_credentials" => Renew::Gone,
+            _ => Renew::Later,
+        },
+    }
+}
+
+/// Forget the sign-in, so the app shows "signed out" instead of a sign-in
+/// GitHub no longer takes.
+fn forget(app: &AppHandle, gh: &GitHub) {
+    if let Ok(mut slot) = gh.account.lock() {
+        *slot = None;
+    }
+    let _ = save(app, None);
+}
+
+/// A working API client and the signed-in user. When GitHub turns the token
+/// down (it ran out, or was replaced), the token is renewed once and the
+/// request tried again; if that cannot work, the sign-in is forgotten and
+/// `sync-signed-out` returned, so the app asks to sign in for real.
+pub(crate) fn github_api(app: &AppHandle, gh: &GitHub) -> CmdResult<(Api, Value)> {
+    let signed_out = || err("sync-signed-out", "sign in to GitHub first");
+    let token = github_token(app, gh).ok_or_else(signed_out)?;
+    let user = |t: &str| Api { token: t.to_string() }.req("GET", "/user").call();
+    let e = match user(&token) {
+        Ok(r) => return Ok((Api { token }, r.into_json::<Value>().unwrap_or(Value::Null))),
+        Err(e) => e,
+    };
+    match e {
+        ureq::Error::Status(401, _) => {}
+        ureq::Error::Status(code, r) => {
+            let body = r.into_string().unwrap_or_default();
+            return Err(err("site-github-failed", format!("{code} {}", body.chars().take(240).collect::<String>())));
+        }
+        ureq::Error::Transport(t) => return Err(err("sync-offline", t)),
+    }
+    // Turned down: renew, unless another request already did.
+    let renewed = {
+        let mut slot = gh.account.lock().map_err(internal)?;
+        match slot.as_mut() {
+            None => None,
+            Some(a) if a.token != token => Some(a.token.clone()),
+            Some(a) => match refresh_locked(app, a) {
+                Renew::Done => Some(a.token.clone()),
+                Renew::Later => return Err(err("sync-offline", "could not renew the GitHub sign-in")),
+                Renew::Gone => None,
+            },
+        }
+    };
+    if let Some(t) = renewed {
+        match user(&t) {
+            Ok(r) => return Ok((Api { token: t }, r.into_json::<Value>().unwrap_or(Value::Null))),
+            Err(ureq::Error::Status(401, _)) => {}
+            Err(ureq::Error::Transport(e)) => return Err(err("sync-offline", e)),
+            Err(ureq::Error::Status(code, _)) => return Err(err("site-github-failed", code)),
+        }
+    }
+    forget(app, gh);
+    Err(signed_out())
 }
 
 fn status(app: &AppHandle, gh: &GitHub) -> GitHubStatus {
@@ -194,8 +321,8 @@ pub fn github_wait(app: AppHandle, gh: State<'_, GitHub>) -> CmdResult<GitHubSta
             Err(e) if e.code == "github-offline" => continue,
             Err(e) => return Err(e),
         };
-        if let Some(t) = v.get("access_token").and_then(|x| x.as_str()) {
-            break t.to_string();
+        if let Some(t) = token_answer(&v) {
+            break t;
         }
         match v.get("error").and_then(|x| x.as_str()).unwrap_or("") {
             "authorization_pending" => {}
@@ -206,9 +333,10 @@ pub fn github_wait(app: AppHandle, gh: State<'_, GitHub>) -> CmdResult<GitHubSta
         }
     };
     *gh.pending.lock().map_err(internal)? = None;
+    let (token, refresh, expires_at) = token;
     let api = Api { token: token.clone() };
     let login = api.json("GET", "/user", None).ok().and_then(|u| u.get("login").and_then(|x| x.as_str()).map(str::to_string)).unwrap_or_default();
-    let account = Account { token, login };
+    let account = Account { token, login, refresh, expires_at };
     save(&app, Some(&account))?;
     *gh.account.lock().map_err(internal)? = Some(account);
     gh.loaded.store(true, Ordering::SeqCst);
@@ -314,8 +442,7 @@ fn blob_sha(bytes: &[u8]) -> String {
 /// NoSidian vault repositories in the signed-in account, for "use the vault
 /// from another device".
 pub(crate) fn list_vaults(app: &AppHandle, gh: &GitHub) -> CmdResult<Vec<RemoteVault>> {
-    let token = github_token(app, gh).ok_or_else(|| err("sync-signed-out", "not signed in to GitHub"))?;
-    let api = Api { token };
+    let (api, _) = github_api(app, gh)?;
     let mut out = Vec::new();
     for page in 1..=5 {
         let list = api.json("GET", &format!("/user/repos?affiliation=owner&per_page=100&sort=updated&page={page}"), None).map_err(crate::sync::from_remote)?;
@@ -369,8 +496,11 @@ impl GitHubRemote {
     /// it had to be made again (it was deleted on GitHub): the caller then
     /// forgets the last sync state, so nothing local is moved to the trash.
     pub(crate) fn open(app: &AppHandle, gh: &GitHub, config: &mut SyncConfig, root: &Path, device: &str) -> Result<(Self, bool), RemoteError> {
-        let token = github_token(app, gh).ok_or_else(|| RemoteError::new("signed-out", "not signed in to GitHub"))?;
-        let api = Api { token };
+        let (api, _) = github_api(app, gh).map_err(|e| match e.code {
+            "sync-offline" => RemoteError::new("offline", e.detail),
+            "sync-signed-out" => RemoteError::new("signed-out", e.detail),
+            _ => RemoteError::new("failed", e.detail),
+        })?;
         let existing = match config.github_repo.as_deref() {
             Some(full) => match api.json("GET", &format!("/repos/{full}"), None) {
                 Ok(v) => Some(v),
@@ -558,6 +688,18 @@ mod tests {
         assert_eq!(repo_slug("My Notes"), "nosidian-my-notes");
         assert_eq!(repo_slug("یادداشت‌ها"), "nosidian-vault");
         assert_eq!(repo_slug("Work (2026)"), "nosidian-work-2026");
+    }
+
+    #[test]
+    fn reads_expiring_and_lasting_tokens() {
+        let (t, r, at) = token_answer(&json!({ "access_token": "a", "refresh_token": "r", "expires_in": 28800 })).unwrap();
+        assert_eq!((t.as_str(), r.as_str()), ("a", "r"));
+        assert!(at >= now_secs() + 28_000);
+        assert_eq!(token_answer(&json!({ "access_token": "a" })).unwrap().2, 0);
+        assert!(token_answer(&json!({ "error": "authorization_pending" })).is_none());
+        // Files saved before refresh tokens still load.
+        let a: Account = serde_json::from_str(r#"{"token":"t","login":"me"}"#).unwrap();
+        assert_eq!((a.refresh.as_str(), a.expires_at), ("", 0));
     }
 
     #[test]

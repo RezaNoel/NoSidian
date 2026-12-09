@@ -53,4 +53,4 @@ How it talks to GitHub: the tree of the branch head is listed once per run; text
 
 Limits: GitHub warns above 50 MB per file and refuses 100 MB, and repositories should stay under about 1 GB. The size limit setting keeps big files on the device.
 
-The OAuth App needs the `repo` scope to make and write a private repository. The token is kept in the app config folder (`auth/github.json`) and only sent to api.github.com. Disconnect forgets it on the device; to revoke it, GitHub › Settings › Applications › Authorized OAuth Apps.
+The OAuth App needs the `repo` scope to make and write a private repository. The token is kept in the app config folder (`auth/github.json`) and only sent to api.github.com. If the OAuth App gives expiring tokens (GitHub's eight-hour tokens), the app keeps the refresh token too and renews the pair on its own, before it runs out or when GitHub turns it down, so one sign-in lasts; only when the refresh token itself is refused does the app show "signed out". Disconnect forgets it on the device; to revoke it, GitHub › Settings › Applications › Authorized OAuth Apps.
