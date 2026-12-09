@@ -314,3 +314,6 @@ fr:hl-orange
 fr:ns-color-accent
 fr:hl-pink
 fr:ns-align-center
+de:bm-kind-link
+pt-BR:bm-kind-link
+es:bm-kind-text
