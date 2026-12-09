@@ -1,12 +1,17 @@
 /// <reference types="vitest" />
 import { defineConfig } from "vite";
 import solid from "vite-plugin-solid";
+import { readFileSync } from "node:fs";
+
+const appVersion: string = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
 
 const host = process.env.TAURI_DEV_HOST;
 
 // `--mode web` builds the browser version (PWA) served at rezanoel.ir/nosidian/app/.
 export default defineConfig(({ mode }) => ({
   plugins: [solid()],
+  // The version number for the browser version, which has no Tauri getVersion.
+  define: { __APP_VERSION__: JSON.stringify(appVersion) },
   base: mode === "web" ? "/nosidian/app/" : "/",
   clearScreen: false,
   server: {

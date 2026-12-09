@@ -3,6 +3,7 @@
 import { Match, Show, Switch } from "solid-js";
 import { RefreshCw } from "lucide-solid";
 import { t } from "../i18n";
+import { isWeb } from "../web/env";
 import {
   checkForUpdate, dismissUpdate, installUpdate, installedVersion, updateBusy, updateCheckState,
   updateError, updateOpensPage, updateVersion, updatesSupported,
@@ -37,6 +38,7 @@ export function UpdateSettings() {
         <span>{t("update-check-title")}</span>
         <span class="muted update-row-status" aria-live="polite">
           <Switch fallback={installedVersion() ? t("update-installed", { version: installedVersion() }) : ""}>
+            <Match when={isWeb()}>{t("update-latest", { version: __APP_VERSION__ })}</Match>
             <Match when={!updatesSupported()}>{t("update-unsupported")}</Match>
             <Match when={state() === "checking"}>{t("update-checking")}</Match>
             <Match when={state() === "latest"}>{t("update-latest", { version: installedVersion() })}</Match>

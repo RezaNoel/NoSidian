@@ -28,6 +28,6 @@ if (root) {
 if (isWeb()) {
   watchStaleBuild();
   if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => { void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: "none" }).catch(() => undefined); });
+    window.addEventListener("load", () => { void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js?v=${__APP_VERSION__}`, { updateViaCache: "none" }).catch(() => undefined); });
   }
 }
