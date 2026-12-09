@@ -33,6 +33,7 @@ import { CommandPalette, QuickSwitcher } from "./components/Palette";
 import { SettingsWindow } from "./components/settings/SettingsWindow";
 import { promptNewFolder, promptNewNote } from "./components/FileTree";
 import { bindPrompts, installHotkeys } from "./state/commands";
+import { installHistoryButtons } from "./state/history";
 import { applyPrefsToDocument, pref } from "./state/prefs";
 const TutorialWelcome = lazy(() => import("./components/settings/learn").then((m) => ({ default: m.TutorialWelcome })));
 import { enabledModules } from "./state/modules";
@@ -56,6 +57,7 @@ export function App() {
 
   createEffect(() => applyPrefsToDocument());
   onCleanup(installHotkeys());
+  onCleanup(installHistoryButtons());
   installContextMenuGuard();
   installSelectEnhancer();
   installUiSounds();

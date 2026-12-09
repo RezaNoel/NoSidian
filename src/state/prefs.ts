@@ -12,6 +12,12 @@ export interface Prefs {
   startup: StartupScreen;
   editorDefaultMode: DefaultMode;
   readableLine: boolean;
+  /** Width of the text column when readableLine is on, in pixels. */
+  lineWidth: number;
+  /** Highlight colour for the next highlights ("" = the plain ==highlight==). */
+  highlightColor: string;
+  /** Note style parts picked from other styles and extra touches, on top of typeStyle (see core/typeStyles.ts). */
+  noteStyleMix: Record<string, string>;
   lineNumbers: boolean;
   autopair: boolean;
   tabSize: number;
@@ -85,6 +91,9 @@ export const DEFAULT_PREFS: Prefs = {
   startup: "last",
   editorDefaultMode: "split",
   readableLine: true,
+  lineWidth: 760,
+  highlightColor: "",
+  noteStyleMix: {},
   lineNumbers: false,
   autopair: true,
   tabSize: 4,
@@ -138,6 +147,7 @@ const LIMITS: Partial<Record<keyof Prefs, [number, number]>> = {
   tabSize: [2, 8],
   fontSize: [11, 26],
   lineHeight: [1.2, 2.4],
+  lineWidth: [480, 1400],
 };
 
 const ENUMS: Partial<Record<keyof Prefs, readonly string[]>> = {
@@ -191,8 +201,8 @@ export function resetPref(key: keyof Prefs): void {
 /** Editor typography preferences as CSS variables on <html>. */
 export function applyPrefsToDocument(root: HTMLElement = document.documentElement): void {
   root.style.setProperty("--editor-font-size", `${pref("fontSize")}px`);
-  applyTypeStyle(pref("typeStyle"), root);
+  applyTypeStyle(pref("typeStyle"), root, pref("noteStyleMix"));
   root.style.setProperty("--font-editor", pref("editorFont") ? resolveUiFontStack(pref("editorFont")) : "var(--font-note, var(--font-ui))");
   root.style.setProperty("--editor-line-height", String(pref("lineHeight")));
-  root.style.setProperty("--editor-max-width", pref("readableLine") ? "760px" : "none");
+  root.style.setProperty("--editor-max-width", pref("readableLine") ? `${pref("lineWidth")}px` : "none");
 }

@@ -2908,6 +2908,80 @@ export interface MessageArgs {
   "music-repeat-one": undefined;
   "music-repeat-off": undefined;
   "accent-theme-fixed-matrix": undefined;
+  "menu-filter": undefined;
+  "menu-filter-none": undefined;
+  "hl-yellow": undefined;
+  "hl-green": undefined;
+  "hl-blue": undefined;
+  "hl-pink": undefined;
+  "hl-purple": undefined;
+  "hl-orange": undefined;
+  "hl-red": undefined;
+  "hl-now": { color: string | number };
+  "hl-pick": undefined;
+  "hl-next": undefined;
+  "fmt-comment": undefined;
+  "fmt-toggle-task": undefined;
+  "nav-back": undefined;
+  "nav-forward": undefined;
+  "nav-history": undefined;
+  "cmd-readable-line": undefined;
+  "table-header-cell": { col: string | number };
+  "table-cell": { col: string | number; row: string | number };
+  "table-edit-text": undefined;
+  "table-new": undefined;
+  "table-new-hint": undefined;
+  "table-size": { cols: string | number; rows: string | number };
+  "table-columns": undefined;
+  "table-rows": undefined;
+  "table-insert": undefined;
+  "tab-preview-empty": undefined;
+  "editor-readable-hint": undefined;
+  "editor-line-width": undefined;
+  "ns-customize": undefined;
+  "ns-mix-hint": undefined;
+  "ns-part-headingFont": undefined;
+  "ns-part-bodyFont": undefined;
+  "ns-part-headings": undefined;
+  "ns-part-lists": undefined;
+  "ns-part-quotes": undefined;
+  "ns-same": { name: string | number };
+  "ns-heading-color": undefined;
+  "ns-color-style": undefined;
+  "ns-color-accent": undefined;
+  "ns-color-text": undefined;
+  "ns-heading-align": undefined;
+  "ns-align-style": undefined;
+  "ns-align-start": undefined;
+  "ns-align-center": undefined;
+  "ns-quote-look": undefined;
+  "ns-quote-style": undefined;
+  "ns-quote-bar": undefined;
+  "ns-quote-box": undefined;
+  "ns-quote-italic": undefined;
+  "ns-bullet": undefined;
+  "ns-auto": undefined;
+  "ns-reset": undefined;
+  "ns-preview": undefined;
+  "ns-sample-text": undefined;
+  "ns-sample-sub": undefined;
+  "ns-sample-item2": undefined;
+  "ns-sample-quote": undefined;
+  "props-link-note": undefined;
+  "props-change-link": undefined;
+  "prop-type-links": undefined;
+  "hotkeys-group-editor": undefined;
+  "hotkeys-group-editor-hint": undefined;
+  "hotkeys-group-app": undefined;
+  "pdf-tools": undefined;
+  "pdf-tool-select": undefined;
+  "pdf-tool-highlight": undefined;
+  "pdf-tool-draw": undefined;
+  "pdf-tool-text": undefined;
+  "pdf-tool-erase": undefined;
+  "pdf-marks": undefined;
+  "pdf-marks-empty": undefined;
+  "pdf-mark-delete": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -5819,5 +5893,79 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "music-repeat-all",
   "music-repeat-one",
   "music-repeat-off",
-  "accent-theme-fixed-matrix"
+  "accent-theme-fixed-matrix",
+  "menu-filter",
+  "menu-filter-none",
+  "hl-yellow",
+  "hl-green",
+  "hl-blue",
+  "hl-pink",
+  "hl-purple",
+  "hl-orange",
+  "hl-red",
+  "hl-now",
+  "hl-pick",
+  "hl-next",
+  "fmt-comment",
+  "fmt-toggle-task",
+  "nav-back",
+  "nav-forward",
+  "nav-history",
+  "cmd-readable-line",
+  "table-header-cell",
+  "table-cell",
+  "table-edit-text",
+  "table-new",
+  "table-new-hint",
+  "table-size",
+  "table-columns",
+  "table-rows",
+  "table-insert",
+  "tab-preview-empty",
+  "editor-readable-hint",
+  "editor-line-width",
+  "ns-customize",
+  "ns-mix-hint",
+  "ns-part-headingFont",
+  "ns-part-bodyFont",
+  "ns-part-headings",
+  "ns-part-lists",
+  "ns-part-quotes",
+  "ns-same",
+  "ns-heading-color",
+  "ns-color-style",
+  "ns-color-accent",
+  "ns-color-text",
+  "ns-heading-align",
+  "ns-align-style",
+  "ns-align-start",
+  "ns-align-center",
+  "ns-quote-look",
+  "ns-quote-style",
+  "ns-quote-bar",
+  "ns-quote-box",
+  "ns-quote-italic",
+  "ns-bullet",
+  "ns-auto",
+  "ns-reset",
+  "ns-preview",
+  "ns-sample-text",
+  "ns-sample-sub",
+  "ns-sample-item2",
+  "ns-sample-quote",
+  "props-link-note",
+  "props-change-link",
+  "prop-type-links",
+  "hotkeys-group-editor",
+  "hotkeys-group-editor-hint",
+  "hotkeys-group-app",
+  "pdf-tools",
+  "pdf-tool-select",
+  "pdf-tool-highlight",
+  "pdf-tool-draw",
+  "pdf-tool-text",
+  "pdf-tool-erase",
+  "pdf-marks",
+  "pdf-marks-empty",
+  "pdf-mark-delete"
 ];

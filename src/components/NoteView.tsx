@@ -1,6 +1,6 @@
 // The open note: header (path, title, star, view mode) and the editor/reader panes.
 import { For, Match, Show, Switch, createMemo, lazy } from "solid-js";
-import { BookOpen, Columns2, Ellipsis, GitMerge, Kanban, SquarePen, Star, Workflow } from "lucide-solid";
+import { ArrowLeft, ArrowRight, BookOpen, Columns2, Ellipsis, GitMerge, Kanban, SquarePen, Star, Workflow } from "lucide-solid";
 import { groupConflicts } from "../core/merge";
 import { t } from "../i18n";
 import { rovingKeydown } from "../a11y/roving";
@@ -14,7 +14,7 @@ import { Reader } from "./Reader";
 import { hasTitleBar } from "./TitleBar";
 import { setNoteSource } from "../a11y/voice";
 import { contents } from "../state/vault";
-import { pref } from "../state/prefs";
+import { pref, setPref } from "../state/prefs";
 import { enabledModules } from "../state/modules";
 import { settings } from "../state/settings";
 import { isAppView, openView, tabTitle } from "../state/views";
@@ -27,7 +27,9 @@ import { KanbanView } from "./KanbanView";
 import { MindmapView } from "./MindmapView";
 import { StartPage } from "./StartPage";
 import { AppViewHost } from "./AppViewHost";
-import { FormatBar } from "./FormatBar";
+import { FormatBar, withKey } from "./FormatBar";
+import { canGoBack, canGoForward, goBack, goForward } from "../state/history";
+import { TableDialog } from "./TableDialog";
 import { Properties } from "./Properties";
 import { MediaNoteHero } from "./media/MediaNoteHero";
 import { PersonNoteHero } from "./people/PersonNoteHero";
@@ -85,7 +87,8 @@ function noteMenu(e: MouseEvent, path: string) {
   ] : [];
   openMenu({ clientX: rtl ? r.left : r.right - 240, clientY: r.bottom + 4 }, [
     ...phone,
-    { label: t("slides-present"), sep: phone.length > 0, run: () => setSlidesFor(path) },
+    { label: t("editor-readable"), checked: pref("readableLine"), sep: phone.length > 0, run: () => setPref("readableLine", !pref("readableLine")) },
+    { label: t("slides-present"), sep: true, run: () => setSlidesFor(path) },
     { label: t("export-md"), run: () => void exportMarkdown(path) },
     { label: t("export-html"), run: () => void exportHtml(path) },
     { label: t("export-print"), run: () => void printNote(path) },
@@ -102,6 +105,7 @@ function NoteBody(props: { path: string }) {
   return (
     <>
       <header class="note-header">
+        <Show when={!isMobile()}><NavButtons /></Show>
         <div class="note-heading">
           <Show when={folder}><span class="note-crumbs" dir="auto">{folder.split("/").join(" / ")}</span></Show>
           <h1 class="note-title" dir="auto">{noteTitle(path)}</h1>
@@ -150,6 +154,17 @@ function NoteBody(props: { path: string }) {
   );
 }
 
+/** Back and forward through what was opened, like a browser. */
+export function NavButtons() {
+  const back = withKey(t("nav-back"), "nav-back"), fwd = withKey(t("nav-forward"), "nav-forward");
+  return (
+    <div class="nav-btns" role="group" aria-label={t("nav-history")}>
+      <button class="icon-btn" disabled={!canGoBack()} title={back} aria-label={t("nav-back")} onClick={goBack}><ArrowLeft class="flip-rtl" /></button>
+      <button class="icon-btn" disabled={!canGoForward()} title={fwd} aria-label={t("nav-forward")} onClick={goForward}><ArrowRight class="flip-rtl" /></button>
+    </div>
+  );
+}
+
 /** A note with versions from another device waiting to be settled. */
 function ConflictBanner(props: { path: string }) {
   const group = createMemo(() => groupConflicts(tree.notes.map((n) => n.path)).find((g) => g.original === props.path || g.copies.some((c) => c.path === props.path)));
@@ -181,6 +196,7 @@ export function NoteView() {
       <Show when={activePath()} keyed fallback={<StartPage />}>
         {(path) => (isAppView(path) ? <AppViewHost path={path} /> : <NoteBody path={path} />)}
       </Show>
+      <TableDialog />
     </section>
   );
 }

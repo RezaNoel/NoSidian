@@ -95,11 +95,42 @@ export const TYPE_STYLES: TypeStyle[] = [
 
 export const typeStyle = (id: string): TypeStyle => TYPE_STYLES.find((x) => x.id === id) ?? TYPE_STYLES[0];
 
-/** Every variable any style sets, so switching style clears the old ones. */
-const ALL_VARS = [...new Set(TYPE_STYLES.flatMap((x) => Object.keys(x.vars)))];
+/** The parts of a style that can be taken from another style. */
+export type StylePart = "headingFont" | "bodyFont" | "headings" | "lists" | "quotes";
+export const STYLE_PARTS: StylePart[] = ["headingFont", "bodyFont", "headings", "lists", "quotes"];
+/** Extra touches on top of any style. */
+export const STYLE_TOUCHES = {
+  headingColor: ["", "accent", "text"],
+  headingAlign: ["", "start", "center"],
+  bullet: ["", "•", "–", "▪", "◦", "›", "→", "◆"],
+  quoteLook: ["", "bar", "box", "italic"],
+} as const;
 
-export function applyTypeStyle(id: string, root: HTMLElement): void {
-  const s = typeStyle(id);
+const partOf = (k: string): StylePart => (/^--h(\d|-)/.test(k) ? "headings" : k.startsWith("--bullet") ? "lists" : k.startsWith("--quote") ? "quotes" : "bodyFont");
+
+/** The style with the mix applied: parts from other styles, then the extra touches. */
+export function mixedStyle(id: string, mix: Record<string, string> = {}): TypeStyle {
+  const base = typeStyle(id);
+  const from = (part: StylePart) => (mix[part] && TYPE_STYLES.some((x) => x.id === mix[part]) ? typeStyle(mix[part]) : base);
+  const vars: Record<string, string> = {};
+  for (const part of ["headings", "lists", "quotes", "bodyFont"] as StylePart[]) {
+    for (const [k, v] of Object.entries(from(part).vars)) if (partOf(k) === part) vars[k] = v;
+  }
+  if (mix.headingColor === "accent") { vars["--h-color"] = "var(--accent)"; vars["--h1-color"] = "var(--accent)"; vars["--h2-color"] = "var(--accent)"; }
+  if (mix.headingColor === "text") { vars["--h-color"] = "var(--text-primary)"; vars["--h1-color"] = "var(--text-primary)"; vars["--h2-color"] = "var(--text-primary)"; }
+  if (mix.headingAlign === "center" || mix.headingAlign === "start") { vars["--h1-align"] = mix.headingAlign; vars["--h2-align"] = mix.headingAlign; }
+  if (mix.bullet && (STYLE_TOUCHES.bullet as readonly string[]).includes(mix.bullet)) vars["--bullet"] = `'${mix.bullet}'`;
+  if (mix.quoteLook === "bar") Object.assign(vars, { "--quote-border": "3px solid var(--accent)", "--quote-bg": "transparent", "--quote-style": "normal", "--quote-radius": "0" });
+  if (mix.quoteLook === "box") Object.assign(vars, { "--quote-border": "0", "--quote-bg": "var(--accent-soft)", "--quote-radius": "10px", "--quote-style": "normal" });
+  if (mix.quoteLook === "italic") Object.assign(vars, { "--quote-border": "0", "--quote-bg": "transparent", "--quote-style": "italic", "--quote-size": "1.1em" });
+  return { id: base.id, heading: from("headingFont").heading, body: from("bodyFont").body, vars };
+}
+
+/** Every variable any style sets, so switching style clears the old ones. */
+const ALL_VARS = [...new Set([...TYPE_STYLES.flatMap((x) => Object.keys(x.vars)), "--h-color", "--h1-color", "--h2-color", "--h1-align", "--h2-align", "--bullet", "--quote-border", "--quote-bg", "--quote-style", "--quote-radius", "--quote-size"])];
+
+export function applyTypeStyle(id: string, root: HTMLElement, mix: Record<string, string> = {}): void {
+  const s = mixedStyle(id, mix);
   root.dataset.typeStyle = s.id;
   for (const k of ALL_VARS) root.style.removeProperty(k);
   for (const [k, v] of Object.entries(s.vars)) root.style.setProperty(k, v);

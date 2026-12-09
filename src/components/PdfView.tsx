@@ -2,7 +2,8 @@
 // width, page jump, thumbnails and outline, search, reading tints, and tools
 // that turn a selection into a quote note or a flashcard.
 import { For, Show, createEffect, createSignal, on, onCleanup, onMount } from "solid-js";
-import { BookmarkPlus, Brain, ChevronLeft, ChevronRight, Link2, MoveHorizontal, PanelLeft, Quote, Search, ZoomIn, ZoomOut } from "lucide-solid";
+import { BookmarkPlus, Brain, ChevronLeft, ChevronRight, Eraser, Highlighter, Link2, MousePointer2, MoveHorizontal, PanelLeft, PenLine, Quote, Search, Type, ZoomIn, ZoomOut } from "lucide-solid";
+import { PageAnnots, PdfTools, colorMenu, highlightSelection, markAt, marksOf, removeMark, type PdfTool } from "./PdfAnnots";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import { t } from "../i18n";
 import { backend } from "../backend";
@@ -34,7 +35,8 @@ export function PdfView(props: { path: string }) {
   const [page, setPage] = createSignal(pdfPages[props.path] ?? 1);
   const [scale, setScale] = createSignal(1.2);
   const [tint, setTint] = createSignal<Tint>("none");
-  const [side, setSide] = createSignal<"none" | "thumbs" | "outline">("none");
+  const [side, setSide] = createSignal<"none" | "thumbs" | "outline" | "marks">("none");
+  const [tool, setTool] = createSignal<PdfTool>("select");
   const [outline, setOutline] = createSignal<OutlineItem[]>([]);
   const [query, setQuery] = createSignal("");
   const [hits, setHits] = createSignal<number[]>([]);
@@ -87,7 +89,7 @@ export function PdfView(props: { path: string }) {
 
   async function renderPage(n: number) {
     const pdf = doc();
-    const host = scroller?.querySelector<HTMLElement>(`[data-page="${n}"]`);
+    const host = scroller?.querySelector<HTMLElement>(`[data-page="${n}"] .pdf-render`);
     if (!pdf || !host || rendered.get(n) === scale()) return;
     const s = scale();
     rendered.set(n, s);
@@ -224,6 +226,9 @@ export function PdfView(props: { path: string }) {
         <button class="icon-btn" title={t("pdf-zoom-in")} aria-label={t("pdf-zoom-in")} onClick={() => zoom(1.15)}><ZoomIn /></button>
         <button class="icon-btn" title={t("pdf-fit-width")} aria-label={t("pdf-fit-width")} onClick={fitWidth}><MoveHorizontal /></button>
         <span class="tb-sep" />
+        <PdfTools tool={tool()} setTool={setTool} onHighlight={() => { if (highlightSelection(props.path, scroller)) setTool("select"); }}
+          icons={{ select: () => <MousePointer2 />, highlight: () => <Highlighter />, draw: () => <PenLine />, text: () => <Type />, erase: () => <Eraser /> }} />
+        <span class="tb-sep" />
         <form class="pdf-search" role="search" onSubmit={(e) => { e.preventDefault(); void search(); }}>
           <Search aria-hidden="true" />
           <input type="search" placeholder={t("pdf-search")} aria-label={t("pdf-search")} value={query()} onInput={(e) => setQuery(e.currentTarget.value)} onKeyDown={(e) => { if (e.key === "Enter" && hits().length && e.shiftKey) { e.preventDefault(); nextHit(-1); } }} />
@@ -249,7 +254,26 @@ export function PdfView(props: { path: string }) {
             <div class="segmented compact" role="tablist">
               <button role="tab" aria-selected={side() === "thumbs"} onClick={() => setSide("thumbs")}>{t("pdf-thumbs")}</button>
               <button role="tab" aria-selected={side() === "outline"} onClick={() => setSide("outline")}>{t("pdf-outline")}</button>
+              <button role="tab" aria-selected={side() === "marks"} onClick={() => setSide("marks")}>{t("pdf-marks")}</button>
             </div>
+            <Show when={side() === "marks"}>
+              <Show when={marksOf(props.path).length} fallback={<p class="empty sm">{t("pdf-marks-empty")}</p>}>
+                <ul class="pdf-marks">
+                  <For each={[...marksOf(props.path)].sort((a, b) => a.page - b.page || (a.rects?.[0]?.[1] ?? a.y ?? a.points?.[0]?.[1] ?? 0) - (b.rects?.[0]?.[1] ?? b.y ?? b.points?.[0]?.[1] ?? 0))}>
+                    {(m) => (
+                      <li class="pdf-mark-row">
+                        <button class="list-row" onClick={() => goTo(m.page)}>
+                          <span class="hl-dot" style={{ background: m.color }} aria-hidden="true" />
+                          <span class="list-title" dir="auto">{m.text || t(m.kind === "ink" ? "pdf-tool-draw" : "pdf-tool-text")}</span>
+                          <span class="count">{m.page}</span>
+                        </button>
+                        <button class="icon-btn xs" aria-label={t("pdf-mark-delete")} title={t("pdf-mark-delete")} onClick={() => removeMark(props.path, m.id)}><Eraser /></button>
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              </Show>
+            </Show>
             <Show when={side() === "thumbs"}>
               <ol class="pdf-thumbs">
                 <For each={Array.from({ length: pageCount() }, (_, i) => i + 1)}>
@@ -266,12 +290,24 @@ export function PdfView(props: { path: string }) {
             </Show>
           </aside>
         </Show>
-        <div ref={scroller} class="pdf-pages" tabIndex={0} aria-label={t("pdf-label", { name: props.path.split("/").pop()! })} onScroll={onScroll}>
+        <div ref={scroller} class="pdf-pages" tabIndex={0} aria-label={t("pdf-label", { name: props.path.split("/").pop()! })} onScroll={onScroll}
+          // With the highlight tool on, selecting text highlights it straight away.
+          onMouseUp={() => { if (tool() === "highlight") queueMicrotask(() => highlightSelection(props.path, scroller)); }}
+          onContextMenu={(e) => {
+            const box = (e.target as HTMLElement).closest<HTMLElement>("[data-page]");
+            if (!box || window.getSelection()?.toString()) return;
+            const r = box.getBoundingClientRect();
+            const m = markAt(props.path, Number(box.dataset.page), (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+            if (m) colorMenu(e, props.path, m);
+          }}>
           <Show when={!error()} fallback={<p class="empty">{t("pdf-error")}</p>}>
             <Show when={doc()} fallback={<p class="empty">{t("pdf-loading")}</p>}>
               <For each={sizes}>
                 {(sz, i) => (
-                  <div class="pdf-page-box" data-page={i() + 1} role="region" aria-label={t("pdf-page-of", { page: i() + 1, total: pageCount() })} style={{ width: `${sz.w * scale()}px`, height: `${sz.h * scale()}px` }} />
+                  <div class="pdf-page-box" data-page={i() + 1} role="region" aria-label={t("pdf-page-of", { page: i() + 1, total: pageCount() })} style={{ width: `${sz.w * scale()}px`, height: `${sz.h * scale()}px` }}>
+                    <div class="pdf-render" />
+                    <PageAnnots path={props.path} page={i() + 1} tool={tool()} />
+                  </div>
                 )}
               </For>
             </Show>

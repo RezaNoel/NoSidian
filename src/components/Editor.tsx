@@ -2,7 +2,7 @@
 // lines get their own direction, and the theme follows the app tokens.
 import { createEffect, createRoot, onCleanup, onMount } from "solid-js";
 import { peoplePaths } from "../state/people";
-import { Compartment, EditorState, type Extension } from "@codemirror/state";
+import { Compartment, EditorSelection, EditorState, type Extension } from "@codemirror/state";
 import { autocompletion, closeBrackets, closeBracketsKeymap, type Completion, type CompletionContext } from "@codemirror/autocomplete";
 import { foldGutter, foldKeymap, indentUnit } from "@codemirror/language";
 import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, placeholder } from "@codemirror/view";
@@ -11,13 +11,15 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
 import { tags as tg } from "@lezer/highlight";
-import { t } from "../i18n";
+import { t, type MessageKey } from "../i18n";
 import { noteTitle } from "../lib/markdown";
 import { contents, markdownPaths, setContent, indexRev, tree } from "../state/vault";
 import { backend } from "../backend";
 import { formatDailyName } from "../lib/dates";
 import { createResource } from "solid-js";
-import { pref } from "../state/prefs";
+import { pref, setPref } from "../state/prefs";
+import { toast } from "../state/ui";
+import { bindTableTarget, openTableDialog } from "./TableDialog";
 import { embedDroppedFiles, hasOsFiles } from "../state/dropFiles";
 import { livePreview, sourceLines } from "./livePreview";
 import { followLink } from "./Reader";
@@ -43,7 +45,10 @@ const theme = EditorView.theme({
   ".cm-cursor": { borderInlineStartColor: "var(--accent)", borderInlineStartWidth: "2px" },
   ".cm-activeLine": { backgroundColor: "var(--active-line)" },
   "&:not(.cm-focused) .cm-activeLine": { backgroundColor: "transparent" },
-  "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": { backgroundColor: "var(--accent-soft) !important" },
+  ".cm-selectionBackground": { backgroundColor: "color-mix(in srgb, var(--accent) 22%, transparent) !important" },
+  "&.cm-focused .cm-selectionBackground": { backgroundColor: "var(--selection) !important" },
+  // Drawn over the lines, so code blocks, callouts and the active line never hide it.
+  ".cm-selectionLayer": { zIndex: "1 !important", pointerEvents: "none" },
   ".cm-searchMatch": { backgroundColor: "var(--accent-soft)", outline: "1px solid var(--accent-border)" },
   ".cm-panels": { backgroundColor: "var(--bg-modal)", color: "var(--text-primary)", borderColor: "var(--border)" },
   ".cm-placeholder": { color: "var(--text-muted)" },
@@ -108,7 +113,7 @@ function tagSource(ctx: CompletionContext) {
 const SLASH: [string, string][] = [
   ["h1", "# "], ["h2", "## "], ["h3", "### "], ["list", "- "], ["numbered", "1. "], ["task", "- [ ] "], ["quote", "> "],
   ["callout", "> [!note] "], ["code", "```\n\n```"], ["math", "$$\n\n$$"], ["mermaid", "```mermaid\ngraph TD\n  A --> B\n```"],
-  ["table", "| A | B |\n| --- | --- |\n|  |  |"], ["divider", "---\n"], ["card", " :: "], ["cloze", "==text=="],
+  ["divider", "---\n"], ["card", " :: "], ["cloze", "==text=="],
 ];
 function slashSource(ctx: CompletionContext) {
   const m = ctx.matchBefore(/(?:^|\s)\/[\w-]*$/);
@@ -116,39 +121,81 @@ function slashSource(ctx: CompletionContext) {
   const from = m.from + m.text.indexOf("/");
   const options: Completion[] = [
     ...SLASH.map(([id, text]) => ({ label: `/${id}`, detail: t(`slash-${id}` as "slash-h1"), apply: text, type: "function" })),
-    { label: "/date", detail: t("slash-date"), apply: () => formatDailyName(new Date(), "YYYY-MM-DD"), type: "function" },
-  ].map((o) => typeof o.apply === "function" ? { ...o, apply: (o.apply as () => string)() } : o);
+    { label: "/date", detail: t("slash-date"), apply: formatDailyName(new Date(), "YYYY-MM-DD"), type: "function" },
+    { label: "/table", detail: t("slash-table"), type: "function", apply: (view: EditorView, _c: Completion, from: number, to: number) => {
+      view.dispatch({ changes: { from, to, insert: "" } });
+      openTableDialog();
+    } },
+  ];
   return { from, options, validFor: /^\/[\w-]*$/ };
 }
 
-// ---------- Formatting commands (toolbar, palette) ----------
-export type FormatKind = "bold" | "italic" | "strike" | "highlight" | "code" | "link" | "wikilink" | "h1" | "h2" | "h3" | "list" | "numbered" | "task" | "quote" | "codeblock" | "math" | "table" | "callout" | "divider";
+// ---------- Formatting commands (toolbar, palette, shortcuts) ----------
+export type FormatKind = "bold" | "italic" | "strike" | "highlight" | "code" | "comment" | "link" | "wikilink" | "h1" | "h2" | "h3" | "list" | "numbered" | "task" | "toggle-task" | "quote" | "codeblock" | "math" | "table" | "callout" | "divider";
 const WRAP: Partial<Record<FormatKind, [string, string]>> = {
-  bold: ["**", "**"], italic: ["*", "*"], strike: ["~~", "~~"], highlight: ["==", "=="], code: ["`", "`"], link: ["[", "](url)"], wikilink: ["[[", "]]"],
+  bold: ["**", "**"], italic: ["*", "*"], strike: ["~~", "~~"], code: ["`", "`"], comment: ["%%", "%%"], link: ["[", "](url)"], wikilink: ["[[", "]]"],
 };
 const PREFIX: Partial<Record<FormatKind, string>> = { h1: "# ", h2: "## ", h3: "### ", list: "- ", numbered: "1. ", task: "- [ ] ", quote: "> ", callout: "> [!note] " };
-const BLOCK: Partial<Record<FormatKind, string>> = { codeblock: "```\n$\n```", math: "$$\n$\n$$", table: "| A | B |\n| --- | --- |\n| $ |  |", divider: "\n---\n$" };
+const BLOCK: Partial<Record<FormatKind, string>> = { codeblock: "```\n$\n```", math: "$$\n$\n$$", divider: "\n---\n$" };
+/** The block markers a line can start with (after its indent). */
+const LINE_PREFIX = /^(#{1,6} |[-*+] \[[ xX]\] |[-*+] |\d+\. |> \[![\w-]+\][+-]? ?|> )/;
+
+/** Selected line numbers, each once. */
+function selectedLines(view: EditorView): number[] {
+  const lines = new Set<number>();
+  for (const r of view.state.selection.ranges) for (let l = view.state.doc.lineAt(r.from).number; l <= view.state.doc.lineAt(r.to).number; l++) lines.add(l);
+  return [...lines].sort((a, b) => a - b);
+}
+
+/** Apply line changes and move every cursor past what was inserted, so typing goes after the new marker. */
+function dispatchLineChanges(view: EditorView, changes: { from: number; to: number; insert: string }[]) {
+  const cs = view.state.changes(changes);
+  view.dispatch({ changes: cs, selection: view.state.selection.map(cs, 1), userEvent: "input.format" });
+}
 
 export function applyFormat(kind: FormatKind): boolean {
   const view = activeView;
   if (!view) return false;
+  if (kind === "highlight") return applyHighlight();
+  if (kind === "table") { openTableDialog(); return true; }
   const wrap = WRAP[kind], prefix = PREFIX[kind], block = BLOCK[kind];
   if (wrap) {
     view.dispatch(view.state.changeByRange((r) => {
       const sel = view.state.sliceDoc(r.from, r.to);
       const on = sel.startsWith(wrap[0]) && sel.endsWith(wrap[1]) && sel.length >= wrap[0].length + wrap[1].length;
+      // The marks may sit just outside the selection (a word that is already bold).
+      const outer = !on && view.state.sliceDoc(r.from - wrap[0].length, r.from) === wrap[0] && view.state.sliceDoc(r.to, r.to + wrap[1].length) === wrap[1] && wrap[0] !== "[";
+      if (outer) {
+        return { changes: [{ from: r.from - wrap[0].length, to: r.from, insert: "" }, { from: r.to, to: r.to + wrap[1].length, insert: "" }], range: EditorSelection.range(r.from - wrap[0].length, r.to - wrap[0].length) };
+      }
       const insert = on ? sel.slice(wrap[0].length, sel.length - wrap[1].length) : wrap[0] + sel + wrap[1];
-      return { changes: { from: r.from, to: r.to, insert }, range: { anchor: on ? r.from : r.from + wrap[0].length, head: on ? r.from + insert.length : r.from + wrap[0].length + sel.length } as never };
+      // [text](url): with text selected, select "url" so it can be typed over.
+      if (!on && kind === "link" && sel) return { changes: { from: r.from, to: r.to, insert }, range: EditorSelection.range(r.from + sel.length + 3, r.from + sel.length + 6) };
+      return { changes: { from: r.from, to: r.to, insert }, range: EditorSelection.range(on ? r.from : r.from + wrap[0].length, on ? r.from + insert.length : r.from + wrap[0].length + sel.length) };
+    }));
+  } else if (kind === "toggle-task") {
+    // Like Obsidian's Ctrl+L: make the line a task, then tick and untick it.
+    dispatchLineChanges(view, selectedLines(view).map((n) => {
+      const line = view.state.doc.line(n);
+      const indent = /^\s*/.exec(line.text)![0];
+      const rest = line.text.slice(indent.length);
+      const box = /^[-*+] \[([ xX])\] /.exec(rest);
+      if (box) return { from: line.from + indent.length + 3, to: line.from + indent.length + 4, insert: box[1] === " " ? "x" : " " };
+      const cur = LINE_PREFIX.exec(rest)?.[0] ?? "";
+      return { from: line.from + indent.length, to: line.from + indent.length + cur.length, insert: "- [ ] " };
     }));
   } else if (prefix) {
-    const lines = new Set<number>();
-    for (const r of view.state.selection.ranges) for (let l = view.state.doc.lineAt(r.from).number; l <= view.state.doc.lineAt(r.to).number; l++) lines.add(l);
-    const changes = [...lines].map((n) => {
+    const nums = selectedLines(view);
+    // Every line already has this marker: take it off; otherwise put it on all of them.
+    const has = (n: number) => { const tx = view.state.doc.line(n).text; return (LINE_PREFIX.exec(tx.trimStart())?.[0] ?? "") === prefix; };
+    const off = nums.every(has);
+    dispatchLineChanges(view, nums.map((n, i) => {
       const line = view.state.doc.line(n);
-      const cur = /^(#{1,6} |[-*+] \[[ xX]\] |[-*+] |\d+\. |> \[![\w-]+\] |> )/.exec(line.text)?.[0] ?? "";
-      return { from: line.from, to: line.from + cur.length, insert: cur === prefix ? "" : prefix };
-    });
-    view.dispatch({ changes });
+      const indent = /^\s*/.exec(line.text)![0];
+      const cur = LINE_PREFIX.exec(line.text.slice(indent.length))?.[0] ?? "";
+      const insert = off ? "" : kind === "numbered" ? `${i + 1}. ` : kind === "callout" && i > 0 ? "> " : prefix;
+      return { from: line.from + indent.length, to: line.from + indent.length + cur.length, insert };
+    }));
   } else if (block) {
     const r = view.state.selection.main;
     const sel = view.state.sliceDoc(r.from, r.to);
@@ -159,24 +206,72 @@ export function applyFormat(kind: FormatKind): boolean {
   return true;
 }
 
+// ---------- Highlights in colours ----------
+/** Highlight colours: "" is the plain ==highlight==; the rest are written as <mark style="background: ...">, like Obsidian's Highlightr. */
+export const HIGHLIGHT_COLORS: { id: string; color: string; key: MessageKey }[] = [
+  { id: "", color: "#f5d142", key: "hl-yellow" },
+  { id: "#40c05766", color: "#40c057", key: "hl-green" },
+  { id: "#4dabf766", color: "#4dabf7", key: "hl-blue" },
+  { id: "#f783ac66", color: "#f783ac", key: "hl-pink" },
+  { id: "#b197fc66", color: "#b197fc", key: "hl-purple" },
+  { id: "#ff922b66", color: "#ff922b", key: "hl-orange" },
+  { id: "#ff6b6b66", color: "#ff6b6b", key: "hl-red" },
+];
+export const currentHighlight = () => { const c = pref("highlightColor"); return HIGHLIGHT_COLORS.some((h) => h.id === c) ? c : ""; };
+/** Next colour in the list (Alt+Shift+H). */
+export function cycleHighlightColor(step = 1): void {
+  const i = HIGHLIGHT_COLORS.findIndex((h) => h.id === currentHighlight());
+  const next = HIGHLIGHT_COLORS[(i + step + HIGHLIGHT_COLORS.length) % HIGHLIGHT_COLORS.length];
+  setPref("highlightColor", next.id);
+  toast(t("hl-now", { color: t(next.key) }));
+}
+const MARK_RE = /^<mark style="background(?:-color)?:\s*([^";]+);?">([\s\S]*)<\/mark>$/;
+const markOpen = (color: string) => `<mark style="background: ${color};">`;
+
+/** Highlight the selection in the current colour; highlighting it again in the same colour takes it off. */
+export function applyHighlight(color = currentHighlight()): boolean {
+  const view = activeView;
+  if (!view) return false;
+  view.dispatch(view.state.changeByRange((r) => {
+    let from = r.from, to = r.to;
+    // Grow the selection over marks that sit just outside it.
+    const before = view.state.sliceDoc(Math.max(0, from - 60), from);
+    const openM = /(<mark style="[^"]*">|==)$/.exec(before);
+    if (openM) {
+      const close = openM[1] === "==" ? "==" : "</mark>";
+      if (view.state.sliceDoc(to, to + close.length) === close) { from -= openM[1].length; to += close.length; }
+    }
+    const sel = view.state.sliceDoc(from, to);
+    const m = MARK_RE.exec(sel);
+    const plain = /^==([\s\S]*)==$/.exec(sel);
+    const inner = m ? m[2] : plain ? plain[1] : sel;
+    const had = m ? m[1].trim() : plain ? "" : null;
+    const insert = had === color ? inner : color ? `${markOpen(color)}${inner}</mark>` : `==${inner}==`;
+    const lead = had === color ? 0 : color ? markOpen(color).length : 2;
+    return { changes: { from, to, insert }, range: inner ? EditorSelection.range(from + lead, from + lead + inner.length) : EditorSelection.cursor(from + lead) };
+  }));
+  view.focus();
+  return true;
+}
+
+/** Did the editor of a note have the keyboard last (shortcuts that edit text only run then). */
+export const editorHasFocus = () => !!activeView?.hasFocus && !(document.activeElement as HTMLElement | null)?.closest?.(".cm-lp-table");
+
 /** Turn the selected lines into a callout of `type` (or change the type of the callout already there). */
 export function applyCallout(type: string): boolean {
   const view = activeView;
   if (!view) return false;
-  const lines = new Set<number>();
-  for (const r of view.state.selection.ranges) for (let l = view.state.doc.lineAt(r.from).number; l <= view.state.doc.lineAt(r.to).number; l++) lines.add(l);
-  const nums = [...lines].sort((a, b) => a - b);
+  const nums = selectedLines(view);
   const first = view.state.doc.line(nums[0]);
   const head = /^> \[!([\w-]+)\][+-]?/.exec(first.text);
   if (head) {
-    view.dispatch({ changes: { from: first.from + 4, to: first.from + 4 + head[1].length, insert: type } });
+    view.dispatch({ changes: { from: first.from + 4, to: first.from + 4 + head[1].length, insert: type }, selection: { anchor: first.to + type.length - head[1].length } });
   } else {
-    const changes = nums.map((n, i) => {
+    dispatchLineChanges(view, nums.map((n, i) => {
       const line = view.state.doc.line(n);
       const cur = /^> /.exec(line.text)?.[0] ?? "";
       return { from: line.from, to: line.from + cur.length, insert: i === 0 ? `> [!${type}] ` : "> " };
-    });
-    view.dispatch({ changes });
+    }));
   }
   view.focus();
   return true;
@@ -213,6 +308,7 @@ export function internalLink(target: string, _from: string): string {
 }
 
 let activeView: EditorView | null = null;
+bindTableTarget(() => activeView);
 export function editorGotoLine(line: number): boolean {
   const view = activeView;
   if (!view) return false;
