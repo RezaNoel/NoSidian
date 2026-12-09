@@ -1,9 +1,11 @@
-// Hold Ctrl over a note in the explorer to see a small preview beside the mouse.
+// Hold Ctrl over a note or a canvas in the explorer (or a link) to see a
+// small preview beside the mouse. A canvas shows a picture of the board.
 import { Show, createResource, createRoot, createSignal, onCleanup, onMount } from "solid-js";
 import { Portal } from "solid-js/web";
 import { backend } from "../backend";
 import { contents } from "../state/vault";
 import { noteTitle } from "../lib/markdown";
+import { t } from "../i18n";
 
 interface Hover { path: string; x: number; y: number }
 
@@ -15,7 +17,7 @@ const st = createRoot(() => {
 
 /** Rows call these on mouse move and leave. */
 export function hoverRow(e: MouseEvent, path: string): void {
-  if (!/\.md$/i.test(path)) { st.setOver(null); return; }
+  if (!/\.(md|canvas)$/i.test(path)) { st.setOver(null); return; }
   st.setOver({ path, x: e.clientX, y: e.clientY });
   st.setCtrl(e.ctrlKey || e.metaKey);
 }
@@ -39,7 +41,13 @@ export function HoverPreview() {
   const shown = () => (st.ctrl() ? st.over() : null);
   const [text] = createResource(
     () => shown()?.path,
-    async (path) => plain(contents[path] ?? (await backend.read(path).catch(() => ""))).slice(0, 900),
+    async (path) => {
+      const raw = contents[path] ?? (await backend.read(path).catch(() => ""));
+      if (!/\.canvas$/i.test(path)) return { text: plain(raw).slice(0, 900), svg: "" };
+      const [{ boardSvg }, { parseBoard }] = await Promise.all([import("./canvas/CanvasView"), import("../core/canvasDoc")]);
+      const svg = boardSvg(parseBoard(raw), getComputedStyle(document.documentElement));
+      return { text: "", svg: svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : "" };
+    },
   );
   return (
     <Show when={shown()}>
@@ -54,7 +62,9 @@ export function HoverPreview() {
           <Portal>
             <div class="hover-preview glass-modal" style={pos()} aria-hidden="true">
               <strong dir="auto">{noteTitle(h().path)}</strong>
-              <p dir="auto">{text() || "…"}</p>
+              <Show when={text()?.svg} fallback={<p dir="auto">{text()?.text || (/\.canvas$/i.test(h().path) && text() ? t("canvas-empty-export") : "…")}</p>}>
+                <img class="hover-board" src={text()!.svg} alt="" />
+              </Show>
             </div>
           </Portal>
         );

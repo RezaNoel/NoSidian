@@ -287,3 +287,7 @@ it:media-se-short
 ko:media-se-short
 pt-BR:media-episode-short
 pt-BR:media-minutes
+# Note systems and canvas names that are the same word
+*:pkm-gtd
+*:pkm-ace
+fr:pkm-ace

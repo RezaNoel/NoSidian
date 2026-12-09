@@ -2908,6 +2908,57 @@ export interface MessageArgs {
   "music-repeat-one": undefined;
   "music-repeat-off": undefined;
   "accent-theme-fixed-matrix": undefined;
+  "action-collapse": undefined;
+  "action-expand": undefined;
+  "action-expand-all": undefined;
+  "files-find-folder": undefined;
+  "files-new-folder-name": undefined;
+  "entry-icons-all": undefined;
+  "entry-icons-basics": undefined;
+  "entry-icons-work": undefined;
+  "entry-icons-study": undefined;
+  "entry-icons-tech": undefined;
+  "entry-icons-life": undefined;
+  "entry-icons-media": undefined;
+  "entry-icons-nature": undefined;
+  "entry-style-custom": undefined;
+  "entry-style-find-icon": undefined;
+  "entry-style-tint": undefined;
+  "entry-style-inherit": undefined;
+  "graph-link-how": undefined;
+  "graph-reset": undefined;
+  "graph-reset-hint": undefined;
+  "graph-sec-show": undefined;
+  "graph-sec-look": undefined;
+  "graph-sec-layout": undefined;
+  "graph-sec-links": undefined;
+  "pkm-gtd": undefined;
+  "pkm-ace": undefined;
+  "pkm-none-hint": undefined;
+  "pkm-para-hint": undefined;
+  "pkm-gtd-hint": undefined;
+  "pkm-ace-hint": undefined;
+  "pkm-zettel-hint": undefined;
+  "pkm-roles": undefined;
+  "pkm-roles-hint": undefined;
+  "pkm-send-to": undefined;
+  "pkm-folder-role": undefined;
+  "pkm-role-set": { name: string | number };
+  "para-inbox": undefined;
+  "para-next": undefined;
+  "para-waiting": undefined;
+  "para-someday": undefined;
+  "para-reference": undefined;
+  "para-atlas": undefined;
+  "para-calendar": undefined;
+  "para-efforts": undefined;
+  "para-fleeting": undefined;
+  "para-literature": undefined;
+  "para-permanent": undefined;
+  "vault-other-ways": undefined;
+  "vault-recent-open-now": undefined;
+  "vault-recent-remove": undefined;
+  "vault-recent-remove-hint": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -5819,5 +5870,56 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "music-repeat-all",
   "music-repeat-one",
   "music-repeat-off",
-  "accent-theme-fixed-matrix"
+  "accent-theme-fixed-matrix",
+  "action-collapse",
+  "action-expand",
+  "action-expand-all",
+  "files-find-folder",
+  "files-new-folder-name",
+  "entry-icons-all",
+  "entry-icons-basics",
+  "entry-icons-work",
+  "entry-icons-study",
+  "entry-icons-tech",
+  "entry-icons-life",
+  "entry-icons-media",
+  "entry-icons-nature",
+  "entry-style-custom",
+  "entry-style-find-icon",
+  "entry-style-tint",
+  "entry-style-inherit",
+  "graph-link-how",
+  "graph-reset",
+  "graph-reset-hint",
+  "graph-sec-show",
+  "graph-sec-look",
+  "graph-sec-layout",
+  "graph-sec-links",
+  "pkm-gtd",
+  "pkm-ace",
+  "pkm-none-hint",
+  "pkm-para-hint",
+  "pkm-gtd-hint",
+  "pkm-ace-hint",
+  "pkm-zettel-hint",
+  "pkm-roles",
+  "pkm-roles-hint",
+  "pkm-send-to",
+  "pkm-folder-role",
+  "pkm-role-set",
+  "para-inbox",
+  "para-next",
+  "para-waiting",
+  "para-someday",
+  "para-reference",
+  "para-atlas",
+  "para-calendar",
+  "para-efforts",
+  "para-fleeting",
+  "para-literature",
+  "para-permanent",
+  "vault-other-ways",
+  "vault-recent-open-now",
+  "vault-recent-remove",
+  "vault-recent-remove-hint"
 ];

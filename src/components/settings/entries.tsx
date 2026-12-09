@@ -23,7 +23,9 @@ import { dailyNameContext } from "../../state/daily";
 import { enabledModules } from "../../state/modules";
 import { settings, updateSettings } from "../../state/settings";
 import { START_BUTTONS, startButtonIds } from "../StartPage";
-import { autoNoteFolder, setupPara, setupZettel } from "../../state/pkm";
+import { PKM_METHODS, activeRoles, autoNoteFolder, setRoleFolder, setupSystem, setupZettel, type PkmMethod } from "../../state/pkm";
+import { roleIcon } from "../pkmIcons";
+import { Dynamic } from "solid-js/web";
 import { pref, setPref, type DefaultMode, type StartupScreen } from "../../state/prefs";
 import { commandById } from "../../state/commands";
 import { profile, updateProfile } from "../../state/workspace";
@@ -466,16 +468,30 @@ export const ENTRIES: Entry[] = [
         onChange={(v) => setPref("attachmentMode", v)} />
     </>
   ), { tags: "image picture attachment paste drop folder copy move link assets" }),
-  e("organize", Network, ["pref-pkm-method", "pref-pkm-method-hint"], () => (
+  e("organize", Network, ["pref-pkm-method", "pref-pkm-method-hint", "pkm-roles"], () => (
     <>
-      <Select<"none" | "para" | "zettel"> label={t("pref-pkm-method")} hint={t("pref-pkm-method-hint")} value={pref("pkmMethod")}
-        options={[{ value: "none", label: t("pkm-none") }, { value: "para", label: t("pkm-para") }, { value: "zettel", label: t("pkm-zettel") }]}
-        onChange={(v) => { setPref("pkmMethod", v); if (v === "para") void setupPara(); if (v === "zettel") void setupZettel(); }} />
+      <Select<PkmMethod> label={t("pref-pkm-method")} hint={t(`pkm-${pref("pkmMethod")}-hint` as "pkm-none-hint")} value={pref("pkmMethod") as PkmMethod}
+        options={PKM_METHODS.map((m) => ({ value: m, label: t(`pkm-${m}`) }))}
+        onChange={(v) => { setPref("pkmMethod", v); if (v === "zettel") void setupZettel(); else if (v !== "none") void setupSystem(); }} />
       <Show when={pref("pkmMethod") === "zettel"}>
         <Select<string> label={t("pref-zettel-folder")} value={pref("zettelFolder")} options={folderOptions(pref("zettelFolder"), false)} onChange={(v) => { setPref("zettelFolder", v); void setupZettel(); }} />
       </Show>
+      <Show when={pref("pkmMethod") !== "none" && pref("pkmMethod") !== "zettel"}>
+        <div class="pkm-roles" role="group" aria-label={t("pkm-roles")}>
+          <span class="pkm-roles-title">{t("pkm-roles")}</span>
+          <For each={activeRoles()}>{(r) => (
+            <div class="pkm-role-row">
+              <span class="pkm-role-name"><Dynamic component={roleIcon(r.id)} aria-hidden="true" />{t(`para-${r.id}` as "para-projects")}</span>
+              <select class="select sm" aria-label={t(`para-${r.id}` as "para-projects")} value={r.folder} onChange={(ev) => { setRoleFolder(r.id, ev.currentTarget.value); void setupSystem(); }}>
+                <For each={folderOptions(r.folder, false)}>{(o) => <option value={o.value}>{o.label}</option>}</For>
+              </select>
+            </div>
+          )}</For>
+          <span class="muted sm">{t("pkm-roles-hint")}</span>
+        </div>
+      </Show>
     </>
-  ), { tags: "para zettelkasten projects areas resources archive method organize pkm" }),
+  ), { tags: "para zettelkasten gtd getting things done ace atlas lyt projects areas resources archive inbox method organize pkm roles" }),
   e("organize", Film, ["pref-media-books-folder", "pref-media-movies-folder"], () => (
     <>
       <Select<string> label={t("pref-media-books-folder")} value={pref("mediaBooksFolder")} options={folderOptions(pref("mediaBooksFolder"), false)} onChange={(v) => setPref("mediaBooksFolder", v)} />

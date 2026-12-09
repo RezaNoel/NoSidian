@@ -1583,7 +1583,14 @@ button.prop-chip svg { inline-size: 11px; block-size: 11px; }
 .mm-link { cursor: pointer; }
 .mm-link circle { fill: var(--accent); }
 .mm-link path { fill: none; stroke: var(--accent-ink, #fff); stroke-width: 1.4; stroke-linecap: round; }
-.mm-edit { position: absolute; z-index: 4; padding: 4px 10px; font-size: 13px; border-radius: 10px; box-shadow: 0 0 0 3px var(--accent-soft); }
+/* Renaming a node: one solid box in the theme's colours over the node, whose own box and text hide meanwhile. */
+.mm-edit, .mm-edit:focus, .mm-edit:focus-visible {
+  position: absolute; z-index: 4; padding: 4px 10px; font: 500 13px var(--font-ui); color: var(--text-primary);
+  background: rgb(var(--l2)); border: 1.5px solid var(--branch, var(--accent)); border-radius: 10px; outline: none;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.22); caret-color: var(--accent); appearance: none; -webkit-appearance: none;
+}
+.mm-edit::selection { background: var(--accent-soft); color: var(--text-primary); }
+.mm-node.editing rect, .mm-node.editing text, .mm-node.editing .mm-check, .mm-node.editing .mm-link { visibility: hidden; }
 .mm-actions { position: absolute; z-index: 3; inset-block-end: 14px; inset-inline: 12px; margin-inline: auto; inline-size: fit-content; display: flex; gap: 2px; padding: 4px; border-radius: var(--radius-md); max-inline-size: calc(100% - 24px); flex-wrap: wrap; justify-content: center; }
 .mm-empty { position: absolute; inset-block-start: 50%; inset-inline-start: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 20px; max-inline-size: min(360px, calc(100% - 32px)); text-align: center; border-radius: var(--radius-lg); }
 [dir="rtl"] .mm-empty { transform: translate(50%, -50%); }
@@ -2434,3 +2441,39 @@ html:not([data-desktop]) .mus-keys { display: none; }
 .mus-more[open] summary { margin-block-end: 8px; }
 .mus input[type="range"]::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--border-strong) var(--fill, 0%)); }
 .dash-grid.editing .widget-body { padding-block-end: 28px; }
+/* ---------- Graph settings panel (2026-12-09): folding sections, choices as buttons ---------- */
+.graph-panel { display: flex; flex-direction: column; inline-size: min(320px, calc(100% - 20px)); padding: 0; gap: 0; overflow: hidden; }
+.graph-panel-head { display: flex; align-items: center; gap: 6px; padding: 10px 10px 10px 14px; border-block-end: 1px solid var(--border); flex: none; }
+.graph-panel-head strong { flex: 1; font-size: 0.95em; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.graph-panel-head .btn svg { inline-size: 14px; block-size: 14px; }
+.graph-panel-scroll { overflow-y: auto; overflow-x: hidden; padding: 6px; display: flex; flex-direction: column; gap: 4px; min-block-size: 0; }
+.graph-sec { border-radius: var(--radius-md); }
+.graph-sec.open { background: rgb(var(--l2) / 0.35); }
+.graph-sec-head { display: flex; align-items: center; gap: 10px; inline-size: 100%; padding: 9px 10px; border: 0; background: transparent; color: var(--text-primary); font-weight: 600; font-size: 0.9em; border-radius: var(--radius-md); text-align: start; cursor: pointer; }
+.graph-sec-head:hover { background: var(--hover); }
+.graph-sec-head > svg:first-child { inline-size: 16px; block-size: 16px; color: var(--accent); flex: none; }
+.graph-sec-head span { flex: 1; }
+.graph-sec-chev { inline-size: 15px; block-size: 15px; color: var(--text-muted); transition: transform 150ms; }
+.graph-sec.open .graph-sec-chev { transform: rotate(180deg); }
+.graph-sec-body { display: flex; flex-direction: column; gap: 10px; padding: 4px 10px 12px; font-size: 0.92em; }
+.graph-sub { display: flex; flex-direction: column; gap: 8px; padding-inline-start: 10px; border-inline-start: 2px solid var(--border); }
+.graph-choice { display: flex; flex-direction: column; gap: 6px; }
+.graph-choice-label { font-size: 0.85em; color: var(--text-secondary); font-weight: 600; }
+.graph-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.graph-chips .chip { font-size: 0.8em; padding: 3px 9px; }
+.graph-shapes { display: flex; gap: 6px; }
+.graph-shape-btn { inline-size: 34px; block-size: 34px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); cursor: pointer; }
+.graph-shape-btn svg { inline-size: 16px; block-size: 16px; fill: currentColor; }
+.graph-shape-btn[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.graph-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.graph-swatches .swatch-row[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.graph-actions { flex-wrap: wrap; gap: 6px; }
+.graph-actions .btn svg, .graph-sec-body .btn svg { inline-size: 14px; block-size: 14px; }
+.graph-note { margin: 0; line-height: 1.45; }
+.graph-sec-body .mixer-row { grid-template-columns: minmax(90px, 44%) 1fr; }
+@media (max-width: 767px) {
+  html:not([data-desktop]) .graph-panel { inset: auto 0 0 0; inline-size: 100%; max-block-size: 72%; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  html:not([data-desktop]) .graph-sec-head { min-block-size: 46px; }
+  html:not([data-desktop]) .graph-chips .chip { padding: 7px 12px; font-size: 0.88em; }
+  html:not([data-desktop]) .graph-shape-btn { inline-size: 42px; block-size: 42px; }
+}

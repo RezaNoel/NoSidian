@@ -222,9 +222,28 @@ function autoSnapshot(path: string, text: string, now: number) {
 
 const joinPath = (folder: string | undefined, name: string) => (folder ? `${folder}/${name}` : name);
 
-export async function createNote(name: string, folder?: string, body?: string, open = true): Promise<string | null> {
-  const clean = name.trim().replace(/\.md$/i, "");
+/** A free name in `folder`: `stem`, else `stem 2`, `stem 3`... (files and folders both count as taken). */
+export function freeName(folder: string | undefined, stem: string, ext = ""): string {
+  const taken = new Set([...tree.notes.map((n) => n.path.toLowerCase()), ...tree.folders.map((f) => f.toLowerCase())]);
+  const full = (n: string) => joinPath(folder || undefined, `${n}${ext}`).toLowerCase();
+  let name = stem;
+  for (let i = 2; taken.has(full(name)); i++) name = `${stem} ${i}`;
+  return name;
+}
+
+/**
+ * Create a note and open it. With `unique`, a taken name gets a number
+ * ("Idea 2") instead of failing, so people never have to think of a new name.
+ */
+export async function createNote(name: string, folder?: string, body?: string, open = true, unique = false): Promise<string | null> {
+  let clean = name.trim().replace(/\.md$/i, "");
   if (!clean) return null;
+  if (unique) {
+    const free = freeName(folder, clean, ".md");
+    // A default "# Title" heading follows the new name.
+    if (free !== clean && body === undefined) body = `# ${free}\n\n`;
+    clean = free;
+  }
   const path = joinPath(folder, `${clean}.md`);
   const text = body ?? `# ${clean}\n\n`;
   try {
@@ -243,8 +262,10 @@ export async function createNote(name: string, folder?: string, body?: string, o
 }
 
 export async function createFolder(name: string, parent?: string): Promise<void> {
-  const clean = name.trim();
-  if (!clean) return;
+  const raw = name.trim();
+  if (!raw) return;
+  // A taken name gets a number instead of failing.
+  const clean = freeName(parent, raw);
   try {
     await backend.createFolder(joinPath(parent, clean));
     await refresh();
@@ -291,7 +312,10 @@ export async function renameEntry(from: string, newName: string): Promise<void> 
   const ext = isNote ? (from.match(/\.[^./]+$/)?.[0] ?? "") : "";
   const clean = newName.trim().replace(new RegExp(`${ext.replace(".", "\\.")}$`, "i"), "");
   if (!clean) return;
-  await relocate(from, joinPath(parent, clean + ext));
+  const target = joinPath(parent, clean + ext);
+  // Renaming onto a taken name (other than a case change of itself) gets a number.
+  const free = target.toLowerCase() === from.toLowerCase() ? clean : freeName(parent, clean, ext);
+  await relocate(from, joinPath(parent, free + ext));
 }
 
 /** Can `from` be moved into `folder` ("" is the vault root)? */
@@ -304,7 +328,11 @@ export function canMoveInto(from: string, folder: string): boolean {
 export async function moveEntry(from: string, folder: string): Promise<void> {
   if (!canMoveInto(from, folder)) return;
   const name = from.slice(from.lastIndexOf("/") + 1);
-  if (await relocate(from, joinPath(folder || undefined, name))) {
+  // A file or folder with the same name already there: keep both, the moved one gets a number.
+  const isNote = tree.notes.some((n) => n.path === from);
+  const ext = isNote ? (name.match(/\.[^./]+$/)?.[0] ?? "") : "";
+  const free = freeName(folder || undefined, ext ? name.slice(0, -ext.length) : name, ext) + ext;
+  if (await relocate(from, joinPath(folder || undefined, free))) {
     announce(t("announce-moved", { name: noteTitle(name), path: folder || "/" }));
   }
 }

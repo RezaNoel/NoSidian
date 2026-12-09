@@ -2,16 +2,16 @@
 // a canvas. Filter, local graph around the open note, grouping and colours,
 // node shapes, force sliders and a creation-order timelapse. A list of notes
 // with their link counts mirrors the graph for keyboard and screen readers.
-import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount, untrack } from "solid-js";
-import { Link2, Maximize, Pause, Play, Settings2, X, ZoomIn, ZoomOut } from "lucide-solid";
+import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount, untrack, type JSX } from "solid-js";
+import { ChevronDown, Eye, Link2, Maximize, Palette, Pause, PinOff, Play, RotateCcw, Settings2, Shuffle, Waypoints, X, ZoomIn, ZoomOut } from "lucide-solid";
 import { t } from "../../i18n";
 import { DEFAULT_GRAPH_SETTINGS, GRAPH_PALETTE_PRESETS, computeNodeGroupKey, resolveNoteCreationTimestamp } from "../../core/graphPrefs";
 import { extractTags, extractWikilinks } from "../../core/markdown";
 import { resolveNoteByLink } from "../../core/knowledge";
-import { DEFAULT_LINK_FIELDS, addManualLink, linkKey, readFieldLinks, removeManualLink, sharedValues, type ManualLink } from "../../core/graphEntities";
+import { DEFAULT_LINK_FIELDS, addManualLink, addRelated, hasRelated, linkKey, readFieldLinks, removeManualLink, removeRelated, sharedValues, type ManualLink } from "../../core/graphEntities";
 import type { GraphSettings, Note } from "../../core/types";
 import { corpus, loadAllNotes } from "../../state/corpus";
-import { activePath, openNote } from "../../state/vault";
+import { activePath, contents, ensureLoadedMany, openNote, setContent } from "../../state/vault";
 import { noteItemMenu, tagMenu } from "../itemMenus";
 import { vaultDoc } from "../../state/persist";
 import { noteTitle } from "../../lib/markdown";
@@ -46,7 +46,11 @@ const MIN_ZOOM = 0.01, MAX_ZOOM = 12;
 interface N extends SimNode { id: string; label: string; note?: Note; tag?: boolean; shared?: string[]; group: string; created: number }
 interface E { a: N; b: N; kind?: "field" | "manual"; label?: string }
 
-const DEFAULTS: Record<string, number> = { spacing: 18, centerForce: 2 };
+const DEFAULTS: Record<string, number> = { spacing: 18, centerForce: 2, sharedMin: 2 };
+const SHAPE_PATHS: Record<string, string> = {
+  circle: "M10 3a7 7 0 1 1 0 14a7 7 0 1 1 0-14Z", square: "M4 4h12v12H4Z", diamond: "M10 2l8 8l-8 8l-8-8Z",
+  hexagon: "M10 2.5l6.5 3.75v7.5L10 17.5l-6.5-3.75v-7.5Z", triangle: "M10 3l8 14H2Z",
+};
 
 export default function GraphView() {
   let canvas!: HTMLCanvasElement;
@@ -402,15 +406,41 @@ export default function GraphView() {
   };
   const pinCount = () => Object.keys(g().pins ?? {}).length;
 
-  // Hand-made links: tap one note, then another.
-  const linkTap = (n: N) => {
+  // Hand-made links: tap one note, then another. Between two notes the link is
+  // written into the first note's "related" property, so it lives in the
+  // notes (and in Obsidian), not only in the graph. Tapping the pair again
+  // takes it out. Tags and shared values keep a graph-only link.
+  const linkName = (path: string) => {
+    const title = noteTitle(path).toLowerCase();
+    const clash = corpus().filter((x) => noteTitle(x.path).toLowerCase() === title).length > 1;
+    return clash ? path.replace(/\.md$/i, "") : noteTitle(path);
+  };
+  const linkTap = async (n: N) => {
     const first = linking();
     if (!first) { setLinking(n.id); kick(); return; }
     if (first === n.id) { setLinking(""); kick(); return; }
+    const a = graph().nodes.find((x) => x.id === first);
     const list = g().manualLinks ?? [];
-    const exists = list.some((l) => linkKey(l.a, l.b) === linkKey(first, n.id));
-    graphPrefs.update((s) => { s.manualLinks = exists ? removeManualLink(list, first, n.id) : addManualLink(list, first, n.id); });
-    toast(t(exists ? "graph-link-removed" : "graph-link-added"));
+    const manual = list.some((l) => linkKey(l.a, l.b) === linkKey(first, n.id));
+    let added: boolean;
+    if (a?.note && n.note) {
+      await ensureLoadedMany([a.note.path, n.note.path]);
+      const ta = contents[a.note.path] ?? "", tb = contents[n.note.path] ?? "";
+      const inA = hasRelated(ta, linkName(n.note.path)), inB = hasRelated(tb, linkName(a.note.path));
+      if (inA || inB || manual) {
+        if (inA) setContent(a.note.path, removeRelated(ta, linkName(n.note.path)));
+        if (inB) setContent(n.note.path, removeRelated(tb, linkName(a.note.path)));
+        if (manual) graphPrefs.update((s) => { s.manualLinks = removeManualLink(list, first, n.id); });
+        added = false;
+      } else {
+        setContent(a.note.path, addRelated(ta, linkName(n.note.path)));
+        added = true;
+      }
+    } else {
+      graphPrefs.update((s) => { s.manualLinks = manual ? removeManualLink(list, first, n.id) : addManualLink(list, first, n.id); });
+      added = !manual;
+    }
+    toast(t(added ? "graph-link-added" : "graph-link-removed"));
     setLinking("");
     alpha = Math.max(alpha, 0.4); kick();
   };
@@ -435,9 +465,41 @@ export default function GraphView() {
   onCleanup(() => { cancelAnimationFrame(raf); raf = -1; ro?.disconnect(); clearInterval(lapseTimer); });
 
   const set = <K extends keyof (GraphSettings & GraphExtra)>(k: K, v: (GraphSettings & GraphExtra)[K]) => { graphPrefs.update((s) => { (s as unknown as Record<string, unknown>)[k] = v; }); alpha = Math.max(alpha, 0.6); kick(); };
-  const slider = (k: "repulsion" | "linkDistance" | "nodeSize" | "edgeWidth" | "edgeOpacity" | "labelFontSize" | "centerForce" | "spacing", min: number, max: number, stepv = 1) => (
-    <label class="mixer-row"><span>{t(`graph-${k.toLowerCase()}` as "graph-repulsion")}</span><input type="range" min={min} max={max} step={stepv} value={g()[k] ?? DEFAULTS[k]} onInput={(e) => set(k, Number(e.currentTarget.value))} /></label>
+  type SliderKey = "repulsion" | "linkDistance" | "nodeSize" | "edgeWidth" | "edgeOpacity" | "labelFontSize" | "centerForce" | "spacing" | "sharedMin";
+  const slider = (k: SliderKey, min: number, max: number, stepv = 1, label?: string) => (
+    <label class="mixer-row"><span>{label ?? t(`graph-${k.toLowerCase()}` as "graph-repulsion")}</span><input type="range" min={min} max={max} step={stepv} value={(g()[k] as number | undefined) ?? DEFAULTS[k] ?? min} onInput={(e) => set(k, Number(e.currentTarget.value))} /></label>
   );
+  /** A small set of choices as buttons, so every option is in sight. */
+  function Choice<T extends string>(p: { label: string; value: T; options: readonly T[]; text: (x: T) => string; onPick: (x: T) => void }) {
+    return (
+      <div class="graph-choice">
+        <span class="graph-choice-label">{p.label}</span>
+        <div class="graph-chips" role="radiogroup" aria-label={p.label}>
+          <For each={p.options}>{(x) => <button role="radio" class="chip" aria-checked={p.value === x} onClick={() => p.onPick(x)}>{p.text(x)}</button>}</For>
+        </div>
+      </div>
+    );
+  }
+  /** A section that folds; which ones are open is remembered. */
+  const [openSecs, setOpenSecs] = createSignal<string[]>(JSON.parse(localStorage.getItem("nosidian.graphSections") ?? '["show","color"]'));
+  function Fold(p: { id: string; icon: JSX.Element; title: string; children: JSX.Element }) {
+    const isOpen = () => openSecs().includes(p.id);
+    const flip = () => { const next = isOpen() ? openSecs().filter((x) => x !== p.id) : [...openSecs(), p.id]; setOpenSecs(next); localStorage.setItem("nosidian.graphSections", JSON.stringify(next)); };
+    return (
+      <section class="graph-sec" classList={{ open: isOpen() }}>
+        <button class="graph-sec-head" aria-expanded={isOpen()} onClick={flip}>{p.icon}<span>{p.title}</span><ChevronDown class="graph-sec-chev" aria-hidden="true" /></button>
+        <Show when={isOpen()}><div class="graph-sec-body">{p.children}</div></Show>
+      </section>
+    );
+  }
+  /** Back to the default look and forces; filters, pins and links stay. */
+  const resetLook = () => {
+    graphPrefs.update((s) => {
+      const d = DEFAULT_GRAPH_SETTINGS;
+      Object.assign(s, { colorMode: d.colorMode, groupBy: d.groupBy, nodeShape: d.nodeShape, scaleByDegree: d.scaleByDegree, nodeSize: d.nodeSize, labelFontSize: d.labelFontSize, edgeWidth: d.edgeWidth, edgeOpacity: d.edgeOpacity, repulsion: d.repulsion, linkDistance: d.linkDistance, customPalette: [...d.customPalette], centerForce: 2, spacing: 18, layout: "network" });
+    });
+    alpha = Math.max(alpha, 0.6); kick();
+  };
 
   return (
     <div class="graph-view">
@@ -466,67 +528,81 @@ export default function GraphView() {
           </div>
         </Show>
         <Show when={panel()}>
-          <aside class="graph-panel glass-modal stack" aria-label={t("graph-settings")}>
-            <label class="check"><input type="checkbox" checked={g().showOrphans} onChange={(e) => set("showOrphans", e.currentTarget.checked)} />{t("graph-orphans")}</label>
-            <label class="check"><input type="checkbox" checked={g().showTags} onChange={(e) => set("showTags", e.currentTarget.checked)} />{t("graph-tags")}</label>
-            <label class="check"><input type="checkbox" checked={g().fieldLinks ?? true} onChange={(e) => set("fieldLinks", e.currentTarget.checked)} />{t("graph-field-links")}</label>
-            <Show when={g().fieldLinks ?? true}>
-              <label class="field graph-fields"><span>{t("graph-link-fields")}</span>
-                <textarea class="input sm" rows={3} dir="ltr" value={g().linkFields ?? DEFAULT_LINK_FIELDS.join(", ")} onChange={(e) => set("linkFields", e.currentTarget.value)} />
-                <span class="muted sm">{t("graph-link-fields-hint")}</span>
-              </label>
-              <label class="mixer-row"><span>{t("graph-shared-min", { count: g().sharedMin ?? 2 })}</span><input type="range" min={1} max={6} step={1} value={g().sharedMin ?? 2} onInput={(e) => set("sharedMin", Number(e.currentTarget.value))} /></label>
-            </Show>
-            <Show when={(g().manualLinks ?? []).length}>
-              <div class="stack graph-manual">
-                <span class="graph-manual-title">{t("graph-manual-links")}</span>
-                <ul>
-                  <For each={g().manualLinks}>{(l) => (
-                    <li><span dir="auto">{labelOf(l.a)} ↔ {labelOf(l.b)}</span>
-                      <button class="icon-btn xs" title={t("action-delete")} aria-label={t("action-delete")} onClick={() => graphPrefs.update((s) => { s.manualLinks = removeManualLink(s.manualLinks ?? [], l.a, l.b); })}><X /></button>
-                    </li>
-                  )}</For>
-                </ul>
-              </div>
-            </Show>
-            <label class="check"><input type="checkbox" checked={g().scaleByDegree} onChange={(e) => set("scaleByDegree", e.currentTarget.checked)} />{t("graph-scale-degree")}</label>
-            <label class="field inline"><span>{t("graph-group")}</span>
-              <select class="select sm" value={g().groupBy} onChange={(e) => set("groupBy", e.currentTarget.value as GraphSettings["groupBy"])}>
-                <For each={["none", "folder", "tag", "degree", "created"] as const}>{(x) => <option value={x}>{t(`graph-group-${x}`)}</option>}</For>
-              </select>
-            </label>
-            <label class="field inline"><span>{t("graph-color")}</span>
-              <select class="select sm" value={g().colorMode} onChange={(e) => set("colorMode", e.currentTarget.value as GraphSettings["colorMode"])}>
-                <For each={["group", "heatmap", "age", "monochrome", "custom"] as const}>{(x) => <option value={x}>{t(`graph-color-${x}`)}</option>}</For>
-              </select>
-            </label>
-            <Show when={g().colorMode === "custom"}>
-              <div class="row">
-                <For each={GRAPH_PALETTE_PRESETS}>{(p) => <button class="swatch-row" title={p.label} aria-label={p.label} onClick={() => set("customPalette", [...p.colors])}><For each={p.colors.slice(0, 4)}>{(c) => <span style={{ background: c }} />}</For></button>}</For>
-              </div>
-            </Show>
-            <label class="field inline"><span>{t("graph-shape")}</span>
-              <select class="select sm" value={g().nodeShape} onChange={(e) => set("nodeShape", e.currentTarget.value as GraphSettings["nodeShape"])}>
-                <For each={["circle", "square", "diamond", "hexagon", "triangle"] as const}>{(x) => <option value={x}>{t(`graph-shape-${x}`)}</option>}</For>
-              </select>
-            </label>
-            <label class="field inline"><span>{t("graph-layout")}</span>
-              <select class="select sm" value={g().layout ?? "network"} onChange={(e) => { set("layout", e.currentTarget.value as GraphExtra["layout"]); alpha = 1; }}>
-                <For each={["network", "islands", "ring"] as const}>{(x) => <option value={x}>{t(`graph-layout-${x}`)}</option>}</For>
-              </select>
-            </label>
-            {slider("repulsion", 200, 3000, 20)}
-            {slider("linkDistance", 30, 480, 5)}
-            {slider("centerForce", 0, 12, 0.5)}
-            {slider("spacing", 0, 80, 2)}
-            <div class="row graph-actions">
-              <button class="btn sm" onClick={() => { unpinAll(); for (const n of visible().nodes) { n.x = (Math.random() - 0.5) * 400; n.y = (Math.random() - 0.5) * 400; n.vx = 0; n.vy = 0; } alpha = 1; touched = false; fitted = false; kick(); }}>{t("graph-rearrange")}</button>
-              <Show when={pinCount()}><button class="btn sm" onClick={unpinAll}>{t("graph-unpin-all", { count: pinCount() })}</button></Show>
+          <aside class="graph-panel glass-modal" aria-label={t("graph-settings")}>
+            <header class="graph-panel-head">
+              <strong>{t("graph-settings")}</strong>
+              <button class="btn sm ghost" title={t("graph-reset-hint")} onClick={resetLook}><RotateCcw aria-hidden="true" />{t("graph-reset")}</button>
+              <button class="icon-btn sm" title={t("action-close")} aria-label={t("action-close")} onClick={() => setPanel(false)}><X /></button>
+            </header>
+            <div class="graph-panel-scroll">
+              <Fold id="show" icon={<Eye />} title={t("graph-sec-show")}>
+                <label class="check"><input type="checkbox" checked={g().showOrphans} onChange={(e) => set("showOrphans", e.currentTarget.checked)} />{t("graph-orphans")}</label>
+                <label class="check"><input type="checkbox" checked={g().showTags} onChange={(e) => set("showTags", e.currentTarget.checked)} />{t("graph-tags")}</label>
+                <label class="check"><input type="checkbox" checked={g().fieldLinks ?? true} onChange={(e) => set("fieldLinks", e.currentTarget.checked)} />{t("graph-field-links")}</label>
+                <Show when={g().fieldLinks ?? true}>
+                  <div class="graph-sub">
+                    <label class="field graph-fields"><span>{t("graph-link-fields")}</span>
+                      <textarea class="input sm" rows={2} dir="ltr" value={g().linkFields ?? DEFAULT_LINK_FIELDS.join(", ")} onChange={(e) => set("linkFields", e.currentTarget.value)} />
+                      <span class="muted sm">{t("graph-link-fields-hint")}</span>
+                    </label>
+                    {slider("sharedMin", 1, 6, 1, t("graph-shared-min", { count: g().sharedMin ?? 2 }))}
+                  </div>
+                </Show>
+              </Fold>
+              <Fold id="color" icon={<Palette />} title={t("graph-sec-look")}>
+                <Choice label={t("graph-color")} value={g().colorMode} options={["group", "heatmap", "age", "monochrome", "custom"] as const} text={(x) => t(`graph-color-${x}`)} onPick={(x) => set("colorMode", x)} />
+                <Show when={g().colorMode === "custom"}>
+                  <div class="graph-swatches">
+                    <For each={GRAPH_PALETTE_PRESETS}>{(p) => <button class="swatch-row" aria-pressed={g().customPalette.join() === p.colors.join()} title={p.label} aria-label={p.label} onClick={() => set("customPalette", [...p.colors])}><For each={p.colors.slice(0, 4)}>{(c) => <span style={{ background: c }} />}</For></button>}</For>
+                  </div>
+                </Show>
+                <Show when={g().colorMode === "group" || g().colorMode === "custom"}>
+                  <Choice label={t("graph-group")} value={g().groupBy} options={["none", "folder", "tag", "degree", "created"] as const} text={(x) => t(`graph-group-${x}`)} onPick={(x) => set("groupBy", x)} />
+                </Show>
+                <div class="graph-choice">
+                  <span class="graph-choice-label">{t("graph-shape")}</span>
+                  <div class="graph-shapes" role="radiogroup" aria-label={t("graph-shape")}>
+                    <For each={["circle", "square", "diamond", "hexagon", "triangle"] as const}>{(x) => (
+                      <button role="radio" class="graph-shape-btn" aria-checked={g().nodeShape === x} title={t(`graph-shape-${x}`)} aria-label={t(`graph-shape-${x}`)} onClick={() => set("nodeShape", x)}>
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d={SHAPE_PATHS[x]} /></svg>
+                      </button>
+                    )}</For>
+                  </div>
+                </div>
+                <label class="check"><input type="checkbox" checked={g().scaleByDegree} onChange={(e) => set("scaleByDegree", e.currentTarget.checked)} />{t("graph-scale-degree")}</label>
+                {slider("nodeSize", 4, 16)}
+                {slider("labelFontSize", 9, 16)}
+                {slider("edgeWidth", 0.5, 6, 0.1)}
+                {slider("edgeOpacity", 0.1, 0.9, 0.05)}
+              </Fold>
+              <Fold id="layout" icon={<Waypoints />} title={t("graph-sec-layout")}>
+                <Choice label={t("graph-layout")} value={g().layout ?? "network"} options={["network", "islands", "ring"] as const} text={(x) => t(`graph-layout-${x}`)} onPick={(x) => { set("layout", x); alpha = 1; }} />
+                {slider("repulsion", 200, 3000, 20)}
+                {slider("linkDistance", 30, 480, 5)}
+                {slider("centerForce", 0, 12, 0.5)}
+                {slider("spacing", 0, 80, 2)}
+                <div class="row graph-actions">
+                  <button class="btn sm" onClick={() => { unpinAll(); for (const n of visible().nodes) { n.x = (Math.random() - 0.5) * 400; n.y = (Math.random() - 0.5) * 400; n.vx = 0; n.vy = 0; } alpha = 1; touched = false; fitted = false; kick(); }}><Shuffle aria-hidden="true" />{t("graph-rearrange")}</button>
+                  <Show when={pinCount()}><button class="btn sm" onClick={unpinAll}><PinOff aria-hidden="true" />{t("graph-unpin-all", { count: pinCount() })}</button></Show>
+                </div>
+              </Fold>
+              <Fold id="links" icon={<Link2 />} title={t("graph-sec-links")}>
+                <p class="muted sm graph-note">{t("graph-link-how")}</p>
+                <button class="btn sm align-start" aria-pressed={linking() !== null} onClick={() => { setLinking(linking() === null ? "" : null); kick(); }}><Link2 aria-hidden="true" />{t("graph-link-mode")}</button>
+                <Show when={(g().manualLinks ?? []).length}>
+                  <div class="stack graph-manual">
+                    <span class="graph-manual-title">{t("graph-manual-links")}</span>
+                    <ul>
+                      <For each={g().manualLinks}>{(l) => (
+                        <li><span dir="auto">{labelOf(l.a)} ↔ {labelOf(l.b)}</span>
+                          <button class="icon-btn xs" title={t("action-delete")} aria-label={t("action-delete")} onClick={() => graphPrefs.update((s) => { s.manualLinks = removeManualLink(s.manualLinks ?? [], l.a, l.b); })}><X /></button>
+                        </li>
+                      )}</For>
+                    </ul>
+                  </div>
+                </Show>
+              </Fold>
             </div>
-            {slider("nodeSize", 4, 16)}
-            {slider("edgeWidth", 0.5, 6, 0.1)}
-            {slider("edgeOpacity", 0.1, 0.9, 0.05)}
-            {slider("labelFontSize", 9, 16)}
           </aside>
         </Show>
       </div>

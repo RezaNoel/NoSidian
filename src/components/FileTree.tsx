@@ -2,18 +2,18 @@
 // ARIA tree with keyboard navigation and a context menu.
 import { For, Show, createMemo, createResource, createSignal } from "solid-js";
 import {
-  ArrowUpDown, ChevronDown, ChevronRight, ChevronsDownUp, Crosshair, FilePlus, FileText, FileType,
-  Copy, CopyPlus, ExternalLink, Folder, FolderInput, FolderOpen, FolderPlus, FolderSearch, Link, Palette, Pencil, SlidersHorizontal, Star, Trash2, LayoutDashboard, PenLine, Workflow, GitMerge } from "lucide-solid";
+  ArrowUpDown, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Crosshair, FilePlus, FileText, FileType,
+  Copy, CopyPlus, ExternalLink, Folder, FolderInput, FolderOpen, FolderPlus, FolderSearch, Link, Palette, Pencil, SlidersHorizontal, Star, Trash2, LayoutDashboard, Workflow, GitMerge } from "lucide-solid";
 import { inTauri } from "../state/backend";
-import { locale, t } from "../i18n";
+import { locale, t, tPlain } from "../i18n";
 import { buildTree, relativeTime, visibleNodes, type TreeNode } from "../lib/tree";
 import { noteTitle } from "../lib/markdown";
 import { backend } from "../backend";
-import { activePath, canMoveInto, indexRev, moveEntry, createFolder, createNote, openNote, renameEntry, toggleStar, trashEntry, tree } from "../state/vault";
+import { activePath, canMoveInto, contents, indexRev, moveEntry, createFolder, createNote, openNote, renameEntry, toggleStar, trashEntry, tree } from "../state/vault";
 import { profile, updateProfile } from "../state/workspace";
 import { askConfirm, askText, isMobile, setDrawer, toast } from "../state/ui";
 import type { NoteSummary, SortMode } from "../state/types";
-import { openMenu } from "./ContextMenu";
+import { openMenu, type MenuItem } from "./ContextMenu";
 import { siteMenuItems } from "./siteMenu";
 import { Dynamic } from "solid-js/web";
 import { themedIcon } from "./Christmas";
@@ -21,17 +21,19 @@ import { hoverRow, leaveRow } from "./HoverPreview";
 import { ENTRY_ICONS, EntryStyleDialog, entryStyle, openEntryStyle } from "./EntryStyle";
 import { pref } from "../state/prefs";
 import { copyDroppedFiles, hasOsFiles } from "../state/dropFiles";
-import { PARA, moveToPara, newNoteFolder } from "../state/pkm";
+import { activeRoles, newNoteFolder, roleOfFolder, roleOfPath, sendToRole, setRoleFolder, setupSystem } from "../state/pkm";
+import { roleIcon } from "./pkmIcons";
+import { setProp } from "../lib/frontmatter";
 import { groupConflicts, parseConflictPath } from "../core/merge";
 import { openConflict } from "../state/conflicts";
 import { canvasOn, mindmapOn, newCanvasFile, newMindmapFile } from "../state/boards";
 
-const newBoardItems = (folder: string) => [
+/** Everything that can be made in a folder: note, folder, canvas (also the drawing board), mind map. */
+const newItems = (folder: string): MenuItem[] => [
+  { label: t("action-new-note"), icon: <FilePlus />, run: () => void promptNewNote(folder || undefined) },
+  { label: t("action-new-folder"), icon: <FolderPlus />, run: () => void promptNewFolder(folder || undefined) },
+  ...(canvasOn() ? [{ label: t("canvas-new"), icon: <LayoutDashboard />, run: () => void newCanvasFile(folder) }] : []),
   ...(mindmapOn() ? [{ label: t("mindmap-new"), icon: <Workflow />, run: () => void newMindmapFile(folder || undefined) }] : []),
-  ...(canvasOn() ? [
-    { label: t("canvas-new"), icon: <LayoutDashboard />, run: () => void newCanvasFile(folder) },
-    { label: t("canvas-new-drawing"), icon: <PenLine />, run: () => void newCanvasFile(folder, true) },
-  ] : []),
 ];
 
 type DisplayKey = "updated" | "last-opened" | "words" | "backlinks" | "tags";
@@ -45,12 +47,13 @@ async function copyText(text: string) {
 export async function promptNewNote(folder?: string) {
   const name = await askText(t("prompt-note-name"), t("untitled-note"), t("action-create"));
   if (name) {
-    await createNote(name, folder ?? newNoteFolder());
+    // A taken name gets a number ("Untitled 2"), so there is never a new name to think of.
+    await createNote(name, folder ?? newNoteFolder(), undefined, true, true);
     if (isMobile()) setDrawer("none");
   }
 }
 export async function promptNewFolder(parent?: string) {
-  const name = await askText(t("prompt-folder-name"), "", t("action-create"));
+  const name = await askText(t("prompt-folder-name"), tPlain("files-new-folder-name"), t("action-create"));
   if (name) await createFolder(name, parent);
 }
 async function promptRename(node: { path: string; name: string; kind: string }) {
@@ -147,30 +150,42 @@ export function FileTree() {
     const isFolder = n.kind === "folder";
     const starred = profile.starred.includes(n.path);
     const desktop = inTauri();
+    const sys = pref("pkmMethod") !== "none" ? activeRoles() : [];
+    const role = isFolder ? roleOfFolder(n.path) : null;
+    const here = roleOfPath(n.path);
     openMenu(e, [
       ...(isFolder
         ? [
-            { label: t("action-new-note"), icon: <FilePlus />, run: () => void promptNewNote(n.path) },
-            { label: t("action-new-folder"), icon: <FolderPlus />, run: () => void promptNewFolder(n.path) },
-            ...newBoardItems(n.path),
+            ...newItems(n.path),
           ]
         : [
             { label: t("menu-open"), icon: <ExternalLink />, run: () => openNote(n.path) },
             { label: starred ? t("action-unstar") : t("action-star"), icon: <Star />, run: () => toggleStar(n.path) },
           ]),
-      ...(n.kind === "markdown" ? [{ label: t("menu-duplicate"), icon: <CopyPlus />, run: () => void duplicate(n.path) }] : []),
+      ...(n.kind === "markdown" || n.kind === "canvas" ? [{ label: t("menu-duplicate"), icon: <CopyPlus />, run: () => void duplicate(n.path) }] : []),
       ...(!isFolder && parseConflictPath(n.path) ? [{ label: t("conflict-resolve"), icon: <GitMerge />, run: () => openConflict(parseConflictPath(n.path)!.original) }] : []),
       ...(!isFolder && conflicts().get(n.path) ? [{ label: t("conflict-resolve"), icon: <GitMerge />, run: () => openConflict(n.path) }] : []),
+      // Note system: send a note (or a folder, such as a finished project) to a role's folder.
+      ...(sys.length && !role ? [{ label: t("pkm-send-to"), icon: <FolderInput />, sep: true, run: () => queueMicrotask(() => openMenu(e, sys.filter((r) => r.id !== here).map((r) => ({
+        label: t(`para-${r.id}` as "para-projects"), icon: <Dynamic component={roleIcon(r.id)} />, run: () => void sendToRole(n.path, r.id),
+      })), { compact: true })) }] : []),
+      ...(sys.length && isFolder ? [{ label: t("pkm-folder-role"), icon: <Dynamic component={role ? roleIcon(role) : Folder} />, sep: !!role, run: () => queueMicrotask(() => openMenu(e, sys.map((r) => ({
+        label: t(`para-${r.id}` as "para-projects"), icon: <Dynamic component={roleIcon(r.id)} />, mark: r.id === role,
+        run: () => { setRoleFolder(r.id, n.path); void setupSystem(); toast(t("pkm-role-set", { name: t(`para-${r.id}` as "para-projects") })); },
+      })), { compact: true })) }] : []),
       { label: t("menu-copy-link-as"), icon: <Link />, sep: true, run: () => queueMicrotask(() => copyMenu(e, n)) },
-      ...(pref("pkmMethod") === "para" && !isFolder ? [{ label: t("menu-move-para"), icon: <FolderInput />, run: () => queueMicrotask(() => openMenu(e, PARA.map((f) => ({ label: t(`para-${f.slice(2).toLowerCase()}` as "para-projects"), icon: <Folder />, run: () => void moveToPara(n.path, f) })))) }] : []),
       ...(desktop ? [{ label: t("menu-reveal-os"), icon: <FolderSearch />, run: () => void backend.revealInOs(n.path).catch(() => toast(t("menu-failed"))) }] : []),
       ...siteMenuItems(n.path, n.kind),
       { label: t("entry-style-title"), icon: <Palette />, sep: true, run: () => openEntryStyle(n.path) },
       { label: t("action-rename"), icon: <Pencil />, run: () => void promptRename(n) },
       { label: t("action-move-to"), icon: <FolderInput />, run: () => queueMicrotask(() => moveMenu(e, n)) },
+      ...(isFolder ? [
+        { label: open(n.path) ? t("action-collapse") : t("action-expand"), icon: open(n.path) ? <ChevronsDownUp /> : <ChevronsUpDown />, sep: true, run: () => toggle(n.path) },
+      ] : []),
       { label: t("action-delete"), icon: <Trash2 />, danger: true, sep: true, run: () => void confirmTrash(n) },
     ]);
   };
+  const open = (path: string) => !collapsed().has(path);
 
   /** Every way to copy a reference to a file or folder. */
   const copyMenu = (e: MouseEvent | { clientX: number; clientY: number }, n: TreeNode) => {
@@ -200,19 +215,32 @@ export function FileTree() {
   };
 
   const collapseAll = () => updateProfile((p) => { p.collapsedFolders = [...tree.folders]; });
-  /** Right-click on empty space in the explorer. */
+  const expandAll = () => updateProfile((p) => { p.collapsedFolders = []; });
+  /** Right-click on empty space in the explorer: what the tool bar above does, and more. */
   const areaMenu = (e: MouseEvent) => openMenu(e, [
-    { label: t("action-new-note"), icon: <FilePlus />, run: () => void promptNewNote() },
-    { label: t("action-new-folder"), icon: <FolderPlus />, run: () => void promptNewFolder() },
-    ...newBoardItems(""),
-    { label: t("action-collapse-all"), icon: <ChevronsDownUp />, sep: true, run: collapseAll },
-    ...(inTauri() ? [{ label: t("menu-reveal-vault"), icon: <FolderSearch />, run: () => void backend.revealInOs("") }] : []),
+    ...newItems(""),
+    { label: `${t("action-sort")}: ${t(`sort-${profile.sort}`)}`, icon: <ArrowUpDown />, sep: true, run: () => queueMicrotask(() => cycleSort(e)) },
+    { label: t("explorer-display"), icon: <SlidersHorizontal />, run: () => queueMicrotask(() => displayMenu(e)) },
+    ...(activePath() && !activePath()!.startsWith("app:") ? [{ label: t("action-reveal-active"), icon: <Crosshair />, run: reveal }] : []),
+    { label: t("action-collapse-all"), icon: <ChevronsDownUp />, run: collapseAll },
+    { label: t("action-expand-all"), icon: <ChevronsUpDown />, run: expandAll },
+    ...(inTauri() ? [{ label: t("menu-reveal-vault"), icon: <FolderSearch />, sep: true, run: () => void backend.revealInOs("") }] : []),
   ]);
+  /**
+   * A copy next to the original ("Name copy", "Name copy 2"...). A copy of a
+   * note on the personal site is not on the site: add it there by hand.
+   */
   const duplicate = async (path: string) => {
-    const base = path.replace(/\.md$/i, "");
-    const name = `${base.split("/").pop()} ${t("menu-copy-suffix")}`;
     const folder = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : undefined;
-    await createNote(name, folder, await backend.read(path));
+    const text = contents[path] ?? await backend.read(path);
+    if (/\.canvas$/i.test(path)) {
+      const { createCanvasFile } = await import("./canvas/CanvasView");
+      await createCanvasFile(`${noteTitle(path)} ${tPlain("menu-copy-suffix")}`, folder ?? "", text, true);
+      return;
+    }
+    const name = `${noteTitle(path)} ${tPlain("menu-copy-suffix")}`;
+    const body = /^---/.test(text) && /^publish\s*:/m.test(text) ? setProp(text, "publish", undefined) : text;
+    await createNote(name, folder, body, true, true);
   };
 
   // Long-press opens the context menu on touch screens.
@@ -262,10 +290,16 @@ export function FileTree() {
   const [dragging, setDragging] = createSignal<string | null>(null);
   const [dropOn, setDropOn] = createSignal<string | null>(null);
   const DRAG_TYPE = "application/x-nosidian-path";
+  const FOLDER_DRAG = "application/x-nosidian-folder";
   const folderFor = (n: TreeNode) => (n.kind === "folder" ? n.path : n.path.includes("/") ? n.path.slice(0, n.path.lastIndexOf("/")) : "");
   const onDragStart = (e: DragEvent, n: TreeNode) => {
-    e.dataTransfer?.setData(DRAG_TYPE, n.path);
-    e.dataTransfer?.setData("text/plain", n.path);
+    // Folders only move between folders: they carry no link or text, so a note
+    // or a board refuses them.
+    if (n.kind === "folder") e.dataTransfer?.setData(FOLDER_DRAG, n.path);
+    else {
+      e.dataTransfer?.setData(DRAG_TYPE, n.path);
+      e.dataTransfer?.setData("text/plain", n.path);
+    }
     // "all": folders take it as a move, an open note as a link. With "move"
     // only, the editor's link drop was refused and nothing happened.
     if (e.dataTransfer) e.dataTransfer.effectAllowed = "all";
@@ -289,7 +323,7 @@ export function FileTree() {
   const onDrop = (e: DragEvent, folder: string) => {
     e.preventDefault();
     e.stopPropagation();
-    const from = e.dataTransfer?.getData(DRAG_TYPE) || dragging();
+    const from = e.dataTransfer?.getData(DRAG_TYPE) || e.dataTransfer?.getData(FOLDER_DRAG) || dragging();
     setDropOn(null);
     setDragging(null);
     if (!from && e.dataTransfer?.files.length) {
@@ -303,12 +337,16 @@ export function FileTree() {
     }
   };
   const endDrag = () => { setDragging(null); setDropOn(null); };
+  /** Folder list to move into: small rows, a search field on top, the root first. */
   const moveMenu = (e: { clientX: number; clientY: number }, n: TreeNode) =>
-    openMenu(e, ["", ...[...tree.folders].sort()].filter((f) => canMoveInto(n.path, f)).map((f) => ({
-      label: f || `/ ${t("files-root")}`,
-      icon: <Folder />,
-      run: () => void moveEntry(n.path, f),
-    })));
+    openMenu(e, ["", ...[...tree.folders].sort((a, b) => a.localeCompare(b))].filter((f) => canMoveInto(n.path, f)).map((f) => {
+      const role = f ? roleOfFolder(f) : null;
+      return {
+        label: f || `/ ${t("files-root")}`,
+        icon: role ? <Dynamic component={roleIcon(role)} /> : <Folder style={{ color: entryStyle(f)?.color }} />,
+        run: () => { void moveEntry(n.path, f); if (f) toggle(f, true); },
+      };
+    }), { search: t("files-find-folder"), compact: true });
 
   const cycleSort = (e: MouseEvent) =>
     openMenu(e.currentTarget instanceof HTMLElement ? rectPoint(e.currentTarget) : e, SORTS.map((s) => ({
@@ -318,9 +356,9 @@ export function FileTree() {
     })));
 
   return (
-    <div class="panel files-panel">
+    <div class="panel files-panel" onContextMenu={(e) => { if (!e.defaultPrevented && !(e.target as Element).closest("input, textarea")) areaMenu(e); }}>
       <EntryStyleDialog />
-      <div class="panel-head tools-only" onContextMenu={areaMenu}>
+      <div class="panel-head tools-only">
         <h2 class="sr-only">{t("tab-files")}</h2>
         <div class="panel-tools" role="toolbar" aria-label={t("tab-files")}>
           <button class="icon-btn sm" title={t("action-new-note")} aria-label={t("action-new-note")} onClick={() => void promptNewNote()}><Dynamic component={themedIcon("explorer-new-note", FilePlus)} /></button>
@@ -332,7 +370,7 @@ export function FileTree() {
         </div>
       </div>
       <Show when={visible().length} fallback={<p class="empty">{t("links-none")}</p>}>
-        <ul ref={list} class="tree" classList={{ "drop-root": dropOn() === "" }} role="tree" aria-label={t("tab-files")} onContextMenu={areaMenu}
+        <ul ref={list} class="tree" classList={{ "drop-root": dropOn() === "" }} role="tree" aria-label={t("tab-files")}
           onDragOver={(e) => onDragOver(e, "")} onDragLeave={(e) => { if (e.target === e.currentTarget) setDropOn(null); }} onDrop={(e) => onDrop(e, "")}>
           <For each={visible()}>
             {(n) => {
@@ -373,11 +411,14 @@ export function FileTree() {
                       const custom = entryStyle(n.path)?.icon;
                       const I = custom ? ENTRY_ICONS[custom] : undefined;
                       if (I) return <Dynamic component={I} />;
+                      // A folder with a role in the note system shows that role's icon.
+                      const role = isFolder && pref("pkmMethod") !== "none" ? roleOfFolder(n.path) : null;
+                      if (role) return <Dynamic component={roleIcon(role)} />;
                       return isFolder ? (open() ? <FolderOpen /> : <Folder />) : n.kind === "pdf" ? <FileType /> : n.kind === "canvas" ? <LayoutDashboard /> : <FileText />;
                     })()}
                   </span>
                   <span class="tree-label">
-                    <span class="tree-name" dir="auto">{n.kind === "markdown" || n.kind === "canvas" ? noteTitle(n.path) : n.name}</span>
+                    <span class="tree-name" dir="auto" style={{ color: entryStyle(n.path)?.tint ? entryStyle(n.path)?.color : undefined }}>{n.kind === "markdown" || n.kind === "canvas" ? noteTitle(n.path) : n.name}</span>
                     <Show when={!isFolder && n.meta && metaOf(n.path, n.meta.modified)}>
                       <span class="tree-meta">{metaOf(n.path, n.meta!.modified)}</span>
                     </Show>

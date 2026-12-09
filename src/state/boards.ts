@@ -1,9 +1,10 @@
-// "New mind map", "New canvas" and "New drawing": shared by the file
-// explorer menus and the command palette. Each respects its module switch.
-import { t } from "../i18n";
+// "New mind map" and "New canvas": shared by the file explorer menus, the
+// home page and the command palette. Each respects its module switch. A
+// canvas is also the drawing board (pen, shapes, text), so there is one
+// kind of board, made in one click with a free name.
+import { tPlain } from "../i18n";
 import { enabledModules } from "./modules";
 import { settings } from "./settings";
-import { askText } from "./ui";
 
 const on = (id: "mindmap" | "canvas") => enabledModules(settings.experienceLevel, settings.moduleOverrides).has(id);
 export const mindmapOn = () => on("mindmap");
@@ -14,16 +15,8 @@ export async function newMindmapFile(folder?: string): Promise<void> {
   await newMindmap(folder);
 }
 
-export async function newCanvasFile(folder = "", drawing = false): Promise<void> {
-  const name = await askText(drawing ? t("canvas-new-drawing") : t("canvas-new"), drawing ? t("canvas-drawing-name") : t("canvas-new-name"), t("action-create"));
-  if (!name?.trim()) return;
+/** Create "Canvas", "Canvas 2"... in `folder` and open it. No name to think of: rename it any time. */
+export async function newCanvasFile(folder = ""): Promise<string | null> {
   const { createCanvasFile } = await import("../components/canvas/CanvasView");
-  // A new drawing opens with the pen ready.
-  if (drawing) pendingTool = "pen";
-  await createCanvasFile(name.trim(), folder, "", true);
-
+  return createCanvasFile(tPlain("canvas-new-name"), folder, "", true);
 }
-
-let pendingTool: string | null = null;
-/** Tool a just-created board should start with (read once). */
-export function takeBoardTool(): string | null { const t2 = pendingTool; pendingTool = null; return t2; }

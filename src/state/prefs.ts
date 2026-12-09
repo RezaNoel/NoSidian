@@ -68,7 +68,9 @@ export interface Prefs {
   peopleFolder: string;
   bookmarksFolder: string;
   /** Note-taking method the app helps with: PARA folders, Zettelkasten notes, or neither. */
-  pkmMethod: "none" | "para" | "zettel";
+  pkmMethod: "none" | "para" | "zettel" | "gtd" | "ace";
+  /** Folders picked for note-system roles, JSON {"para.archive": "Old"}. */
+  pkmRoles: string;
   /** Folder for Zettelkasten notes. */
   zettelFolder: string;
   /** A bare YouTube link in a note: a player that plays in the note, or a card that opens YouTube. */
@@ -127,6 +129,7 @@ export const DEFAULT_PREFS: Prefs = {
   peopleFolder: "People",
   bookmarksFolder: "Bookmarks",
   pkmMethod: "none",
+  pkmRoles: "",
   zettelFolder: "Zettelkasten",
   youtubeStyle: "player",
   mediaHeroCollapsed: false,
@@ -146,7 +149,7 @@ const ENUMS: Partial<Record<keyof Prefs, readonly string[]>> = {
   terminalShell: ["powershell", "cmd", "bash", "sh"],
   linkStyle: ["name", "card"],
   attachmentMode: ["copy", "move", "link"],
-  pkmMethod: ["none", "para", "zettel"],
+  pkmMethod: ["none", "para", "zettel", "gtd", "ace"],
   youtubeStyle: ["player", "card"],
 };
 

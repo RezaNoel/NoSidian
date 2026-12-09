@@ -60,3 +60,8 @@ export async function closeVault(): Promise<void> {
   updateSettings((c) => { c.activeVault = null; });
   window.dispatchEvent(new CustomEvent("nosidian:vault-closed"));
 }
+
+/** Take a vault off the recent list. Its folder and notes stay where they are. */
+export function forgetRecentVault(path: string): void {
+  updateSettings((c) => { c.recentVaults = c.recentVaults.filter((r) => r.path !== path); });
+}
