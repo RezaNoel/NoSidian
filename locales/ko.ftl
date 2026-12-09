@@ -2946,3 +2946,7 @@ sync-pick-github = 모든 변경 기록이 남는 비공개 저장소
 sync-pick-webdav = Nextcloud, NAS 또는 자체 서버
 sync-pick-off = 이 기기에서만, 또는 사용하는 폴더 동기화 도구로
 sync-ready = 동기화 준비 완료
+dash-height = 높이 { $px }px
+dash-height-auto = 높이: 내용에 맞춤
+dash-resize = 크기 조절
+dash-resize-hint = 끌어서 높이와 너비를 바꿉니다. 두 번 클릭하면 다시 내용에 맞춥니다.

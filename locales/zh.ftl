@@ -2946,3 +2946,7 @@ sync-pick-github = 保留每次修改历史的私有仓库
 sync-pick-webdav = Nextcloud、NAS 或你自己的服务器
 sync-pick-off = 仅在此设备上，或用你自己的文件夹同步工具
 sync-ready = 可以同步了
+dash-height = 高度 { $px } 像素
+dash-height-auto = 高度：适应内容
+dash-resize = 调整大小
+dash-resize-hint = 拖动可改变高度和宽度。双击恢复为适应内容。

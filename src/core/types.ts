@@ -303,6 +303,8 @@ export interface DashboardWidget {
   type: DashboardWidgetType;
   title: string;
   span: 1 | 2 | 3;
+  /** Fixed height in px; the content scrolls inside. Unset: as tall as its content. */
+  height?: number;
   coverImage?: string;
   subtitle?: string;
   notePath?: string;

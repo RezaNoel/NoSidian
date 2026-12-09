@@ -2894,6 +2894,10 @@ export interface MessageArgs {
   "sync-pick-webdav": undefined;
   "sync-pick-off": undefined;
   "sync-ready": undefined;
+  "dash-height": { px: string | number };
+  "dash-height-auto": undefined;
+  "dash-resize": undefined;
+  "dash-resize-hint": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -5791,5 +5795,9 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "sync-pick-github",
   "sync-pick-webdav",
   "sync-pick-off",
-  "sync-ready"
+  "sync-ready",
+  "dash-height",
+  "dash-height-auto",
+  "dash-resize",
+  "dash-resize-hint"
 ];

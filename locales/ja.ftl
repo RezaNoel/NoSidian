@@ -2946,3 +2946,7 @@ sync-pick-github = すべての変更履歴が残る非公開リポジトリ
 sync-pick-webdav = Nextcloud、NAS、自分のサーバー
 sync-pick-off = この端末だけ、または自分のフォルダー同期ツールで
 sync-ready = 同期の準備ができました
+dash-height = 高さ { $px } px
+dash-height-auto = 高さ: 内容に合わせる
+dash-resize = サイズ変更
+dash-resize-hint = ドラッグで高さと幅を変えます。ダブルクリックで内容に合わせた高さに戻ります。
