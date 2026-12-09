@@ -6,8 +6,9 @@ import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, BookmarkPlus, CalendarDays, Camera, Check, Clapperboard, Dices, Ellipsis, FileStack, FileText,
   Film, Hash, Hourglass, ImagePlus, Layers, Library, Link, ListChecks, ListVideo, Minus, MonitorPlay, NotebookPen, PenLine, Plus, Quote,
   Search, Share2, SkipForward, Star, Tablet, Target, Timer, Trash2, Trophy, Tv, Unlink, UserRound, X,
-  Building2, ChevronDown, CircleCheck, FilePlus, LibraryBig, ListOrdered, MessageSquareText, Sparkle, UserRoundPlus, Users,
+  Building2, ChevronDown, ExternalLink, Info, Repeat, CircleCheck, FilePlus, LibraryBig, ListOrdered, MessageSquareText, Sparkle, UserRoundPlus, Users,
 } from "lucide-solid";
+import { backend } from "../../backend";
 import { shareImage } from "../../backend/share";
 import { blobUrl } from "../../lib/attachments";
 import { copyDroppedFiles } from "../../state/dropFiles";
@@ -497,6 +498,7 @@ function entryMenu(ev: MouseEvent, e: Entry, open: () => void) {
   const items: MenuItem[] = [
     { label: t("media-details"), icon: <PenLine />, run: open },
     { label: t("media-open-note"), icon: <FileText />, run: () => void openMediaNote(isBookEntry(e) ? "book" : "movie", e) },
+    ...(e.link ? [{ label: t("media-open-link"), icon: <ExternalLink />, run: () => openLink(e) }] : []),
     ...(series ? [{ label: t("media-episode-next"), icon: <SkipForward />, run: () => setMovie(updateMovieProgress(copy(e as CinemaEntry), 1)) }] : []),
     ...(kind === "books" ? BOOK_STATUSES : MOVIE_STATUSES).map((s, i) => ({ label: statusLabel(kind, s), icon: <StatusIcon status={s} />, mark: e.status === s, sep: i === 0, run: () => setStatus(e, s) })),
     { label: rankOf(kind, e.id) ? t("media-best-remove") : t("media-best-add"), icon: <Trophy />, sep: true, run: () => toggleBest(kind, e.id) },
@@ -669,7 +671,12 @@ function ExtraFields(props: { e: Entry }) {
           </select>
         </F>
       </Show>
-      <F icon={<Link />} label={t("media-link")}><input class="input" type="url" dir="ltr" placeholder="https://" value={props.e.link ?? ""} onChange={(ev) => save({ link: ev.currentTarget.value.trim() || undefined })} /></F>
+      <F icon={<Link />} label={t("media-link")}>
+        <span class="input-with-btn">
+          <input class="input" type="url" dir="ltr" placeholder="https://" value={props.e.link ?? ""} onChange={(ev) => save({ link: ev.currentTarget.value.trim() || undefined })} />
+          <Show when={props.e.link}><button type="button" class="icon-btn" title={t("media-open-link")} aria-label={t("media-open-link")} onClick={(ev) => { ev.preventDefault(); openLink(props.e); }}><ExternalLink /></button></Show>
+        </span>
+      </F>
       <F icon={<Hash />} label={t("media-tags")}><input class="input" dir="auto" value={(props.e.tags ?? []).join(", ")} onChange={(ev) => save({ tags: ev.currentTarget.value.split(",").map((x) => x.trim().replace(/^#/, "")).filter(Boolean) })} /></F>
     </div>
   );
@@ -886,6 +893,140 @@ function QuotesSection(props: { e: Entry }) {
   );
 }
 
+const openLink = (e: Entry) => { if (e.link) void backend.openUrl(/^[a-z][\w+.-]*:/i.test(e.link) ? e.link : `https://${e.link}`); };
+
+/** What a title opens on: the cover over a soft backdrop, the main facts, one-tap actions, then the details. */
+function EntryOverview(props: { e: Entry; onOpen: (id: string) => void; onEdit: () => void; more: (ev: MouseEvent) => void; dates: string }) {
+  const e = () => props.e;
+  const book = () => isBookEntry(e());
+  const kind = () => kindOf(e());
+  const mv = () => e() as CinemaEntry;
+  const bk = () => e() as BookEntry;
+  const series = () => !book() && mv().mediaType === "series";
+  const rank = () => rankOf(kind(), e().id);
+  const [bg] = createResource(() => e().cover, (p) => blobUrl(p).catch(() => ""));
+  const credits = () => creditsOf(e());
+  const roles = () => (book() ? BOOK_ROLES : CINEMA_ROLES).filter((r) => credits().some((c) => c.role === r));
+  const facts = () => {
+    const x = e();
+    const out: { icon: JSX.Element; text: string }[] = [];
+    if (isBookEntry(x)) {
+      if (x.totalPages > 1) out.push({ icon: <FileStack />, text: t("media-pages-n", { n: x.totalPages }) });
+      if (x.format) out.push({ icon: <Tablet />, text: t(`media-format-${x.format}` as "media-format-paper") });
+    } else {
+      if (x.year || x.yearEnd) out.push({ icon: <CalendarDays />, text: yearText(x) });
+      if (x.mediaType === "series") out.push({ icon: <Layers />, text: t("media-seasons-n", { n: seasonCounts(x).length }) });
+      if (x.runtimeMin) out.push({ icon: <Timer />, text: t("media-minutes", { n: x.runtimeMin }) });
+      if (x.platform) out.push({ icon: <MonitorPlay />, text: x.platform });
+    }
+    return out;
+  };
+  const added = () => (e().createdAt ? new Date(e().createdAt).toLocaleDateString(locale(), { year: "numeric", month: "short", day: "numeric" }) : "");
+  return (
+    <div class="mo">
+      <header class="mo-hero" style={{ "--cover": coverColor(e().title || "?") }}>
+        <Show when={e().cover && bg()}>{(u) => <img class="mo-backdrop" src={u()} alt="" aria-hidden="true" draggable={false} />}</Show>
+        <div class="mo-cover">
+          <EntryCover e={e()} />
+          <Show when={rank()}>{(r) => <span class="rank-badge"><Trophy aria-hidden="true" />{num(r())}</span>}</Show>
+        </div>
+        <div class="mo-head">
+          <div class="mo-kind">
+            <span><KindIcon entry={e()} class="inline-ic" />{kindText(e())}</span>
+            <span class={`mo-status st-${e().status}`}><StatusIcon status={e().status} />{statusLabel(kind(), e().status)}</span>
+          </div>
+          <h3 class="mo-title" dir="auto">{e().title}</h3>
+          <Show when={subOf(e())}><p class="mo-sub" dir="auto">{subOf(e())}</p></Show>
+          <Show when={facts().length}>
+            <ul class="mo-facts"><For each={facts()}>{(f) => <li dir="auto">{f.icon}<span>{f.text}</span></li>}</For></ul>
+          </Show>
+          <div class="mo-rate">
+            <Stars label={t("media-rating")} value={e().rating} onChange={(v) => patchEntry(e(), { rating: v })} />
+            <Show when={e().score}><span class="mo-score"><strong>{scoreText(e().score!)}</strong><span class="muted"> / {num(10)}</span></span></Show>
+          </div>
+          <Show when={genresOf(e().genre).length}>
+            <div class="mo-genres"><For each={genresOf(e().genre)}>{(g) => <span class="chip" dir="auto">{g}</span>}</For></div>
+          </Show>
+        </div>
+      </header>
+
+      <div class="mo-actions" role="toolbar" aria-label={t("media-details")}>
+        <Show when={e().link}><button class="btn sm primary" title={e().link} onClick={() => openLink(e())}><ExternalLink />{t("media-open-link")}</button></Show>
+        <button class="btn sm" onClick={() => void openMediaNote(book() ? "book" : "movie", e())}><NotebookPen />{t("media-open-note")}</button>
+        <button class="btn sm best-btn" classList={{ on: !!rank() }} aria-pressed={!!rank()} title={rank() ? t("media-best-rank", { rank: rank()! }) : t("media-best-add")} onClick={() => toggleBest(kind(), e().id)}>
+          <Trophy /><span class="best-label">{rank() ? t("media-best-rank", { rank: rank()! }) : t("media-best-add")}</span>
+        </button>
+        <button class="btn sm" onClick={props.onEdit}><PenLine />{t("media-edit")}</button>
+        <button class="icon-btn" title={t("media-more")} aria-label={t("media-more")} aria-haspopup="menu" onClick={props.more}><Ellipsis /></button>
+      </div>
+
+      <section class="mo-progress stack">
+        <StatusPicker kind={kind()} value={e().status} onPick={(s) => setStatus(e(), s)} />
+        <Show when={book() && e().status !== "to-read"}><PageStepper b={bk()} /></Show>
+        <Show when={series()}><EpisodeStepper m={mv()} /></Show>
+        <Show when={props.dates}><p class="muted sm detail-dates"><CalendarDays aria-hidden="true" />{props.dates}</p></Show>
+      </section>
+
+      <Show when={e().notes.trim()}>
+        <section class="stack">
+          <h3 class="section-title"><NotebookPen aria-hidden="true" />{t("media-notes")}</h3>
+          <p class="mo-notes" dir="auto">{e().notes.trim()}</p>
+        </section>
+      </Show>
+
+      <Show when={roles().length}>
+        <section class="stack">
+          <h3 class="section-title"><Users aria-hidden="true" />{t("media-people")}</h3>
+          <dl class="mo-credits">
+            <For each={roles()}>{(r) => (
+              <div class="mo-credit">
+                <dt>{roleLabel(r)}</dt>
+                <dd>
+                  <For each={credits().filter((c) => c.role === r)}>{(c) => (
+                    <Show when={c.path && markdownPaths().includes(c.path)} fallback={<span class="chip" dir="auto">{c.name}</span>}>
+                      <button class="chip linked" onClick={() => openNote(c.path!)} title={t("media-open-note")}>
+                        {COMPANY_ROLES.includes(r) ? <Building2 aria-hidden="true" /> : <UserRound aria-hidden="true" />}<span dir="auto">{c.name}</span>
+                      </button>
+                    </Show>
+                  )}</For>
+                </dd>
+              </div>
+            )}</For>
+          </dl>
+        </section>
+      </Show>
+
+      <Show when={series()}><SeasonsSection m={mv()} /></Show>
+      <Show when={book() && bk().chapters?.length}><ChaptersSection b={bk()} /></Show>
+      <Show when={collectionsOf(media.state, e().id).length}><CollectionSection e={e()} onOpen={props.onOpen} /></Show>
+      <Show when={(e().related ?? []).length}><RelatedSection e={e()} onOpen={props.onOpen} /></Show>
+      <QuotesSection e={e()} />
+
+      <section class="stack">
+        <h3 class="section-title"><Info aria-hidden="true" />{t("media-about")}</h3>
+        <dl class="mo-about">
+          <Show when={e().recommendedBy}>{(who) => (
+            <div><dt><UserRound aria-hidden="true" />{t("media-recommended-label")}</dt><dd><button class="link-btn" onClick={() => openNote(who())} dir="auto">{personName(who())}</button></dd></div>
+          )}</Show>
+          <Show when={e().link}>{(l) => (
+            <div><dt><Link aria-hidden="true" />{t("media-link")}</dt><dd><button class="link-btn mo-url" dir="ltr" title={l()} onClick={() => openLink(e())}>{l().replace(/^https?:\/\/(www\.)?/i, "")}</button></dd></div>
+          )}</Show>
+          <Show when={(e().tags ?? []).length}>
+            <div><dt><Hash aria-hidden="true" />{t("media-tags")}</dt><dd class="mo-tags"><For each={e().tags}>{(tg) => <span class="chip" dir="auto">#{tg}</span>}</For></dd></div>
+          </Show>
+          <Show when={e().repeats}>
+            <div><dt><Repeat aria-hidden="true" />{t("media-repeats")}</dt><dd>{num(e().repeats!)}</dd></div>
+          </Show>
+          <Show when={added()}>
+            <div><dt><Plus aria-hidden="true" />{t("media-added")}</dt><dd>{added()}</dd></div>
+          </Show>
+        </dl>
+        <button class="btn sm ghost align-start" onClick={props.onEdit}><PenLine />{t("media-edit-info")}</button>
+      </section>
+    </div>
+  );
+}
+
 /** Book, film or series detail: everything about one title. */
 function EntryDetail(props: { id: string; onClose: () => void; onOpen: (id: string) => void }) {
   const found = () => findMediaEntry(props.id)?.e;
@@ -898,10 +1039,11 @@ function EntryDetail(props: { id: string; onClose: () => void; onOpen: (id: stri
         const bk = () => e() as BookEntry;
         const series = () => !book() && mv().mediaType === "series";
         const rank = () => rankOf(kind(), e().id);
-        let editRef!: HTMLDetailsElement;
         const [showChapters, setShowChapters] = createSignal(false);
         const [pickingRelated, setPickingRelated] = createSignal(false);
-        const openEdit = () => { editRef.open = true; requestAnimationFrame(() => editRef.scrollIntoView({ behavior: "smooth", block: "start" })); };
+        // Opens on a calm overview; Edit shows the full form.
+        const [editing, setEditing] = createSignal(false);
+        const openEdit = () => setEditing(true);
         const text = (k: string) => (ev: Event & { currentTarget: HTMLInputElement | HTMLTextAreaElement }) => patchEntry(e(), { [k]: ev.currentTarget.value });
         const more = (ev: MouseEvent) => openMenu(ev, [
           { label: e().cover ? t("media-cover-change") : t("media-cover-choose"), icon: <ImagePlus />, run: () => void chooseCover(e()) },
@@ -937,7 +1079,8 @@ function EntryDetail(props: { id: string; onClose: () => void; onOpen: (id: stri
             : x.watchedDate ? t("media-watched-on", { date: fmtDate(x.watchedDate) }) : "";
         };
         return (
-          <Modal title={e().title} onClose={props.onClose} class="media-detail">
+          <Modal title={e().title} onClose={props.onClose} class={`media-detail ${editing() ? "editing" : "overview"}`} hideTitle={!editing()}>
+            <Show when={editing()} fallback={<EntryOverview e={e()} onOpen={props.onOpen} onEdit={openEdit} more={more} dates={dates()} />}>
             <div class="detail-top">
               <div class="detail-cover">
                 <button class="cover-edit" title={e().cover ? t("media-cover-change") : t("media-cover-choose")} aria-label={e().cover ? t("media-cover-change") : t("media-cover-choose")} onClick={() => void chooseCover(e())}
@@ -960,7 +1103,7 @@ function EntryDetail(props: { id: string; onClose: () => void; onOpen: (id: stri
                   <ScoreField e={e()} />
                 </div>
                 <div class="detail-toolbar">
-                  <button class="btn sm primary" onClick={openEdit}><PenLine />{t("media-edit")}</button>
+                  <button class="btn sm primary" onClick={() => setEditing(false)}><Check />{t("media-edit-done")}</button>
                   <button class="btn sm" onClick={() => void openMediaNote(book() ? "book" : "movie", e())}><NotebookPen />{t("media-open-note")}</button>
                   <button class="btn sm best-btn" classList={{ on: !!rank() }} aria-pressed={!!rank()} title={rank() ? t("media-best-rank", { rank: rank()! }) : t("media-best-add")} onClick={() => toggleBest(kind(), e().id)}>
                     <Trophy /><span class="best-label">{rank() ? t("media-best-rank", { rank: rank()! }) : t("media-best-add")}</span>
@@ -990,7 +1133,7 @@ function EntryDetail(props: { id: string; onClose: () => void; onOpen: (id: stri
                 toggle={(id) => media.update((m) => ((e().related ?? []).includes(id) ? unlinkEntries(m, e().id, id) : linkEntries(m, e().id, id)))} />
             </Show>
             <QuotesSection e={e()} />
-            <details class="detail-more" ref={editRef}>
+            <details class="detail-more" open>
               <summary><PenLine aria-hidden="true" />{t("media-edit-info")}</summary>
               <Show when={!book()}>
                 <div class="segmented type-seg" role="radiogroup" aria-label={t("media-type")}>
@@ -1011,6 +1154,7 @@ function EntryDetail(props: { id: string; onClose: () => void; onOpen: (id: stri
               <ExtraFields e={e()} />
               <F icon={<NotebookPen />} label={t("media-notes")}><textarea class="input" dir="auto" rows="3" value={e().notes} onChange={text("notes")} /></F>
             </details>
+            </Show>
           </Modal>
         );
       }}

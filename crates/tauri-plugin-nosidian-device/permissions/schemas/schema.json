@@ -439,10 +439,34 @@
           "markdownDescription": "Denies the storage_access command without any pre-configured scope."
         },
         {
-          "description": "Media controls in the notification and lock screen, installing a downloaded update, picking vault folders on the phone, and reading or adding phone contacts\n#### This default permission set includes:\n\n- `allow-media-update`\n- `allow-media-stop`\n- `allow-install-apk`\n- `allow-storage-access`\n- `allow-request-storage-access`\n- `allow-pick-folder`\n- `allow-contacts-list`\n- `allow-contacts-add`\n- `allow-contacts-add-data`\n- `allow-contacts-photos`\n- `allow-register-listener`\n- `allow-remove-listener`",
+          "description": "Enables the widgets_take command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-widgets-take",
+          "markdownDescription": "Enables the widgets_take command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the widgets_take command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-widgets-take",
+          "markdownDescription": "Denies the widgets_take command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the widgets_update command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-widgets-update",
+          "markdownDescription": "Enables the widgets_update command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the widgets_update command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-widgets-update",
+          "markdownDescription": "Denies the widgets_update command without any pre-configured scope."
+        },
+        {
+          "description": "Media controls in the notification and lock screen, installing a downloaded update, picking vault folders on the phone, reading or adding phone contacts, and home-screen widgets\n#### This default permission set includes:\n\n- `allow-media-update`\n- `allow-media-stop`\n- `allow-install-apk`\n- `allow-storage-access`\n- `allow-request-storage-access`\n- `allow-pick-folder`\n- `allow-contacts-list`\n- `allow-contacts-add`\n- `allow-contacts-add-data`\n- `allow-contacts-photos`\n- `allow-widgets-update`\n- `allow-widgets-take`\n- `allow-register-listener`\n- `allow-remove-listener`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Media controls in the notification and lock screen, installing a downloaded update, picking vault folders on the phone, and reading or adding phone contacts\n#### This default permission set includes:\n\n- `allow-media-update`\n- `allow-media-stop`\n- `allow-install-apk`\n- `allow-storage-access`\n- `allow-request-storage-access`\n- `allow-pick-folder`\n- `allow-contacts-list`\n- `allow-contacts-add`\n- `allow-contacts-add-data`\n- `allow-contacts-photos`\n- `allow-register-listener`\n- `allow-remove-listener`"
+          "markdownDescription": "Media controls in the notification and lock screen, installing a downloaded update, picking vault folders on the phone, reading or adding phone contacts, and home-screen widgets\n#### This default permission set includes:\n\n- `allow-media-update`\n- `allow-media-stop`\n- `allow-install-apk`\n- `allow-storage-access`\n- `allow-request-storage-access`\n- `allow-pick-folder`\n- `allow-contacts-list`\n- `allow-contacts-add`\n- `allow-contacts-add-data`\n- `allow-contacts-photos`\n- `allow-widgets-update`\n- `allow-widgets-take`\n- `allow-register-listener`\n- `allow-remove-listener`"
         }
       ]
     }

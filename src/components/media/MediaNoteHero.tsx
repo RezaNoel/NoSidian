@@ -2,11 +2,12 @@
 // shelf details (status, rating, progress, who recommended it). The note text
 // below stays as it is; this card only shows what the shelf knows.
 import { For, Show, createMemo, createResource } from "solid-js";
-import { BookOpen, ChevronDown, ChevronRight, Film, Layers, Library, Star, Tv, UserRound } from "lucide-solid";
+import { BookOpen, ChevronDown, ChevronRight, ExternalLink, Film, Layers, Library, Star, Tv, UserRound } from "lucide-solid";
 import { pref, setPref } from "../../state/prefs";
 import type { JSX } from "solid-js";
 import { t } from "../../i18n";
 import { blobUrl } from "../../lib/attachments";
+import { backend } from "../../backend";
 import { findMediaEntry, media, openMediaNote } from "../../state/media";
 import { openView } from "../../state/views";
 import { openNote } from "../../state/vault";
@@ -63,6 +64,9 @@ export function MediaNoteHero(props: { path: string }) {
                 <div class="meter" role="progressbar" aria-valuenow={pct()} aria-valuemin="0" aria-valuemax="100" aria-label={f().e.title}><span style={{ width: `${pct()}%` }} /></div>
               </Show>
               <div class="row wrap media-hero-actions">
+                <Show when={f().e.link}>
+                  {(l) => <button class="btn sm primary" title={l()} onClick={() => void backend.openUrl(/^[a-z][\w+.-]*:/i.test(l()) ? l() : `https://${l()}`)}><ExternalLink />{t("media-open-link")}</button>}
+                </Show>
                 <Show when={f().e.recommendedBy}>
                   {(who) => <button class="btn sm" onClick={() => openNote(who())}><UserRound />{t("media-recommended-by", { name: noteTitle(who()) })}</button>}
                 </Show>

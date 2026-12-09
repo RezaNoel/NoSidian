@@ -22,6 +22,7 @@ import { XmasDecor } from "./components/Christmas";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { checkForUpdate } from "./state/updater";
 import { installNativeMedia } from "./state/nativeMedia";
+import { installHomeWidgets } from "./state/homeWidgets";
 import "./state/mediaSync";
 import { Dialogs } from "./components/Dialogs";
 import { Modal } from "./components/Modal";
@@ -77,6 +78,7 @@ export function App() {
 
   const mods = createMemo(() => enabledModules(settings.experienceLevel, settings.moduleOverrides));
   const inWorkspace = () => phase() === "workspace" && !!vault();
+  installHomeWidgets(inWorkspace);
   const onPet = () => openPetStudio();
   window.addEventListener("nosidian:pet", onPet);
   onCleanup(() => window.removeEventListener("nosidian:pet", onPet));

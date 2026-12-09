@@ -1,5 +1,5 @@
 "$schema" = "schemas/schema.json"
 
 [default]
-description = "Media controls in the notification and lock screen, installing a downloaded update, picking vault folders on the phone, and reading or adding phone contacts"
-permissions = ["allow-media-update", "allow-media-stop", "allow-install-apk", "allow-storage-access", "allow-request-storage-access", "allow-pick-folder", "allow-contacts-list", "allow-contacts-add", "allow-contacts-add-data", "allow-contacts-photos", "allow-register-listener", "allow-remove-listener"]
+description = "Media controls in the notification and lock screen, installing a downloaded update, picking vault folders on the phone, reading or adding phone contacts, and home-screen widgets"
+permissions = ["allow-media-update", "allow-media-stop", "allow-install-apk", "allow-storage-access", "allow-request-storage-access", "allow-pick-folder", "allow-contacts-list", "allow-contacts-add", "allow-contacts-add-data", "allow-contacts-photos", "allow-widgets-update", "allow-widgets-take", "allow-register-listener", "allow-remove-listener"]

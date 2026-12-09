@@ -3042,6 +3042,63 @@ export interface MessageArgs {
   "graph-kind-tag": undefined;
   "graph-kind-value": undefined;
   "graph-color-kind": undefined;
+  "media-open-link": undefined;
+  "media-edit-done": undefined;
+  "media-about": undefined;
+  "media-added": undefined;
+  "media-repeats": undefined;
+  "bm-add-file": undefined;
+  "bm-add-list": undefined;
+  "bm-add-to-list": undefined;
+  "bm-delete-many-title": { count: string | number };
+  "bm-delete-many-body": undefined;
+  "bm-drop-here": undefined;
+  "bm-drop-hint": undefined;
+  "bm-list-new": undefined;
+  "bm-list-remove": undefined;
+  "bm-lists": undefined;
+  "bm-mark-read": undefined;
+  "bm-mark-unread": undefined;
+  "bm-narrow": undefined;
+  "bm-open-file": undefined;
+  "bm-pasted-image": undefined;
+  "bm-saved-on": { date: string | number };
+  "bm-saving-files": { count: string | number };
+  "bm-select": undefined;
+  "bm-select-all": undefined;
+  "bm-select-none": undefined;
+  "bm-select-one": { name: string | number };
+  "bm-selected": { count: string | number };
+  "bm-tag": undefined;
+  "bm-tag-selected": undefined;
+  "bm-tags-clear": undefined;
+  "bm-today-at": { time: string | number };
+  "bm-yesterday": undefined;
+  "bm-kind-any": undefined;
+  "bm-kind-link": undefined;
+  "bm-kind-text": undefined;
+  "bm-kind-image": undefined;
+  "bm-kind-file": undefined;
+  "hw-today-tasks": undefined;
+  "hw-tasks-count": { n: string | number };
+  "hw-today-empty": undefined;
+  "hw-overdue": { date: string | number };
+  "hw-due-today": undefined;
+  "hw-due": { date: string | number };
+  "hw-notes-empty": undefined;
+  "hw-starred-empty": undefined;
+  "hw-now": undefined;
+  "hw-now-empty": undefined;
+  "hw-unread": { n: string | number };
+  "hw-open-app": undefined;
+  "hw-done": undefined;
+  "hw-note-missing": undefined;
+  "hw-more": { n: string | number };
+  "hw-daily": undefined;
+  "hw-tasks": undefined;
+  "hw-pick-card": undefined;
+  "hw-pick-note": undefined;
+  "hw-search-notes": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -6087,5 +6144,62 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "graph-kind-person",
   "graph-kind-tag",
   "graph-kind-value",
-  "graph-color-kind"
+  "graph-color-kind",
+  "media-open-link",
+  "media-edit-done",
+  "media-about",
+  "media-added",
+  "media-repeats",
+  "bm-add-file",
+  "bm-add-list",
+  "bm-add-to-list",
+  "bm-delete-many-title",
+  "bm-delete-many-body",
+  "bm-drop-here",
+  "bm-drop-hint",
+  "bm-list-new",
+  "bm-list-remove",
+  "bm-lists",
+  "bm-mark-read",
+  "bm-mark-unread",
+  "bm-narrow",
+  "bm-open-file",
+  "bm-pasted-image",
+  "bm-saved-on",
+  "bm-saving-files",
+  "bm-select",
+  "bm-select-all",
+  "bm-select-none",
+  "bm-select-one",
+  "bm-selected",
+  "bm-tag",
+  "bm-tag-selected",
+  "bm-tags-clear",
+  "bm-today-at",
+  "bm-yesterday",
+  "bm-kind-any",
+  "bm-kind-link",
+  "bm-kind-text",
+  "bm-kind-image",
+  "bm-kind-file",
+  "hw-today-tasks",
+  "hw-tasks-count",
+  "hw-today-empty",
+  "hw-overdue",
+  "hw-due-today",
+  "hw-due",
+  "hw-notes-empty",
+  "hw-starred-empty",
+  "hw-now",
+  "hw-now-empty",
+  "hw-unread",
+  "hw-open-app",
+  "hw-done",
+  "hw-note-missing",
+  "hw-more",
+  "hw-daily",
+  "hw-tasks",
+  "hw-pick-card",
+  "hw-pick-note",
+  "hw-search-notes"
 ];

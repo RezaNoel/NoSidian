@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Words the widgets use before the app has sent its own (in the app's language). -->
+<resources>
+    <string name="nosidian_widget_app">NoSidian</string>
+    <string name="nosidian_widget_card_name">NoSidian list</string>
+    <string name="nosidian_widget_card_desc">Today\'s tasks, every open task, habits, notes or bookmarks</string>
+    <string name="nosidian_widget_note_name">NoSidian note</string>
+    <string name="nosidian_widget_note_desc">One note on your home screen; tap to open it</string>
+    <string name="nosidian_widget_quick_name">NoSidian shortcuts</string>
+    <string name="nosidian_widget_quick_desc">New note, today\'s note, tasks and search</string>
+    <string name="nosidian_widget_open_app">Open NoSidian once to fill this widget.</string>
+    <string name="nosidian_widget_more">+{n} more</string>
+    <string name="nosidian_widget_done">Mark as done</string>
+    <string name="nosidian_widget_note_missing">This note is not in the vault any more.</string>
+    <string name="nosidian_widget_new_note">New note</string>
+    <string name="nosidian_widget_daily">Today</string>
+    <string name="nosidian_widget_tasks">Tasks</string>
+    <string name="nosidian_widget_search">Search</string>
+    <string name="nosidian_widget_pick_card">What should this widget show?</string>
+    <string name="nosidian_widget_pick_note">Which note should this widget show?</string>
+    <string name="nosidian_widget_card_today">Today\'s tasks</string>
+    <string name="nosidian_widget_card_tasks">Open tasks</string>
+    <string name="nosidian_widget_card_habits">Today\'s habits</string>
+    <string name="nosidian_widget_card_recent">Recent notes</string>
+</resources>

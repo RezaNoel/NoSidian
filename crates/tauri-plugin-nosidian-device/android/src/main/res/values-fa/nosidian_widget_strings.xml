@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nosidian_widget_app">NoSidian</string>
+    <string name="nosidian_widget_card_name">فهرست NoSidian</string>
+    <string name="nosidian_widget_card_desc">کارهای امروز، همه کارهای باز، عادت‌ها، یادداشت‌ها یا نشانک‌ها</string>
+    <string name="nosidian_widget_note_name">یادداشت NoSidian</string>
+    <string name="nosidian_widget_note_desc">یک یادداشت روی صفحه اصلی؛ با لمس باز می‌شود</string>
+    <string name="nosidian_widget_quick_name">میان‌برهای NoSidian</string>
+    <string name="nosidian_widget_quick_desc">یادداشت تازه، یادداشت امروز، کارها و جستجو</string>
+    <string name="nosidian_widget_open_app">یک بار NoSidian را باز کنید تا این ابزارک پر شود.</string>
+    <string name="nosidian_widget_more">+{n} مورد دیگر</string>
+    <string name="nosidian_widget_done">انجام شد</string>
+    <string name="nosidian_widget_note_missing">این یادداشت دیگر در گنجینه نیست.</string>
+    <string name="nosidian_widget_new_note">یادداشت تازه</string>
+    <string name="nosidian_widget_daily">امروز</string>
+    <string name="nosidian_widget_tasks">کارها</string>
+    <string name="nosidian_widget_search">جستجو</string>
+    <string name="nosidian_widget_pick_card">این ابزارک چه چیزی نشان دهد؟</string>
+    <string name="nosidian_widget_pick_note">این ابزارک کدام یادداشت را نشان دهد؟</string>
+    <string name="nosidian_widget_card_today">کارهای امروز</string>
+    <string name="nosidian_widget_card_tasks">کارهای باز</string>
+    <string name="nosidian_widget_card_habits">عادت‌های امروز</string>
+    <string name="nosidian_widget_card_recent">یادداشت‌های اخیر</string>
+</resources>
