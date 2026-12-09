@@ -1,7 +1,9 @@
 // Service worker of the NoSidian web version (PWA). Keeps the app itself
 // available offline and quick to open. Notes are never cached here: they
 // come from Google Drive (other origins are not touched).
-const CACHE = "nosidian-web-v3";
+// One cache per app version (sw.js?v=1.4.0), so a new version drops the old
+// cached page and code at once.
+const CACHE = "nosidian-web-" + (new URL(self.location.href).searchParams.get("v") || "v3");
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "manifest.webmanifest", "icon-192.png"])).then(() => self.skipWaiting()));
