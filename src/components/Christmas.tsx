@@ -18,8 +18,9 @@ import { settings } from "../state/settings";
 import { t } from "../i18n";
 import { windowShown } from "../state/activity";
 
-export const isXmas = () => settings.appearance.theme === "christmas";
-export const isMatrix = () => settings.appearance.theme === "matrix";
+export const isXmas = () => settings.appearance.theme === "christmas" && settings.appearance.themeExtras !== false;
+export const isMatrix = () => settings.appearance.theme === "matrix" && settings.appearance.themeExtras !== false;
+const iconsOn = () => settings.appearance.themeIcons !== false;
 const still = () => settings.accessibility.reduceMotion;
 
 type IconC = (p: JSX.SvgSVGAttributes<SVGSVGElement>) => JSX.Element;
@@ -84,7 +85,8 @@ const MATRIX_ICONS: Record<string, IconC> = {
 };
 /** The icon to show for `key`: its themed version while a theme pack is on. */
 export function themedIcon<T>(key: string, normal: T): T {
-  const map = isXmas() ? XMAS_ICONS : isMatrix() ? MATRIX_ICONS : null;
+  const th = settings.appearance.theme;
+  const map = !iconsOn() ? null : th === "christmas" ? XMAS_ICONS : th === "matrix" ? MATRIX_ICONS : null;
   return (map?.[key] ?? normal) as T;
 }
 

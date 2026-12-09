@@ -2863,6 +2863,51 @@ export interface MessageArgs {
   "view-load-failed": undefined;
   "view-reload": undefined;
   "retry": undefined;
+  "theme-pack-title": { theme: string | number };
+  "theme-night-label": undefined;
+  "theme-day": undefined;
+  "theme-night": undefined;
+  "theme-pack-icons": undefined;
+  "theme-pack-icons-hint": undefined;
+  "theme-pack-extras": undefined;
+  "theme-pack-extras-xmas": undefined;
+  "theme-pack-extras-matrix": undefined;
+  "dev-snippets": undefined;
+  "dev-snippets-hint": undefined;
+  "dev-snippets-folder": undefined;
+  "dev-snippets-none": undefined;
+  "dev-snippets-make": undefined;
+  "dev-snippets-count": { count: string | number };
+  "dev-snippets-reload": undefined;
+  "dev-snippets-open": undefined;
+  "dev-snippets-new": undefined;
+  "dev-snippets-new-name": undefined;
+  "dev-snippets-empty": { folder: string | number };
+  "dev-snippets-js-hint": undefined;
+  "sync-step-where": undefined;
+  "sync-step-account": undefined;
+  "sync-step-folder": undefined;
+  "sync-step-options": undefined;
+  "sync-step-safety": undefined;
+  "sync-pick-drive": undefined;
+  "sync-pick-github": undefined;
+  "sync-pick-webdav": undefined;
+  "sync-pick-off": undefined;
+  "sync-ready": undefined;
+  "dash-height": { px: string | number };
+  "dash-height-auto": undefined;
+  "dash-resize": undefined;
+  "dash-resize-hint": undefined;
+  "music-move-up": undefined;
+  "music-move-down": undefined;
+  "music-now-playing": undefined;
+  "music-previous": undefined;
+  "music-autoplay": undefined;
+  "music-key-play": undefined;
+  "music-repeat-all": undefined;
+  "music-repeat-one": undefined;
+  "music-repeat-off": undefined;
+  "accent-theme-fixed-matrix": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -5729,5 +5774,50 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "view-update-ready",
   "view-load-failed",
   "view-reload",
-  "retry"
+  "retry",
+  "theme-pack-title",
+  "theme-night-label",
+  "theme-day",
+  "theme-night",
+  "theme-pack-icons",
+  "theme-pack-icons-hint",
+  "theme-pack-extras",
+  "theme-pack-extras-xmas",
+  "theme-pack-extras-matrix",
+  "dev-snippets",
+  "dev-snippets-hint",
+  "dev-snippets-folder",
+  "dev-snippets-none",
+  "dev-snippets-make",
+  "dev-snippets-count",
+  "dev-snippets-reload",
+  "dev-snippets-open",
+  "dev-snippets-new",
+  "dev-snippets-new-name",
+  "dev-snippets-empty",
+  "dev-snippets-js-hint",
+  "sync-step-where",
+  "sync-step-account",
+  "sync-step-folder",
+  "sync-step-options",
+  "sync-step-safety",
+  "sync-pick-drive",
+  "sync-pick-github",
+  "sync-pick-webdav",
+  "sync-pick-off",
+  "sync-ready",
+  "dash-height",
+  "dash-height-auto",
+  "dash-resize",
+  "dash-resize-hint",
+  "music-move-up",
+  "music-move-down",
+  "music-now-playing",
+  "music-previous",
+  "music-autoplay",
+  "music-key-play",
+  "music-repeat-all",
+  "music-repeat-one",
+  "music-repeat-off",
+  "accent-theme-fixed-matrix"
 ];

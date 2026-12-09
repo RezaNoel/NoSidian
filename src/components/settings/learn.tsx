@@ -16,6 +16,8 @@ import { openView, type AppView } from "../../state/views";
 import { setOverlay } from "../../state/ui";
 import { setPref } from "../../state/prefs";
 import { Modal } from "../Modal";
+// Bundled with the app so the poster shows offline and where YouTube images are blocked.
+import tutorialPoster from "../../assets/tutorial-poster.webp";
 
 type Icon = typeof Search;
 const ICONS: Record<string, Icon> = {
@@ -105,7 +107,7 @@ export function VideoCard(props: { autoplay?: boolean }) {
       <div class="gd-player">
         <Show when={playing()} fallback={
           <button class="gd-poster" onClick={() => setPlaying(true)} aria-label={t("learn-play")}>
-            <img src={`https://i.ytimg.com/vi/${TUTORIAL_VIDEO_ID}/hqdefault.jpg`} alt="" loading="lazy" />
+            <img src={tutorialPoster} alt="" loading="lazy" />
             <span class="gd-play"><Play aria-hidden="true" /></span>
           </button>
         }><VideoFrame /></Show>

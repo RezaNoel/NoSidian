@@ -9,34 +9,35 @@ import { isMobile, setOverlay } from "../../state/ui";
 import { Modal } from "../Modal";
 import { ENTRIES, type Entry, type TabId } from "./entries";
 
+/** Ordered by how often people open them: looks and writing first, rare and technical last. */
 export const SETTINGS_TABS: { id: TabId; icon: typeof Search }[] = [
-  { id: "you", icon: User },
-  { id: "features", icon: Blocks },
   { id: "appearance", icon: Palette },
   { id: "editor", icon: FileText },
   { id: "files", icon: FolderTree },
-  { id: "daily", icon: CalendarCheck },
-  { id: "organize", icon: Network },
-  { id: "calendar", icon: CalendarDays },
   { id: "sync", icon: Cloud },
-  { id: "companion", icon: PawPrint },
   { id: "hotkeys", icon: Keyboard },
-  { id: "ai", icon: Bot },
-  { id: "advanced", icon: Code2 },
-  { id: "access", icon: PersonStanding },
+  { id: "features", icon: Blocks },
+  { id: "daily", icon: CalendarCheck },
+  { id: "calendar", icon: CalendarDays },
+  { id: "organize", icon: Network },
+  { id: "you", icon: User },
+  { id: "companion", icon: PawPrint },
   { id: "vault", icon: VaultIcon },
   { id: "learn", icon: GraduationCap },
+  { id: "access", icon: PersonStanding },
+  { id: "ai", icon: Bot },
+  { id: "advanced", icon: Code2 },
 ];
 
 /** Older code and commands still ask for the previous tab names. */
 const LEGACY: Record<string, TabId> = { general: "you", workspace: "appearance", pet: "companion", mcp: "ai", modules: "features", developer: "advanced" };
 
-const [tab, setTab] = createSignal<TabId>("you");
+const [tab, setTab] = createSignal<TabId>("appearance");
 /** Phones show the list of sections first; a section opens its own page. */
 const [mobileDetail, setMobileDetail] = createSignal(false);
 export function openSettings(at?: TabId | string): void {
   // The general settings button opens the list of sections on phones.
-  if (at === "home") at = isMobile() ? undefined : "you";
+  if (at === "home") at = isMobile() ? undefined : "appearance";
   setMobileDetail(!!at);
   if (at) setTab((LEGACY[at] ?? at) as TabId);
   setOverlay("settings");

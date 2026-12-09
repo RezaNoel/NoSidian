@@ -75,6 +75,8 @@ export function applyToDocument(cfg: AppConfig, root: HTMLElement = document.doc
   const a = cfg.appearance;
   const acc = cfg.accessibility;
   root.dataset.theme = a.theme;
+  root.dataset.themePack = a.themeExtras === false ? "off" : "on";
+  root.dataset.themeNight = String(!!a.themeNight && a.theme === "christmas");
   root.dataset.radius = a.radius;
   root.dataset.density = a.density;
   root.dataset.mesh = !a.ambientMesh ? "false" : acc.reduceMotion ? "static" : "true";

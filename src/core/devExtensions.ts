@@ -97,7 +97,9 @@ export function normalizeDeveloperConfig(
   return {
     customCssEnabled: Boolean(raw.customCssEnabled),
     customCss: typeof raw.customCss === 'string' ? raw.customCss : DEVELOPER_CSS_PRESETS[0].css,
-    scripts: Array.isArray(raw.scripts) ? raw.scripts : createDefaultDeveloperConfig().scripts
+    scripts: Array.isArray(raw.scripts) ? raw.scripts : createDefaultDeveloperConfig().scripts,
+    snippetFolder: typeof raw.snippetFolder === 'string' ? raw.snippetFolder : undefined,
+    snippetsOn: raw.snippetsOn && typeof raw.snippetsOn === 'object' ? { ...raw.snippetsOn } : {}
   };
 }
 

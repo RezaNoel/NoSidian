@@ -1,11 +1,11 @@
 // Dashboard: switchable hubs of widgets (notes, tasks, study, focus, media,
 // pet). Edit mode adds, removes, resizes and reorders widgets.
 import { petEvent } from "../../state/petTalk";
-import { For, Match, Show, Switch, createMemo, createResource, createSignal, onMount, type Component } from "solid-js";
+import { For, Match, Show, Switch, createMemo, createResource, createSignal, onCleanup, onMount, type Component } from "solid-js";
 import {
   ArrowLeft, ArrowRight, BarChart3, Blocks, BookOpen, Brain, CalendarCheck, CalendarDays, CalendarHeart, Check, Clapperboard, Code2, Download, FilePlus2, FileText, FolderOpen,
   GraduationCap, Hash, History, Hourglass, Image, Inbox, KanbanSquare, Layers, LayoutGrid, ListChecks, Network, PawPrint, PenLine, Pencil, Plus, SquareTerminal,
-  Folders, ListTodo, Shuffle, Star, StickyNote, Tags, Timer, Trash2, Upload, Users, X, Zap, Flower2, Smile, CircleCheck, Cloud, Shapes, Search, Bookmark as BookmarkIcon,
+  Folders, ListTodo, Shuffle, Star, StickyNote, Tags, Timer, Trash2, Upload, Users, X, Zap, Flower2, Smile, CircleCheck, Cloud, Shapes, Search, Bookmark as BookmarkIcon, GripHorizontal,
 } from "lucide-solid";
 import { locale, t } from "../../i18n";
 import { backend } from "../../backend";
@@ -147,7 +147,7 @@ function WidgetBody(props: { w: DashboardWidget; edit: boolean }) {
           <For each={(w().shortcuts ?? []).filter((s) => !(isMobile() && s.actionType === "terminal"))}>
             {(s, i) => (
               <div class="w-shortcut">
-                <button class="sc-tile" style={{ "--chip": s.color ?? "var(--accent)" }} title={s.target ?? ""} onClick={() => runShortcut(s)}>
+                <button class="sc-tile" style={{ "--chip": s.color ?? "var(--accent)" }} title={s.target || s.label || t(`dash-sc-${s.actionType}`)} onClick={() => runShortcut(s)}>
                   {(() => { const I = SHORTCUT_ICON[s.actionType] ?? Zap; return <I aria-hidden="true" />; })()}
                   <span dir="auto">{s.label || t(`dash-sc-${s.actionType}`)}</span>
                 </button>
@@ -187,7 +187,7 @@ function WidgetBody(props: { w: DashboardWidget; edit: boolean }) {
       </Match>
       <Match when={w().type === "tag-explorer"}>
         <div class="w-tags">
-          <For each={tags().slice(0, 30)}>{(tg) => <button class="tag-chip" onClick={() => window.dispatchEvent(new CustomEvent("nosidian:search", { detail: `#${tg.tag}` }))}>#{tg.tag} <span class="count">{tg.count}</span></button>}</For>
+          <For each={w().height ? tags() : tags().slice(0, 30)}>{(tg) => <button class="tag-chip" onClick={() => window.dispatchEvent(new CustomEvent("nosidian:search", { detail: `#${tg.tag}` }))}>#{tg.tag} <span class="count">{tg.count}</span></button>}</For>
           <Show when={!tags().length}><p class="empty sm">{t("tags-empty")}</p></Show>
         </div>
       </Match>
@@ -300,12 +300,66 @@ function NewHub(props: { onClose: () => void }) {
   );
 }
 
+const GRID_ROW = 8;
+const GRID_GAP = 14;
+const MIN_H = 96;
+const MAX_H = 1400;
+/** Height choices in the widget menu (0 = as tall as the content). */
+const HEIGHTS = [0, 180, 280, 400, 560];
+
 export default function Dashboard() {
   const [edit, setEdit] = createSignal(false);
   const [adding, setAdding] = createSignal(false);
   const [newHub, setNewHub] = createSignal(false);
   const [drag, setDrag] = createSignal<number | null>(null);
   onMount(() => void loadAllNotes());
+
+  // Masonry rows: the grid has small rows and each widget spans as many as its
+  // height needs, so a tall card can sit beside two short ones (like Notion).
+  let gridEl!: HTMLDivElement;
+  const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver((entries) => {
+    for (const en of entries) fitRows(en.target as HTMLElement);
+  });
+  const fitRows = (el: HTMLElement) => {
+    const rows = Math.max(1, Math.ceil((el.getBoundingClientRect().height + GRID_GAP) / GRID_ROW));
+    const v = `span ${rows}`;
+    if (el.style.gridRowEnd !== v) el.style.gridRowEnd = v;
+  };
+  const watch = (el: HTMLElement) => { ro?.observe(el); queueMicrotask(() => fitRows(el)); onCleanup(() => ro?.unobserve(el)); };
+  onCleanup(() => ro?.disconnect());
+
+  // Drag the corner in edit mode: height in px, width in columns.
+  const [live, setLive] = createSignal<{ id: string; height: number; span: 1 | 2 | 3 } | null>(null);
+  const startResize = (e: PointerEvent, w: DashboardWidget) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const handle = e.currentTarget as HTMLElement;
+    const card = handle.closest(".widget") as HTMLElement;
+    const r = card.getBoundingClientRect();
+    const cols = Math.max(1, getComputedStyle(gridEl).gridTemplateColumns.split(" ").filter(Boolean).length);
+    const colW = (gridEl.clientWidth + GRID_GAP) / cols;
+    const rtl = getComputedStyle(gridEl).direction === "rtl";
+    const x0 = e.clientX, y0 = e.clientY;
+    setLive({ id: w.id, height: Math.round(r.height), span: w.span });
+    handle.setPointerCapture(e.pointerId);
+    const onMove = (ev: PointerEvent) => {
+      const dx = (ev.clientX - x0) * (rtl ? -1 : 1);
+      const height = Math.round(Math.min(MAX_H, Math.max(MIN_H, r.height + ev.clientY - y0)) / 8) * 8;
+      const span = cols < 2 ? w.span : (Math.min(3, Math.max(1, Math.round((r.width + GRID_GAP + dx) / colW))) as 1 | 2 | 3);
+      setLive({ id: w.id, height, span });
+    };
+    const onUp = () => {
+      handle.removeEventListener("pointermove", onMove);
+      handle.removeEventListener("pointerup", onUp);
+      handle.removeEventListener("pointercancel", onUp);
+      const l = live();
+      setLive(null);
+      if (l) updateWidget(w.id, (x) => { x.height = l.height; x.span = l.span; });
+    };
+    handle.addEventListener("pointermove", onMove);
+    handle.addEventListener("pointerup", onUp);
+    handle.addEventListener("pointercancel", onUp);
+  };
 
   const move = (from: number, to: number) => updateHub((h) => {
     if (to < 0 || to >= h.widgets.length) return;
@@ -350,6 +404,7 @@ export default function Dashboard() {
       { label: t("dash-move-back"), icon: <ArrowLeft class="flip-rtl" />, disabled: i === 0, run: () => move(i, i - 1) },
       { label: t("dash-move-forward"), icon: <ArrowRight class="flip-rtl" />, disabled: i >= count - 1, run: () => move(i, i + 1) },
       ...([1, 2, 3] as const).map((n, k) => ({ label: t("dash-width", { span: n }), mark: w.span === n, sep: k === 0, run: () => updateWidget(w.id, (x) => { x.span = n; }) })),
+      ...HEIGHTS.map((h, k) => ({ label: h ? t("dash-height", { px: h }) : t("dash-height-auto"), mark: (w.height ?? 0) === h, sep: k === 0, run: () => updateWidget(w.id, (x) => { if (h) x.height = h; else delete x.height; }) })),
       { label: t("dash-widget-title"), icon: <Pencil />, sep: true, run: async () => { const v = await askText(t("dash-widget-title"), widgetTitle(w), t("action-save")); if (v !== null) updateWidget(w.id, (x) => { x.title = v.trim(); }); } },
       { label: t("dash-add-widget"), icon: <Plus />, run: () => setAdding(true) },
       { label: edit() ? t("dash-done") : t("dash-edit"), icon: edit() ? <Check /> : <LayoutGrid />, run: () => setEdit(!edit()) },
@@ -385,10 +440,13 @@ export default function Dashboard() {
         </Show>
         <button class="btn sm" classList={{ primary: edit() }} aria-pressed={edit()} onClick={() => setEdit(!edit())}>{edit() ? <><Check />{t("dash-done")}</> : <><Pencil />{t("dash-edit")}</>}</button>
       </header>
-      <div class="dash-grid" classList={{ editing: edit() }}>
+      <div class="dash-grid" classList={{ editing: edit() }} ref={gridEl}>
         <For each={activeHub()?.widgets ?? []}>
           {(w, i) => (
-            <section class={`widget glass-soft wt-${w.type}`} style={{ "--span": w.span }} aria-label={widgetTitle(w)} onContextMenu={(e) => { if ((e.target as HTMLElement).closest("input, textarea, [contenteditable]")) return; widgetMenu(e, w, i()); }}
+            <section class={`widget glass-soft wt-${w.type}`} classList={{ "fixed-h": !!(live()?.id === w.id ? live()!.height : w.height), resizing: live()?.id === w.id }}
+              ref={(el) => watch(el)}
+              style={{ "--span": live()?.id === w.id ? live()!.span : w.span, "block-size": (live()?.id === w.id ? live()!.height : w.height) ? `${live()?.id === w.id ? live()!.height : w.height}px` : undefined }}
+              aria-label={widgetTitle(w)} onContextMenu={(e) => { if ((e.target as HTMLElement).closest("input, textarea, [contenteditable]")) return; widgetMenu(e, w, i()); }}
               draggable={edit()} onDragStart={() => setDrag(i())} onDragOver={(e) => { if (drag() !== null) e.preventDefault(); }}
               onDrop={(e) => { e.preventDefault(); const d = drag(); setDrag(null); if (d !== null && d !== i()) move(d, i()); }}>
               <Show when={w.type !== "cover" || edit()}>
@@ -405,6 +463,12 @@ export default function Dashboard() {
                 </header>
               </Show>
               <div class="widget-body"><WidgetBody w={w} edit={edit()} /></div>
+              <Show when={edit()}>
+                <span class="widget-resize" role="separator" aria-orientation="horizontal" aria-label={t("dash-resize")} title={t("dash-resize-hint")}
+                  onPointerDown={(e) => startResize(e, w)} onDblClick={() => updateWidget(w.id, (x) => { delete x.height; })}>
+                  <GripHorizontal aria-hidden="true" />
+                </span>
+              </Show>
             </section>
           )}
         </For>
