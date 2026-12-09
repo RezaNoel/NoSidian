@@ -6,17 +6,21 @@
 import { parseProps, serializeProps, type Prop } from "../lib/frontmatter";
 import { splitFrontMatter } from "../lib/markdown";
 
-export type BookmarkKind = "link" | "text";
+export type BookmarkKind = "link" | "text" | "image" | "file";
 
 export interface Bookmark {
   path: string;
   kind: BookmarkKind;
   url?: string;
+  /** A file kept with the bookmark (a dropped PDF, a pasted image): its vault path. */
+  file?: string;
   title: string;
   description?: string;
   image?: string;
   site?: string;
   tags: string[];
+  /** Named lists the person sorted it into (reading list, gifts...). */
+  lists: string[];
   favorite: boolean;
   archived: boolean;
   /** Read later: still in the inbox. */
@@ -34,6 +38,25 @@ export interface PageMeta {
   description?: string;
   image?: string;
   site?: string;
+}
+
+export const IMAGE_RX = /\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i;
+
+/** The kind of a bookmark from what it holds. */
+export const kindOf = (b: { url?: string; file?: string }): BookmarkKind => (b.file ? (IMAGE_RX.test(b.file) ? "image" : "file") : b.url ? "link" : "text");
+
+/** "2026-12-03 20:00" (the saved stamp) as a date, or null. */
+export function savedDate(saved: string): Date | null {
+  const m = saved.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] ?? 0), Number(m[5] ?? 0)) : null;
+}
+
+/** File size for people: "840 KB", "2.4 MB". */
+export function sizeText(bytes: number, locale = "en"): string {
+  const units = ["B", "KB", "MB", "GB"];
+  let n = bytes, i = 0;
+  while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+  return `${n.toLocaleString(locale, { maximumFractionDigits: i > 1 ? 1 : 0 })} ${units[i]}`;
 }
 
 export const SAVED_MARK = "<!-- saved-page -->";
@@ -140,17 +163,21 @@ export function readBookmark(path: string, content: string): Bookmark | null {
   const [, body] = splitFrontMatter(content);
   const at = body.indexOf(SAVED_MARK);
   const url = str(props.url) || undefined;
-  const tags = Array.isArray(props.tags) ? props.tags : str(props.tags).split(",").map((x) => x.trim()).filter(Boolean);
+  const listOf = (v: unknown) => (Array.isArray(v) ? v : str(v).split(",")).map((x) => String(x).trim()).filter(Boolean);
+  const tags = listOf(props.tags);
+  const file = str(props.file) || undefined;
   const name = path.split("/").pop()!.replace(/\.md$/i, "");
   return {
     path,
-    kind: url ? "link" : "text",
+    kind: kindOf({ url, file }),
     url,
+    file,
     title: str(props.title) || name,
     description: str(props.description) || undefined,
     image: str(props.image) || undefined,
     site: str(props.site) || (url ? siteOf(url) : undefined),
     tags: tags.map((x) => x.replace(/^#/, "")),
+    lists: listOf(props.lists),
     favorite: yes(props.favorite),
     archived: yes(props.archived),
     unread: props.read === undefined ? !yes(props.archived) : !yes(props.read),
@@ -161,15 +188,17 @@ export function readBookmark(path: string, content: string): Bookmark | null {
 }
 
 /** Write a bookmark back as note text. */
-export function writeBookmark(b: Omit<Bookmark, "path" | "kind">): string {
+export function writeBookmark(b: Omit<Bookmark, "path" | "kind" | "lists"> & { lists?: string[] }): string {
   const props: Prop[] = [{ key: "type", value: "bookmark" }];
   const add = (key: string, value: string | string[] | undefined) => { if (value && (!Array.isArray(value) || value.length)) props.push({ key, value }); };
   add("url", b.url);
+  add("file", b.file);
   add("title", b.title);
   add("description", b.description);
   add("image", b.image);
   add("site", b.site);
   add("tags", b.tags);
+  add("lists", b.lists);
   add("saved", b.saved);
   if (b.favorite) add("favorite", "true");
   if (b.archived) add("archived", "true");
@@ -200,6 +229,7 @@ export function bookmarkToNote(b: Bookmark, sourceLabel: string): string {
   if (b.tags.length) props.push({ key: "tags", value: b.tags });
   const lines: string[] = [];
   if (b.url) lines.push(`${sourceLabel}: [${b.title.replace(/[[\]]/g, "")}](${b.url})`);
+  if (b.file) lines.push(`![[${b.file}]]`);
   if (b.description) lines.push(b.description.split("\n").map((l) => `> ${l}`).join("\n"));
   if (b.notes) lines.push(b.notes);
   const body = lines.join("\n\n");

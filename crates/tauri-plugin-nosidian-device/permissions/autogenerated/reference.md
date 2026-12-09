@@ -1,6 +1,6 @@
 ## Default Permission
 
-Media controls in the notification and lock screen, installing a downloaded update, picking vault folders on the phone, and reading or adding phone contacts
+Media controls in the notification and lock screen, installing a downloaded update, picking vault folders on the phone, reading or adding phone contacts, and home-screen widgets
 
 #### This default permission set includes the following:
 
@@ -14,6 +14,8 @@ Media controls in the notification and lock screen, installing a downloaded upda
 - `allow-contacts-add`
 - `allow-contacts-add-data`
 - `allow-contacts-photos`
+- `allow-widgets-update`
+- `allow-widgets-take`
 - `allow-register-listener`
 - `allow-remove-listener`
 
@@ -337,4 +339,56 @@ Denies the storage_access command without any pre-configured scope.
 
 </td>
 </tr>
+<tr>
+<td>
+
+`nosidian-device:allow-widgets-take`
+
+</td>
+<td>
+
+Enables the widgets_take command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`nosidian-device:deny-widgets-take`
+
+</td>
+<td>
+
+Denies the widgets_take command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`nosidian-device:allow-widgets-update`
+
+</td>
+<td>
+
+Enables the widgets_update command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`nosidian-device:deny-widgets-update`
+
+</td>
+<td>
+
+Denies the widgets_update command without any pre-configured scope.
+
+</td>
+</tr>
+
 </table>

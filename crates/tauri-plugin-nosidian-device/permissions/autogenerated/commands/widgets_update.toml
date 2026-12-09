@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-widgets-update"
+description = "Enables the widgets_update command without any pre-configured scope."
+commands.allow = ["widgets_update"]
+
+[[permission]]
+identifier = "deny-widgets-update"
+description = "Denies the widgets_update command without any pre-configured scope."
+commands.deny = ["widgets_update"]

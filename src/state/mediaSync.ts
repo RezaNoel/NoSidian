@@ -6,6 +6,7 @@ import { createEffect, createRoot, on } from "solid-js";
 import { t } from "../i18n";
 import { askConfirm } from "./ui";
 import { buildFrontmatter, parseFrontmatter } from "../core/markdown";
+import { parseProps } from "../lib/frontmatter";
 import type { BookEntry, BookReadStatus, CinemaEntry, CinemaWatchStatus, MediaCredit, MediaCreditRole } from "../core/types";
 import { backend } from "../backend";
 import { media } from "./media";
@@ -60,8 +61,9 @@ const keepPaths = (next: MediaCredit[], old: MediaCredit[]) =>
 const BOOK_STATUS: BookReadStatus[] = ["to-read", "reading", "finished"];
 const MOVIE_STATUS: CinemaWatchStatus[] = ["watchlist", "watching", "watched"];
 
-function bookFromNote(path: string, text: string): BookEntry {
-  const { props, body } = parseFrontmatter(text);
+function bookFromNote(path: string, text: string, known?: Record<string, string | string[]>): BookEntry {
+  const { body } = parseFrontmatter(text);
+  const props = known ?? propsOf(text) ?? {};
   const progress = str(props.progress).match(/(\d+)\s*\/\s*(\d+)/);
   const status = str(props.status) as BookReadStatus;
   const now = Date.now();
@@ -79,8 +81,9 @@ function bookFromNote(path: string, text: string): BookEntry {
   };
 }
 
-function movieFromNote(path: string, text: string): CinemaEntry {
-  const { props, body } = parseFrontmatter(text);
+function movieFromNote(path: string, text: string, known?: Record<string, string | string[]>): CinemaEntry {
+  const { body } = parseFrontmatter(text);
+  const props = known ?? propsOf(text) ?? {};
   const status = str(props.status) as CinemaWatchStatus;
   const now = Date.now();
   return {
@@ -205,8 +208,10 @@ export function syncEntryToNote(kind: MediaKind, entry: BookEntry | CinemaEntry)
     pendingWrites.delete(path);
     await ensureLoaded(path);
     const text = contents[path] ?? "";
-    const { props, body } = parseFrontmatter(text);
-    const next: Record<string, string | string[]> = { ...props };
+    const { body } = parseFrontmatter(text);
+    // Keep values as written; "key:" followed by "- item" lines is read as a list so those items are not lost.
+    const next: Record<string, string | string[]> = { ...parseFrontmatter(text).props };
+    for (const p of parseProps(text)) if (Array.isArray(p.value) && next[p.key] === "") next[p.key] = p.value.map((x) => (/[,[\]"]/.test(x) ? `"${x.replace(/"/g, "'")}"` : x));
     for (const [k, v] of Object.entries(fieldsOf(kind, entry))) {
       if (v === "" || (Array.isArray(v) && !v.length)) delete next[k];
       else next[k] = v;
@@ -221,6 +226,84 @@ export function syncEntryToNote(kind: MediaKind, entry: BookEntry | CinemaEntry)
 // Entries just updated from their note: their next change must not be written back.
 const fromNote = new Set<string>();
 
+/** The note's frontmatter as fields (inline and "- item" lists), or null when the note has none at its top. */
+function propsOf(text: string): Record<string, string | string[]> | null {
+  if (!/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/.test(text)) return null;
+  const out: Record<string, string | string[]> = {};
+  for (const p of parseProps(text)) out[p.key] = p.value;
+  return out;
+}
+
+// Shelf field -> frontmatter key. A field is copied from the note only when the
+// note has that key with a value: a missing, empty or unreadable field never
+// clears what the shelf knows (watched episodes, people, cover...).
+const BOOK_KEYS: [keyof BookEntry, string[]][] = [
+  ["title", ["title"]], ["author", ["author"]], ["status", ["status"]], ["currentPage", ["page", "progress"]], ["totalPages", ["pages", "progress"]],
+  ["genre", ["genre"]], ["rating", ["rating"]], ["score", ["score"]], ["format", ["format"]], ["cover", ["cover"]], ["startedDate", ["started"]],
+  ["finishedDate", ["finished"]], ["recommendedBy", ["recommended_by"]], ["link", ["link"]], ["tags", ["tags"]],
+];
+const MOVIE_KEYS: [keyof CinemaEntry, string[]][] = [
+  ["title", ["title"]], ["mediaType", ["type"]], ["status", ["status"]], ["director", ["director"]], ["year", ["year"]], ["yearEnd", ["year_end"]],
+  ["genre", ["genre"]], ["runtimeMin", ["runtime_min"]], ["episodesWatched", ["episodes"]], ["episodesTotal", ["episodes_total"]], ["seasons", ["seasons"]],
+  ["rating", ["rating"]], ["score", ["score"]], ["cover", ["cover"]], ["watchedDate", ["watched"]], ["platform", ["platform"]],
+  ["recommendedBy", ["recommended_by"]], ["link", ["link"]], ["tags", ["tags"]],
+];
+const CREDIT_ROLE_KEYS: Record<MediaKind, [MediaCreditRole, string][]> = {
+  book: [["author", "author"], ...CREDIT_KEYS.book],
+  movie: [["director", "director"], ...CREDIT_KEYS.movie],
+};
+
+/**
+ * Copy onto `e` what the note says, field by field. Only fields the note
+ * really has are taken; anything else on the shelf stays as it is. Returns
+ * false when the note has no frontmatter at its top (nothing is touched then,
+ * except the notes and quotes sections).
+ */
+function mergeNoteFields(kind: MediaKind, e: BookEntry | CinemaEntry, path: string, text: string): boolean {
+  const props = propsOf(text);
+  const body = parseFrontmatter(text).body;
+  const notesSec = readSection(props ? body : text, NOTE_HEADS[kind]);
+  const quotesSec = readSection(props ? body : text, QUOTE_HEADS[kind]);
+  if (notesSec !== null) e.notes = notesSec;
+  if (quotesSec !== null) {
+    if (kind === "book") {
+      const old = (e as BookEntry).highlights;
+      (e as BookEntry).highlights = parseQuotes(quotesSec).map((q, i) => ({ id: old.find((h) => h.quote === q.quote)?.id ?? `${uid()}${i}`, ...q }));
+    } else (e as CinemaEntry).favoriteQuotes = parseQuotes(quotesSec).map((q) => q.quote);
+  }
+  if (!props) return false;
+  const has = (k: string) => props[k] !== undefined && str(props[k]) !== "";
+  const n: Record<string, unknown> = kind === "book" ? { ...bookFromNote(path, text, props) } : { ...movieFromNote(path, text, props) };
+  const target = e as unknown as Record<string, unknown>;
+  for (const [field, keys] of kind === "book" ? BOOK_KEYS : MOVIE_KEYS) {
+    if (!keys.some(has)) continue;
+    const v = n[field as string];
+    if (v === undefined || (typeof v === "string" && !v)) continue;
+    // A number the note does not really hold (text, quotes) never becomes 0 on the shelf.
+    if (typeof v === "number" && !keys.some((k) => /\d/.test(str(props[k])))) continue;
+    if (field === "mediaType" && !["movie", "series"].includes(str(props.type))) continue;
+    if (field === "status" && !(kind === "book" ? BOOK_STATUS : MOVIE_STATUS).includes(str(props.status) as never)) continue;
+    target[field as string] = v;
+  }
+  if (kind === "movie") {
+    const mv = e as CinemaEntry;
+    // Seasons that no longer add up to the episode total are dropped, never the episode count.
+    if (mv.seasons && mv.seasons.reduce((a, x) => a + x, 0) !== mv.episodesTotal) mv.seasons = undefined;
+    if (mv.mediaType === "series" && mv.episodesWatched > mv.episodesTotal && mv.episodesTotal > 0) mv.episodesWatched = mv.episodesTotal;
+  }
+  // People: only the roles the note lists are read from it; the other roles keep their names and links.
+  const roles = CREDIT_ROLE_KEYS[kind].filter(([, key]) => has(key));
+  if (roles.length) {
+    const fromNote = (n.credits as MediaCredit[] | undefined) ?? [];
+    const old = creditsOf(e);
+    const listed = new Set(roles.map(([r]) => r));
+    const next = [...old.filter((c) => !listed.has(c.role)), ...keepPaths(fromNote.filter((c) => listed.has(c.role)), old)];
+    const order = CREDIT_ROLE_KEYS[kind].map(([r]) => r);
+    e.credits = next.sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role));
+  }
+  return true;
+}
+
 /** Read a linked note and copy what changed in it onto its shelf entry. */
 function pullFromNote(path: string): void {
   const text = contents[path];
@@ -232,27 +315,7 @@ function pullFromNote(path: string): void {
     if (!e) return;
     const kind: MediaKind = b ? "book" : "movie";
     const before = JSON.stringify([fieldsOf(kind, e), e.notes, quotesText(kind, e)]);
-    const body = parseFrontmatter(text).body;
-    const notesSec = readSection(body, NOTE_HEADS[kind]);
-    const quotesSec = readSection(body, QUOTE_HEADS[kind]);
-    if (b) {
-      const n = bookFromNote(path, text);
-      Object.assign(b, { title: n.title, author: n.author, status: n.status, currentPage: n.currentPage, totalPages: n.totalPages, genre: n.genre,
-        rating: n.rating, score: n.score, format: n.format, cover: n.cover, startedDate: n.startedDate, finishedDate: n.finishedDate,
-        recommendedBy: n.recommendedBy, link: n.link, tags: n.tags, credits: keepPaths(n.credits ?? [], creditsOf(b)) });
-      if (notesSec !== null) b.notes = notesSec;
-      if (quotesSec !== null) {
-        const old = b.highlights;
-        b.highlights = parseQuotes(quotesSec).map((q, i) => ({ id: old.find((h) => h.quote === q.quote)?.id ?? `${uid()}${i}`, ...q }));
-      }
-    } else if (mv) {
-      const n = movieFromNote(path, text);
-      Object.assign(mv, { title: n.title, mediaType: n.mediaType, status: n.status, director: n.director, year: n.year, yearEnd: n.yearEnd, genre: n.genre,
-        runtimeMin: n.runtimeMin, episodesWatched: n.episodesWatched, episodesTotal: n.episodesTotal, seasons: n.seasons ?? (mv.seasons && mv.seasons.reduce((a, x) => a + x, 0) === n.episodesTotal && mv.seasons.length > 1 ? mv.seasons : undefined), rating: n.rating, score: n.score,
-        cover: n.cover, watchedDate: n.watchedDate, platform: n.platform, recommendedBy: n.recommendedBy, link: n.link, tags: n.tags, credits: keepPaths(n.credits ?? [], creditsOf(mv)) });
-      if (notesSec !== null) mv.notes = notesSec;
-      if (quotesSec !== null) mv.favoriteQuotes = parseQuotes(quotesSec).map((q) => q.quote);
-    }
+    mergeNoteFields(kind, e, path, text);
     if (JSON.stringify([fieldsOf(kind, e), e.notes, quotesText(kind, e)]) !== before) {
       e.updatedAt = Date.now();
       fromNote.add(`${kind}:${e.id}`);
@@ -363,4 +426,4 @@ onTrashed(async (gone) => {
   });
 });
 
-export const __test = { parseQuotes, readSection, writeSection, quotesText };
+export const __test = { parseQuotes, readSection, writeSection, quotesText, mergeNoteFields, fieldsOf };

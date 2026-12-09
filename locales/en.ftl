@@ -3175,3 +3175,74 @@ graph-kind-person = People and companies
 graph-kind-tag = Tags
 graph-kind-value = Shared values
 graph-color-kind = By kind
+
+## Media overview, bookmarks files and lists (2026-12-09)
+media-open-link = Open link
+media-edit-done = Done
+media-about = About
+media-added = Added
+media-repeats = Times again
+bm-add-file = Add a file
+bm-add-list = Add to a list
+bm-add-to-list = Add to list
+bm-delete-many-title = { $count ->
+    [one] Delete this bookmark?
+   *[other] Delete { $count } bookmarks?
+}
+bm-delete-many-body = They move to the trash, with the files they kept.
+bm-drop-here = Drop to save
+bm-drop-hint = Drop or paste pictures, PDFs and other files anywhere on this page to keep them.
+bm-list-new = New list…
+bm-list-remove = Take out of every list
+bm-lists = Lists
+bm-mark-read = Mark as read
+bm-mark-unread = Back to the inbox as unread
+bm-narrow = Narrow down
+bm-open-file = Open file
+bm-pasted-image = Picture
+bm-saved-on = Saved { $date }
+bm-saving-files = { $count ->
+    [one] Saving the file…
+   *[other] Saving { $count } files…
+}
+bm-select = Select
+bm-select-all = Select all
+bm-select-none = Clear the selection
+bm-select-one = Select { $name }
+bm-selected = { $count ->
+    [one] 1 selected
+   *[other] { $count } selected
+}
+bm-tag = Tag
+bm-tag-selected = Add tags to the selected bookmarks
+bm-tags-clear = Remove all tags
+bm-today-at = Today, { $time }
+bm-yesterday = Yesterday
+bm-kind-any = Everything
+bm-kind-link = Links
+bm-kind-text = Ideas
+bm-kind-image = Pictures
+bm-kind-file = Files
+hw-today-tasks = Today's tasks
+hw-tasks-count = { $n ->
+    [one] 1 to do
+   *[other] { $n } to do
+}
+hw-today-empty = Nothing due today. Tasks with today's date or in today's note show here.
+hw-overdue = Overdue since { $date }
+hw-due-today = Due today
+hw-due = Due { $date }
+hw-notes-empty = No notes opened yet.
+hw-starred-empty = Star notes to keep them here.
+hw-now = Reading and watching
+hw-now-empty = Nothing in progress on the shelf.
+hw-unread = { $n } unread
+hw-open-app = Open NoSidian once to fill this widget.
+hw-done = Mark as done
+hw-note-missing = This note is not in the vault any more.
+hw-more = +{ $n } more
+hw-daily = Today
+hw-tasks = Tasks
+hw-pick-card = What should this widget show?
+hw-pick-note = Which note should this widget show?
+hw-search-notes = Search notes

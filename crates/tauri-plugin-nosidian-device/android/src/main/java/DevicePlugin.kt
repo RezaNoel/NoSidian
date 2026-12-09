@@ -41,6 +41,11 @@ class MediaArgs {
 }
 
 @InvokeArg
+class WidgetDataArgs {
+    var data: String = ""
+}
+
+@InvokeArg
 class ApkArgs {
     lateinit var path: String
 }
@@ -92,6 +97,44 @@ class DevicePlugin(private val activity: Activity) : Plugin(activity) {
     override fun load(webView: WebView) {
         this.webView = webView
         instance = this
+        // Opened from a home-screen widget: the app picks the action up once it is ready.
+        WidgetStore.fromIntent(activity.intent)?.let { WidgetStore.setOpen(activity, it) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        val action = WidgetStore.fromIntent(intent) ?: return
+        WidgetStore.setOpen(activity, action)
+        widgetChanged()
+    }
+
+    /** Tells the page that a widget was tapped or ticked; it then asks with widgets_take. */
+    fun widgetChanged() {
+        Handler(Looper.getMainLooper()).post { trigger("widget", JSObject()) }
+    }
+
+    // ---------- Home-screen widgets ----------
+
+    /** The app's latest snapshot for the widgets (JSON text); redraws every widget. */
+    @Command
+    fun widgetsUpdate(invoke: Invoke) {
+        try {
+            val args = invoke.parseArgs(WidgetDataArgs::class.java)
+            WidgetStore.saveSnapshot(activity.applicationContext, args.data)
+            WidgetStore.refreshAll(activity.applicationContext)
+            invoke.resolve()
+        } catch (ex: Exception) {
+            invoke.reject(ex.message)
+        }
+    }
+
+    /** The widget tap to act on, the ticks made on widgets, and which lists and notes widgets show. */
+    @Command
+    fun widgetsTake(invoke: Invoke) {
+        try {
+            invoke.resolve(JSObject(WidgetStore.take(activity.applicationContext).toString()))
+        } catch (ex: Exception) {
+            invoke.reject(ex.message)
+        }
     }
 
     override fun onDestroy(activity: AppCompatActivity) {

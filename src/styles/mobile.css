@@ -200,3 +200,7 @@
   html:not([data-desktop]) .add-layout .cover-drop small { display: none; }
   html:not([data-desktop]) .add-layout .cover-drop-icon svg { inline-size: 24px; block-size: 24px; }
 }
+@media (max-width: 767px) {
+  html:not([data-desktop]) .modal.media-detail.overview { padding-block-start: calc(var(--safe-top) + 52px); }
+  html:not([data-desktop]) .media-detail .mo-actions .btn { min-block-size: 44px; }
+}

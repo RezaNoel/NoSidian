@@ -4,9 +4,10 @@
 import { createMemo, createRoot } from "solid-js";
 import { backend } from "../backend";
 import {
-  bookmarkFileName, bookmarkToNote, pageToMarkdown, parseMeta, readBookmark, siteOf, textTitle, writeBookmark, type Bookmark,
+  IMAGE_RX, bookmarkFileName, bookmarkToNote, sizeText, pageToMarkdown, parseMeta, readBookmark, siteOf, textTitle, writeBookmark, type Bookmark,
 } from "../core/bookmarks";
-import { t } from "../i18n";
+import { locale, t } from "../i18n";
+import { copyDroppedFiles } from "./dropFiles";
 import { roleFolder } from "./pkm";
 import { pref } from "./prefs";
 import { contents, createNote, ensureLoaded, ensureLoadedMany, markdownPaths, openNote, renameEntry, setContent, trashEntry, tree } from "./vault";
@@ -58,7 +59,7 @@ export function updateBookmark(path: string, patch: Partial<Omit<Bookmark, "path
 }
 
 const fresh = (patch: Partial<Bookmark>): Omit<Bookmark, "path" | "kind"> => ({
-  title: "", tags: [], favorite: false, archived: false, unread: true, saved: stamp(), notes: "", pageText: "", ...patch,
+  title: "", tags: [], lists: [], favorite: false, archived: false, unread: true, saved: stamp(), notes: "", pageText: "", ...patch,
 });
 
 /** Save a link now, then fill in its preview from the page. Returns the note path. */
@@ -118,8 +119,13 @@ export async function keepPageText(path: string): Promise<boolean> {
   return true;
 }
 
+/** Moves the bookmark to the trash, with the file it kept (and that file's preview). */
 export async function deleteBookmark(path: string): Promise<void> {
+  const b = bookmarkAt(path);
   await trashEntry(path);
+  const own = (p?: string) => !!p && p.startsWith(`${bookmarkFilesFolder()}/`) && !bookmarks().some((x) => x.path !== path && (x.file === p || x.image === p));
+  if (b && own(b.file)) await trashEntry(b.file!).catch(() => undefined);
+  if (b && b.image !== b.file && own(b.image)) await trashEntry(b.image!).catch(() => undefined);
 }
 
 /** Folders a bookmark can become a note in: the note system's own first, then every folder. */
@@ -151,4 +157,72 @@ export function bookmarkTags(): { tag: string; count: number }[] {
   const n = new Map<string, number>();
   for (const b of bookmarks()) for (const tg of b.tags) n.set(tg, (n.get(tg) ?? 0) + 1);
   return [...n.entries()].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+}
+
+/** Change many bookmarks at once (bulk edit). */
+export function updateBookmarks(paths: string[], fn: (b: Bookmark) => Partial<Omit<Bookmark, "path" | "kind">>): void {
+  for (const p of paths) {
+    const b = bookmarkAt(p);
+    if (b) write(p, { ...b, ...fn(b) });
+  }
+}
+
+export async function deleteBookmarks(paths: string[]): Promise<void> {
+  for (const p of paths) await deleteBookmark(p);
+}
+
+/** Where files saved as bookmarks (dropped PDFs, pasted images) are kept. */
+export const bookmarkFilesFolder = () => `${bookmarksFolder()}/files`;
+
+/** A picture of a PDF's first page, for its card. Null when it cannot be drawn. */
+async function pdfPreview(f: File): Promise<File | null> {
+  try {
+    const [lib, worker] = await Promise.all([import("pdfjs-dist"), import("pdfjs-dist/build/pdf.worker.min.mjs?url")]);
+    lib.GlobalWorkerOptions.workerSrc ||= worker.default;
+    const task = lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) });
+    const doc = await task.promise;
+    const page = await doc.getPage(1);
+    const base = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({ scale: Math.min(2, 480 / base.width) });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(viewport.width);
+    canvas.height = Math.round(viewport.height);
+    await page.render({ canvas, viewport }).promise;
+    void task.destroy();
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.82));
+    return blob ? new File([blob], `${f.name.replace(/\.pdf$/i, "")} preview.webp`, { type: "image/webp" }) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Save files (dropped or pasted) as bookmarks: the file is copied into the vault and the card shows a preview. */
+export async function saveFiles(files: File[], extra: { tags?: string[] } = {}): Promise<number> {
+  const folder = bookmarksFolder();
+  let n = 0;
+  for (const raw of files) {
+    // Pasted screenshots come as "image.png": give them a dated name instead.
+    const f = /^image\.(png|jpe?g|gif|webp)$/i.test(raw.name) ? new File([raw], `${t("bm-pasted-image")} ${stamp().replace(":", "-")}.${raw.name.split(".").pop()}`, { type: raw.type }) : raw;
+    const [path] = await copyDroppedFiles([f], bookmarkFilesFolder(), true);
+    if (!path) continue;
+    const ext = (f.name.split(".").pop() ?? "").toUpperCase();
+    let image: string | undefined;
+    if (IMAGE_RX.test(path)) image = path;
+    else if (/\.pdf$/i.test(path)) {
+      const thumb = await pdfPreview(f);
+      if (thumb) [image] = await copyDroppedFiles([thumb], `${bookmarkFilesFolder()}/previews`, true);
+    }
+    const title = f.name.replace(/\.[^.]+$/, "") || f.name;
+    const note = await createNote(freeName(folder, bookmarkFileName(title)), folder,
+      writeBookmark(fresh({ file: path, title, image, site: ext, description: sizeText(f.size, locale()), tags: extra.tags ?? [] })), false);
+    if (note) n++;
+  }
+  return n;
+}
+
+/** Every named list, most used first. */
+export function bookmarkLists(): { list: string; count: number }[] {
+  const n = new Map<string, number>();
+  for (const b of bookmarks()) for (const l of b.lists) n.set(l, (n.get(l) ?? 0) + 1);
+  return [...n.entries()].map(([list, count]) => ({ list, count })).sort((a, b) => b.count - a.count || a.list.localeCompare(b.list));
 }
