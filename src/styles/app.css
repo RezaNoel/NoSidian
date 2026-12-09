@@ -338,7 +338,10 @@ button.status-item:hover { background: var(--hover); color: var(--text-primary);
 .context-menu svg { inline-size: 15px; block-size: 15px; color: var(--text-muted); }
 .context-menu button.danger svg { color: inherit; }
 .context-menu button:disabled { opacity: 0.45; cursor: default; background: transparent; }
-.context-menu { max-block-size: calc(100dvh - 16px); overflow-y: auto; }
+.context-menu { max-block-size: calc(100dvh - 16px); max-inline-size: min(380px, calc(100vw - 16px)); overflow-y: auto; overscroll-behavior: contain; }
+.context-menu button > span:last-child { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.context-menu .menu-search { position: sticky; inset-block-start: -5px; z-index: 1; margin: -5px -5px 4px; inline-size: calc(100% + 10px); border-radius: var(--radius-md) var(--radius-md) 0 0; border-width: 0 0 1px; background: var(--bg-modal); }
+.context-menu .empty.sm { margin: 6px 10px; }
 .menu-sep { block-size: 1px; margin: 4px 6px; background: var(--border); flex: none; }
 .menu-check { inline-size: 15px; block-size: 15px; display: grid; place-items: center; flex: none; }
 .menu-check svg { color: var(--accent); }
@@ -351,7 +354,7 @@ button.status-item:hover { background: var(--hover); color: var(--text-primary);
 .field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; border: 0; padding: 0; min-inline-size: 0; }
 .field > label, .field > legend { font-size: 0.85em; font-weight: 600; color: var(--text-secondary); padding: 0; margin-block-end: 6px; }
 .hint { font-size: 0.8em; color: var(--text-muted); font-weight: 400; }
-select.input { appearance: auto; }
+select.input { appearance: none; -webkit-appearance: none; }
 input[type="range"] { accent-color: var(--accent); inline-size: 100%; }
 .color-input { inline-size: 56px; block-size: 34px; padding: 2px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: transparent; }
 .choice { display: flex; flex-wrap: wrap; gap: 6px; }

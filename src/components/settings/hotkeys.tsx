@@ -41,8 +41,13 @@ export function Hotkeys() {
     <div class="hotkeys">
       <input class="input" type="search" placeholder={t("hotkeys-filter")} aria-label={t("hotkeys-filter")} value={filter()} onInput={(ev) => setFilter(ev.currentTarget.value)} dir="auto" />
       <p class="hint">{t("hotkeys-record-hint")}</p>
+      <For each={[{ scope: "editor" as const, title: t("hotkeys-group-editor"), hint: t("hotkeys-group-editor-hint") }, { scope: undefined, title: t("hotkeys-group-app"), hint: "" }]}>
+      {(group) => (
+      <Show when={rows().some((c) => c.scope === group.scope)}>
+      <h3 class="section-title hotkey-group">{group.title}</h3>
+      <Show when={group.hint}><p class="hint">{group.hint}</p></Show>
       <ul class="hotkey-list">
-        <For each={rows()}>
+        <For each={rows().filter((c) => c.scope === group.scope)}>
           {(c) => {
             const isCustom = () => keyFor(c.id) !== (commandById(c.id)?.defaultKey ?? "");
             return (
@@ -68,6 +73,9 @@ export function Hotkeys() {
           }}
         </For>
       </ul>
+      </Show>
+      )}
+      </For>
     </div>
   );
 }

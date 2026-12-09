@@ -5,6 +5,7 @@ import "./styles/app.css";
 import "./styles/features.css";
 import "./styles/wellbeing.css";
 import "./styles/site.css";
+import "./styles/editor.css";
 import "./styles/mobile.css";
 import "katex/dist/katex.min.css";
 import { App } from "./App";

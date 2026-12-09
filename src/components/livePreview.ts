@@ -6,6 +6,7 @@ import { syntaxTree } from "@codemirror/language";
 import { RangeSetBuilder, type EditorState, type Range } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType } from "@codemirror/view";
 import { blobUrl, resolveAttachment } from "../lib/attachments";
+import { liveTables } from "./liveTable";
 
 /** Lines (numbers) that show raw Markdown: those the selection touches, while the editor has focus. */
 function activeLines(view: EditorView): Set<number> {
@@ -73,6 +74,31 @@ class ImageWidget extends WidgetType {
   }
 }
 
+/** The start of a callout's first line ("> [!todo] "): its icon, and its type's name when it has no title of its own. */
+class CalloutHeadWidget extends WidgetType {
+  constructor(readonly type: string, readonly name: string) { super(); }
+  eq(o: CalloutHeadWidget) { return o.type === this.type && o.name === this.name; }
+  toDOM() {
+    const s = document.createElement("span");
+    s.className = "cm-callout-head";
+    s.dataset.callout = this.type;
+    const icon = document.createElement("span");
+    icon.className = "cm-callout-icon";
+    icon.dataset.callout = this.type;
+    s.append(icon);
+    if (this.name) { const n = document.createElement("span"); n.className = "cm-callout-name"; n.textContent = this.name; s.append(n); }
+    return s;
+  }
+}
+const CALLOUT_TYPES = ["note", "abstract", "info", "todo", "tip", "important", "success", "question", "warning", "failure", "danger", "bug", "example", "quote"];
+const CALLOUT_ALIAS: Record<string, string> = {
+  summary: "abstract", tldr: "abstract", hint: "tip", check: "success", done: "success", help: "question", faq: "question",
+  caution: "warning", attention: "warning", fail: "failure", missing: "failure", error: "danger", cite: "quote",
+};
+export const calloutType = (raw: string) => { const r = raw.toLowerCase(); return CALLOUT_TYPES.includes(r) ? r : CALLOUT_ALIAS[r] ?? "note"; };
+/** "> [!type]+ Title": the marker's length (through the space after it), type and title. */
+export const CALLOUT_HEAD = /^>\s?\[!([\w-]+)\]([+-]?)\s?(.*)$/;
+
 const hide = Decoration.replace({});
 const mark = (cls: string) => Decoration.mark({ class: cls });
 const line = (cls: string) => Decoration.line({ class: cls });
@@ -98,6 +124,18 @@ function inlineExtras(text: string, from: number, raw: boolean, out: Range<Decor
     out.push(linkMark.range(shown, end - 2));
     out.push(hide.range(end - 2, end));
   }
+  // <mark style="background: ...">text</mark>: coloured highlights.
+  for (const m of text.matchAll(/<mark style="background(?:-color)?:\s*([^";<>]+);?">([^<\n]+)<\/mark>/g)) {
+    const start = from + m.index!;
+    const open = m[0].indexOf(">") + 1;
+    const end = start + m[0].length;
+    const color = m[1].trim();
+    const colored = Decoration.mark({ class: "cm-lp-mark", attributes: { style: `background-color: ${color}` } });
+    if (raw) { out.push(colored.range(start + open, end - 7)); continue; }
+    out.push(hide.range(start, start + open));
+    out.push(colored.range(start + open, end - 7));
+    out.push(hide.range(end - 7, end));
+  }
   if (raw) return;
   for (const m of text.matchAll(/==([^=\n]+)==/g)) {
     const start = from + m.index!;
@@ -115,6 +153,7 @@ function build(view: EditorView, render: boolean): DecorationSet {
   const lineRaw = (n: number) => !render || active.has(n);
   const isRaw = (pos: number) => lineRaw(doc.lineAt(pos).number);
   const tree = syntaxTree(state);
+  const calloutHeads = new Set<number>();
 
   for (const { from, to } of view.visibleRanges) {
     tree.iterate({
@@ -161,6 +200,23 @@ function build(view: EditorView, render: boolean): DecorationSet {
             return;
           }
           case "Blockquote": {
+            const first = doc.lineAt(node.from);
+            const head = CALLOUT_HEAD.exec(first.text);
+            if (head && !calloutHeads.has(first.from)) {
+              const type = calloutType(head[1]);
+              const last = doc.lineAt(node.to).number;
+              for (let n = first.number; n <= last; n++) {
+                const l = doc.line(n);
+                out.push(line(`cm-lp-callout callout-${type}${n === first.number ? " cm-lp-callout-head" : ""}${n === last ? " cm-lp-callout-end" : ""}`).range(l.from));
+              }
+              calloutHeads.add(first.from);
+              if (!lineRaw(first.number)) {
+                const markEnd = first.from + first.text.length - head[3].length;
+                const name = head[3].trim() ? "" : head[1].charAt(0).toUpperCase() + head[1].slice(1);
+                out.push(Decoration.replace({ widget: new CalloutHeadWidget(type, name) }).range(first.from, markEnd));
+              }
+              return;
+            }
             for (let p = node.from; p <= node.to;) {
               const l = doc.lineAt(p);
               out.push(line("cm-lp-quote").range(l.from));
@@ -170,6 +226,8 @@ function build(view: EditorView, render: boolean): DecorationSet {
           }
           case "QuoteMark": {
             if (raw) return;
+            // The first line of a callout is drawn by its head widget.
+            if (calloutHeads.has(doc.lineAt(node.from).from)) return;
             const next = doc.sliceString(node.to, node.to + 1);
             out.push(hide.range(node.from, node.to + (next === " " ? 1 : 0)));
             return;
@@ -269,6 +327,7 @@ export const sourceLines = makePlugin(false);
 export function livePreview(open: (target: string) => void, openUrl: (url: string) => void) {
   return [
     rendered,
+    liveTables,
     EditorView.domEventHandlers({
       mousedown: (e) => {
         const el = (e.target as HTMLElement).closest<HTMLElement>(".cm-lp-link[data-target], .cm-lp-url[data-href]");
