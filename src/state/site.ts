@@ -75,6 +75,8 @@ export function siteErrorText(e: unknown): string {
   const code = (e as { code?: string })?.code ?? "";
   const detail = String((e as { detail?: string })?.detail ?? (e instanceof Error ? e.message : typeof e === "string" ? e : "")).slice(0, 200);
   const key = ERR[code];
+  // The app forgot a sign-in GitHub no longer takes: show "signed out" now.
+  if (code === "sync-signed-out") void import("./sync").then((m) => m.refreshSyncInfo()).catch(() => undefined);
   return key ? t(key as "site-err-empty") : `${t("site-err-failed")}${detail ? ` (${detail})` : ""}`;
 }
 

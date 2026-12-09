@@ -27,7 +27,7 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::commands::{active_root, internal, CmdResult, CommandError};
 use crate::AppState;
-use crate::github::{github_token, Api, GitHub};
+use crate::github::{github_api, Api, GitHub};
 use crate::sync::{read_or_default, with_retry};
 
 /// One file of the built site: text made by the builder, or a vault file.
@@ -348,9 +348,7 @@ fn publish_github(app: &AppHandle, ghs: &GitHub, t: &SiteTarget, built: &[Built]
 
 /// The signed-in account, the `owner/name` repository and the branch for a GitHub target.
 pub(crate) fn github_target(app: &AppHandle, ghs: &GitHub, t: &SiteTarget) -> CmdResult<(Api, Value, String, String)> {
-    let token = github_token(app, ghs).ok_or_else(|| err("sync-signed-out", "sign in to GitHub first"))?;
-    let api = Api { token };
-    let me = gh(&api, "GET", "/user", None).map_err(gh_err)?;
+    let (api, me) = github_api(app, ghs)?;
     let login = me.get("login").and_then(|x| x.as_str()).unwrap_or("").to_string();
     let name = t.repo.trim().trim_matches('/');
     if name.is_empty() {

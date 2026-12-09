@@ -13,7 +13,8 @@ const MARKER = ".nosidian-vault";
 const KEY = "nosidian.web.github";
 
 export interface GithubVault { id: string; name: string; detail: string; created: number }
-interface Saved { token: string; login: string }
+/** refresh/expiresAt are set when the OAuth App gives expiring (eight hour) tokens. */
+interface Saved { token: string; login: string; refresh?: string; expiresAt?: number }
 
 function readSaved(): Saved | null {
   try { const v = localStorage.getItem(KEY); return v ? (JSON.parse(v) as Saved) : null; } catch { return null; }
@@ -24,7 +25,7 @@ const s = createRoot(() => {
   const [code, setCode] = createSignal<{ userCode: string; uri: string } | null>(null);
   return { account, setAccount, code, setCode };
 });
-/** Signed-in GitHub user (the token does not expire until revoked). */
+/** Signed-in GitHub user (an expiring token is renewed with its refresh token). */
 export const githubAccount = () => s.account()?.login ?? null;
 /** The code to type on github.com while sign-in waits. */
 export const githubSignInCode = s.code;
@@ -64,9 +65,8 @@ export async function signInGithub(): Promise<string> {
       const t = await form("/access_token", { client_id: githubClientId(), device_code: d.device_code, grant_type: "urn:ietf:params:oauth:grant-type:device_code" });
       if (t.access_token) {
         const me = await (await fetch(`${API}/user`, { headers: headers(t.access_token) })).json().catch(() => ({})) as { login?: string };
-        const saved = { token: t.access_token, login: me.login ?? "" };
-        try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* private mode */ }
-        s.setAccount(saved);
+        const saved: Saved = { ...tokens(t), login: me.login ?? "" };
+        store(saved);
         return saved.login;
       }
       if (t.error === "slow_down") interval += 5000;
@@ -80,6 +80,41 @@ export async function signInGithub(): Promise<string> {
   }
 }
 
+function tokens(t: Record<string, string>): Omit<Saved, "login"> {
+  const secs = Number(t.expires_in) || 0;
+  return { token: t.access_token, refresh: t.refresh_token || undefined, expiresAt: secs > 0 ? Date.now() + secs * 1000 : undefined };
+}
+
+function store(saved: Saved): void {
+  try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* private mode */ }
+  s.setAccount(saved);
+}
+
+/** Renew an expiring token. The refresh token is single use, so one renewal
+ *  runs at a time. "gone" means GitHub no longer takes the sign-in. */
+let renewing: Promise<"done" | "gone" | "later"> | null = null;
+function renew(): Promise<"done" | "gone" | "later"> {
+  renewing ??= (async () => {
+    const a = s.account();
+    if (!a?.refresh) return "gone" as const;
+    let t: Record<string, string>;
+    try {
+      // Device flow tokens refresh without the client secret.
+      t = await form("/access_token", { client_id: githubClientId(), grant_type: "refresh_token", refresh_token: a.refresh });
+    } catch { return "later" as const; }
+    if (t.access_token) {
+      const next = tokens(t);
+      store({ ...a, ...next, refresh: next.refresh ?? a.refresh });
+      return "done" as const;
+    }
+    return t.error === "bad_refresh_token" || t.error === "unauthorized_client" ? "gone" as const : "later" as const;
+  })().finally(() => { renewing = null; });
+  return renewing;
+}
+
+/** Refresh this long before the token runs out. */
+const MARGIN_MS = 15 * 60 * 1000;
+
 export function signOutGithub(): void {
   try { localStorage.removeItem(KEY); } catch { /* ignore */ }
   s.setAccount(null);
@@ -90,12 +125,24 @@ function headers(token: string): Record<string, string> {
 }
 
 async function api<T>(method: string, path: string, body?: unknown, ok404 = false): Promise<T | null> {
-  const token = s.account()?.token;
-  if (!token) throw { code: "sync-signed-out", detail: "github" } satisfies Err;
-  let r: Response;
-  try {
-    r = await fetch(`${API}${path}`, { method, headers: { ...headers(token), ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
-  } catch { throw { code: "sync-offline", detail: "" } satisfies Err; }
+  const a = s.account();
+  if (!a?.token) throw { code: "sync-signed-out", detail: "github" } satisfies Err;
+  if (a.expiresAt && a.refresh && Date.now() + MARGIN_MS >= a.expiresAt) await renew();
+  const send = async (): Promise<Response> => {
+    const token = s.account()?.token;
+    if (!token) throw { code: "sync-signed-out", detail: "github" } satisfies Err;
+    try {
+      return await fetch(`${API}${path}`, { method, headers: { ...headers(token), ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
+    } catch { throw { code: "sync-offline", detail: "" } satisfies Err; }
+  };
+  let r = await send();
+  if (r.status === 401) {
+    // Turned down: renew once and try again before giving up the sign-in.
+    const before = s.account()?.token;
+    const got = before !== a.token ? "done" : await renew();
+    if (got === "later") throw { code: "sync-offline", detail: "" } satisfies Err;
+    if (got === "done") r = await send();
+  }
   if (r.status === 401) { signOutGithub(); throw { code: "sync-signed-out", detail: "github" } satisfies Err; }
   if (ok404 && (r.status === 404 || r.status === 409)) return null;
   if (!r.ok) throw { code: r.status === 422 ? "sync-busy" : "sync-failed", detail: `${r.status} ${(await r.text().catch(() => "")).slice(0, 160)}` } satisfies Err;
