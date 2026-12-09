@@ -2990,3 +2990,4 @@ music-key-play = تشغيل أو إيقاف مؤقت
 music-repeat-all = كرر القائمة كلها
 music-repeat-one = كرر هذا المقطع
 music-repeat-off = بلا تكرار
+accent-theme-fixed-matrix = تستخدم سمة Matrix لونها الأخضر الخاص.

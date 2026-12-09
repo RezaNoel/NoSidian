@@ -3037,3 +3037,4 @@ music-key-play = play or pause
 music-repeat-all = Repeat the whole list
 music-repeat-one = Repeat this track
 music-repeat-off = No repeat
+accent-theme-fixed-matrix = The Matrix theme uses its own green.

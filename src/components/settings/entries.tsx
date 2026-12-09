@@ -285,7 +285,7 @@ function AccentPicker() {
   const fixed = () => settings.appearance.theme === "christmas" || settings.appearance.theme === "matrix";
   return (
     <div class="set-row">
-      <span class="set-label"><span>{t("field-accent")}</span><Show when={fixed()}><small class="muted">{t("accent-theme-fixed")}</small></Show></span>
+      <span class="set-label"><span>{t("field-accent")}</span><Show when={fixed()}><small class="muted">{t(settings.appearance.theme === "matrix" ? "accent-theme-fixed-matrix" : "accent-theme-fixed")}</small></Show></span>
       <div class="set-control accent-row" classList={{ "is-off": fixed() }} role="radiogroup" aria-label={t("field-accent")}>
         <For each={ACCENTS}>
           {(c) => (

@@ -2316,7 +2316,7 @@ html:not([data-desktop]) .theme-daynight button > .seg-label { display: inline; 
 .sync-step-n svg { inline-size: 14px; block-size: 14px; }
 .sync-step.done .sync-step-n { background: var(--accent); color: var(--accent-ink); }
 .sync-step-body { display: grid; gap: 10px; min-inline-size: 0; }
-.sync-providers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 8px; }
+.sync-providers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .sync-provider { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; min-inline-size: 0; border: 1px solid var(--border); border-radius: var(--radius-md); background: transparent; color: var(--text-primary); text-align: start; cursor: pointer; }
 .sync-provider:hover { background: var(--hover); }
 .sync-provider[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
@@ -2432,3 +2432,5 @@ html:not([data-desktop]) .mus-keys { display: none; }
 .mus-more summary::-webkit-details-marker { display: none; }
 .mus-more summary svg { inline-size: 14px; block-size: 14px; }
 .mus-more[open] summary { margin-block-end: 8px; }
+.mus input[type="range"]::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--border-strong) var(--fill, 0%)); }
+.dash-grid.editing .widget-body { padding-block-end: 28px; }

@@ -2973,3 +2973,4 @@ music-key-play = پخش یا مکث
 music-repeat-all = تکرار کل فهرست
 music-repeat-one = تکرار همین آهنگ
 music-repeat-off = بدون تکرار
+accent-theme-fixed-matrix = تم ماتریکس از سبز مخصوص خودش استفاده می‌کند.

@@ -2959,3 +2959,4 @@ music-key-play = 播放或暂停
 music-repeat-all = 列表循环
 music-repeat-one = 单曲循环
 music-repeat-off = 不循环
+accent-theme-fixed-matrix = Matrix 主题使用自己的绿色。

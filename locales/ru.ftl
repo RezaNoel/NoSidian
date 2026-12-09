@@ -2994,3 +2994,4 @@ music-key-play = пуск или пауза
 music-repeat-all = Повторять весь список
 music-repeat-one = Повторять этот трек
 music-repeat-off = Без повтора
+accent-theme-fixed-matrix = Тема «Матрица» использует свой зелёный.

@@ -2959,3 +2959,4 @@ music-key-play = 再生/一時停止
 music-repeat-all = リスト全体を繰り返す
 music-repeat-one = この曲を繰り返す
 music-repeat-off = 繰り返さない
+accent-theme-fixed-matrix = Matrix テーマは独自の緑を使います。

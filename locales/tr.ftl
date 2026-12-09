@@ -2973,3 +2973,4 @@ music-key-play = çal ya da duraklat
 music-repeat-all = Tüm listeyi tekrarla
 music-repeat-one = Bu parçayı tekrarla
 music-repeat-off = Tekrar yok
+accent-theme-fixed-matrix = Matrix teması kendi yeşilini kullanır.

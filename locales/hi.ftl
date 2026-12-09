@@ -2973,3 +2973,4 @@ music-key-play = चलाएँ या रोकें
 music-repeat-all = पूरी सूची दोहराएँ
 music-repeat-one = यही ट्रैक दोहराएँ
 music-repeat-off = दोहराना बंद
+accent-theme-fixed-matrix = Matrix थीम अपना हरा रंग इस्तेमाल करती है।

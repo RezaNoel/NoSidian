@@ -3018,3 +3018,4 @@ music-key-play = Abspielen oder Pause
 music-repeat-all = Ganze Liste wiederholen
 music-repeat-one = Diesen Titel wiederholen
 music-repeat-off = Keine Wiederholung
+accent-theme-fixed-matrix = Das Matrix-Design nutzt sein eigenes Grün.

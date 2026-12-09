@@ -83,11 +83,12 @@ function Sounds() {
 }
 
 /** Space, arrows: play/pause, seek and volume while the music tab has focus. */
-function musicKeys(e: KeyboardEvent) {
+export function musicKeys(e: KeyboardEvent) {
   const el = e.target as HTMLElement;
   if (el.closest("input[type=text], input[type=search], input:not([type]), textarea, [contenteditable=true], .menu")) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  const rtl = getComputedStyle(e.currentTarget as HTMLElement).direction === "rtl";
+  if (e.defaultPrevented) return;
+  const rtl = document.documentElement.dir === "rtl";
   switch (e.key) {
     case " ": case "k": e.preventDefault(); togglePlay(); break;
     case "ArrowUp": e.preventDefault(); nudgeVolume(0.05); break;
@@ -167,7 +168,7 @@ function Music_() {
         <button class="icon-btn mus-mode" classList={{ on: autoNext() }} aria-pressed={autoNext()} title={t("music-autoplay")} aria-label={t("music-autoplay")} onClick={() => setAutoNext(!autoNext())}><ListMusic /></button>
       </div>
 
-      <div class="mus-volume">
+      <div class="mus-volume" dir="ltr">
         <button class="icon-btn sm" title={vol() ? t("player-mute") : t("player-unmute")} aria-label={vol() ? t("player-mute") : t("player-unmute")} onClick={() => setVolume(vol() ? 0 : 0.35)}>
           {vol() === 0 ? <VolumeX /> : vol() < 50 ? <Volume1 /> : <Volume2 />}
         </button>
@@ -261,7 +262,14 @@ export function AmbiencePopover() {
     if (el.contains(target) || target.closest(".amb-toggle, .menu, .modal-scrim")) return;
     setAmbOpen(false);
   };
-  const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && ambOpen()) setAmbOpen(false); };
+  const onKey = (e: KeyboardEvent) => {
+    if (!ambOpen()) return;
+    if (e.key === "Escape") { setAmbOpen(false); return; }
+    // With the music tab open, the keys work even before the panel has focus
+    // (but never while typing in a note).
+    const target = e.target as HTMLElement;
+    if (ambTab() === "music" && (target === document.body || (el.contains(target) && !target.closest(".mus")))) musicKeys(e);
+  };
   onMount(() => { document.addEventListener("mousedown", onDoc); document.addEventListener("keydown", onKey); });
   onCleanup(() => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey); });
   return (

@@ -2959,3 +2959,4 @@ music-key-play = 재생 또는 일시정지
 music-repeat-all = 목록 전체 반복
 music-repeat-one = 이 곡 반복
 music-repeat-off = 반복 안 함
+accent-theme-fixed-matrix = Matrix 테마는 자체 초록색을 씁니다.

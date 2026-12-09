@@ -3018,3 +3018,4 @@ music-key-play = tocar ou pausar
 music-repeat-all = Repetir a lista toda
 music-repeat-one = Repetir esta faixa
 music-repeat-off = Sem repetir
+accent-theme-fixed-matrix = O tema Matrix usa seu próprio verde.

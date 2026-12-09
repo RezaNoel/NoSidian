@@ -2907,6 +2907,7 @@ export interface MessageArgs {
   "music-repeat-all": undefined;
   "music-repeat-one": undefined;
   "music-repeat-off": undefined;
+  "accent-theme-fixed-matrix": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -5817,5 +5818,6 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "music-key-play",
   "music-repeat-all",
   "music-repeat-one",
-  "music-repeat-off"
+  "music-repeat-off",
+  "accent-theme-fixed-matrix"
 ];
