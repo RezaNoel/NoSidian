@@ -3033,6 +3033,15 @@ export interface MessageArgs {
   "pdf-marks": undefined;
   "pdf-marks-empty": undefined;
   "pdf-mark-delete": undefined;
+  "graph-show": undefined;
+  "graph-show-all": undefined;
+  "graph-kind-note": undefined;
+  "graph-kind-film": undefined;
+  "graph-kind-book": undefined;
+  "graph-kind-person": undefined;
+  "graph-kind-tag": undefined;
+  "graph-kind-value": undefined;
+  "graph-color-kind": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -6069,5 +6078,14 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "pdf-tool-erase",
   "pdf-marks",
   "pdf-marks-empty",
-  "pdf-mark-delete"
+  "pdf-mark-delete",
+  "graph-show",
+  "graph-show-all",
+  "graph-kind-note",
+  "graph-kind-film",
+  "graph-kind-book",
+  "graph-kind-person",
+  "graph-kind-tag",
+  "graph-kind-value",
+  "graph-color-kind"
 ];

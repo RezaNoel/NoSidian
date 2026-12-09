@@ -57,3 +57,13 @@ describe("related links written by the graph", () => {
     expect(r).toContain("title: x");
   });
 });
+
+import { noteKind } from "./graphEntities";
+describe("node kinds", () => {
+  it("reads the type property and the people folder", () => {
+    expect(noteKind("---\ntype: series\nstatus: watching\n---\n# X", "Movies/X.md")).toBe("film");
+    expect(noteKind("---\ntitle: a\ntype: book\n---\n", "Books/A.md")).toBe("book");
+    expect(noteKind("# Ana", "People/Ana.md")).toBe("person");
+    expect(noteKind("# Plain", "Notes/Plain.md")).toBe("note");
+  });
+});
