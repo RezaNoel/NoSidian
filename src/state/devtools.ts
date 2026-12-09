@@ -23,6 +23,80 @@ export function applyCustomCss(): void {
   styleEl.textContent = dev.state.customCssEnabled ? dev.state.customCss : "";
 }
 
+// ---------- Snippet folder: every .css / .js file in a vault folder, each on or off ----------
+export interface Snippet { name: string; path: string; kind: "css" | "js" }
+const snip = createRoot(() => createSignal<Snippet[]>([]));
+/** The snippet files found in the chosen folder at the last scan. */
+export const snippets = snip[0];
+const snippetEls = new Map<string, HTMLStyleElement>();
+const ranJs = new Set<string>();
+
+/** List the .css and .js files in the snippet folder (top level and below). */
+export async function scanSnippets(): Promise<Snippet[]> {
+  const folder = (dev.state.snippetFolder ?? "").replace(/^\/+|\/+$/g, "");
+  if (!folder || !vault()) { snip[1]([]); applySnippets(); return []; }
+  let files: string[] = [];
+  try {
+    if (inTauri()) {
+      const { invoke } = await import("@tauri-apps/api/core");
+      files = await invoke<string[]>("site_files", { folder });
+    } else {
+      files = (await backend.attachments()).filter((f) => f.startsWith(`${folder}/`));
+    }
+  } catch { files = []; }
+  const list = files
+    .filter((f) => /\.(css|js)$/i.test(f))
+    .map((f) => ({ path: f, name: f.slice(folder.length + 1), kind: (/\.css$/i.test(f) ? "css" : "js") as Snippet["kind"] }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  snip[1](list);
+  await applySnippets();
+  return list;
+}
+
+const readText = async (path: string) => new TextDecoder().decode(await backend.fileRead(path));
+
+/** Put the CSS snippets that are on into the page and take off the rest; run JS snippets that were just turned on. */
+export async function applySnippets(): Promise<void> {
+  if (typeof document === "undefined") return;
+  const on = dev.state.snippetsOn ?? {};
+  const live = new Set<string>();
+  for (const s of snippets()) {
+    if (!on[s.name]) continue;
+    if (s.kind === "css") {
+      live.add(s.path);
+      let el = snippetEls.get(s.path);
+      if (!el) { el = Object.assign(document.createElement("style"), { className: "nosidian-snippet" }); el.dataset.snippet = s.name; snippetEls.set(s.path, el); }
+      try { el.textContent = await readText(s.path); } catch { el.textContent = ""; }
+      // Snippets come after the app's own styles and the custom CSS box, so they win.
+      document.head.append(el);
+    } else if (!ranJs.has(s.path)) {
+      ranJs.add(s.path);
+      try {
+        const code = await readText(s.path);
+        void runPlugin({ id: `snippet:${s.name}`, name: s.name, enabled: true, runOnStartup: true, code });
+      } catch { /* unreadable file: skip */ }
+    }
+  }
+  for (const [path, el] of snippetEls) if (!live.has(path)) { el.remove(); snippetEls.delete(path); }
+  for (const path of [...ranJs]) if (!snippets().some((s) => s.path === path && on[s.name])) ranJs.delete(path);
+}
+
+export function setSnippetOn(name: string, v: boolean): void {
+  dev.update((d) => { d.snippetsOn = { ...(d.snippetsOn ?? {}), [name]: v }; });
+  void applySnippets();
+}
+
+/** Make a new empty CSS snippet in the folder and list it. */
+export async function newSnippet(name: string): Promise<void> {
+  const folder = (dev.state.snippetFolder ?? "").replace(/^\/+|\/+$/g, "");
+  if (!folder) return;
+  const taken = new Set(snippets().map((s) => s.name.toLowerCase()));
+  let file = `${name}.css`;
+  for (let i = 2; taken.has(file.toLowerCase()); i++) file = `${name} ${i}.css`;
+  await backend.fileWrite(`${folder}/${file}`, btoa("/* NoSidian snippet */\n"));
+  await scanSnippets();
+}
+
 // ---------- JavaScript plugins (isolated in a Worker) ----------
 const PRELUDE = `
 const __snap = { vault: "", notes: [], active: null };

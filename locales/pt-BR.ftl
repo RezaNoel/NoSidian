@@ -2971,3 +2971,37 @@ view-update-ready = Uma nova versão do NoSidian está pronta. Recarregue para a
 view-load-failed = Não foi possível abrir esta página.
 view-reload = Recarregar
 retry = Tentar de novo
+theme-pack-title = Opções do tema { $theme }
+theme-night-label = Dia ou noite
+theme-day = Dia
+theme-night = Noite
+theme-pack-icons = Ícones do tema
+theme-pack-icons-hint = Desligado: as barras usam os ícones normais.
+theme-pack-extras = Decorações do tema
+theme-pack-extras-xmas = Guirlanda, neve, gorro de Papai Noel, figuras e toques vermelhos. Desligado: só as cores ficam.
+theme-pack-extras-matrix = Chuva digital, fontes de código, o terminal da página inicial e brilho verde. Desligado: só as cores ficam.
+dev-snippets = Pasta de snippets
+dev-snippets-hint = Escolha uma pasta do cofre. Cada arquivo .css e .js nela aparece aqui com seu próprio interruptor, como os snippets do Obsidian.
+dev-snippets-folder = Pasta
+dev-snippets-none = Nenhuma pasta
+dev-snippets-make = Criar a pasta Snippets
+dev-snippets-count = { $count ->
+    [one] 1 arquivo
+   *[other] { $count } arquivos
+}
+dev-snippets-reload = Procurar arquivos novos
+dev-snippets-open = Abrir a pasta
+dev-snippets-new = Novo arquivo CSS
+dev-snippets-new-name = meu-snippet
+dev-snippets-empty = Ainda não há arquivos .css ou .js em { $folder }. Crie um aqui ou coloque arquivos na pasta.
+dev-snippets-js-hint = Arquivos CSS valem assim que ligados. Arquivos JS rodam uma vez ao ligar e depois sempre que o app abre, no mesmo ambiente isolado dos plugins.
+sync-step-where = Onde guardar o cofre
+sync-step-account = Conecte sua conta
+sync-step-folder = Cofre na nuvem
+sync-step-options = Quando sincronizar
+sync-step-safety = Segurança e arquivos apagados
+sync-pick-drive = Grátis com uma conta Google
+sync-pick-github = Repositório privado com o histórico de cada mudança
+sync-pick-webdav = Nextcloud, um NAS ou seu próprio servidor
+sync-pick-off = Só neste aparelho ou com sua própria ferramenta de pastas
+sync-ready = Pronto para sincronizar

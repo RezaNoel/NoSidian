@@ -2971,3 +2971,37 @@ view-update-ready = Eine neue Version von NoSidian ist bereit. Neu laden, um die
 view-load-failed = Diese Seite konnte nicht geöffnet werden.
 view-reload = Neu laden
 retry = Erneut versuchen
+theme-pack-title = Optionen für das Design { $theme }
+theme-night-label = Tag oder Nacht
+theme-day = Tag
+theme-night = Nacht
+theme-pack-icons = Design-Symbole
+theme-pack-icons-hint = Aus: Die Leisten zeigen die normalen Symbole.
+theme-pack-extras = Design-Dekorationen
+theme-pack-extras-xmas = Girlande, Schnee, Weihnachtsmütze, Figuren und rote Akzente. Aus: Nur die Farben bleiben.
+theme-pack-extras-matrix = Digitaler Regen, Code-Schriften, das Terminal auf der Startseite und grünes Leuchten. Aus: Nur die Farben bleiben.
+dev-snippets = Snippet-Ordner
+dev-snippets-hint = Wähle einen Ordner im Tresor. Jede .css- und .js-Datei darin erscheint hier mit eigenem Schalter, wie Snippets in Obsidian.
+dev-snippets-folder = Ordner
+dev-snippets-none = Kein Ordner
+dev-snippets-make = Ordner Snippets anlegen
+dev-snippets-count = { $count ->
+    [one] 1 Datei
+   *[other] { $count } Dateien
+}
+dev-snippets-reload = Nach neuen Dateien suchen
+dev-snippets-open = Ordner öffnen
+dev-snippets-new = Neue CSS-Datei
+dev-snippets-new-name = mein-snippet
+dev-snippets-empty = In { $folder } liegen noch keine .css- oder .js-Dateien. Lege hier eine an oder kopiere Dateien in den Ordner.
+dev-snippets-js-hint = CSS-Dateien wirken, sobald sie an sind. JS-Dateien laufen einmal beim Einschalten und dann bei jedem App-Start, in derselben sicheren Umgebung wie Plugins.
+sync-step-where = Wo der Tresor liegt
+sync-step-account = Konto verbinden
+sync-step-folder = Tresor in der Cloud
+sync-step-options = Wann synchronisiert wird
+sync-step-safety = Sicherheit und gelöschte Dateien
+sync-pick-drive = Kostenlos mit einem Google-Konto
+sync-pick-github = Privates Repository mit dem Verlauf jeder Änderung
+sync-pick-webdav = Nextcloud, ein NAS oder dein eigener Server
+sync-pick-off = Nur auf diesem Gerät oder mit deinem eigenen Ordner-Sync
+sync-ready = Bereit zum Synchronisieren

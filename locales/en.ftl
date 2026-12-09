@@ -2990,3 +2990,37 @@ view-update-ready = A new version of NoSidian is ready. Reload to open this page
 view-load-failed = This page could not be opened.
 view-reload = Reload
 retry = Try again
+theme-pack-title = { $theme } theme options
+theme-night-label = Day or night
+theme-day = Day
+theme-night = Night
+theme-pack-icons = Theme icons
+theme-pack-icons-hint = Off: the tool bars use the normal icons.
+theme-pack-extras = Theme decorations
+theme-pack-extras-xmas = Garland, snow, the Santa hat, figures and red touches. Off: only the colors stay.
+theme-pack-extras-matrix = Digital rain, code fonts, the start page terminal and green glow. Off: only the colors stay.
+dev-snippets = Snippet folder
+dev-snippets-hint = Pick a folder in the vault. Every .css and .js file in it is listed here with its own switch, like snippets in Obsidian.
+dev-snippets-folder = Folder
+dev-snippets-none = No folder
+dev-snippets-make = Make a Snippets folder
+dev-snippets-count = { $count ->
+    [one] 1 file
+   *[other] { $count } files
+}
+dev-snippets-reload = Look for new files
+dev-snippets-open = Open the folder
+dev-snippets-new = New CSS file
+dev-snippets-new-name = my-snippet
+dev-snippets-empty = There are no .css or .js files in { $folder } yet. Add one here or put files in the folder.
+dev-snippets-js-hint = CSS files apply as soon as they are on. JS files run once when turned on and then each time the app opens, in the same safe sandbox as plugins.
+sync-step-where = Where to keep the vault
+sync-step-account = Connect your account
+sync-step-folder = Vault in the cloud
+sync-step-options = When to sync
+sync-step-safety = Safety and deleted files
+sync-pick-drive = Free with a Google account
+sync-pick-github = Private repository with the history of every change
+sync-pick-webdav = Nextcloud, a NAS or your own server
+sync-pick-off = Only on this device, or with your own folder sync tool
+sync-ready = Ready to sync

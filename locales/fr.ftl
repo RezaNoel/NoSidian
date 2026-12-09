@@ -2971,3 +2971,37 @@ view-update-ready = Une nouvelle version de NoSidian est prête. Rechargez pour 
 view-load-failed = Impossible d'ouvrir cette page.
 view-reload = Recharger
 retry = Réessayer
+theme-pack-title = Options du thème { $theme }
+theme-night-label = Jour ou nuit
+theme-day = Jour
+theme-night = Nuit
+theme-pack-icons = Icônes du thème
+theme-pack-icons-hint = Désactivé : les barres utilisent les icônes normales.
+theme-pack-extras = Décorations du thème
+theme-pack-extras-xmas = Guirlande, neige, bonnet de Noël, figurines et touches rouges. Désactivé : seules les couleurs restent.
+theme-pack-extras-matrix = Pluie numérique, polices de code, le terminal de la page d'accueil et lueur verte. Désactivé : seules les couleurs restent.
+dev-snippets = Dossier de snippets
+dev-snippets-hint = Choisissez un dossier du coffre. Chaque fichier .css et .js qu'il contient apparaît ici avec son propre interrupteur, comme les snippets d'Obsidian.
+dev-snippets-folder = Dossier
+dev-snippets-none = Aucun dossier
+dev-snippets-make = Créer un dossier Snippets
+dev-snippets-count = { $count ->
+    [one] 1 fichier
+   *[other] { $count } fichiers
+}
+dev-snippets-reload = Chercher de nouveaux fichiers
+dev-snippets-open = Ouvrir le dossier
+dev-snippets-new = Nouveau fichier CSS
+dev-snippets-new-name = mon-snippet
+dev-snippets-empty = Il n'y a pas encore de fichier .css ou .js dans { $folder }. Ajoutez-en un ici ou mettez des fichiers dans le dossier.
+dev-snippets-js-hint = Les fichiers CSS s'appliquent dès qu'ils sont activés. Les JS s'exécutent une fois à l'activation puis à chaque ouverture de l'app, dans le même bac à sable que les plugins.
+sync-step-where = Où garder le coffre
+sync-step-account = Connecter votre compte
+sync-step-folder = Coffre dans le cloud
+sync-step-options = Quand synchroniser
+sync-step-safety = Sécurité et fichiers supprimés
+sync-pick-drive = Gratuit avec un compte Google
+sync-pick-github = Dépôt privé avec l'historique de chaque modification
+sync-pick-webdav = Nextcloud, un NAS ou votre propre serveur
+sync-pick-off = Seulement sur cet appareil ou avec votre outil de synchro de dossiers
+sync-ready = Prêt à synchroniser

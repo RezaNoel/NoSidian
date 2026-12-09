@@ -12,7 +12,7 @@ import {
   MessageSquareText, Monitor, Music2, Palette, PanelTop, PartyPopper, Play, Plus, Rocket, RotateCcw, Ruler, ScanEye,
   Sparkles, SpellCheck, SquareRadical, Trash2, User, Library as VaultIcon, Volume2, VolumeX, RefreshCw, Brackets, Type, Cake,
   ListChecks, Paperclip, Film, Link2, Users, Network,
-  LayoutGrid, Bookmark, Heading,
+  LayoutGrid, Bookmark, Heading, Sun, Moon,
 } from "lucide-solid";
 import { t, type MessageKey } from "../../i18n";
 import { LANGUAGES, type LanguageCode } from "../../i18n/languages";
@@ -32,7 +32,7 @@ import { tree } from "../../state/vault";
 import { personal } from "../../state/personal";
 import { THEMES, themeIsNew, type Density, type FocusProfile, type ModuleId, type RadiusScale, type ThemeId } from "../../state/types";
 import { Toggle, changeLanguage, changeTheme } from "../controls";
-import { CssSettings, McpSettings, PetSettings, PluginSettings, PrefToggle, ShellSettings, VaultTools } from "./advanced";
+import { CssSettings, SnippetSettings, McpSettings, PetSettings, PluginSettings, PrefToggle, ShellSettings, VaultTools } from "./advanced";
 import { Hotkeys } from "./hotkeys";
 import { CalendarSettings } from "./calendar";
 import { UpdateSettings } from "../UpdateBanner";
@@ -233,6 +233,29 @@ function ThemePicker() {
   );
 }
 
+/** Christmas and Matrix: themed icons, extra touches and (Christmas) day or night. */
+function ThemePackOptions() {
+  const th = () => settings.appearance.theme;
+  return (
+    <Show when={th() === "christmas" || th() === "matrix"}>
+      <div class="theme-pack">
+        <div class="theme-pack-head">
+          <Sparkles aria-hidden="true" />
+          <span>{t("theme-pack-title", { theme: t(`theme-${th()}`) })}</span>
+        </div>
+        <Show when={th() === "christmas"}>
+          <div class="segmented theme-daynight" role="radiogroup" aria-label={t("theme-night-label")}>
+            <button role="radio" aria-checked={!settings.appearance.themeNight} onClick={() => updateSettings((c) => { c.appearance.themeNight = false; })}><Sun aria-hidden="true" /><span class="seg-label">{t("theme-day")}</span></button>
+            <button role="radio" aria-checked={!!settings.appearance.themeNight} onClick={() => updateSettings((c) => { c.appearance.themeNight = true; })}><Moon aria-hidden="true" /><span class="seg-label">{t("theme-night")}</span></button>
+          </div>
+        </Show>
+        <Toggle label={t("theme-pack-icons")} hint={t("theme-pack-icons-hint")} checked={settings.appearance.themeIcons !== false} onChange={(v) => updateSettings((c) => { c.appearance.themeIcons = v; })} />
+        <Toggle label={t("theme-pack-extras")} hint={t(th() === "christmas" ? "theme-pack-extras-xmas" : "theme-pack-extras-matrix")} checked={settings.appearance.themeExtras !== false} onChange={(v) => updateSettings((c) => { c.appearance.themeExtras = v; })} />
+      </div>
+    </Show>
+  );
+}
+
 /** Matched heading and text faces, each tile drawn in its own style. */
 function TypeStylePicker() {
   return (
@@ -355,7 +378,7 @@ export const ENTRIES: Entry[] = [
   e("you", RefreshCw, ["update-check-title", "update-check"], () => <UpdateSettings />, { tags: "update upgrade new version latest release download install apk" }),
 
   // Appearance
-  e("appearance", undefined, ["field-theme", ...THEMES.map((x) => `theme-${x}` as MessageKey)], () => <ThemePicker />, { tags: "dark light color colour mode night", wide: true }),
+  e("appearance", undefined, ["field-theme", "theme-pack-icons", "theme-pack-extras", "theme-night", ...THEMES.map((x) => `theme-${x}` as MessageKey)], () => <><ThemePicker /><ThemePackOptions /></>, { tags: "dark light color colour mode night", wide: true }),
   e("appearance", Palette, ["field-accent", "accent-custom"], () => <AccentPicker />, { tags: "color colour highlight tint brand" }),
   e("appearance", Type, ["field-ui-font", "font-search", "font-load-system"], () => (
     <Row label={t("field-ui-font")}>{() => <FontPicker label={t("field-ui-font")} value={settings.appearance.uiFont} onChange={(v) => updateSettings((c) => { c.appearance.uiFont = v; })} />}</Row>
@@ -526,6 +549,7 @@ export const ENTRIES: Entry[] = [
       <ShellSettings />
     </>
   ), { tags: "terminal shell command line console powershell" }),
+  e("advanced", FolderOpen, ["dev-snippets", "dev-snippets-hint", "dev-snippets-folder"], () => <SnippetSettings />, { tags: "css js javascript snippets folder obsidian theme custom files on off", wide: true }),
   e("advanced", Brush, ["dev-css", "dev-css-enable"], () => <CssSettings />, { tags: "css style custom theme snippet", wide: true }),
   e("advanced", Blocks, ["dev-plugins", "dev-plugin-add"], () => <PluginSettings />, { tags: "plugins javascript scripts extensions", wide: true }),
 

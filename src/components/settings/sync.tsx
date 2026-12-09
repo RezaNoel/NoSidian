@@ -1,9 +1,10 @@
 // Settings › Sync: keep this vault the same on every device through Google
 // Drive, a WebDAV server or a private GitHub repository, or leave it off
 // (folder sync tools work too).
-import { For, Show, createSignal, onMount } from "solid-js";
-import { Cloud, CloudOff, FolderSync, GitBranch, GitMerge, HardDrive, LogIn, LogOut, RefreshCw, Server, Undo2 } from "lucide-solid";
-import { locale, t } from "../../i18n";
+import { For, Show, createSignal, onMount, type JSX } from "solid-js";
+import { Dynamic } from "solid-js/web";
+import { Check, Cloud, CloudOff, FolderSync, GitBranch, GitMerge, HardDrive, LogIn, LogOut, RefreshCw, Server, ShieldCheck, SlidersHorizontal, Undo2 } from "lucide-solid";
+import { locale, t, type MessageKey } from "../../i18n";
 import { backend } from "../../backend";
 import { inTauri } from "../../state/backend";
 import { setOverlay, toast } from "../../state/ui";
@@ -21,11 +22,11 @@ import { groupConflicts } from "../../core/merge";
 import { openView } from "../../state/views";
 import { tree } from "../../state/vault";
 
-const PROVIDERS: { id: SyncProvider; icon: typeof Cloud; key: "sync-off" | "sync-drive" | "sync-webdav" | "sync-github" }[] = [
-  { id: "", icon: CloudOff, key: "sync-off" },
-  { id: "drive", icon: HardDrive, key: "sync-drive" },
-  { id: "github", icon: GitBranch, key: "sync-github" },
-  { id: "webdav", icon: Server, key: "sync-webdav" },
+const PROVIDERS: { id: SyncProvider; icon: typeof Cloud; key: "sync-off" | "sync-drive" | "sync-webdav" | "sync-github"; hint: MessageKey }[] = [
+  { id: "drive", icon: HardDrive, key: "sync-drive", hint: "sync-pick-drive" },
+  { id: "github", icon: GitBranch, key: "sync-github", hint: "sync-pick-github" },
+  { id: "webdav", icon: Server, key: "sync-webdav", hint: "sync-pick-webdav" },
+  { id: "", icon: CloudOff, key: "sync-off", hint: "sync-pick-off" },
 ];
 
 /** The name the first sync gives a new repository (as github.rs makes it). */
@@ -34,30 +35,61 @@ function repoSlug(vault: string): string {
   return s ? `nosidian-${s}` : "nosidian-vault";
 }
 
+/** A numbered part of the sync page: where, account, folder, options. */
+function Step(props: { n?: number; icon?: typeof Cloud; title: string; done?: boolean; children: JSX.Element }) {
+  return (
+    <section class="sync-step" classList={{ done: !!props.done }}>
+      <header class="sync-step-head">
+        <Show when={props.n} fallback={<Show when={props.icon}>{(() => { const I = props.icon!; return <span class="sync-step-n"><I aria-hidden="true" /></span>; })()}</Show>}>
+          <span class="sync-step-n">{props.done ? <Check aria-hidden="true" /> : props.n!.toLocaleString(locale())}</span>
+        </Show>
+        <h3>{props.title}</h3>
+      </header>
+      <div class="sync-step-body">{props.children}</div>
+    </section>
+  );
+}
+
 export function SyncSettings() {
   onMount(() => void refreshSyncInfo());
   const provider = () => syncInfo()?.config.provider ?? "";
+  const accountOk = () => provider() === "drive" ? driveStatus().connected : provider() === "github" ? githubStatus().connected : provider() === "webdav" ? !!syncInfo()?.webdavUrl : false;
   if (isWeb()) return <WebSyncSettings />;
   return (
     <Show when={inTauri()} fallback={<p class="hint">{t("sync-app-only")}</p>}>
       <div class="stack sync-settings">
+        <Show when={provider() !== "" && syncReady()}><SyncStatusCard /></Show>
         <p class="hint">{t("sync-about")}</p>
-        <div class="segmented" role="radiogroup" aria-label={t("sync-provider")}>
-          <For each={PROVIDERS}>
-            {(p) => (
-              <button type="button" role="radio" aria-checked={provider() === p.id} onClick={() => { if (provider() !== p.id) void configureSync({ provider: p.id }); }}>
-                <p.icon aria-hidden="true" /><span class="seg-label">{t(p.key)}</span>
-              </button>
-            )}
-          </For>
-        </div>
-        <Show when={provider() === ""}><p class="hint">{t("sync-folder-tools")}</p></Show>
-        <Show when={provider() === "drive"}><DriveAccount /></Show>
-        <Show when={provider() === "webdav"}><WebdavAccount /></Show>
-        <Show when={provider() === "github"}><GithubAccount /></Show>
+        <Step n={1} title={t("sync-step-where")} done={provider() !== ""}>
+          <div class="sync-providers" role="radiogroup" aria-label={t("sync-provider")}>
+            <For each={PROVIDERS}>
+              {(p) => (
+                <button type="button" role="radio" class="sync-provider" aria-checked={provider() === p.id} onClick={() => { if (provider() !== p.id) void configureSync({ provider: p.id }); }}>
+                  <span class="sync-provider-icon"><p.icon aria-hidden="true" /></span>
+                  <span class="sync-provider-text"><strong>{t(p.key)}</strong><small>{t(p.hint)}</small></span>
+                </button>
+              )}
+            </For>
+          </div>
+          <Show when={provider() === ""}><p class="hint">{t("sync-folder-tools")}</p></Show>
+        </Step>
+        <Show when={provider() !== ""}>
+          <Step n={2} title={t("sync-step-account")} done={accountOk()}>
+            <Show when={provider() === "drive"}><DriveAccount /></Show>
+            <Show when={provider() === "webdav"}><WebdavAccount /></Show>
+            <Show when={provider() === "github"}><GithubAccount /></Show>
+          </Step>
+        </Show>
         <Show when={provider() !== "" && syncReady()}>
-          <LinkedFolder />
-          <SyncControls />
+          <Step n={3} title={t("sync-step-folder")} done>
+            <LinkedFolder />
+          </Step>
+          <Step icon={SlidersHorizontal} title={t("sync-step-options")}>
+            <SyncOptions />
+          </Step>
+          <Step icon={ShieldCheck} title={t("sync-step-safety")}>
+            <SyncSafety />
+          </Step>
         </Show>
       </div>
     </Show>
@@ -224,19 +256,28 @@ function LinkedFolder() {
   );
 }
 
-function SyncControls(props: { web?: boolean }) {
-  const when = () => {
-    const ms = syncInfo()?.lastSyncMs ?? 0;
-    return ms ? new Date(ms).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" }) : "";
-  };
+const lastSyncText = () => {
+  const ms = syncInfo()?.lastSyncMs ?? 0;
+  return ms ? new Date(ms).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" }) : "";
+};
+
+/** At the top once sync is set up: state, last sync, "Sync now" and the progress. */
+function SyncStatusCard() {
   const report = lastReport;
+  const provider = () => PROVIDERS.find((p) => p.id === (syncInfo()?.config.provider ?? ""));
   return (
-    <div class="stack">
-      <div class="row wrap">
+    <div class="sync-status" data-phase={syncPhase()}>
+      <div class="sync-status-row">
+        <span class="sync-status-icon">
+          <Show when={provider()}>{(p) => <Dynamic component={p().icon} aria-hidden="true" />}</Show>
+        </span>
+        <span class="sync-status-text">
+          <strong>{syncPhase() === "syncing" ? t("sync-running") : syncPhase() === "idle" && !lastSyncText() ? t("sync-ready") : t(`sync-phase-${syncPhase()}` as MessageKey)}</strong>
+          <small aria-live="polite">{lastSyncText() ? t("cal-google-last", { time: lastSyncText() }) : t("sync-never")}</small>
+        </span>
         <button class="btn primary" disabled={syncPhase() === "syncing"} onClick={() => void syncNow(true)}>
-          <RefreshCw classList={{ spin: syncPhase() === "syncing" }} />{syncPhase() === "syncing" ? t("sync-running") : t("cal-google-sync")}
+          <RefreshCw classList={{ spin: syncPhase() === "syncing" }} />{t("cal-google-sync")}
         </button>
-        <span class="hint" aria-live="polite">{when() ? t("cal-google-last", { time: when() }) : t("sync-never")}</span>
       </div>
       <SyncProgressBar detail />
       <Show when={groupConflicts(tree.notes.map((n) => n.path)).length}>
@@ -244,10 +285,15 @@ function SyncControls(props: { web?: boolean }) {
       </Show>
       <Show when={syncMessage()}><p class="hint" classList={{ "sync-warn": syncPhase() === "error" }} role="status">{syncMessage()}</p></Show>
       <Show when={report()?.skipped.length}><p class="hint">{t("sync-skipped", { count: report()!.skipped.length, mb: syncInfo()?.config.maxMb ?? 50 })}</p></Show>
+    </div>
+  );
+}
+
+/** When and what to sync. */
+function SyncOptions(props: { web?: boolean }) {
+  return (
+    <div class="stack">
       <Toggle label={t("sync-auto")} hint={t("sync-auto-help")} checked={syncPrefs.state.auto} onChange={(v) => syncPrefs.update((p) => { p.auto = v; })} />
-      <Show when={!props.web}>
-        <Toggle label={t("sync-deletes")} hint={t("sync-deletes-help")} checked={!!syncInfo()?.config.syncDeletes} onChange={(v) => void configureSync({ syncDeletes: v })} />
-      </Show>
       <div class="set-row">
         <label class="set-label" for="sync-every"><span>{t("sync-every")}</span></label>
         <div class="set-control">
@@ -257,19 +303,26 @@ function SyncControls(props: { web?: boolean }) {
         </div>
       </div>
       <Show when={!props.web}>
-      <div class="set-row">
-        <label class="set-label" for="sync-max"><span>{t("sync-max-size")}</span><small>{t("sync-max-size-help")}</small></label>
-        <div class="set-control">
-          <select id="sync-max" class="select" value={String(syncInfo()?.config.maxMb ?? 50)} onChange={(e) => void configureSync({ maxMb: Number(e.currentTarget.value) })}>
-            <For each={[10, 25, 50, 100, 250, 500]}>{(m) => <option value={m}>{t("sync-mb", { count: m })}</option>}</For>
-          </select>
+        <div class="set-row">
+          <label class="set-label" for="sync-max"><span>{t("sync-max-size")}</span><small>{t("sync-max-size-help")}</small></label>
+          <div class="set-control">
+            <select id="sync-max" class="select" value={String(syncInfo()?.config.maxMb ?? 50)} onChange={(e) => void configureSync({ maxMb: Number(e.currentTarget.value) })}>
+              <For each={[10, 25, 50, 100, 250, 500]}>{(m) => <option value={m}>{t("sync-mb", { count: m })}</option>}</For>
+            </select>
+          </div>
         </div>
-      </div>
       </Show>
-      <Show when={!props.web}><p class="hint">{t("sync-conflict-help")}</p></Show>
-      <Show when={!props.web}>
-        <button type="button" class="btn sm wb-self-start" onClick={() => void restoreSyncTrash()}><Undo2 />{t("sync-restore")}</button>
-      </Show>
+    </div>
+  );
+}
+
+/** Deletions, conflicts and getting files back. */
+function SyncSafety() {
+  return (
+    <div class="stack">
+      <Toggle label={t("sync-deletes")} hint={t("sync-deletes-help")} checked={!!syncInfo()?.config.syncDeletes} onChange={(v) => void configureSync({ syncDeletes: v })} />
+      <p class="hint">{t("sync-conflict-help")}</p>
+      <button type="button" class="btn sm wb-self-start" onClick={() => void restoreSyncTrash()}><Undo2 />{t("sync-restore")}</button>
     </div>
   );
 }
@@ -287,7 +340,8 @@ function WebSyncSettings() {
           <FolderSync aria-hidden="true" />
           <span dir="auto">{gh() ? t("sync-github-repo-is", { name: syncInfo()?.config.githubRepo ?? "" }) : t("sync-folder-is", { name: `NoSidian/${syncInfo()?.config.driveFolderName ?? ""}` })}</span>
         </div>
-        <SyncControls web />
+        <SyncStatusCard />
+        <SyncOptions web />
       </Show>
     </div>
   );

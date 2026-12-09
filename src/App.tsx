@@ -45,7 +45,7 @@ import { TerminalDrawer, terminalOpen } from "./components/terminal/Terminal";
 import { welcome } from "./state/personal";
 import { toast } from "./state/ui";
 import { announce } from "./a11y/announcer";
-import { applyCustomCss, dev, mcp, runStartupPlugins, syncMcp } from "./state/devtools";
+import { applyCustomCss, scanSnippets, dev, mcp, runStartupPlugins, syncMcp } from "./state/devtools";
 
 bindPrompts((folder) => promptNewNote(folder), () => promptNewFolder());
 
@@ -79,6 +79,8 @@ export function App() {
   window.addEventListener("nosidian:pet", onPet);
   onCleanup(() => window.removeEventListener("nosidian:pet", onPet));
   createEffect(() => { if (dev.ready()) applyCustomCss(); });
+  // Snippet folder: list its CSS/JS files for each vault and apply the ones that are on.
+  createEffect(on(() => [inWorkspace() && dev.ready(), vault()?.meta.name, dev.state.snippetFolder] as const, ([ok]) => { if (ok) void scanSnippets(); }));
   // Start sound and greeting once the app has opened (onboarding done).
   // Wait for the workspace so the companion is there to say it.
   createEffect(() => { if (inWorkspace() && settings.onboarding.completed) void welcome(toast, announce, petWelcome); });

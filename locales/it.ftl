@@ -2971,3 +2971,37 @@ view-update-ready = È pronta una nuova versione di NoSidian. Ricarica per aprir
 view-load-failed = Impossibile aprire questa pagina.
 view-reload = Ricarica
 retry = Riprova
+theme-pack-title = Opzioni del tema { $theme }
+theme-night-label = Giorno o notte
+theme-day = Giorno
+theme-night = Notte
+theme-pack-icons = Icone del tema
+theme-pack-icons-hint = Spento: le barre usano le icone normali.
+theme-pack-extras = Decorazioni del tema
+theme-pack-extras-xmas = Festone, neve, cappello di Babbo Natale, figure e tocchi rossi. Spento: restano solo i colori.
+theme-pack-extras-matrix = Pioggia digitale, font da codice, il terminale della pagina iniziale e bagliore verde. Spento: restano solo i colori.
+dev-snippets = Cartella degli snippet
+dev-snippets-hint = Scegli una cartella del vault. Ogni file .css e .js che contiene appare qui con il suo interruttore, come gli snippet di Obsidian.
+dev-snippets-folder = Cartella
+dev-snippets-none = Nessuna cartella
+dev-snippets-make = Crea la cartella Snippets
+dev-snippets-count = { $count ->
+    [one] 1 file
+   *[other] { $count } file
+}
+dev-snippets-reload = Cerca nuovi file
+dev-snippets-open = Apri la cartella
+dev-snippets-new = Nuovo file CSS
+dev-snippets-new-name = mio-snippet
+dev-snippets-empty = In { $folder } non ci sono ancora file .css o .js. Aggiungine uno qui o metti dei file nella cartella.
+dev-snippets-js-hint = I file CSS si applicano appena attivati. I file JS si eseguono una volta all'attivazione e poi a ogni apertura dell'app, nello stesso ambiente isolato dei plugin.
+sync-step-where = Dove tenere il vault
+sync-step-account = Collega il tuo account
+sync-step-folder = Vault nel cloud
+sync-step-options = Quando sincronizzare
+sync-step-safety = Sicurezza e file eliminati
+sync-pick-drive = Gratis con un account Google
+sync-pick-github = Repository privato con la cronologia di ogni modifica
+sync-pick-webdav = Nextcloud, un NAS o il tuo server
+sync-pick-off = Solo su questo dispositivo o con il tuo strumento di sincronizzazione
+sync-ready = Pronto per sincronizzare

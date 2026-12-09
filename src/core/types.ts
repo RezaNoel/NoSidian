@@ -862,6 +862,10 @@ export interface DeveloperCustomConfig {
   customCssEnabled: boolean;
   customCss: string;
   scripts: CustomScriptPlugin[];
+  /** Vault folder whose .css and .js files are listed as snippets (like Obsidian's snippets folder). */
+  snippetFolder?: string;
+  /** Snippet file name (inside the folder) to on/off. Files not listed are off. */
+  snippetsOn?: Record<string, boolean>;
 }
 
 export type TerminalShellType = 'bash' | 'sh' | 'zsh' | 'powershell' | 'cmd';

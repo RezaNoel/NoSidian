@@ -2971,3 +2971,37 @@ view-update-ready = Hay una nueva versión de NoSidian. Recarga para abrir esta 
 view-load-failed = No se pudo abrir esta página.
 view-reload = Recargar
 retry = Reintentar
+theme-pack-title = Opciones del tema { $theme }
+theme-night-label = Día o noche
+theme-day = Día
+theme-night = Noche
+theme-pack-icons = Iconos del tema
+theme-pack-icons-hint = Desactivado: las barras usan los iconos normales.
+theme-pack-extras = Decoraciones del tema
+theme-pack-extras-xmas = Guirnalda, nieve, gorro de Papá Noel, figuras y toques rojos. Desactivado: solo quedan los colores.
+theme-pack-extras-matrix = Lluvia digital, fuentes de código, la terminal de inicio y brillo verde. Desactivado: solo quedan los colores.
+dev-snippets = Carpeta de fragmentos
+dev-snippets-hint = Elige una carpeta de la bóveda. Cada archivo .css y .js que contenga aparece aquí con su propio interruptor, como los fragmentos de Obsidian.
+dev-snippets-folder = Carpeta
+dev-snippets-none = Ninguna carpeta
+dev-snippets-make = Crear la carpeta Snippets
+dev-snippets-count = { $count ->
+    [one] 1 archivo
+   *[other] { $count } archivos
+}
+dev-snippets-reload = Buscar archivos nuevos
+dev-snippets-open = Abrir la carpeta
+dev-snippets-new = Nuevo archivo CSS
+dev-snippets-new-name = mi-fragmento
+dev-snippets-empty = Aún no hay archivos .css ni .js en { $folder }. Crea uno aquí o pon archivos en la carpeta.
+dev-snippets-js-hint = Los archivos CSS se aplican en cuanto se activan. Los JS se ejecutan una vez al activarlos y luego cada vez que se abre la app, en el mismo entorno aislado que los plugins.
+sync-step-where = Dónde guardar la bóveda
+sync-step-account = Conecta tu cuenta
+sync-step-folder = Bóveda en la nube
+sync-step-options = Cuándo sincronizar
+sync-step-safety = Seguridad y archivos borrados
+sync-pick-drive = Gratis con una cuenta de Google
+sync-pick-github = Repositorio privado con el historial de cada cambio
+sync-pick-webdav = Nextcloud, un NAS o tu propio servidor
+sync-pick-off = Solo en este dispositivo o con tu propia herramienta de carpetas
+sync-ready = Listo para sincronizar

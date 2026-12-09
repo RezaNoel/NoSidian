@@ -46,6 +46,12 @@ export interface Appearance {
   /** Interface text size in px. */
   uiFontSize: number;
   customFonts?: CustomFontDef[];
+  /** Christmas and Matrix: use the theme's own toolbar icons (default on). */
+  themeIcons?: boolean;
+  /** Christmas and Matrix: decorations and styling touches beyond the colors (default on). */
+  themeExtras?: boolean;
+  /** Christmas: the night look of the same theme. */
+  themeNight?: boolean;
 }
 
 export interface Accessibility {

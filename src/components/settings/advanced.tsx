@@ -1,14 +1,16 @@
 // Settings sections for Phase 3–8 features: editor extras, history, the
 // companion, the MCP bridge, custom CSS, JavaScript plugins and the shell.
 import { For, Show, createSignal } from "solid-js";
-import { Copy, LayoutDashboard, Play, Plus, RefreshCw, Trash2 } from "lucide-solid";
+import { Copy, FileCode, FolderOpen, FolderPlus, LayoutDashboard, Paintbrush, Play, Plus, RefreshCw, Trash2 } from "lucide-solid";
+import { backend } from "../../backend";
+import { createFolder, tree } from "../../state/vault";
 import { Dynamic } from "solid-js/web";
 import { ENTRY_ICONS } from "../EntryStyle";
 import { addWidget } from "../../state/dashboard";
 import { t } from "../../i18n";
 import { pref, setPref, type Prefs } from "../../state/prefs";
 import { settings, updateSettings } from "../../state/settings";
-import { dev, applyCustomCss, decideProposal, mcp, mcpActivity, mcpEndpoint, mcpError, mcpProposals, mcpStatus, pluginLogs, pluginRunning, regenerateToken, runPluginById } from "../../state/devtools";
+import { dev, applyCustomCss, newSnippet, scanSnippets, setSnippetOn, snippets, decideProposal, mcp, mcpActivity, mcpEndpoint, mcpError, mcpProposals, mcpStatus, pluginLogs, pluginRunning, regenerateToken, runPluginById } from "../../state/devtools";
 import { DEVELOPER_CSS_PRESETS } from "../../core/devExtensions";
 import { buildClaudeCodeCommand, buildClaudeDesktopConfigSnippet, buildCursorSnippet, buildDirectHttpMcpSnippet, buildVsCodeSnippet, type McpAccessMode } from "../../core/mcp";
 import { exportBackup, exportStandalone, importIntoVault } from "../../state/export";
@@ -130,6 +132,65 @@ export function CssSettings() {
         <For each={DEVELOPER_CSS_PRESETS}>{(p) => <button class="chip" onClick={() => { dev.update((d) => { d.customCss = p.css; }); applyCustomCss(); }}>{p.name}</button>}</For>
       </div>
       <textarea class="input code" dir="ltr" rows="10" aria-label={t("dev-css")} spellcheck={false} value={dev.state.customCss} onInput={(e) => { const v = e.currentTarget.value; dev.update((d) => { d.customCss = v; }); applyCustomCss(); }} />
+    </div>
+  );
+}
+
+/** A vault folder of .css and .js files, each listed with its own switch (like Obsidian's CSS snippets). */
+export function SnippetSettings() {
+  const folders = () => [...tree.folders].sort();
+  const folder = () => dev.state.snippetFolder ?? "";
+  const setFolder = (f: string) => dev.update((d) => { d.snippetFolder = f || undefined; });
+  const makeFolder = async () => {
+    const name = "Snippets";
+    if (!tree.folders.includes(name)) await createFolder(name);
+    setFolder(name);
+  };
+  return (
+    <div class="stack snippets">
+      <div class="set-block-head"><span>{t("dev-snippets")}</span></div>
+      <p class="hint">{t("dev-snippets-hint")}</p>
+      <div class="set-row">
+        <label class="set-label" for="snip-folder"><span>{t("dev-snippets-folder")}</span></label>
+        <div class="set-control row">
+          <select id="snip-folder" class="select" value={folder()} onChange={(e) => setFolder(e.currentTarget.value)}>
+            <option value="">{t("dev-snippets-none")}</option>
+            <For each={folders()}>{(f) => <option value={f}>{f}</option>}</For>
+          </select>
+          <Show when={!folder()}>
+            <button class="btn sm" onClick={() => void makeFolder()}><FolderPlus />{t("dev-snippets-make")}</button>
+          </Show>
+        </div>
+      </div>
+      <Show when={folder()}>
+        <div class="snippet-bar">
+          <span class="muted">{t("dev-snippets-count", { count: snippets().length })}</span>
+          <span class="tb-fill" />
+          <button class="icon-btn sm" title={t("dev-snippets-reload")} aria-label={t("dev-snippets-reload")} onClick={() => void scanSnippets()}><RefreshCw /></button>
+          <Show when={inTauri()}>
+            <button class="icon-btn sm" title={t("dev-snippets-open")} aria-label={t("dev-snippets-open")} onClick={() => void backend.revealInOs(folder())}><FolderOpen /></button>
+          </Show>
+          <button class="btn sm" onClick={() => void newSnippet(t("dev-snippets-new-name"))}><Plus />{t("dev-snippets-new")}</button>
+        </div>
+        <Show when={snippets().length} fallback={<p class="empty snippet-empty">{t("dev-snippets-empty", { folder: folder() })}</p>}>
+          <ul class="snippet-list">
+            <For each={snippets()}>
+              {(sn) => (
+                <li class="snippet-item">
+                  <span class="snippet-kind" data-kind={sn.kind}>{sn.kind === "css" ? <Paintbrush aria-hidden="true" /> : <FileCode aria-hidden="true" />}</span>
+                  <span class="snippet-name" dir="auto" title={sn.path}>{sn.name}</span>
+                  <span class="snippet-tag">{sn.kind.toUpperCase()}</span>
+                  <label class="toggle snippet-switch">
+                    <span class="sr-only">{sn.name}</span>
+                    <input type="checkbox" role="switch" checked={!!dev.state.snippetsOn?.[sn.name]} onChange={(e) => setSnippetOn(sn.name, e.currentTarget.checked)} />
+                  </label>
+                </li>
+              )}
+            </For>
+          </ul>
+        </Show>
+        <p class="hint">{t("dev-snippets-js-hint")}</p>
+      </Show>
     </div>
   );
 }
