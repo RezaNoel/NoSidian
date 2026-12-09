@@ -1096,3 +1096,72 @@ label.btn:focus-within { box-shadow: var(--focus-ring); }
 .lay-part svg { inline-size: 15px; block-size: 15px; }
 .lay-part[aria-pressed="true"] { color: var(--text-primary); border-color: var(--accent-border); background: var(--accent-soft); }
 .lay-part .lay-check { color: var(--accent); inline-size: 13px; block-size: 13px; }
+
+/* ---------- Files, canvas and graph (2026-12-09) ---------- */
+/* Compact menus (folder lists) and a search field on top. */
+.context-menu.compact { max-inline-size: min(320px, calc(100vw - 16px)); max-block-size: min(420px, calc(100dvh - 16px)); }
+.context-menu.compact button { padding: 5px 9px; font-size: 0.86em; gap: 8px; }
+.context-menu.compact button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-inline-size: 0; }
+.context-menu.compact svg { inline-size: 14px; block-size: 14px; flex: none; }
+@media (max-width: 767px) {
+  html:not([data-desktop]) .context-menu.sheet.compact { max-inline-size: none; max-block-size: min(70dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 48px)); }
+  html:not([data-desktop]) .context-menu.sheet.compact button { min-block-size: 42px; padding: 8px 12px; }
+  html:not([data-desktop]) .context-menu.sheet .menu-search { margin: -8px -8px 6px; padding: 12px 14px; min-block-size: 46px; }
+}
+
+/* Colour and icon dialog */
+.entry-style { gap: 14px; inline-size: min(520px, 100%); }
+.entry-preview { padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: rgb(var(--l2) / 0.45); display: flex; justify-content: center; }
+.entry-preview-row { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: var(--radius-sm); background: var(--accent-soft); font-weight: 500; max-inline-size: 100%; overflow: hidden; }
+.entry-preview-row > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry-preview-icon { display: grid; place-items: center; }
+.entry-preview-icon svg { inline-size: 18px; block-size: 18px; color: inherit; }
+.entry-section { display: flex; flex-direction: column; gap: 8px; }
+.entry-section .section-title { margin: 0; }
+.entry-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); gap: 8px; justify-items: center; }
+.entry-color { inline-size: 30px; block-size: 30px; }
+.entry-color.custom { background: conic-gradient(#e5484d, #e9a23b, #3fa877, #12a594, #3b7ddd, #8e4ec6, #d6409f, #e5484d); color: #fff; }
+.entry-color.custom svg { inline-size: 14px; block-size: 14px; filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.6)); }
+.entry-toggles { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9em; }
+.entry-icon-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.entry-search { display: flex; align-items: center; gap: 6px; flex: 1 1 160px; max-inline-size: 220px; position: relative; }
+.entry-search svg { position: absolute; inset-inline-start: 9px; inline-size: 14px; block-size: 14px; color: var(--text-muted); pointer-events: none; }
+.entry-search .input.sm { inline-size: 100%; padding-inline-start: 30px; }
+.entry-groups { display: flex; flex-wrap: wrap; gap: 6px; }
+.entry-groups .chip { font-size: 0.8em; padding: 3px 10px; }
+.entry-icons { grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); max-block-size: 200px; overflow-y: auto; overflow-x: hidden; padding: 2px; }
+
+/* Folder roles in the note system settings */
+.pkm-roles { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.pkm-roles-title { font-weight: 600; font-size: 0.92em; }
+.pkm-role-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: center; gap: 10px; }
+.pkm-role-name { display: inline-flex; align-items: center; gap: 8px; min-inline-size: 0; }
+.pkm-role-name svg { inline-size: 16px; block-size: 16px; color: var(--accent); flex: none; }
+.pkm-role-row .select { inline-size: 100%; min-inline-size: 0; }
+
+/* Ctrl + hover on a canvas: a picture of the board */
+.hover-board { inline-size: 100%; max-block-size: 200px; object-fit: contain; border-radius: var(--radius-sm); background: rgb(var(--l2) / 0.5); }
+
+/* Vault switcher: recent vaults first, other ways folded below */
+.vault-recent { display: flex; flex-direction: column; gap: 8px; }
+.vault-recent .section-title { margin: 0; }
+.vault-recent-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 8px; }
+.vault-recent-row { position: relative; display: flex; align-items: stretch; border: 1px solid var(--border); border-radius: var(--radius-md); background: rgb(var(--l2) / 0.45); transition: border-color 120ms; min-inline-size: 0; }
+.vault-recent-row:hover { border-color: var(--accent-border); }
+.vault-recent-row.active { border-color: var(--accent); background: var(--accent-soft); }
+.vault-recent-open { flex: 1; min-inline-size: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 6px 12px 12px; border: 0; background: transparent; color: inherit; text-align: start; border-radius: inherit; cursor: pointer; }
+.vault-recent-open:disabled { cursor: default; opacity: 1; }
+.vault-recent-icon { inline-size: 38px; block-size: 38px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: 1.05em; background: var(--accent); color: var(--accent-ink); }
+.vault-recent-text { display: flex; flex-direction: column; min-inline-size: 0; gap: 2px; }
+.vault-recent-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vault-recent-path { font-size: 0.78em; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
+.vault-recent-when { font-size: 0.78em; color: var(--text-muted); white-space: nowrap; }
+.vault-recent-forget { align-self: center; margin-inline-end: 6px; opacity: 0.55; }
+.vault-recent-row:hover .vault-recent-forget, .vault-recent-forget:focus-visible { opacity: 1; }
+.vault-more { border-block-start: 1px solid var(--border); padding-block-start: 10px; display: flex; flex-direction: column; gap: 10px; }
+.vault-more-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 4px; border: 0; background: transparent; color: var(--text-secondary); font-weight: 600; font-size: 0.92em; cursor: pointer; }
+.vault-more-toggle svg { inline-size: 16px; block-size: 16px; transition: transform 150ms; }
+.vault-more.open .vault-more-toggle svg { transform: rotate(180deg); }
+.vault-more .vault-card { padding: 12px; }
+.vault-more .vault-cards { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+@media (hover: none) { .vault-recent-forget { opacity: 1; } }

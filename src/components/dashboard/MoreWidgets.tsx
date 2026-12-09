@@ -9,7 +9,7 @@ import { noteTitle } from "../../lib/markdown";
 import { updateWidget } from "../../state/dashboard";
 import { corpus } from "../../state/corpus";
 import { createPerson, peoplePaths, readPerson } from "../../state/people";
-import { PARA, newZettel, notesIn, orphanZettels, paraReady, setupPara, zettelFolder } from "../../state/pkm";
+import { paraFolders, systemRoles, newZettel, notesIn, orphanZettels, paraReady, setupPara, zettelFolder } from "../../state/pkm";
 import { askText } from "../../state/ui";
 import { openView } from "../../state/views";
 import { contents, createNote, ensureLoaded, markdownPaths, openNote, setContent } from "../../state/vault";
@@ -158,9 +158,9 @@ export function ParaWidget() {
       <div class="stack"><p class="muted sm">{t("widget-para-intro")}</p><button class="btn sm primary align-start" onClick={() => void setupPara()}><Sparkles />{t("widget-para-setup")}</button></div>
     }>
       <ul class="list w-para">
-        <For each={PARA}>{(f) => (
+        <For each={paraFolders()}>{(f, i) => (
           <li class="row">
-            <button class="list-row inline" onClick={() => reveal(f)}><FolderOpen aria-hidden="true" /><span class="list-title">{t(`para-${f.slice(2).toLowerCase()}` as "para-projects")}</span><span class="muted sm">{notesIn(f).length}</span></button>
+            <button class="list-row inline" onClick={() => reveal(f)}><FolderOpen aria-hidden="true" /><span class="list-title">{t(`para-${systemRoles("para")[i()].id}` as "para-projects")}</span><span class="muted sm">{notesIn(f).length}</span></button>
             <button class="icon-btn sm ghost" title={t("action-new-note")} aria-label={t("action-new-note")} onClick={() => void add(f)}><FilePlus2 /></button>
           </li>
         )}</For>

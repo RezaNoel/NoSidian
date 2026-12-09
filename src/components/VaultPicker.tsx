@@ -1,11 +1,14 @@
-// Four ways into a vault (sample, new, existing folder, cloud) plus recently used vaults.
+// Recently used vaults first, for switching in one click (each can be taken
+// off the list), then the ways into another vault (sample, new, existing
+// folder, cloud), folded away while there are recent vaults.
 import { For, Show, createResource, createSignal } from "solid-js";
-import { BookOpen, FolderOpen, FolderPlus, Library as VaultIcon, LogOut } from "lucide-solid";
-import { t } from "../i18n";
+import { BookOpen, ChevronDown, FolderOpen, FolderPlus, Library as VaultIcon, LogOut, X } from "lucide-solid";
+import { locale, t } from "../i18n";
+import { relativeTime } from "../lib/tree";
 import { backend } from "../backend";
 import { inTauri } from "../state/backend";
 import { settings } from "../state/settings";
-import { closeVault, createVault, openSampleVault, openVaultAt, pickAndOpenVault } from "../state/session";
+import { closeVault, createVault, forgetRecentVault, openSampleVault, openVaultAt, pickAndOpenVault } from "../state/session";
 import { vault } from "../state/vault";
 import type { Vault } from "../state/types";
 import { CloudVault } from "./CloudVault";
@@ -33,22 +36,10 @@ export function VaultPicker(props: { onDone: (v: Vault) => void; showRecent?: bo
     }
   };
 
-  const chooseLocation = async () => {
-    const p = await backend.pickFolder();
-    if (p) setParent(p);
-  };
-
-  return (
-    <div class="vault-picker" aria-busy={busy()}>
-      <Show when={vault()}>
-        {(v) => (
-          <div class="vault-current">
-            <VaultIcon aria-hidden="true" />
-            <span class="list-title" dir="auto">{v().meta.name}</span>
-            <button class="btn sm" disabled={busy()} onClick={() => void closeVault()}><LogOut class="flip-rtl" aria-hidden="true" />{t("vault-close")}</button>
-          </div>
-        )}
-      </Show>
+  // The open vault is shown on top with its close button, so the list holds the others.
+  const recent = () => (props.showRecent ? settings.recentVaults.filter((r) => r.path !== vault()?.root) : []);
+  const [more, setMore] = createSignal(false);
+  const cards = () => (
       <div class="vault-cards">
         <CloudVault busy={busy()} run={run} />
         <button class="vault-card glass-card" disabled={busy()} onClick={() => void run(openSampleVault)}>
@@ -81,21 +72,55 @@ export function VaultPicker(props: { onDone: (v: Vault) => void; showRecent?: bo
           <span>{t("vault-load-existing-desc")}</span>
         </button>
       </div>
-      <Show when={props.showRecent && settings.recentVaults.length}>
-        <h3 class="section-title">{t("vault-recent")}</h3>
-        <ul class="list recent-vaults">
-          <For each={settings.recentVaults}>
-            {(r) => (
-              <li>
-                <button class="list-row inline" classList={{ active: vault()?.root === r.path }} disabled={busy()} onClick={() => void run(() => openVaultAt(r.path))}>
-                  <VaultIcon aria-hidden="true" />
-                  <span class="list-title" dir="auto">{r.name}</span>
-                  <span class="list-meta" dir="ltr">{r.path}</span>
-                </button>
-              </li>
-            )}
-          </For>
-        </ul>
+  );
+
+  const chooseLocation = async () => {
+    const p = await backend.pickFolder();
+    if (p) setParent(p);
+  };
+
+  return (
+    <div class="vault-picker" aria-busy={busy()}>
+      <Show when={vault()}>
+        {(v) => (
+          <div class="vault-current">
+            <VaultIcon aria-hidden="true" />
+            <span class="list-title" dir="auto">{v().meta.name}</span>
+            <button class="btn sm" disabled={busy()} onClick={() => void closeVault()}><LogOut class="flip-rtl" aria-hidden="true" />{t("vault-close")}</button>
+          </div>
+        )}
+      </Show>
+      <Show when={recent().length}>
+        <section class="vault-recent" aria-labelledby="vault-recent-title">
+          <h3 class="section-title" id="vault-recent-title">{t("vault-recent")}</h3>
+          <ul class="vault-recent-list">
+            <For each={recent()}>
+              {(r) => (
+                <li class="vault-recent-row" classList={{ active: vault()?.root === r.path }}>
+                  <button class="vault-recent-open" disabled={busy() || vault()?.root === r.path} onClick={() => void run(() => openVaultAt(r.path))}
+                    title={r.path} aria-current={vault()?.root === r.path ? "true" : undefined}>
+                    <span class="vault-recent-icon" aria-hidden="true">{(r.name.trim()[0] ?? "?").toUpperCase()}</span>
+                    <span class="vault-recent-text">
+                      <span class="vault-recent-name" dir="auto">{r.name}</span>
+                      <span class="vault-recent-path" dir="ltr">{r.path}</span>
+                    </span>
+                    <span class="vault-recent-when">{vault()?.root === r.path ? t("vault-recent-open-now") : r.lastOpened ? relativeTime(r.lastOpened, locale()) : ""}</span>
+                  </button>
+                  <button class="icon-btn sm vault-recent-forget" title={t("vault-recent-remove")} aria-label={`${t("vault-recent-remove")}: ${r.name}`} onClick={() => forgetRecentVault(r.path)}><X /></button>
+                </li>
+              )}
+            </For>
+          </ul>
+          <p class="muted sm">{t("vault-recent-remove-hint")}</p>
+        </section>
+      </Show>
+      <Show when={recent().length} fallback={cards()}>
+        <section class="vault-more" classList={{ open: more() }}>
+          <button class="vault-more-toggle" aria-expanded={more()} onClick={() => setMore(!more())}>
+            <span>{t("vault-other-ways")}</span><ChevronDown aria-hidden="true" />
+          </button>
+          <Show when={more()}>{cards()}</Show>
+        </section>
       </Show>
     </div>
   );

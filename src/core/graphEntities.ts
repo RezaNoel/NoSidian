@@ -4,11 +4,12 @@
 // links straight to it; any other value shared by enough notes becomes a
 // small "shared value" node joining them.
 import { parseFrontmatter } from "./markdown";
+import { getProp, setProp } from "../lib/frontmatter";
 
 /** Properties read by default (lower case; "_" and "-" and spaces are the same). */
 export const DEFAULT_LINK_FIELDS = [
   "author", "authors", "director", "directors", "creator", "creators", "writer", "writers", "cast", "actors", "actor",
-  "publisher", "studio", "network", "series", "collection", "universe", "genre", "genres",
+  "publisher", "publishers", "translator", "translators", "studio", "network", "series", "collection", "universe", "genre", "genres",
   "recommended_by", "people", "person", "related", "with", "friends", "family",
   "company", "work", "organization", "team", "city", "country", "place", "places", "location", "project", "topic", "topics",
 ];
@@ -127,4 +128,60 @@ export function renameInLinks(list: ManualLink[], from: string, to: string | nul
   return list
     .map((l) => ({ ...l, a: l.a === from ? to ?? "" : l.a, b: l.b === from ? to ?? "" : l.b }))
     .filter((l) => l.a && l.b && l.a !== l.b);
+}
+
+// ---------- Links drawn in the graph, written into the notes ----------
+
+/** The property hand-drawn graph links are written to (also read as a link field). */
+export const RELATED_FIELD = "related";
+
+const linkTarget = (v: string) => /^\[?\[([^\]|#]+)/.exec(v.trim().replace(/^["']|["']$/g, ""))?.[1]?.trim().toLowerCase() ?? v.trim().toLowerCase();
+
+/** Does the note's `related` property already name `name` (a note title or path without .md)? */
+export function hasRelated(src: string, name: string): boolean {
+  const v = getProp(src, RELATED_FIELD);
+  const list = Array.isArray(v) ? v : v ? [v] : [];
+  const want = name.toLowerCase();
+  return list.some((x) => { const t = linkTarget(x); return t === want || t.split("/").pop() === want.split("/").pop(); });
+}
+
+/** Add [[name]] to the note's `related` property (a list), keeping what is there. */
+export function addRelated(src: string, name: string): string {
+  if (hasRelated(src, name)) return src;
+  const v = getProp(src, RELATED_FIELD);
+  const list = Array.isArray(v) ? v : v ? [v] : [];
+  return setProp(src, RELATED_FIELD, [...list, `[[${name}]]`]);
+}
+
+/** Take [[name]] out of the note's `related` property (the property goes when it is empty). */
+export function removeRelated(src: string, name: string): string {
+  if (!hasRelated(src, name)) return src;
+  const v = getProp(src, RELATED_FIELD);
+  const list = Array.isArray(v) ? v : v ? [v] : [];
+  const want = name.toLowerCase();
+  const rest = list.filter((x) => { const t = linkTarget(x); return !(t === want || t.split("/").pop() === want.split("/").pop()); });
+  return setProp(src, RELATED_FIELD, rest.length ? rest : undefined);
+}
+
+// ---------- Kinds of nodes: notes, films and series, books, people ----------
+
+/** Properties that name people or companies: one note naming them is enough to show them in the graph. */
+export const PEOPLE_FIELDS = new Set([
+  "author", "authors", "director", "directors", "creator", "creators", "writer", "writers", "cast", "actors", "actor",
+  "publisher", "publishers", "translator", "translators", "studio", "network", "recommended_by", "mentioned_by",
+  "people", "person", "with", "friends", "family",
+]);
+/** Credit properties every film, series and book note has, read even when the graph's list misses them. */
+export const MEDIA_FIELDS = ["director", "cast", "writers", "studio", "author", "translator", "publisher", "recommended_by"];
+
+export type NodeKind = "note" | "film" | "book" | "person";
+
+/** What a note is, from its `type` property (written by the media shelf and people pages) or its folder. */
+export function noteKind(content: string, path: string, peopleFolder = "People"): NodeKind {
+  const type = /^---[\s\S]*?^type:\s*["']?([\w-]+)/m.exec(content.slice(0, 2000))?.[1]?.toLowerCase();
+  if (type === "movie" || type === "series" || type === "film" || type === "tv") return "film";
+  if (type === "book") return "book";
+  if (type === "person" || type === "people" || type === "contact") return "person";
+  if (path.toLowerCase().startsWith(`${peopleFolder.toLowerCase()}/`)) return "person";
+  return "note";
 }

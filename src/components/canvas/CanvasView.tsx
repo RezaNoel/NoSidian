@@ -22,7 +22,6 @@ import { backend } from "../../backend";
 import { contents, createNote, ensureLoaded, markdownPaths, openNote, refresh, setContent, tree } from "../../state/vault";
 import { askText, isMobile, toast } from "../../state/ui";
 import { openMenu } from "../ContextMenu";
-import { takeBoardTool } from "../../state/boards";
 import { followLink } from "../Reader";
 
 type Tool = "select" | "hand" | "pen" | "eraser" | "rect" | "ellipse" | "diamond" | "arrow" | "line" | "text" | "card";
@@ -33,7 +32,7 @@ const DEFAULT_INK = "var(--board-ink)";
 
 type Mode =
   | { kind: "pan"; x: number; y: number }
-  | { kind: "move"; x: number; y: number; start: Map<string, { x: number; y: number }>; edges: Map<string, { x1?: number; y1?: number; x2?: number; y2?: number }>; moved: boolean }
+  | { kind: "move"; x: number; y: number; start: Map<string, { x: number; y: number }>; edges: Map<string, { x1?: number; y1?: number; x2?: number; y2?: number }>; moved: boolean; again?: string }
   | { kind: "resize"; id: string; x: number; y: number; w: number; h: number; ox: number; oy: number }
   | { kind: "marquee"; x0: number; y0: number; x1: number; y1: number; add: boolean }
   | { kind: "pen"; id: string }
@@ -47,7 +46,7 @@ const IMAGE_RE = /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i;
 export default function CanvasView(props: { path: string }) {
   const [board, setBoard] = createStore<Board>({ nodes: [], edges: [] });
   const [view, setView] = createSignal({ x: 0, y: 0, k: 1 });
-  const [tool, setTool] = createSignal<Tool>((takeBoardTool() as Tool | null) ?? "select");
+  const [tool, setTool] = createSignal<Tool>("select");
   const [sel, setSel] = createSignal<Set<string>>(new Set());
   const [mode, setMode] = createSignal<Mode | null>(null);
   const [editing, setEditing] = createSignal<string | null>(null);
@@ -166,7 +165,19 @@ export default function CanvasView(props: { path: string }) {
     setSel(new Set([g.id]));
     queueMicrotask(() => setEditing(g.id));
   };
+  /** Near `p`, a spot where a w×h card does not cover another card (stepping down and right). */
+  const freeSpot = (p: { x: number; y: number }, w: number, h: number) => {
+    const hits = (q: { x: number; y: number }) => board.nodes.some((n) => n.type !== "group" && n.type !== "pen" && q.x - w / 2 < n.x + n.width + 20 && q.x + w / 2 > n.x - 20 && q.y - h / 2 < n.y + n.height + 20 && q.y + h / 2 > n.y - 20);
+    for (let i = 0; i < 40; i++) {
+      const q = { x: p.x + (i % 4) * (w + 30), y: p.y + Math.floor(i / 4) * (h + 30) };
+      if (!hits(q)) return q;
+    }
+    return p;
+  };
   const viewCenter = () => { const r = host.getBoundingClientRect(); return toWorld(r.left + host.clientWidth / 2, r.top + host.clientHeight / 2); };
+
+  /** Nodes whose text can be typed in place. */
+  const editable = (n: BoardNode) => n.type === "text" || n.type === "label" || n.type === "group" || n.type === "rect" || n.type === "ellipse" || n.type === "diamond";
 
   // ---------- Selection helpers ----------
   const selectOnly = (id: string | null) => setSel(new Set(id ? [id] : []));
@@ -230,7 +241,8 @@ export default function CanvasView(props: { path: string }) {
   };
   const down = (e: PointerEvent) => {
     if ((e.target as Element).closest(".board-ui, .board-edit, a, button, input, textarea, video, audio")) return;
-    if (editing()) { setEditing(null); }
+    // Clicking away from a text box keeps what was typed: blurring it saves, then closes it.
+    if (editing()) { const box = host.querySelector<HTMLTextAreaElement>(".board-edit"); if (box) box.blur(); if (editing()) setEditing(null); }
     // Take focus by hand and stop the browser moving it, so a text box opened by this press keeps it.
     e.preventDefault();
     host.focus({ preventScroll: true });
@@ -267,6 +279,11 @@ export default function CanvasView(props: { path: string }) {
       setMode({ kind: "arrow", id });
       return;
     }
+    // The text and card tools on something that already holds text edit it instead of adding a new box.
+    if ((tl === "text" || tl === "card") && info?.id && !("handle" in info) && !("end" in info)) {
+      const hit = nodeById().get(info.id);
+      if (hit && editable(hit)) { selectOnly(hit.id); setEditing(hit.id); setTool("select"); return; }
+    }
     if (tl === "text") { addNode({ type: "label", x: Math.round(p.x), y: Math.round(p.y - 14), width: 200, height: 32, text: "", color: style().color, size: 20 }, true); setTool("select"); return; }
     if (tl === "card") { addCardAt(p); setTool("select"); return; }
     // Select tool.
@@ -288,9 +305,10 @@ export default function CanvasView(props: { path: string }) {
     if (info?.id && (nodeById().has(info.id) || edgeById().has(info.id))) {
       const id = info.id;
       let ids = sel();
+      const again = !e.shiftKey && ids.size === 1 && ids.has(id);
       if (e.shiftKey) { ids = new Set(ids); if (ids.has(id)) ids.delete(id); else ids.add(id); setSel(ids); }
       else if (!ids.has(id)) { ids = new Set([id]); setSel(ids); }
-      startMove(e, ids);
+      startMove(e, ids, again ? id : undefined);
       return;
     }
     // Empty space: touch pans, mouse draws a selection box.
@@ -298,7 +316,7 @@ export default function CanvasView(props: { path: string }) {
     if (!e.shiftKey) setSel(new Set<string>());
     setMode({ kind: "marquee", x0: p.x, y0: p.y, x1: p.x, y1: p.y, add: e.shiftKey });
   };
-  const startMove = (e: PointerEvent, ids: Set<string>) => {
+  const startMove = (e: PointerEvent, ids: Set<string>, again?: string) => {
     const start = new Map<string, { x: number; y: number }>();
     const edges = new Map<string, { x1?: number; y1?: number; x2?: number; y2?: number }>();
     for (const n of board.nodes) if (ids.has(n.id)) {
@@ -312,7 +330,7 @@ export default function CanvasView(props: { path: string }) {
     }
     checkpoint();
     const p = toWorld(e.clientX, e.clientY);
-    setMode({ kind: "move", x: p.x, y: p.y, start, edges, moved: false });
+    setMode({ kind: "move", x: p.x, y: p.y, start, edges, moved: false, again });
   };
   const cancelMode = () => {
     const m = mode();
@@ -427,7 +445,14 @@ export default function CanvasView(props: { path: string }) {
     if (!m) return;
     const p = toWorld(e.clientX, e.clientY);
     switch (m.kind) {
-      case "move": if (m.moved) save(); else setUndo((u) => u.slice(0, -1)); break;
+      case "move": {
+        if (m.moved) { save(); break; }
+        setUndo((u) => u.slice(0, -1));
+        // A second click on a selected card, text or shape starts typing in it.
+        const n = m.again ? nodeById().get(m.again) : undefined;
+        if (n && editable(n)) setEditing(n.id);
+        break;
+      }
       case "resize": save(); break;
       case "marquee": {
         const box: Box = { x: Math.min(m.x0, m.x1), y: Math.min(m.y0, m.y1), width: Math.abs(m.x1 - m.x0), height: Math.abs(m.y1 - m.y0) };
@@ -495,8 +520,12 @@ export default function CanvasView(props: { path: string }) {
     else zoomAt(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX - r.left, e.clientY - r.top);
   };
   const dbl = (e: MouseEvent) => {
-    if ((e.target as Element).closest(".board-ui, .board-edit")) return;
-    const info = targetInfo(e.target as Element);
+    // The board holds the pointer while pressed, so the event's target is the
+    // board itself: look up what is really under the pointer. Without this a
+    // double-click on a card made a new card instead of editing it.
+    const under = document.elementFromPoint(e.clientX, e.clientY) ?? (e.target as Element);
+    if (editing() || under.closest(".board-ui, .board-edit")) return;
+    const info = targetInfo(under);
     if (info?.id && !("handle" in info)) {
       const n = nodeById().get(info.id);
       if (n?.type === "file" && n.file) { if (/\.(md|canvas|pdf)$/i.test(n.file)) openNote(n.file); return; }
@@ -588,6 +617,7 @@ export default function CanvasView(props: { path: string }) {
   onCleanup(() => { window.removeEventListener("keyup", keyUp); });
 
   // ---------- Rendering ----------
+  const dotNode = () => { const id = hoverNode(); const n = id ? nodeById().get(id) : undefined; return n && !["group", "label", "pen"].includes(n.type) ? n : undefined; };
   const selOne = () => (sel().size === 1 ? nodeById().get([...sel()][0]) : undefined);
   const selEdges = () => board.edges.filter((x) => sel().has(x.id));
   const showStyle = () => sel().size > 0 || ["pen", "rect", "ellipse", "diamond", "arrow", "line", "text", "card"].includes(tool());
@@ -673,13 +703,14 @@ export default function CanvasView(props: { path: string }) {
           <For each={board.nodes.filter((n) => !isCard(n) && sel().has(n.id))}>{(n) => <rect class="board-sel-box" x={n.x - 6} y={n.y - 6} width={n.width + 12} height={n.height + 12} rx={6} />}</For>
         </svg>
         {/* Handles: resize corner and side dots for arrows. */}
-        <Show when={tool() === "select" && !mode() && selOne() && selOne()!.type !== "pen"}>
-          {(() => { const n = selOne()!; return <span class="board-handle resize" data-handle="resize" data-for={n.id} style={{ left: `${n.x + n.width}px`, top: `${n.y + n.height}px`, "--s": String(1 / view().k) }} />; })()}
+        {/* Keyed by the node, so they follow when the selection or the hovered node changes. */}
+        <Show when={tool() === "select" && !mode() && selOne()?.type !== "pen" && selOne()} keyed>
+          {(n) => <span class="board-handle resize" data-handle="resize" data-for={n.id} style={{ left: `${n.x + n.width}px`, top: `${n.y + n.height}px`, "--s": String(1 / view().k) }} />}
         </Show>
-        <Show when={(tool() === "select" || tool() === "arrow") && (!mode() || mode()?.kind === "move") && hoverNode() && nodeById().get(hoverNode()!)?.type !== "group" && nodeById().get(hoverNode()!)?.type !== "label"}>
-          {(() => { const n = nodeById().get(hoverNode()!)!; return (
-            <For each={["top", "right", "bottom", "left"] as Side[]}>{(s) => { const a = anchor(n, s, center(n)); return <span class="board-handle dot" data-handle={s} data-for={n.id} style={{ left: `${a.x}px`, top: `${a.y}px`, "--s": String(1 / view().k) }} />; }}</For>
-          ); })()}
+        <Show when={(tool() === "select" || tool() === "arrow") && !mode() ? dotNode() : undefined} keyed>
+          {(n) => (
+            <For each={["top", "right", "bottom", "left"] as Side[]}>{(s) => { const a = () => anchor(n, s, center(n)); return <span class="board-handle dot" data-handle={s} data-for={n.id} style={{ left: `${a().x}px`, top: `${a().y}px`, "--s": String(1 / view().k) }} />; }}</For>
+          )}
         </Show>
       </div>
 
@@ -739,7 +770,7 @@ export default function CanvasView(props: { path: string }) {
       </div>
 
       <Show when={picker()}>
-        {(at) => <NotePicker onClose={() => setPicker(null)} onPick={(p) => { setPicker(null); addFileCard(p, at()); }} />}
+        {(at) => <NotePicker onClose={() => setPicker(null)} onPick={(p) => { const where = freeSpot(at(), 320, IMAGE_RE.test(p) ? 220 : 180); setPicker(null); addFileCard(p, where); }} />}
       </Show>
       <p id="board-help" class="sr-only">{t("canvas-help")}</p>
       <ul class="sr-only">
@@ -899,7 +930,7 @@ export function boardSvg(b: Board, cs: CSSStyleDeclaration): string {
   if (!bounds) return "";
   const v = (name: string, d: string) => cs.getPropertyValue(name).trim() || d;
   const ink = v("--board-ink", "#c9ced6"), bg = v("--bg-primary", "#16181d"), card = v("--board-card", "#22252b"), border = v("--border-strong", "#3a3f48"), text = v("--text-primary", "#e8eaed");
-  const font = cs.fontFamily || "sans-serif";
+  const font = `${cs.fontFamily || "system-ui"}, system-ui, sans-serif`;
   const col = (c: string | undefined, d: string) => colorValue(c, d);
   const m = 32;
   const out: string[] = [];
@@ -956,10 +987,10 @@ export function boardSvg(b: Board, cs: CSSStyleDeclaration): string {
 
 /** Create a .canvas file with `content` (or an empty board) and open it. */
 export async function createCanvasFile(name: string, folder = "", content = "", open = true): Promise<string | null> {
-  const base = name.trim().replace(/\.canvas$/i, "") || t("canvas-new-name");
+  const base = name.trim().replace(/\.canvas$/i, "") || tPlain("canvas-new-name");
   const prefix = folder ? `${folder}/` : "";
   let path = `${prefix}${base}.canvas`;
-  for (let i = 2; tree.notes.some((n) => n.path.toLowerCase() === path.toLowerCase()); i++) path = `${prefix}${base} ${i}.canvas`;
+  for (let i = 2; tree.notes.some((n) => n.path.toLowerCase() === path.toLowerCase()) || tree.folders.some((f) => f.toLowerCase() === path.toLowerCase()); i++) path = `${prefix}${base} ${i}.canvas`;
   const text = content || serializeBoard({ nodes: [], edges: [] });
   try {
     if (folder && !tree.folders.includes(folder)) await backend.createFolder(folder).catch(() => undefined);

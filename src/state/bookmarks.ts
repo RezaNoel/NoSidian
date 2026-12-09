@@ -7,7 +7,7 @@ import {
   bookmarkFileName, bookmarkToNote, pageToMarkdown, parseMeta, readBookmark, siteOf, textTitle, writeBookmark, type Bookmark,
 } from "../core/bookmarks";
 import { t } from "../i18n";
-import { PARA, ZETTEL_PARTS, zettelFolder } from "./pkm";
+import { roleFolder } from "./pkm";
 import { pref } from "./prefs";
 import { contents, createNote, ensureLoaded, ensureLoadedMany, markdownPaths, openNote, renameEntry, setContent, trashEntry, tree } from "./vault";
 
@@ -126,8 +126,10 @@ export async function deleteBookmark(path: string): Promise<void> {
 export function noteDestinations(): string[] {
   const own: string[] = [];
   const m = pref("pkmMethod");
-  if (m === "zettel") own.push(`${zettelFolder()}/${ZETTEL_PARTS[1]}`, `${zettelFolder()}/${ZETTEL_PARTS[0]}`);
-  if (m === "para") own.push(PARA[2], PARA[0], PARA[1]);
+  if (m === "zettel") own.push(roleFolder("literature"), roleFolder("fleeting"));
+  if (m === "para") own.push(roleFolder("resources"), roleFolder("projects"), roleFolder("areas"));
+  if (m === "gtd") own.push(roleFolder("reference"), roleFolder("inbox"));
+  if (m === "ace") own.push(roleFolder("atlas"), roleFolder("inbox"));
   const rest = tree.folders.filter((f) => !own.includes(f) && f !== bookmarksFolder() && !f.startsWith(`${bookmarksFolder()}/`)).sort((a, b) => a.localeCompare(b));
   return [...own, "", ...rest];
 }

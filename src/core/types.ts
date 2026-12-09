@@ -209,7 +209,7 @@ export interface ObsidianSettings {
 }
 
 export type GraphGroupBy = 'none' | 'folder' | 'tag' | 'degree' | 'created';
-export type GraphColorMode = 'group' | 'heatmap' | 'age' | 'monochrome' | 'custom';
+export type GraphColorMode = 'group' | 'kind' | 'heatmap' | 'age' | 'monochrome' | 'custom';
 export type GraphNodeShape = 'circle' | 'square' | 'diamond' | 'hexagon' | 'triangle';
 export type GraphSubLabelMode = 'title' | 'title+tags' | 'title+words' | 'title+date' | 'none';
 

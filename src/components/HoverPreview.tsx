@@ -1,4 +1,5 @@
-// Hold Ctrl over a note in the explorer to see a small preview beside the mouse.
+// Hold Ctrl over a note or a canvas in the explorer to see a small preview
+// beside the mouse. A canvas shows a picture of the board.
 import { Show, createResource, createRoot, createSignal, onCleanup, onMount } from "solid-js";
 import { Portal } from "solid-js/web";
 import { backend } from "../backend";
@@ -18,7 +19,7 @@ const st = createRoot(() => {
 /** Rows call these on mouse move and leave. */
 export function hoverRow(e: MouseEvent, path: string): void {
   if (st.over()?.tab) return;
-  if (!/\.md$/i.test(path)) { st.setOver(null); return; }
+  if (!/\.(md|canvas)$/i.test(path)) { st.setOver(null); return; }
   st.setOver({ path, x: e.clientX, y: e.clientY });
   st.setCtrl(e.ctrlKey || e.metaKey);
 }
@@ -59,6 +60,12 @@ export function HoverPreview() {
   const [text] = createResource(
     () => shown()?.path,
     async (path) => {
+      if (/\.canvas$/i.test(path)) {
+        const raw = contents[path] ?? (await backend.read(path).catch(() => ""));
+        const [{ boardSvg }, { parseBoard }] = await Promise.all([import("./canvas/CanvasView"), import("../core/canvasDoc")]);
+        const svg = boardSvg(parseBoard(raw), getComputedStyle(document.documentElement));
+        return svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : "";
+      }
       if (!/\.md$/i.test(path)) return "";
       const text = plain(contents[path] ?? (await backend.read(path).catch(() => "")));
       // A first line that only repeats the title is left out.
@@ -82,6 +89,9 @@ export function HoverPreview() {
               <strong dir="auto">{h().tab ? tabTitle(h().path) : noteTitle(h().path)}</strong>
               <Show when={h().tab && h().path.includes("/")}><span class="hp-path" dir="auto">{h().path.slice(0, h().path.lastIndexOf("/"))}</span></Show>
               <Show when={/\.md$/i.test(h().path)}><p dir="auto">{text() || t("tab-preview-empty")}</p></Show>
+              <Show when={/\.canvas$/i.test(h().path)}>
+                <Show when={text()} fallback={<p dir="auto">{t("canvas-empty-export")}</p>}><img class="hover-board" src={text()} alt="" /></Show>
+              </Show>
             </div>
           </Portal>
         );

@@ -108,7 +108,6 @@ export const COMMANDS: Command[] = [
   { id: "setup-para", label: "widget-para-setup", run: async () => { const { setupPara } = await import("./pkm"); await setupPara(); setPref("pkmMethod", "para"); } },
   { id: "new-mindmap", label: "mindmap-new", when: () => boardsMod().mindmap, run: async () => { const b = await import("./boards"); await b.newMindmapFile(); } },
   { id: "new-canvas", label: "canvas-new", when: () => boardsMod().canvas, run: async () => { const b = await import("./boards"); await b.newCanvasFile(""); } },
-  { id: "new-drawing", label: "canvas-new-drawing", when: () => boardsMod().canvas, run: async () => { const b = await import("./boards"); await b.newCanvasFile("", true); } },
   { id: "open-zen", label: "view-zen", run: () => void openView("zen") },
   { id: "zen-mode", label: "focus-zen-mode", defaultKey: "Mod+Shift+Z", run: () => setZenOpen(true) },
   { id: "present", label: "slides-present", defaultKey: "Mod+Shift+S", when: hasNote, run: () => setSlidesFor(activePath()!) },

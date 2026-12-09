@@ -27,6 +27,8 @@ interface MenuState {
   anchorTop?: number;
   /** Show a filter field above the items (long lists of files, folders, fonts). */
   search?: boolean;
+  /** Smaller rows for long lists such as folders. */
+  compact?: boolean;
 }
 
 /** Lists longer than this get a filter field. */
@@ -36,7 +38,7 @@ const menu = createRoot(() => {
   return { state, setState };
 });
 
-export function openMenu(e: MouseEvent | { clientX: number; clientY: number }, items: MenuItem[], opts: { minWidth?: number; listbox?: boolean; search?: boolean; anchorTop?: number } = {}): void {
+export function openMenu(e: MouseEvent | { clientX: number; clientY: number }, items: MenuItem[], opts: { minWidth?: number; listbox?: boolean; search?: boolean; anchorTop?: number; compact?: boolean } = {}): void {
   if ("preventDefault" in e) { e.preventDefault(); e.stopPropagation(); }
   if (!items.length) return;
   menu.setState({ x: e.clientX, y: e.clientY, items, opener: document.activeElement as HTMLElement | null, at: performance.now(), ...opts });
@@ -174,7 +176,7 @@ export function ContextMenu() {
             <div
               ref={el}
               class="glass-modal context-menu"
-              classList={{ listbox: !!s.listbox, sheet, searchable: !!s.search }}
+              classList={{ listbox: !!s.listbox, sheet, searchable: !!s.search, compact: !!s.compact }}
               role="menu"
               style={{ left: sheet ? undefined : `${s.x}px`, top: sheet ? undefined : `${s.y}px`, "min-inline-size": s.minWidth ? `${Math.max(160, s.minWidth)}px` : undefined }}
               onKeyDown={(e) => {
@@ -223,7 +225,7 @@ export function ContextMenu() {
                       <Show when={item.checked !== undefined || item.mark !== undefined} fallback={item.icon}>
                         <span class="menu-check">{item.checked || item.mark ? <Check /> : null}</span>
                       </Show>
-                      <span>{item.label}</span>
+                      <span dir="auto">{item.label}</span>
                     </button>
                   </>
                 )}

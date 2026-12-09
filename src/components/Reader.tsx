@@ -7,7 +7,7 @@ import { blobUrl, fileKind, resolveAttachment } from "../lib/attachments";
 import { pref } from "../state/prefs";
 import { settings } from "../state/settings";
 import { setZoomImage, toast } from "../state/ui";
-import { contents, createNote, ensureLoaded, markdownPaths, openNote, setContent } from "../state/vault";
+import { contents, createNote, ensureLoaded, markdownPaths, openNote, setContent, tree } from "../state/vault";
 import { openPdfAt } from "../state/pdf";
 import { Properties } from "./Properties";
 import { mountPlayer } from "./MediaPlayer";
@@ -163,6 +163,20 @@ export function followLink(target: string) {
   if (/\.pdf$/i.test(name)) {
     const path = resolveAttachment(name);
     if (path) openPdfAt(path, Number(/page=(\d+)/.exec(frag ?? "")?.[1] ?? 1));
+    return;
+  }
+  // A canvas or another file that is not a note opens in its own view; it never becomes a new text note.
+  if (/\.[a-z0-9]{2,6}$/i.test(name) && !/\.md$/i.test(name)) {
+    const want = name.replace(/^\.\//, "").toLowerCase();
+    const hit = tree.notes.find((n) => n.path.toLowerCase() === want) ?? tree.notes.find((n) => n.path.split("/").pop()!.toLowerCase() === want.split("/").pop());
+    if (hit) { openNote(hit.path); return; }
+    const file = resolveAttachment(name);
+    if (file) {
+      if (/\.(png|jpe?g|gif|webp|svg|avif|bmp)$/i.test(file)) void blobUrl(file).then((src) => setZoomImage({ src, alt: file.split("/").pop()! }));
+      else void backend.revealInOs(file).catch(() => toast(t("menu-failed")));
+      return;
+    }
+    toast(t("canvas-missing-file"));
     return;
   }
   const path = resolveLink(name, markdownPaths());

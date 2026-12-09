@@ -435,7 +435,7 @@ export function MindmapView(props: { path: string }) {
           <For each={placed()}>
             {(p) => (
               <g class="mm-node" data-id={p.node.id} data-depth={Math.min(p.depth, 5)} data-kind={p.node.kind}
-                classList={{ sel: sel() === p.node.id, done: !!p.node.done, "drop-child": drag()?.over === p.node.id && drag()?.where === "child", "drop-before": drag()?.over === p.node.id && drag()?.where === "before", "drop-after": drag()?.over === p.node.id && drag()?.where === "after", ghost: drag()?.id === p.node.id }}
+                classList={{ sel: sel() === p.node.id, done: !!p.node.done, "drop-child": drag()?.over === p.node.id && drag()?.where === "child", "drop-before": drag()?.over === p.node.id && drag()?.where === "before", "drop-after": drag()?.over === p.node.id && drag()?.where === "after", ghost: drag()?.id === p.node.id, editing: editing() === p.node.id }}
                 style={{ "--branch": p.color }} transform={`translate(${p.x} ${p.y - H / 2})`}>
                 <title>{p.node.text}</title>
                 <rect width={p.w} height={H} rx={p.depth === 0 ? 16 : 10} />

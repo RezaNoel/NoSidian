@@ -39,3 +39,31 @@ describe("graph links from properties", () => {
     expect(removeManualLink(l, "b.md", "a.md")).toEqual([]);
   });
 });
+
+import { addRelated, hasRelated, removeRelated } from "./graphEntities";
+describe("related links written by the graph", () => {
+  it("adds to a new and an existing list, without doubles", () => {
+    const a = addRelated("# A\n", "B");
+    expect(a).toContain('related: ["[[B]]"]');
+    expect(hasRelated(a, "B")).toBe(true);
+    const b = addRelated(a, "Folder/C");
+    expect(hasRelated(b, "C")).toBe(true);
+    expect(addRelated(b, "B")).toBe(b);
+  });
+  it("removes and drops the empty property", () => {
+    const a = addRelated("---\ntitle: x\n---\n# A\n", "B");
+    const r = removeRelated(a, "B");
+    expect(r).not.toContain("related");
+    expect(r).toContain("title: x");
+  });
+});
+
+import { noteKind } from "./graphEntities";
+describe("node kinds", () => {
+  it("reads the type property and the people folder", () => {
+    expect(noteKind("---\ntype: series\nstatus: watching\n---\n# X", "Movies/X.md")).toBe("film");
+    expect(noteKind("---\ntitle: a\ntype: book\n---\n", "Books/A.md")).toBe("book");
+    expect(noteKind("# Ana", "People/Ana.md")).toBe("person");
+    expect(noteKind("# Plain", "Notes/Plain.md")).toBe("note");
+  });
+});
