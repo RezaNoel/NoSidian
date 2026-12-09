@@ -17,7 +17,34 @@ type HlsClass = typeof Hls;
 export type MusicKind = "file" | "stream" | "youtube" | "spotify" | "soundcloud" | "castbox" | "apple" | "deezer";
 export interface MusicItem { id: string; kind: MusicKind; name: string; /** File: storage key; stream: URL; embeds: embed URL. */ ref: string; source?: string; /** Other addresses for the same stream, tried in turn. */ alts?: string[] }
 
-export const musicLibrary = appDoc<{ items: MusicItem[] }>("music", () => ({ items: [] }));
+export type RepeatMode = "off" | "all" | "one";
+export interface MusicLibrary {
+  items: MusicItem[];
+  /** After a file ends: play the same one again, go round the list, or stop at its end. */
+  repeat?: RepeatMode;
+  /** Play the next file of the list when one ends (default on). */
+  autoNext?: boolean;
+}
+export const musicLibrary = appDoc<MusicLibrary>("music", () => ({ items: [], repeat: "all", autoNext: true }));
+export const repeatMode = (): RepeatMode => musicLibrary.state.repeat ?? "all";
+export const autoNext = () => musicLibrary.state.autoNext !== false;
+export function setRepeat(m: RepeatMode): void {
+  musicLibrary.update((l) => { l.repeat = m; });
+  if (audio) audio.loop = m === "one";
+}
+export function cycleRepeat(): void {
+  const order: RepeatMode[] = ["all", "one", "off"];
+  setRepeat(order[(order.indexOf(repeatMode()) + 1) % order.length]);
+}
+export function setAutoNext(v: boolean): void { musicLibrary.update((l) => { l.autoNext = v; }); }
+/** Move a track in the list (drag and drop or the menu). */
+export function moveItem(from: number, to: number): void {
+  musicLibrary.update((l) => {
+    if (from === to || from < 0 || to < 0 || from >= l.items.length || to >= l.items.length) return;
+    const [x] = l.items.splice(from, 1);
+    l.items.splice(to, 0, x);
+  });
+}
 
 // A station can list several addresses; they are tried in turn.
 const station = (id: string, name: string, source: string, urls: string[]): MusicItem => ({ id, kind: "stream", name, source, ref: urls[0], alts: urls.slice(1) });
@@ -108,7 +135,7 @@ async function playAudioItem(item: MusicItem) {
   const run = ++attempt;
   const el = audio;
   el.volume = ambient.state.musicVolume;
-  el.onended = () => void next();
+  el.onended = () => void onEnded();
   el.ontimeupdate = () => pos.setTime(el.currentTime);
   el.ondurationchange = () => pos.setDuration(Number.isFinite(el.duration) ? el.duration : 0);
   pos.setTime(0);
@@ -118,7 +145,7 @@ async function playAudioItem(item: MusicItem) {
     if (!blob) { toast(t("music-file-missing"), true); return; }
     objectUrl = URL.createObjectURL(blob);
     el.src = objectUrl;
-    el.loop = musicLibrary.state.items.filter((x) => x.kind === "file").length <= 1;
+    el.loop = repeatMode() === "one";
     el.oncanplay = () => sig.setLoading(false);
     el.onerror = () => sig.setLoading(false);
     sig.setLoading(true);
@@ -171,6 +198,9 @@ export function playItem(id: string): void {
   if (!item) return;
   syncMusic(false);
   ambient.update((a) => { a.musicItem = id; a.musicPlaying = true; });
+  if (typeof navigator !== "undefined" && "mediaSession" in navigator && typeof MediaMetadata !== "undefined") {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: item.name, artist: item.source ?? "NoSidian" });
+  }
   if (item.kind === "file" || item.kind === "stream") { sig.setEmbed(null); void playAudioItem(item); }
   else { stopAudio(); sig.setEmbed(item); }
 }
@@ -199,14 +229,59 @@ export function stopMusic(): void {
   window.dispatchEvent(new Event("nosidian:music-stopped"));
 }
 
-/** Next file in the library (wraps), or the next built-in track. */
+const files = () => musicLibrary.state.items.filter((x) => x.kind === "file");
+
+/** Next file in the list (wraps round). */
 export async function next(): Promise<void> {
   const item = currentItem();
   if (item?.kind === "file") {
-    const files = musicLibrary.state.items.filter((x) => x.kind === "file");
-    const i = files.findIndex((x) => x.id === item.id);
-    if (files.length) playItem(files[(i + 1) % files.length].id);
+    const f = files();
+    const i = f.findIndex((x) => x.id === item.id);
+    if (f.length) playItem(f[(i + 1) % f.length].id);
   }
+}
+
+/** Previous file; past the first seconds it starts the same file again. */
+export function previous(): void {
+  const item = currentItem();
+  if (item?.kind !== "file") return;
+  if (audio && audio.currentTime > 3) { seekTo(0); return; }
+  const f = files();
+  const i = f.findIndex((x) => x.id === item.id);
+  if (f.length) playItem(f[(i - 1 + f.length) % f.length].id);
+}
+
+/** A file ended: repeat it, play the next one, or stop, as the list is set. */
+async function onEnded(): Promise<void> {
+  const item = currentItem();
+  if (item?.kind !== "file") return;
+  if (repeatMode() === "one") { seekTo(0); void audio?.play(); return; }
+  const f = files();
+  const i = f.findIndex((x) => x.id === item.id);
+  const last = i === f.length - 1;
+  if (!autoNext() || (last && repeatMode() === "off")) {
+    ambient.update((a) => { a.musicPlaying = false; });
+    return;
+  }
+  await next();
+}
+
+/** Volume up or down by a step (keys ↑ ↓). */
+export function nudgeVolume(d: number): void {
+  setVolume(Math.round(Math.max(0, Math.min(1, ambient.state.musicVolume + d)) * 100) / 100);
+}
+
+// The system's media keys and lock screen controls.
+if (typeof navigator !== "undefined" && "mediaSession" in navigator) {
+  const ms = navigator.mediaSession;
+  try {
+    ms.setActionHandler("play", () => { if (!isPlaying()) togglePlay(); });
+    ms.setActionHandler("pause", () => { if (isPlaying()) togglePlay(); });
+    ms.setActionHandler("nexttrack", () => void next());
+    ms.setActionHandler("previoustrack", () => previous());
+    ms.setActionHandler("seekforward", () => seekBy(10));
+    ms.setActionHandler("seekbackward", () => seekBy(-10));
+  } catch { /* not every action is supported */ }
 }
 
 export function setVolume(v: number): void {

@@ -2378,3 +2378,57 @@ html:not([data-desktop]) .widget-resize { inline-size: 34px; block-size: 24px; }
 .w-tags { align-content: flex-start; }
 .wt-cover.fixed-h .widget-body { -webkit-mask-image: none; mask-image: none; padding-block-end: 0; overflow: hidden; }
 .wt-cover.fixed-h .w-cover { block-size: 100%; }
+
+/* ---------- Music player (Ambience › Music) ---------- */
+.mus { outline: none; gap: 12px; }
+.mus-now { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-tertiary); min-inline-size: 0; }
+.mus-now.playing { border-color: var(--accent-border, color-mix(in srgb, var(--accent) 40%, transparent)); }
+.mus-art { position: relative; display: grid; place-items: center; inline-size: 46px; block-size: 46px; flex: none; border-radius: 12px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.mus-art > svg { inline-size: 22px; block-size: 22px; }
+.mus-now-text { flex: 1; min-inline-size: 0; display: grid; gap: 2px; }
+.mus-now-text strong { font-size: 0.98em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mus-now-text span { font-size: 0.8em; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Three small bars that move while music plays (they rest when the app is idle). */
+.mus-eq { position: absolute; inset-inline-end: 4px; inset-block-end: 4px; display: flex; align-items: flex-end; gap: 2px; block-size: 12px; }
+.mus-eq i { inline-size: 3px; border-radius: 1px; background: var(--accent); animation: mus-eq 0.9s ease-in-out infinite; }
+.mus-eq i:nth-child(2) { animation-delay: -0.3s; } .mus-eq i:nth-child(3) { animation-delay: -0.6s; }
+.mus-eq.small { position: static; block-size: 10px; }
+@keyframes mus-eq { 0%, 100% { block-size: 30%; } 50% { block-size: 100%; } }
+html[data-activity="idle"] .mus-eq i, html[data-activity="away"] .mus-eq i, html[data-reduce-motion="true"] .mus-eq i { animation: none; block-size: 60%; }
+.mus-seek { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; }
+.mus-transport { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.mus-transport .icon-btn { inline-size: 36px; block-size: 36px; }
+.mus-transport .icon-btn svg { inline-size: 18px; block-size: 18px; }
+.mus-transport .icon-btn:disabled { opacity: 0.35; }
+.mus-play { display: grid; place-items: center; inline-size: 52px; block-size: 52px; margin-inline: 6px; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-ink); cursor: pointer; box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent); transition: transform 120ms; }
+.mus-play:hover:not(:disabled) { transform: scale(1.05); }
+.mus-play:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
+.mus-play svg { inline-size: 24px; block-size: 24px; fill: currentColor; }
+.mus-mode { color: var(--text-muted); }
+.mus-mode.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.mus-volume { display: grid; grid-template-columns: auto 1fr 3.2em; align-items: center; gap: 8px; }
+.mus-vol-n { font-size: 0.78em; color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: end; }
+.mus-seek input, .mus-volume input { inline-size: 100%; min-inline-size: 0; accent-color: var(--accent); }
+.mus-keys { margin: -4px 0 0; font-size: 0.74em; color: var(--text-muted); text-align: center; line-height: 1.8; }
+.mus-keys kbd { font-size: 0.95em; padding: 0 5px; margin-inline: 1px; }
+html:not([data-desktop]) .mus-keys { display: none; }
+.mus-head { display: flex; align-items: center; gap: 6px; margin-block-start: 2px; }
+.mus-head .amb-sub { margin: 0; }
+.mus-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.mus-list li { display: flex; align-items: center; gap: 2px; min-inline-size: 0; border-radius: var(--radius-sm); border: 1px solid transparent; }
+.mus-list li:hover { background: var(--hover); }
+.mus-list li.on { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.mus-list li.over { border-color: var(--accent); }
+.mus-grip { display: inline-grid; place-items: center; inline-size: 18px; flex: none; color: var(--text-muted); cursor: grab; opacity: 0.5; }
+.mus-list li:hover .mus-grip { opacity: 1; }
+.mus-grip svg { inline-size: 14px; block-size: 14px; }
+.mus-row { flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 10px; padding: 7px 6px; border: 0; background: transparent; color: var(--text-primary); text-align: start; cursor: pointer; font: inherit; font-size: 0.88em; }
+.mus-n { inline-size: 18px; flex: none; text-align: center; color: var(--text-muted); font-size: 0.85em; font-variant-numeric: tabular-nums; display: inline-flex; justify-content: center; }
+.mus-name { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mus-list li.on .mus-name { color: var(--accent); font-weight: 600; }
+.mus-kind svg { inline-size: 13px; block-size: 13px; color: var(--text-muted); }
+.mus-more { border-block-start: 1px solid var(--border); padding-block-start: 8px; }
+.mus-more summary { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.82em; font-weight: 600; color: var(--text-secondary); list-style: none; }
+.mus-more summary::-webkit-details-marker { display: none; }
+.mus-more summary svg { inline-size: 14px; block-size: 14px; }
+.mus-more[open] summary { margin-block-end: 8px; }

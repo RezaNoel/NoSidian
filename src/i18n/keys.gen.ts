@@ -2898,6 +2898,15 @@ export interface MessageArgs {
   "dash-height-auto": undefined;
   "dash-resize": undefined;
   "dash-resize-hint": undefined;
+  "music-move-up": undefined;
+  "music-move-down": undefined;
+  "music-now-playing": undefined;
+  "music-previous": undefined;
+  "music-autoplay": undefined;
+  "music-key-play": undefined;
+  "music-repeat-all": undefined;
+  "music-repeat-one": undefined;
+  "music-repeat-off": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -5799,5 +5808,14 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "dash-height",
   "dash-height-auto",
   "dash-resize",
-  "dash-resize-hint"
+  "dash-resize-hint",
+  "music-move-up",
+  "music-move-down",
+  "music-now-playing",
+  "music-previous",
+  "music-autoplay",
+  "music-key-play",
+  "music-repeat-all",
+  "music-repeat-one",
+  "music-repeat-off"
 ];
