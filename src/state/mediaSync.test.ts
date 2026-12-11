@@ -54,3 +54,17 @@ describe("pulling a series note onto the shelf never wipes it", () => {
     expect(e.episodesWatched).toBe(14);
   });
 });
+
+describe("notes from other film layouts", () => {
+  const { mergeNoteFields } = __test;
+  const sample = "---\ntitle: Catch Me If You Can\ntype: movie\nrelease_date: \"2002\"\nproduction_year: \"2002\"\nimdb_score: \"8.1\"\ndirector:\n  - \"[[Steven Spielberg]]\"\nactors:\n  - \"[[Leonardo DiCaprio]]\"\n  - \"[[Tom Hanks]]\"\n  - \"[[Christopher Walken]]\"\ngenres:\n  - \"[[Biography]]\"\n  - \"[[Crime]]\"\n  - \"[[Drama]]\"\nwatched: true\npriority:\n  - high\n  - low\n  - medium\nduration_minutes: \"141\"\ncountry:\n  - United States\n  - Canada\nposter: https://m.media-amazon.com/images/M/MV5BMTY5MzYzNjc5NV5BMl5BanBnXkFtZTYwNTUyNTc2._V1_QL75_UX380_CR0, 0, 380, 562_.jpg\n---\n\n# Catch Me If You Can\n\n## \u062e\u0644\u0627\u0635\u0647 \u062f\u0627\u0633\u062a\u0627\u0646\nBarely 17 yet, Frank is a skilled forger who has passed as a doctor, lawyer and pilot. FBI agent Carl becomes obsessed with tracking down the con man, who only revels in the pursuit.\n\n---\n\n##  \u0646\u06a9\u0627\u062a \u0648 \u062a\u062d\u0644\u06cc\u0644 \u0634\u062e\u0635\u06cc\n- **\u0646\u06a9\u0627\u062a \u0628\u0631\u062c\u0633\u062a\u0647:** \n- **\u062f\u0644\u06cc\u0644 \u0627\u0647\u0645\u06cc\u062a \u062a\u0645\u0627\u0634\u0627:**";
+  it("reads release date, actors, genres, poster and watched", () => {
+    const e = { id: "x", title: "", mediaType: "movie", status: "watchlist", director: "", year: "", genre: "", runtimeMin: 0, episodesWatched: 0, episodesTotal: 0,
+      rating: 0, favoriteQuotes: [], notes: "", createdAt: 1, updatedAt: 1 } as CinemaEntry;
+    expect(mergeNoteFields("movie", e, "Movies/Catch Me If You Can.md", sample)).toBe(true);
+    expect(e).toMatchObject({ title: "Catch Me If You Can", year: "2002", runtimeMin: 141, status: "watched", director: "Steven Spielberg", genre: "Biography, Crime, Drama" });
+    expect(e.cover).toMatch(/^https:\/\/m\.media-amazon\.com/);
+    expect(e.watchedDate).toBeUndefined();
+    expect(e.credits?.filter((c) => c.role === "cast").map((c) => c.name)).toEqual(["Leonardo DiCaprio", "Tom Hanks", "Christopher Walken"]);
+  });
+});

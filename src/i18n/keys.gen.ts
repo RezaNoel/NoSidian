@@ -2802,6 +2802,15 @@ export interface MessageArgs {
   "media-sort-updated": undefined;
   "media-sort-title": undefined;
   "media-sort-rating": undefined;
+  "media-sort-status": undefined;
+  "media-sort-year": undefined;
+  "media-done-last-books": undefined;
+  "media-done-last-films": undefined;
+  "media-import": undefined;
+  "media-import-files": undefined;
+  "media-import-folder": undefined;
+  "media-import-done": { count: string | number; left: string | number };
+  "media-import-none": undefined;
   "media-add-hint": undefined;
   "media-add-more": undefined;
   "media-add-name": undefined;
@@ -5907,6 +5916,15 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "media-sort-updated",
   "media-sort-title",
   "media-sort-rating",
+  "media-sort-status",
+  "media-sort-year",
+  "media-done-last-books",
+  "media-done-last-films",
+  "media-import",
+  "media-import-files",
+  "media-import-folder",
+  "media-import-done",
+  "media-import-none",
   "media-add-hint",
   "media-add-more",
   "media-add-name",

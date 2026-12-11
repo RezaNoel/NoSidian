@@ -85,6 +85,8 @@ export interface Prefs {
   mediaHeroCollapsed: boolean;
   /** The shelf part shown last (books or films), opened again next time. */
   mediaShelfKind: "books" | "cinema";
+  /** Shelf filters kept between visits: filter-books, filter-cinema, type, sort, doneLast ("1"). */
+  mediaShelfView: Record<string, string>;
   /** The first-run tutorial popup has been shown (or dismissed). */
   tutorialSeen: boolean;
   /** Buttons on the start page, in order (comma-separated ids). */
@@ -145,6 +147,7 @@ export const DEFAULT_PREFS: Prefs = {
   youtubeStyle: "player",
   mediaHeroCollapsed: false,
   mediaShelfKind: "books",
+  mediaShelfView: {},
   tutorialSeen: false,
   startButtons: "new-note,daily,switcher,palette,flashcards,focus",
 };

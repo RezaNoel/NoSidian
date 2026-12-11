@@ -2591,3 +2591,14 @@ html:not([data-desktop]) .mus-keys { display: none; }
 .modal.bm-details .modal-close { z-index: 2; background: rgb(var(--l1) / 0.8); }
 .bm-hero.k-file .bm-thumb, .bm-hero.k-image .bm-thumb { object-fit: contain; }
 .modal.media-detail .modal-close { z-index: 2; }
+/* Person picker shown like a field (who recommended a title). */
+.input-with-btn .person-picker { flex: 1; min-inline-size: 0; }
+.picker-select { inline-size: 100%; display: inline-flex; align-items: center; gap: 8px; text-align: start; cursor: pointer; overflow: hidden; }
+.picker-select > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker-select svg { inline-size: 16px; block-size: 16px; flex: none; opacity: 0.7; }
+.person-picker-pop li.person-picker-new { color: var(--accent); font-weight: 500; }
+/* Shelf search suggestions. */
+.shelf-search { position: relative; }
+.shelf-hints { inset-block-start: calc(100% + 4px); inline-size: max(240px, 100%); max-inline-size: min(360px, 90vw); }
+.shelf-hints li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.shelf-hints li .muted { flex: none; white-space: nowrap; }

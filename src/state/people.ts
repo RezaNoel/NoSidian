@@ -4,7 +4,7 @@
 import { createMemo, createRoot } from "solid-js";
 import { buildFrontmatter, parseFrontmatter } from "../core/markdown";
 import { pref } from "./prefs";
-import { contents, createNote, markdownPaths } from "./vault";
+import { contents, createNote, markdownPaths, tree } from "./vault";
 
 export const peopleFolder = () => pref("peopleFolder").trim().replace(/^\/+|\/+$/g, "") || "People";
 export const isPersonPath = (p: string) => p.toLowerCase().startsWith(`${peopleFolder().toLowerCase()}/`) && p.toLowerCase().endsWith(".md");
@@ -78,6 +78,20 @@ export async function createPerson(name: string, open = true): Promise<string | 
   if (!clean) return null;
   const body = `---\ntype: person\nrelation: \nphone: \nemail: \ntags: [person]\n---\n\n# ${clean}\n\n## About\n\n## Notes\n`;
   return createNote(clean, peopleFolder(), body, open);
+}
+
+/** The people added last, newest first (for short suggestion lists). */
+export function recentPeople(n: number, exclude: string[] = []): string[] {
+  const skip = new Set(exclude);
+  const when = new Map(tree.notes.map((x) => [x.path, x.created || x.modified || 0]));
+  return peoplePaths().filter((p) => !skip.has(p)).sort((a, b) => (when.get(b) ?? 0) - (when.get(a) ?? 0)).slice(0, n);
+}
+
+/** The person note with this name, made when there is none yet. */
+export async function personByName(name: string): Promise<string | null> {
+  const low = name.trim().toLowerCase();
+  if (!low) return null;
+  return peoplePaths().find((p) => p.split("/").pop()!.replace(/\.md$/i, "").toLowerCase() === low) ?? (await createPerson(name, false));
 }
 
 export const allPersonNames = () => peoplePaths().map((p) => p.split("/").pop()!.replace(/\.md$/i, ""));

@@ -18,8 +18,10 @@ export function markDeletedOnPurpose(paths: string[], now = Date.now()): void {
   });
 }
 
-/** A new file was made at `path`: it is no longer a deleted one. */
-export function forgetDeletion(path: string): void {
-  if (!(deletedFiles.state.items ?? []).some((x) => x.id === path)) return;
-  deletedFiles.update((d) => { d.items = d.items.filter((x) => x.id !== path); });
+/** New files were made at these paths: they are no longer deleted ones. */
+export function forgetDeletions(paths: string[]): void {
+  const set = new Set(paths);
+  if (!(deletedFiles.state.items ?? []).some((x) => set.has(x.id))) return;
+  deletedFiles.update((d) => { d.items = d.items.filter((x) => !set.has(x.id)); });
 }
+export const forgetDeletion = (path: string) => forgetDeletions([path]);
