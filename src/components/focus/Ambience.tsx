@@ -2,10 +2,10 @@
 // from the button next to Settings; the same controls appear on the Zen page.
 // Links (YouTube, Spotify, SoundCloud) play in a small dock that stays open
 // while you work.
-import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
+import { For, Show, createEffect, createSignal, on, onCleanup, onMount } from "solid-js";
 import {
   AudioLines, Bird, Coffee, CloudRain, CloudSnow, Flame, Leaf, Link2, Minus, Music, Pause, Play, Plus, Radio, SkipForward, Sparkles, Square, Star,
-  Upload, Waves, Wind, X, Ban, Flower2, Volume1, Volume2, VolumeX, RotateCcw, RotateCw, SkipBack, Repeat, Repeat1, ListMusic, GripVertical, MoreHorizontal, ArrowUp, ArrowDown,
+  Upload, Waves, Wind, X, Ban, Flower2, Volume1, Volume2, VolumeX, RotateCcw, RotateCw, SkipBack, Repeat, Repeat1, ListMusic, GripVertical, MoreHorizontal, ArrowUp, ArrowDown, Maximize2,
 } from "lucide-solid";
 import { t, type MessageKey } from "../../i18n";
 import { AMBIENT_MUSIC_TRACKS } from "../../core/utils/ambientMusic";
@@ -19,6 +19,9 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 import { askText } from "../../state/ui";
 import { Toggle } from "../controls";
 import { openMenu } from "../ContextMenu";
+import { Modal } from "../Modal";
+import { pref } from "../../state/prefs";
+import { MusicWave } from "./MusicWave";
 
 const EFFECT_ICONS: { id: AmbientEffectType; icon: typeof Leaf }[] = [
   { id: "none", icon: Ban },
@@ -84,13 +87,20 @@ function Sounds() {
 
 /** Space, arrows: play/pause, seek and volume while the music tab has focus. */
 export function musicKeys(e: KeyboardEvent) {
-  const el = e.target as HTMLElement;
-  if (el.closest("input[type=text], input[type=search], input:not([type]), textarea, [contenteditable=true], .menu")) return;
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!(e.target instanceof HTMLElement)) return;
+  const el = e.target;
+  if (el.closest("input:not([type=range]), textarea, select, [contenteditable]:not([contenteditable=false]), .menu")) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
   if (e.defaultPrevented) return;
+  if (el.matches("input[type=range]") && e.key.startsWith("Arrow")) return;
   const rtl = document.documentElement.dir === "rtl";
   switch (e.key) {
-    case " ": case "k": e.preventDefault(); togglePlay(); break;
+    case " ":
+      if (el.closest("button:not(.mus-play, .amb-toggle), a[href], summary")) return;
+      e.preventDefault();
+      if (!e.repeat) togglePlay();
+      break;
+    case "k": if (!e.repeat) togglePlay(); break;
     case "ArrowUp": e.preventDefault(); nudgeVolume(0.05); break;
     case "ArrowDown": e.preventDefault(); nudgeVolume(-0.05); break;
     case "ArrowRight": e.preventDefault(); seekBy(rtl ? -5 : 5); break;
@@ -102,13 +112,14 @@ export function musicKeys(e: KeyboardEvent) {
 }
 
 const REPEAT_ICON = { off: Repeat, all: Repeat, one: Repeat1 } as const;
+const [musicExpanded, setMusicExpanded] = createSignal(false);
+const nowName = () => {
+  const track = ambient.state.musicTrack;
+  return currentItem()?.name ??
+    (track === "none" ? t("focus-music-none") : track === "custom" ? t("music-kind-file") : t(`music-${track}`));
+};
 
-function Music_() {
-  const nowName = () => {
-    const item = currentItem();
-    if (item) return item.name;
-    return ambient.state.musicTrack !== "none" ? t(`music-${ambient.state.musicTrack}` as MessageKey) : t("focus-music-none");
-  };
+function Music_(props: { expanded?: boolean }) {
   const nowKind = () => musicLoading() ? t("music-loading") : currentItem()?.source && currentItem()!.kind === "stream" ? currentItem()!.source : currentItem() ? t(`music-kind-${currentItem()!.kind}` as MessageKey) : t("music-kind-built-in");
   const playing = () => isPlaying() || !!currentEmbed();
   const isFile = () => currentItem()?.kind === "file";
@@ -133,7 +144,8 @@ function Music_() {
   const vol = () => Math.round(ambient.state.musicVolume * 100);
   const RepeatIcon = () => { const I = REPEAT_ICON[repeatMode()]; return <I aria-hidden="true" />; };
   return (
-    <div class="amb-section mus" tabIndex={-1} onKeyDown={musicKeys}>
+    <div class="amb-section mus" tabIndex={-1} data-autofocus={props.expanded ? "" : undefined} onKeyDown={musicKeys}>
+      <Show when={props.expanded}><MusicWave large /></Show>
       <section class="mus-now" classList={{ playing: playing() }} aria-label={t("music-now-playing")}>
         <div class="mus-art" aria-hidden="true">
           {currentItem()?.kind === "stream" ? <Radio /> : currentItem() && !isFile() ? <Link2 /> : <Music />}
@@ -145,6 +157,9 @@ function Music_() {
         </div>
         <Show when={playing()}>
           <button class="icon-btn sm mus-stop" title={t("music-stop")} aria-label={t("music-stop")} onClick={stopMusic}><Square /></button>
+        </Show>
+        <Show when={!props.expanded}>
+          <button class="icon-btn sm" title={t("music-fullscreen")} aria-label={t("music-fullscreen")} onClick={() => setMusicExpanded(true)}><Maximize2 /></button>
         </Show>
       </section>
 
@@ -197,7 +212,7 @@ function Music_() {
                 onContextMenu={(e) => itemMenu(e, it.id, it.name, i())}>
                 <span class="mus-grip" aria-hidden="true"><GripVertical /></span>
                 <button class="mus-row" aria-pressed={activeItem(it.id)} onClick={() => (activeItem(it.id) ? togglePlay() : playItem(it.id))}>
-                  <span class="mus-n">{activeItem(it.id) ? <span class="mus-eq small"><i /><i /><i /></span> : (i() + 1).toLocaleString()}</span>
+                  <span class="mus-n" aria-hidden="true"><Show when={activeItem(it.id)}><span class="mus-eq small"><i /><i /><i /></span></Show></span>
                   <span class="mus-name" dir="auto">{it.name}</span>
                   <span class="mus-kind">{it.kind === "file" ? <Music aria-hidden="true" /> : it.kind === "stream" ? <Radio aria-hidden="true" /> : <Link2 aria-hidden="true" />}</span>
                 </button>
@@ -231,15 +246,19 @@ const [ambTab, setAmbTab] = createSignal<Tab>("effects");
 
 /** Tabs with the three groups; used in the popover and on the Zen page. */
 export function AmbienceControls() {
+  let controls!: HTMLDivElement;
   const tabs: { id: Tab; icon: typeof Leaf; key: MessageKey }[] = [
     { id: "effects", icon: CloudSnow, key: "amb-effects" },
     { id: "sounds", icon: Waves, key: "amb-sounds" },
     { id: "music", icon: Music, key: "focus-music" },
   ];
   return (
-    <div class="amb">
+    <div class="amb" ref={controls}>
       <div class="segmented amb-tabs" role="tablist">
-        <For each={tabs}>{(x) => <button role="tab" aria-selected={ambTab() === x.id} onClick={() => setAmbTab(x.id)}><x.icon aria-hidden="true" /><span class="seg-label">{t(x.key)}</span></button>}</For>
+        <For each={tabs}>{(x) => <button role="tab" aria-selected={ambTab() === x.id} onClick={() => {
+          setAmbTab(x.id);
+          if (x.id === "music") queueMicrotask(() => controls.querySelector<HTMLElement>(".mus")?.focus({ preventScroll: true }));
+        }}><x.icon aria-hidden="true" /><span class="seg-label">{t(x.key)}</span></button>}</For>
       </div>
       <div class="amb-body">
         <Show when={ambTab() === "effects"}><Effects /></Show>
@@ -256,32 +275,69 @@ export { ambOpen, setAmbOpen };
 /** Popover above the footer button. */
 export function AmbiencePopover() {
   let el!: HTMLDivElement;
+  let opener: HTMLElement | null = null;
+  const close = (restoreFocus = false) => {
+    setAmbOpen(false);
+    if (restoreFocus) opener?.focus({ preventScroll: true });
+  };
+  createEffect(on(ambOpen, (open) => {
+    if (!open) return;
+    opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    (el.querySelector<HTMLElement>(".mus") ?? el).focus({ preventScroll: true });
+  }));
   const onDoc = (e: MouseEvent) => {
     if (!ambOpen()) return;
     const target = e.target as HTMLElement;
-    if (el.contains(target) || target.closest(".amb-toggle, .menu, .modal-scrim")) return;
-    setAmbOpen(false);
+    if (el.contains(target) || target.closest(".amb-toggle, .menu, .modal-scrim, .music-overlay")) return;
+    close();
   };
   const onKey = (e: KeyboardEvent) => {
-    if (!ambOpen()) return;
-    if (e.key === "Escape") { setAmbOpen(false); return; }
+    if (!ambOpen() || musicExpanded() || e.defaultPrevented) return;
     // With the music tab open, the keys work even before the panel has focus
     // (but never while typing in a note).
-    const target = e.target as HTMLElement;
-    if (ambTab() === "music" && (target === document.body || (el.contains(target) && !target.closest(".mus")))) musicKeys(e);
+    if (!(e.target instanceof HTMLElement) || e.target.closest(".menu, .modal-scrim")) return;
+    const target = e.target;
+    if (e.key === "Escape") { close(el.contains(target)); return; }
+    if (ambTab() === "music" && (target === document.body || target.closest(".amb-toggle") || (el.contains(target) && !target.closest(".mus")))) musicKeys(e);
   };
   onMount(() => { document.addEventListener("mousedown", onDoc); document.addEventListener("keydown", onKey); });
   onCleanup(() => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey); });
   return (
     <Show when={ambOpen()}>
-      <div ref={el} class="amb-popover glass" role="dialog" aria-label={t("footer-ambient")}>
+      <div ref={el} class="amb-popover glass" classList={{ "behind-music": musicExpanded() }} role="dialog" aria-label={t("footer-ambient")} tabIndex={-1}>
         <header class="amb-head">
           <h3>{t("footer-ambient")}</h3>
-          <button class="icon-btn sm" title={t("action-close")} aria-label={t("action-close")} onClick={() => setAmbOpen(false)}><X /></button>
+          <button class="icon-btn sm" title={t("action-close")} aria-label={t("action-close")} onClick={() => close(true)}><X /></button>
         </header>
         <AmbienceControls />
       </div>
     </Show>
+  );
+}
+
+export function MusicOverlay() {
+  const [dismissed, setDismissed] = createSignal(false);
+  const track = () => currentItem()?.id ?? ambient.state.musicTrack;
+  createEffect(on(track, () => setDismissed(false)));
+  const visible = () => pref("musicOverlay") && isPlaying() && !musicLoading() && !dismissed();
+  return (
+    <>
+      <Show when={visible() || musicExpanded()}>
+        <aside class="music-overlay glass" hidden={musicExpanded()} aria-label={t("music-now-playing")}>
+          <button class="music-overlay-track" aria-label={`${t("music-fullscreen")}: ${nowName()}`} title={t("music-fullscreen")} onClick={() => setMusicExpanded(true)}>
+            <Show when={!musicExpanded()}><MusicWave /></Show>
+            <span dir="auto">{nowName()}</span>
+            <Maximize2 aria-hidden="true" />
+          </button>
+          <button class="icon-btn sm" title={t("music-hide-overlay")} aria-label={t("music-hide-overlay")} onClick={() => setDismissed(true)}><X /></button>
+        </aside>
+      </Show>
+      <Show when={musicExpanded()}>
+        <Modal title={t("music-player")} onClose={() => setMusicExpanded(false)} class="music-fullscreen">
+          <Music_ expanded />
+        </Modal>
+      </Show>
+    </>
   );
 }
 

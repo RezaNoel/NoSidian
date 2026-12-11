@@ -5,7 +5,7 @@ name: build
 
 on:
   push:
-    branches: [main]
+    branches: [main, preview/graph-view]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -43,7 +43,7 @@ jobs:
 
   windows-exe:
     needs: check
-    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/preview/graph-view' || startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -52,6 +52,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: npm ci
+      - name: Measure native vault reads
+        if: github.ref == 'refs/heads/preview/graph-view'
+        run: cargo run --release -p nosidian-core --example note_read_benchmark
       - run: npx tauri build --bundles nsis
         env:
           # Google sign-in for Calendar and Drive sync (desktop OAuth client). Read at compile time by src-tauri.

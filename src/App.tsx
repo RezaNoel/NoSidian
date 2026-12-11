@@ -43,7 +43,7 @@ import { enabledModules } from "./state/modules";
 import { Lightbox, SlidesOverlay } from "./components/Overlays";
 import { ZenOverlay } from "./components/focus/ZenOverlay";
 import { AmbientOverlay } from "./components/focus/AmbientOverlay";
-import { AmbiencePopover, MusicDock } from "./components/focus/Ambience";
+import { AmbiencePopover, MusicDock, MusicOverlay } from "./components/focus/Ambience";
 import { PetBubble, PetCompanion, PetStudio, openPetStudio } from "./components/pet/PetCard";
 import { TerminalDrawer, terminalOpen } from "./components/terminal/Terminal";
 import { welcome } from "./state/personal";
@@ -132,7 +132,7 @@ export function App() {
     <>
       <a class="skip-link" href="#main">{t("shell-skip-to-content")}</a>
       <div class="backdrop" aria-hidden="true"><span /><span /><span /></div>
-      <XmasDecor />
+      <Show when={!settings.appearance.lowPowerMode}><XmasDecor /></Show>
       <UpdateBanner />
       <Show when={hasTitleBar()}><TitleBar /></Show>
       <Switch>
@@ -170,13 +170,16 @@ export function App() {
         </Show>
         <AmbiencePopover />
         <MusicDock />
+        <MusicOverlay />
         <ZenOverlay />
         <SlidesOverlay />
         <Show when={mods().has("flashcards")}><SelectionCards /></Show>
         <Show when={mods().has("integrated-terminal") && terminalOpen()}><TerminalDrawer /></Show>
         <Show when={mods().has("companion-pet") && settings.petEnabled}>
-          <PetCompanion />
-          <PetBubble />
+          <Show when={!settings.appearance.lowPowerMode}>
+            <PetCompanion />
+            <PetBubble />
+          </Show>
           <PetStudio />
         </Show>
       </Show>

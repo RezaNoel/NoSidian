@@ -74,6 +74,7 @@ const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 class AmbientMusicEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  private spectrum: AnalyserNode | null = null;
   private dry: GainNode | null = null;
   private wet: GainNode | null = null;
   private tone: BiquadFilterNode | null = null;
@@ -89,6 +90,15 @@ class AmbientMusicEngine {
   private isPlaying = false;
   private volume = 0.35;
   private customAudioEl: HTMLAudioElement | null = null;
+
+  analyser(): AnalyserNode | null {
+    if (!this.ctx || !this.master) return null;
+    if (!this.spectrum) {
+      this.spectrum = this.ctx.createAnalyser();
+      this.master.connect(this.spectrum);
+    }
+    return this.spectrum;
+  }
 
   private rnd(): number {
     this.seed = (this.seed * 16807) % 2147483647;
@@ -374,7 +384,7 @@ class AmbientMusicEngine {
 
   public sync(track: AmbientMusicTrack, playing: boolean, volume: number, customSrc?: string): void {
     this.volume = Math.max(0, Math.min(1, volume));
-    if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.volume * 0.9, this.ctx.currentTime, 0.08);
+    if (playing && this.master && this.ctx) this.master.gain.setTargetAtTime(this.volume * 0.9, this.ctx.currentTime, 0.025);
     if (this.customAudioEl) this.customAudioEl.volume = this.volume;
     const changed = this.activeTrack !== track || this.isPlaying !== playing;
     this.activeTrack = track;
@@ -399,6 +409,7 @@ class AmbientMusicEngine {
 
   public stopAll(): void {
     this.isPlaying = false;
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.025);
     this.stopGen();
     this.stopCustom();
   }

@@ -64,6 +64,7 @@ pub struct Appearance {
     /// Surface opacity for glass panels (0.2–0.95).
     pub glass_opacity: f32,
     pub ambient_mesh: bool,
+    pub low_power_mode: bool,
     pub radius: RadiusScale,
     pub density: Density,
     /// Appearance fields owned by the UI (font, text size, custom fonts),
@@ -80,6 +81,7 @@ impl Default for Appearance {
             glass_blur: 18,
             glass_opacity: 0.62,
             ambient_mesh: true,
+            low_power_mode: false,
             radius: RadiusScale::default(),
             density: Density::default(),
             extra: serde_json::Map::new(),

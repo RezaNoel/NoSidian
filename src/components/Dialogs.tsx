@@ -1,5 +1,5 @@
 // Prompt and confirm dialogs driven by askText()/askConfirm() in state/ui.
-import { For, Show, createSignal } from "solid-js";
+import { For, Show, createSignal, createUniqueId } from "solid-js";
 import { t } from "../i18n";
 import { closeDialog, dialog } from "../state/ui";
 import { Modal } from "./Modal";
@@ -8,13 +8,14 @@ export function Dialogs() {
   return (
     <Show when={dialog()} keyed>
       {(d) => {
+        const fieldId = createUniqueId();
         const [value, setValue] = createSignal(d.value ?? "");
         const submit = (e: Event) => {
           e.preventDefault();
           closeDialog(d.kind === "prompt" ? value() : true);
         };
         return (
-          <Modal title={d.title} onClose={() => closeDialog(null)} class="modal-sm">
+          <Modal title={d.title} onClose={() => closeDialog(null)} class={`modal-sm ${d.presentation?.class ?? ""}`}>
             <form onSubmit={submit} class="dialog-form">
               <Show when={d.body}><p class="dialog-body" dir="auto">{d.body}</p></Show>
               <Show when={d.items?.length}>
@@ -29,11 +30,13 @@ export function Dialogs() {
                 )}
               </Show>
               <Show when={d.kind === "prompt"}>
+                <Show when={d.presentation}>{(opts) => <label for={fieldId} class="dialog-prompt-label">{opts().label}</label>}</Show>
                 <input
+                  id={fieldId}
                   class="input"
                   value={value()}
                   onInput={(e) => setValue(e.currentTarget.value)}
-                  aria-label={d.title}
+                  aria-label={d.presentation?.label ?? d.title}
                   dir="auto"
                   data-autofocus
                   ref={(el) => queueMicrotask(() => el.select())}

@@ -9,6 +9,7 @@ export type Overlay = "none" | "settings" | "vaults" | "banner" | "switcher" | "
 
 export interface PromptRequest {
   kind: "prompt" | "confirm";
+  presentation?: { label: string; class: string };
   title: string;
   body?: string;
   /** Short list shown under the body (e.g. the files a sync would delete). */
@@ -55,9 +56,9 @@ export const setOverlay = ui.setOverlay;
 export const dialog = ui.dialog;
 
 /** Ask for a single line of text. Resolves to null when cancelled. */
-export function askText(title: string, value = "", confirmLabel: string): Promise<string | null> {
+export function askText(title: string, value = "", confirmLabel: string, presentation?: PromptRequest["presentation"]): Promise<string | null> {
   return new Promise((resolve) =>
-    ui.setDialog({ kind: "prompt", title, value, confirmLabel, resolve: (v) => resolve(typeof v === "string" ? v : null) }),
+    ui.setDialog({ kind: "prompt", title, value, confirmLabel, presentation, resolve: (v) => resolve(typeof v === "string" ? v : null) }),
   );
 }
 

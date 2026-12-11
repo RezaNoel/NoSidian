@@ -1,0 +1,33 @@
+name: Graph performance
+on:
+  push:
+    branches: [preview/graph-view]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Install Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - name: Compare the two graph implementations
+        shell: bash
+        env:
+          GRAPH_BASELINE: e8ed413ab127636624c23388ae835fdd2b09e696
+        run: |
+          git clone --depth 1 --filter=blob:none --no-checkout https://github.com/oldwinter/knowledge-garden.git "$RUNNER_TEMP/graph-vault"
+          git -C "$RUNNER_TEMP/graph-vault" sparse-checkout set Atlas Calendar Cards Sources Spaces
+          git -C "$RUNNER_TEMP/graph-vault" checkout
+          git -C "$RUNNER_TEMP/graph-vault" rev-parse HEAD >> "$GITHUB_STEP_SUMMARY"
+          node scripts/graph-benchmark.mjs "$RUNNER_TEMP/graph-vault" | tee -a "$GITHUB_STEP_SUMMARY"

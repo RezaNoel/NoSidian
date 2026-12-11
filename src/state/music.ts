@@ -7,6 +7,7 @@ import { deleteAudio, loadAudio, saveAudio } from "../core/utils/audioStore";
 import type { AmbientMusicTrack } from "../core/types";
 import { appDoc } from "./persist";
 import { ambient, syncMusic } from "./focus";
+import { ambientMusic } from "../core/utils/ambientMusic";
 import { toast } from "./ui";
 import { backend } from "../backend";
 import { parseEmbed } from "../lib/mediaEmbeds";
@@ -73,6 +74,29 @@ export const findItem = (id: string | undefined) => (id ? allItems().find((x) =>
 export const currentItem = () => findItem(ambient.state.musicItem);
 
 let audio: HTMLAudioElement | null = null;
+// Keep radio on a plain media element so streams without CORS still play.
+let fileAudio: HTMLAudioElement | null = null;
+let streamAudio: HTMLAudioElement | null = null;
+let fileContext: AudioContext | null = null;
+let fileAnalyser: AnalyserNode | null = null;
+
+function prepareFileAudio(el: HTMLAudioElement) {
+  if (!fileContext && typeof AudioContext !== "undefined") {
+    try {
+      fileContext = new AudioContext();
+      fileAnalyser = fileContext.createAnalyser();
+      fileContext.createMediaElementSource(el).connect(fileAnalyser).connect(fileContext.destination);
+    } catch {
+      fileAnalyser = null;
+    }
+  }
+  if (fileContext?.state === "suspended") void fileContext.resume().catch(() => undefined);
+}
+
+export function musicAnalyser(): AnalyserNode | null {
+  const item = currentItem();
+  return item ? (item.kind === "file" ? fileAnalyser : null) : ambientMusic.analyser();
+}
 /** Plays HLS (.m3u8) streams, which the browser audio element cannot play by itself. */
 let hls: Hls | null = null;
 let objectUrl: string | null = null;
@@ -101,8 +125,15 @@ function stopAudio() {
   attempt++; // stops a stream that is still trying its addresses
   hls?.destroy();
   hls = null;
-  if (audio) { audio.pause(); audio.removeAttribute("src"); audio.load(); }
+  if (audio) {
+    audio.onplaying = audio.onerror = audio.oncanplay = null;
+    audio.onended = audio.ontimeupdate = audio.ondurationchange = null;
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+  }
   if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = null; }
+  sig.setLoading(false);
 }
 
 let attempt = 0;
@@ -130,10 +161,9 @@ function attachStream(el: HTMLAudioElement, url: string, Hls: HlsClass | null) {
 }
 
 async function playAudioItem(item: MusicItem) {
-  audio ??= new Audio();
   stopAudio();
+  const el = audio = item.kind === "file" ? (fileAudio ??= new Audio()) : (streamAudio ??= new Audio());
   const run = ++attempt;
-  const el = audio;
   el.volume = ambient.state.musicVolume;
   el.onended = () => void onEnded();
   el.ontimeupdate = () => pos.setTime(el.currentTime);
@@ -141,15 +171,22 @@ async function playAudioItem(item: MusicItem) {
   pos.setTime(0);
   pos.setDuration(0);
   if (item.kind === "file") {
+    prepareFileAudio(el);
+    sig.setLoading(true);
     const blob = await loadAudio(item.ref).catch(() => undefined);
-    if (!blob) { toast(t("music-file-missing"), true); return; }
+    if (run !== attempt) return;
+    const fail = () => {
+      if (run !== attempt) return;
+      sig.setLoading(false);
+      ambient.update((a) => { a.musicPlaying = false; });
+    };
+    if (!blob) { fail(); toast(t("music-file-missing"), true); return; }
     objectUrl = URL.createObjectURL(blob);
     el.src = objectUrl;
     el.loop = repeatMode() === "one";
     el.oncanplay = () => sig.setLoading(false);
-    el.onerror = () => sig.setLoading(false);
-    sig.setLoading(true);
-    await el.play().catch(() => sig.setLoading(false));
+    el.onerror = fail;
+    await el.play().catch(fail);
     return;
   }
   // Streams: try each address; move on after an error or 12 seconds of silence.
@@ -211,9 +248,19 @@ export function togglePlay(): void {
   const item = currentItem();
   if (!item) { syncMusic(!ambient.state.musicPlaying && ambient.state.musicTrack !== "none"); return; }
   if (item.kind === "file" || item.kind === "stream") {
-    if (ambient.state.musicPlaying) { audio?.pause(); ambient.update((a) => { a.musicPlaying = false; }); }
-    else if (audio?.src) { void audio.play(); ambient.update((a) => { a.musicPlaying = true; }); }
-    else playItem(item.id);
+    if (ambient.state.musicPlaying) {
+      if (musicLoading()) stopAudio();
+      else audio?.pause();
+      ambient.update((a) => { a.musicPlaying = false; });
+    }
+    else if (audio?.src) {
+      if (item.kind === "file") prepareFileAudio(audio);
+      const run = attempt;
+      ambient.update((a) => { a.musicPlaying = true; });
+      void audio.play().catch((error: DOMException) => {
+        if (run === attempt && error.name !== "AbortError") ambient.update((a) => { a.musicPlaying = false; });
+      });
+    } else playItem(item.id);
   } else {
     // Embedded players have their own controls; closing stops them.
     if (sig.embed()) { sig.setEmbed(null); ambient.update((a) => { a.musicPlaying = false; }); }
@@ -306,7 +353,7 @@ export function addFiles(): void {
       const key = id();
       try {
         await saveAudio(key, f);
-        musicLibrary.update((m) => { m.items.push({ id: key, kind: "file", name: f.name.replace(/\.[^.]+$/, ""), ref: key }); });
+        musicLibrary.update((m) => { m.items.push({ id: key, kind: "file", name: f.name, ref: key }); });
         first ??= key;
       } catch { toast(t("music-add-failed"), true); }
     }

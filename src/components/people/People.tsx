@@ -3,9 +3,9 @@ import { backend } from "../../backend";
 // person (photo, contact details, socials, traits, places, connections) and
 // everything in the vault that points at them: notes that link to them and
 // books or films they recommended. Edits go straight to the person's note.
-import { For, Show, createEffect, createMemo, createSignal, onCleanup, type JSX } from "solid-js";
+import { For, Show, createEffect, createMemo, createSignal, createUniqueId, onCleanup, type JSX } from "solid-js";
 import { Portal } from "solid-js/web";
-import { ArrowLeft, AtSign, BookOpen, Camera, Clapperboard, ExternalLink, FileText, Globe, Mail, MapPin, Phone, Plus, Search, Sparkles, UserPlus, Users, X, Contact, RefreshCw, Briefcase } from "lucide-solid";
+import { ArrowLeft, AtSign, BookOpen, Camera, ChevronRight, Clapperboard, ExternalLink, FileText, Globe, Mail, MapPin, Phone, Plus, Search, Sparkles, UserPlus, Users, X, Contact, RefreshCw, Briefcase } from "lucide-solid";
 import { Modal } from "../Modal";
 import { inTauri } from "../../state/backend";
 import { isAndroid } from "../../state/androidFolders";
@@ -25,6 +25,7 @@ import { Avatar } from "./Avatar";
 import { cropImage, pickAndCropImage } from "../ImageCropper";
 import { DatePicker } from "../DatePicker";
 import { mapUrl, telUrl } from "../../lib/platformLinks";
+import "./people.css";
 
 const SOCIAL: Partial<Record<PersonField, (v: string) => string>> = {
   phone: telUrl,
@@ -142,6 +143,7 @@ export function PersonPicker(props: { exclude: string[]; onPick: (name: string) 
   const [open, setOpen] = createSignal(false);
   const [q, setQ] = createSignal("");
   const [hi, setHi] = createSignal(0);
+  const listId = createUniqueId();
   let box!: HTMLDivElement;
   let field: HTMLInputElement | undefined;
   const list = createMemo(() => {
@@ -153,8 +155,9 @@ export function PersonPicker(props: { exclude: string[]; onPick: (name: string) 
   const exact = () => peoplePaths().some((p) => nameOf(p).toLowerCase() === q().trim().toLowerCase());
   // First row: make a new person (the typed name, or ask for one).
   const options = () => [...(!exact() ? [{ name: q().trim(), path: null as string | null }] : []), ...list().map((p) => ({ name: nameOf(p), path: p as string | null }))];
+  const close = () => { setOpen(false); btn.focus(); };
   const choose = async (name: string) => {
-    setOpen(false);
+    close();
     const n = name || (await askText(t("media-person-new"), "", t("action-add")))?.trim() || "";
     if (n) props.onPick(n);
     setQ(""); setHi(0);
@@ -171,7 +174,7 @@ export function PersonPicker(props: { exclude: string[]; onPick: (name: string) 
     if (e.key === "ArrowDown" && n) { e.preventDefault(); setHi((i) => (i + 1) % n); }
     else if (e.key === "ArrowUp" && n) { e.preventDefault(); setHi((i) => (i - 1 + n) % n); }
     else if (e.key === "Enter") { e.preventDefault(); const o = options()[hi()]; if (o) void choose(o.name); }
-    else if (e.key === "Escape") { e.preventDefault(); setOpen(false); }
+    else if (e.key === "Escape") { e.preventDefault(); close(); }
   };
   // The list floats over the page (never clipped by a scrolling panel), below the
   // button or above it when there is no room below.
@@ -179,27 +182,45 @@ export function PersonPicker(props: { exclude: string[]; onPick: (name: string) 
   const [pos, setPos] = createSignal<Record<string, string>>({});
   const place = () => {
     const r = btn.getBoundingClientRect();
-    const w = Math.min(300, window.innerWidth - 24);
-    const left = Math.max(12, Math.min(r.left, window.innerWidth - w - 12));
-    const below = window.innerHeight - r.bottom;
-    setPos(below >= 300 || below >= r.top
-      ? { left: `${left}px`, top: `${r.bottom + 4}px`, width: `${w}px`, "max-height": `${Math.max(160, below - 16)}px` }
-      : { left: `${left}px`, bottom: `${window.innerHeight - r.top + 4}px`, width: `${w}px`, "max-height": `${Math.max(160, r.top - 16)}px` });
+    const w = Math.min(360, window.innerWidth - 24);
+    const left = Math.max(12, Math.min(getComputedStyle(btn).direction === "rtl" ? r.right - w : r.left, window.innerWidth - w - 12));
+    const viewport = window.visualViewport;
+    const top = viewport?.offsetTop ?? 0;
+    const bottom = top + (viewport?.height ?? window.innerHeight);
+    const below = bottom - r.bottom;
+    const above = r.top - top;
+    setPos(below >= 300 || below >= above
+      ? { left: `${left}px`, top: `${r.bottom + 4}px`, width: `${w}px`, "max-height": `${Math.max(0, below - 16)}px` }
+      : { left: `${left}px`, bottom: `${window.innerHeight - r.top + 4}px`, width: `${w}px`, "max-height": `${Math.max(0, above - 16)}px` });
   };
+  createEffect(() => {
+    if (!open()) return;
+    window.addEventListener("resize", place);
+    window.visualViewport?.addEventListener("resize", place);
+    onCleanup(() => { window.removeEventListener("resize", place); window.visualViewport?.removeEventListener("resize", place); });
+  });
+  createEffect(() => {
+    const id = `${listId}-${hi()}`;
+    if (open()) queueMicrotask(() => document.getElementById(id)?.scrollIntoView({ block: "nearest" }));
+  });
   return (
     <div class="person-picker" ref={box}>
-      <button ref={btn} type="button" class={props.class ?? "btn sm"} aria-haspopup="listbox" aria-expanded={open()} onClick={() => { place(); setOpen(!open()); }}>{props.icon ?? <UserPlus />}<span dir="auto">{props.label ?? t("people-add-connection")}</span></button>
+      <button ref={btn} type="button" class={props.class ?? "btn sm"} aria-haspopup="dialog" aria-expanded={open()} onClick={() => { place(); setOpen(!open()); }}>{props.icon ?? <UserPlus />}<span dir="auto">{props.label ?? t("people-add-connection")}</span></button>
       <Show when={open()}>
         <Portal><div class="person-suggest person-picker-pop" style={pos()} ref={(el) => { pop = el; }} role="dialog" aria-label={props.label ?? t("people-add-connection")}>
+          <div class="person-picker-head">
+            <strong>{props.label ?? t("people-add-connection")}</strong>
+            <button type="button" class="icon-btn sm" aria-label={t("action-close")} onClick={close}><X aria-hidden="true" /></button>
+          </div>
           <label class="search-field"><Search aria-hidden="true" />
-            <input ref={field} class="input sm" dir="auto" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="person-picker-list"
+            <input ref={field} class="input sm" dir="auto" autocomplete="off" role="combobox" aria-expanded="true" aria-controls={listId} aria-activedescendant={options()[hi()] ? `${listId}-${hi()}` : undefined}
               placeholder={t("people-picker-search")} aria-label={t("people-picker-search")} value={q()}
               onInput={(e) => { setQ(e.currentTarget.value); setHi(0); }} onKeyDown={key} />
           </label>
-          <ul id="person-picker-list" role="listbox">
-            <For each={options()}>
+          <ul id={listId} role="listbox">
+            <For each={options()} fallback={<li class="muted sm person-picker-empty">{t("no-results")}</li>}>
               {(o, i) => (
-                <li role="option" aria-selected={i() === hi()}
+                <li id={`${listId}-${i()}`} role="option" aria-selected={i() === hi()}
                   classList={{ hi: i() === hi(), "person-picker-new": !o.path }}
                   onPointerDown={(e) => e.preventDefault()} onClick={() => void choose(o.name)} onMouseEnter={() => setHi(i())}>
                   <Show when={o.path} fallback={<><Plus aria-hidden="true" /><span dir="auto">{o.name ? t("people-picker-create", { name: o.name }) : t("media-person-new")}</span></>}>
@@ -257,14 +278,14 @@ function Profile(props: { path: string; onBack: () => void; select: (p: string) 
           <span class="person-photo-edit"><Camera aria-hidden="true" /></span>
         </button>
         <div class="stack person-title">
-          <h1 dir="auto">{person().name}</h1>
+          <h2 dir="auto">{person().name}</h2>
           <input class="input sm person-relation" dir="auto" placeholder={t("people-field-relation")} aria-label={t("people-field-relation")} value={person().fields.relation ?? ""} onChange={(e) => setField("relation", e.currentTarget.value)} />
         </div>
-        <button class="btn sm" onClick={() => openNote(props.path)}><FileText />{t("people-open-note")}</button>
+        <button class="btn sm person-open-note" onClick={() => openNote(props.path)}><FileText />{t("people-open-note")}</button>
       </header>
 
       <section class="person-section">
-        <h2 class="section-title">{t("people-contact")}</h2>
+        <h3 class="section-title">{t("people-contact")}</h3>
         <div class="person-fields">
           <For each={PERSON_FIELDS.filter((f) => f !== "relation")}>{(f) => (
             <label class="person-field">
@@ -282,7 +303,7 @@ function Profile(props: { path: string; onBack: () => void; select: (p: string) 
 
       <Show when={extras().length}>
         <section class="person-section">
-          <h2 class="section-title">{t("people-more-details")}</h2>
+          <h3 class="section-title">{t("people-more-details")}</h3>
           <dl class="person-extras">
             <For each={extras()}>{([k, v]) => (<><dt>{t(`people-extra-${k}` as MessageKey)}</dt><dd dir="auto">{v.join(" · ")}</dd></>)}</For>
           </dl>
@@ -290,12 +311,12 @@ function Profile(props: { path: string; onBack: () => void; select: (p: string) 
       </Show>
 
       <section class="person-section">
-        <h2 class="section-title">{t("people-traits")}</h2>
+        <h3 class="section-title">{t("people-traits")}</h3>
         <ChipList items={person().traits} label={t("people-add-trait")} onAdd={(x) => patchPerson(props.path, { traits: [...new Set([...person().traits, x])] })} onRemove={(x) => { const list = [...person().traits]; list.splice(list.indexOf(x), 1); patchPerson(props.path, { traits: list }); }} />
       </section>
 
       <section class="person-section">
-        <h2 class="section-title"><Users aria-hidden="true" />{t("people-connections")}</h2>
+        <h3 class="section-title"><Users aria-hidden="true" />{t("people-connections")}</h3>
         <div class="person-chips">
           <For each={connected()}>{(p) => (
             <span class="chip person-chip">
@@ -308,7 +329,7 @@ function Profile(props: { path: string; onBack: () => void; select: (p: string) 
       </section>
 
       <section class="person-section">
-        <h2 class="section-title"><MapPin aria-hidden="true" />{t("people-places")}</h2>
+        <h3 class="section-title"><MapPin aria-hidden="true" />{t("people-places")}</h3>
         <ChipList
           items={person().places}
           label={t("people-add-place")}
@@ -321,7 +342,7 @@ function Profile(props: { path: string; onBack: () => void; select: (p: string) 
 
       <Show when={books().length || movies().length}>
         <section class="person-section">
-          <h2 class="section-title">{t("people-recommended")}</h2>
+          <h3 class="section-title">{t("people-recommended")}</h3>
           <ul class="person-links">
             <For each={books()}>{(b) => <li><button class="link-btn" onClick={() => openMediaEntry(b.id)}><BookOpen aria-hidden="true" /><span dir="auto">{b.title}</span></button><span class="muted sm">{t(`media-book-${b.status}`)}</span></li>}</For>
             <For each={movies()}>{(m) => <li><button class="link-btn" onClick={() => openMediaEntry(m.id)}><Clapperboard aria-hidden="true" /><span dir="auto">{m.title}</span></button><span class="muted sm">{t(`media-status-${m.status}`)}</span></li>}</For>
@@ -330,7 +351,7 @@ function Profile(props: { path: string; onBack: () => void; select: (p: string) 
       </Show>
 
       <section class="person-section">
-        <h2 class="section-title">{t("people-mentioned-in")}</h2>
+        <h3 class="section-title">{t("people-mentioned-in")}</h3>
         <ul class="person-links">
           <For each={mentions()} fallback={<li class="muted sm">{t("people-no-mentions")}</li>}>
             {(m) => <li><button class="link-btn" onClick={() => openNote(m.path)}><FileText aria-hidden="true" /><span dir="auto">{nameOf(m.path)}</span></button><span class="muted sm person-snippet" dir="auto">{m.snippet}</span></li>}
@@ -345,6 +366,22 @@ export default function People() {
   const [q, setQ] = createSignal("");
   const [sel, setSel] = createSignal<string | null>(null);
   const [contactsOpen, setContactsOpen] = createSignal(false);
+  let page!: HTMLDivElement;
+  let priorRow: HTMLButtonElement | undefined;
+  const showProfile = (path: string) => {
+    setSel(path);
+    queueMicrotask(() => {
+      const back = page.querySelector<HTMLButtonElement>(".person-back");
+      if (back?.offsetParent) back.focus();
+    });
+  };
+  const backToList = () => {
+    setSel(null);
+    queueMicrotask(() => {
+      const target = priorRow?.isConnected ? priorRow : page.querySelector<HTMLInputElement>(".people-list input");
+      target?.focus();
+    });
+  };
   // Person notes must be loaded to read their profiles.
   createEffect(() => { for (const p of peoplePaths()) void ensureLoaded(p); });
   const people = createMemo(() => {
@@ -353,39 +390,41 @@ export default function People() {
   });
   createEffect(() => { const s = sel(); if (s && !peoplePaths().includes(s)) setSel(null); });
   const add = async () => {
-    const name = await askText(t("people-new"), "", t("action-add"));
+    const name = await askText(t("people-new"), "", t("action-add"), { label: t("site-f-name"), class: "people-add-dialog" });
     if (!name?.trim()) return;
     const p = await createPerson(name, false);
-    if (p) setSel(p);
+    if (p) showProfile(p);
   };
 
   return (
-    <div class="people page" classList={{ "has-sel": !!sel() }}>
-      <header class="page-head">
+    <div ref={page} class="people page people-directory" classList={{ "has-sel": !!sel() }}>
+      <header class="page-head people-page-head">
         <h1>{t("view-people")}</h1>
-        <span class="tb-fill" />
+        <div class="people-page-actions">
         <Show when={inTauri() && isAndroid()}>
           <button class="btn" onClick={() => setContactsOpen(true)}><Contact />{t("contacts-sync")}</button>
         </Show>
-        <button class="btn primary" onClick={() => void add()}><UserPlus />{t("people-new")}</button>
+        <button class="btn primary" onClick={() => void add()}><UserPlus aria-hidden="true" />{t("people-new")}</button>
+        </div>
       </header>
       <Show when={contactsOpen()}><ContactsDialog onClose={() => setContactsOpen(false)} /></Show>
       <div class="people-layout">
-        <aside class="people-list">
+        <aside class="people-list" aria-label={t("view-people")}>
           <label class="search-field"><Search aria-hidden="true" /><input class="input sm" type="search" dir="auto" placeholder={t("people-search")} aria-label={t("people-search")} value={q()} onInput={(e) => setQ(e.currentTarget.value)} /></label>
           <ul>
-            <For each={people()} fallback={<li class="empty-state"><Users /><p>{peoplePaths().length ? t("no-results") : t("people-empty")}</p><Show when={!peoplePaths().length}><button class="btn" onClick={() => void add()}><Plus />{t("people-new")}</button></Show></li>}>
+            <For each={people()} fallback={<li class="empty-state"><Users /><p>{peoplePaths().length ? t("no-results") : t("people-empty")}</p><Show when={!peoplePaths().length}><button class="btn" onClick={() => void add()}><Plus aria-hidden="true" />{t("people-new")}</button></Show></li>}>
               {(p) => (
-                <li><button class="person-row" aria-current={sel() === p.path} onClick={() => setSel(p.path)}>
+                <li><button class="person-row" aria-current={sel() === p.path} onClick={(e) => { priorRow = e.currentTarget; showProfile(p.path); }}>
                   <Avatar path={p.path} photo={p.photo} />
                   <span class="stack"><strong dir="auto">{p.name}</strong><span class="muted sm" dir="auto">{p.fields.relation || p.fields.work || p.fields.city || ""}</span></span>
+                  <ChevronRight class="people-row-chevron flip-rtl" aria-hidden="true" />
                 </button></li>
               )}
             </For>
           </ul>
         </aside>
         <Show when={sel()} fallback={<div class="people-empty muted"><Users aria-hidden="true" /><p>{t("people-pick")}</p></div>}>
-          {(p) => <Profile path={p()} onBack={() => setSel(null)} select={setSel} />}
+          {(p) => <Profile path={p()} onBack={backToList} select={showProfile} />}
         </Show>
       </div>
     </div>
@@ -420,7 +459,7 @@ function ContactsDialog(props: { onClose: () => void }) {
     }
   };
   return (
-    <Modal title={t("contacts-sync")} onClose={props.onClose} class="wb-modal">
+    <Modal title={t("contacts-sync")} onClose={props.onClose} class="wb-modal people-contacts-dialog">
       <Show when={done()} fallback={
         <div class="stack">
           <p class="hint">{t("contacts-about")}</p>

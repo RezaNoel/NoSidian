@@ -2915,6 +2915,9 @@ export interface MessageArgs {
   "music-previous": undefined;
   "music-autoplay": undefined;
   "music-key-play": undefined;
+  "music-fullscreen": undefined;
+  "music-hide-overlay": undefined;
+  "music-overlay-setting": undefined;
   "music-repeat-all": undefined;
   "music-repeat-one": undefined;
   "music-repeat-off": undefined;
@@ -3139,6 +3142,8 @@ export interface MessageArgs {
   "selcard-target": undefined;
   "selcard-target-app": undefined;
   "selcard-auto": undefined;
+  "field-low-power": undefined;
+  "field-low-power-hint": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -6058,6 +6063,9 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "music-previous",
   "music-autoplay",
   "music-key-play",
+  "music-fullscreen",
+  "music-hide-overlay",
+  "music-overlay-setting",
   "music-repeat-all",
   "music-repeat-one",
   "music-repeat-off",
@@ -6281,5 +6289,7 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "selcard-key",
   "selcard-target",
   "selcard-target-app",
-  "selcard-auto"
+  "selcard-auto",
+  "field-low-power",
+  "field-low-power-hint"
 ];
