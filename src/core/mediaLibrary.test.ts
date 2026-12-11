@@ -59,6 +59,9 @@ describe("links, collections and credits", () => {
     linkEntries(l, "a", "b");
     removeEntry(l, "b");
     expect(l.collections![0].ids).toEqual(["a", "s"]);
+    // A removed title leaves a tombstone, so a merged copy from another device can't bring it back.
+    expect(l.deletedItems?.map((d) => d.id)).toEqual(["b"]);
+    expect(normalizeMediaLibrary({ ...l, books: [...l.books, book("b")] }).books.map((x) => x.id)).not.toContain("b");
     expect(l.books[0].related).toEqual([]);
     expect(normalizeMediaLibrary({ ...l, collections: [{ id: "x", name: "X", ids: ["a", "gone"] }] }).collections).toEqual([{ id: "x", name: "X", ids: ["a"] }]);
   });

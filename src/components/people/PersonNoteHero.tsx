@@ -4,7 +4,7 @@
 import { For, Show, createMemo } from "solid-js";
 import { BookOpen, Clapperboard, Users } from "lucide-solid";
 import { t } from "../../i18n";
-import { media } from "../../state/media";
+import { media, openMediaEntry } from "../../state/media";
 import { isPersonPath, readPerson } from "../../state/people";
 import { openView } from "../../state/views";
 import { openNote } from "../../state/vault";
@@ -34,8 +34,8 @@ export function PersonNoteHero(props: { path: string }) {
             <Show when={books().length || movies().length || p().related.length}>
               <div class="row wrap person-hero-links">
                 <For each={p().related}>{(r) => <button class="btn sm" onClick={() => openNote(r)}><Avatar path={r} size="sm" />{nameOf(r)}</button>}</For>
-                <For each={books()}>{(b) => <button class="btn sm" onClick={() => (b.linkedNotePath ? openNote(b.linkedNotePath) : void openView("media"))}><BookOpen />{b.title}</button>}</For>
-                <For each={movies()}>{(m) => <button class="btn sm" onClick={() => (m.linkedNotePath ? openNote(m.linkedNotePath) : void openView("media"))}><Clapperboard />{m.title}</button>}</For>
+                <For each={books()}>{(b) => <button class="btn sm" onClick={() => (b.linkedNotePath ? openNote(b.linkedNotePath) : openMediaEntry(b.id))}><BookOpen />{b.title}</button>}</For>
+                <For each={movies()}>{(m) => <button class="btn sm" onClick={() => (m.linkedNotePath ? openNote(m.linkedNotePath) : openMediaEntry(m.id))}><Clapperboard />{m.title}</button>}</For>
               </div>
             </Show>
             <div class="row wrap media-hero-actions">

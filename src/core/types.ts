@@ -843,6 +843,20 @@ export interface MediaLibraryState {
   bestMovies?: string[];
   /** Book and film series (collections), each in its own order. */
   collections?: MediaCollection[];
+  /**
+   * Titles taken off the shelf, so sync never brings them back from another
+   * device's copy and their note (`path`) is not read onto the shelf again.
+   * Sync drops items with these ids when it merges two copies.
+   */
+  deletedItems?: MediaDeletedItem[];
+}
+
+export interface MediaDeletedItem {
+  id: string;
+  /** When it was removed (ms). */
+  at: number;
+  /** The note it had, if any. */
+  path?: string;
 }
 
 export interface CustomScriptPlugin {

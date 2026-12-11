@@ -10,7 +10,8 @@ import { parseProps } from "../lib/frontmatter";
 import type { BookEntry, BookReadStatus, CinemaEntry, CinemaWatchStatus, MediaCredit, MediaCreditRole } from "../core/types";
 import { backend } from "../backend";
 import { media } from "./media";
-import { creditsOf, removeEntry } from "../core/mediaLibrary";
+import { creditsOf, deletedOf, removeEntry } from "../core/mediaLibrary";
+import { markDeletedOnPurpose } from "./deletions";
 import { pref } from "./prefs";
 import { contents, ensureLoaded, markdownPaths, onTrashed, setContent, tree, vault } from "./vault";
 
@@ -330,6 +331,8 @@ export async function scanMediaFolders(): Promise<void> {
   scanning = true;
   try {
     const linked = new Set([...media.state.books, ...media.state.movies].map((e) => e.linkedNotePath).filter(Boolean) as string[]);
+    // Notes of titles taken off the shelf stay off it (sync may bring the note back).
+    for (const d of deletedOf(media.state)) if (d.path) linked.add(d.path);
     const books = mediaFolder("book"), movies = mediaFolder("movie");
     const fresh = markdownPaths().filter((p) => !linked.has(p) && (inFolder(p, books) || inFolder(p, movies)));
     if (!fresh.length) return;
@@ -349,6 +352,16 @@ export async function scanMediaFolders(): Promise<void> {
   } finally {
     scanning = false;
   }
+}
+
+/** Drop titles another device took off the shelf (when its copy was merged in by an older sync). */
+function dropDeletedEntries(): void {
+  const gone = new Set(deletedOf(media.state).map((d) => d.id));
+  if (!gone.size || ![...media.state.books, ...media.state.movies].some((e) => gone.has(e.id))) return;
+  media.update((m) => {
+    m.books = m.books.filter((e) => !gone.has(e.id));
+    m.movies = m.movies.filter((e) => !gone.has(e.id));
+  });
 }
 
 /** Follow notes that were renamed or moved, so entries keep their note. */
@@ -387,7 +400,7 @@ createRoot(() => {
     () => [vault()?.root, tree.notes.length, media.ready(), pref("mediaBooksFolder"), pref("mediaMoviesFolder")],
     () => {
       clearTimeout(timer);
-      timer = setTimeout(() => { if (media.ready() && tree.notes.length) { dropMissingLinks(); void scanMediaFolders(); } }, 300);
+      timer = setTimeout(() => { if (media.ready() && tree.notes.length) { dropDeletedEntries(); dropMissingLinks(); void scanMediaFolders(); } }, 300);
     },
   ));
 
@@ -420,6 +433,8 @@ onTrashed(async (gone) => {
   const names = hit.map((e) => e.title).join("، ");
   const yes = await askConfirm(t("media-delete-also-title"), t("media-delete-also-body", { name: names }), t("action-delete"));
   const ids = new Set(hit.map((e) => e.id));
+  // Note and title both deleted on purpose: the note must not come back from the cloud either.
+  if (yes) markDeletedOnPurpose(hit.map((e) => e.linkedNotePath!));
   media.update((m) => {
     if (yes) { for (const id of ids) removeEntry(m, id); return; }
     for (const e of [...m.books, ...m.movies]) if (ids.has(e.id)) e.linkedNotePath = undefined;

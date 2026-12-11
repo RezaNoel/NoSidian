@@ -2763,6 +2763,8 @@ export interface MessageArgs {
   "site-page-settings": { name: string | number };
   "media-delete-title": undefined;
   "media-delete-body": { name: string | number };
+  "media-delete-body-short": { name: string | number };
+  "media-delete-note-too": undefined;
   "media-se-short": { episode: string | number; season: string | number };
   "media-se-long": { episode: string | number; season: string | number; total: string | number };
   "media-season-episode": { episode: string | number; total: string | number };
@@ -5866,6 +5868,8 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "site-page-settings",
   "media-delete-title",
   "media-delete-body",
+  "media-delete-body-short",
+  "media-delete-note-too",
   "media-se-short",
   "media-se-long",
   "media-season-episode",

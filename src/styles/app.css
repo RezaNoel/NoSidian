@@ -319,6 +319,7 @@ button.status-item:hover { background: var(--hover); color: var(--text-primary);
 .dialog-form { display: flex; flex-direction: column; gap: 14px; }
 .dialog-body { margin: 0; color: var(--text-secondary); }
 .dialog-items { margin: 0; padding-inline-start: 1.2em; max-height: 9.5em; overflow-y: auto; overflow-x: hidden; font-size: 0.9em; color: var(--text-primary); overflow-wrap: anywhere; }
+.dialog-check { align-self: flex-start; line-height: 1.4; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-block-start: 6px; }
 .btn.danger { background: #d9475a; border-color: transparent; color: #fff; }
 @keyframes fade { from { opacity: 0; } }

@@ -16,16 +16,17 @@ import { coverColor, renderBestCard, renderEntryCard, safeName, scoreText, type 
 import { KindIcon, StatusIcon, kindText, statusText } from "./mediaIcons";
 import { locale, t, tPlain } from "../../i18n";
 import {
-  addBookHighlight, computeBookProgressPercent, computeSeriesProgressPercent, linkEntries, removeEntry, seasonCounts, seasonPosition,
+  addBookHighlight, computeBookProgressPercent, computeSeriesProgressPercent, linkEntries, seasonCounts, seasonPosition,
   seasonWatched, setSeasonEpisode, unlinkEntries, updateBookReadingPage, updateMovieProgress, withSeasons,
   BOOK_ROLES, CINEMA_ROLES, COMPANY_ROLES, collectionsOf, createCollection, creditsOf, episodeKey, genresOf, joinGenres, moveInCollection, toggleInCollection, withCredits, splitYearRange, yearText,
 } from "../../core/mediaLibrary";
 import type { BookChapter, BookEntry, BookReadStatus, CinemaEntry, CinemaWatchStatus, MediaCollection, MediaCredit, MediaCreditRole, MediaPartNote } from "../../core/types";
 import { createNote, markdownPaths, openNote } from "../../state/vault";
-import { clearPendingEntry, findMediaEntry, media, openMediaNote, pendingEntry } from "../../state/media";
+import { pref, setPref } from "../../state/prefs";
+import { clearPendingEntry, deleteMediaEntry, findMediaEntry, media, openMediaNote, pendingEntry } from "../../state/media";
 import { newId } from "../../state/projects";
 import { createPerson, peoplePaths } from "../../state/people";
-import { askConfirm, askText, toast } from "../../state/ui";
+import { askConfirm, askConfirmWithCheck, askText, toast } from "../../state/ui";
 import { Modal } from "../Modal";
 import { openMenu, type MenuItem } from "../ContextMenu";
 
@@ -48,8 +49,15 @@ function setMovie(next: CinemaEntry) { media.update((m) => { const i = m.movies.
 const setEntry = (e: Entry) => (isBookEntry(e) ? setBook(e) : setMovie(e));
 const patchEntry = (e: Entry, patch: Record<string, unknown>) => setEntry({ ...copy(e), ...patch, updatedAt: Date.now() } as Entry);
 async function deleteEntry(e: Entry): Promise<boolean> {
-  if (!(await askConfirm(t("media-delete-title"), t("media-delete-body", { name: e.title }), t("action-delete")))) return false;
-  media.update((m) => removeEntry(m, e.id));
+  const hasNote = !!e.linkedNotePath && markdownPaths().includes(e.linkedNotePath);
+  if (!hasNote) {
+    if (!(await askConfirm(t("media-delete-title"), t("media-delete-body-short", { name: e.title }), t("action-delete")))) return false;
+    await deleteMediaEntry(e.id, false);
+    return true;
+  }
+  const answer = await askConfirmWithCheck(t("media-delete-title"), t("media-delete-body-short", { name: e.title }), t("action-delete"), t("media-delete-note-too"));
+  if (!answer) return false;
+  await deleteMediaEntry(e.id, answer.checked);
   return true;
 }
 
@@ -1221,7 +1229,9 @@ function ShelfItem(props: { e: Entry; open: (id: string) => void }) {
 }
 
 export default function MediaShelf() {
-  const [kind, setKind] = createSignal<Kind>("books");
+  // Opens on the part (books or films) used last.
+  const [kind, setKindSignal] = createSignal<Kind>(pref("mediaShelfKind"));
+  const setKind = (k: Kind) => { setKindSignal(k); if (pref("mediaShelfKind") !== k) setPref("mediaShelfKind", k); };
   const [filter, setFilter] = createSignal<string>("all");
   const [type, setType] = createSignal<"all" | "movie" | "series">("all");
   const [sort, setSort] = createSignal<Sort>("added");
@@ -1265,7 +1275,8 @@ export default function MediaShelf() {
   // Opened from elsewhere (People's recommended titles): go straight to that title's page.
   createEffect(() => {
     const id = pendingEntry();
-    if (!id) return;
+    // Wait for the shelf to be read (the note's title may not be known yet).
+    if (!id || !media.ready()) return;
     clearPendingEntry();
     openEntry(id);
   });

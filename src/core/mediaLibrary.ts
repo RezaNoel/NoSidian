@@ -7,6 +7,7 @@ import type {
   BookReadStatus,
   CinemaEntry,
   CinemaWatchStatus,
+  MediaDeletedItem,
   MediaLibraryState
 } from './types';
 
@@ -163,8 +164,10 @@ export function createDefaultMediaLibrary(now = Date.now()): MediaLibraryState {
 
 export function normalizeMediaLibrary(raw?: Partial<MediaLibraryState> | null): MediaLibraryState {
   if (!raw) return createDefaultMediaLibrary();
-  const movies = Array.isArray(raw.movies) ? raw.movies : [];
-  const books = Array.isArray(raw.books) ? raw.books : [];
+  const deletedItems = deletedOf(raw);
+  const gone = new Set(deletedItems.map((x) => x.id));
+  const movies = (Array.isArray(raw.movies) ? raw.movies : []).filter((e) => !gone.has(e.id));
+  const books = (Array.isArray(raw.books) ? raw.books : []).filter((e) => !gone.has(e.id));
   const ids = (list: unknown, from: { id: string }[]) =>
     Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string' && from.some((e) => e.id === x)) : [];
   return {
@@ -175,8 +178,16 @@ export function normalizeMediaLibrary(raw?: Partial<MediaLibraryState> | null): 
     bestMovies: ids(raw.bestMovies, movies),
     collections: Array.isArray(raw.collections)
       ? raw.collections.filter((c) => c && typeof c.id === 'string').map((c) => ({ id: c.id, name: String(c.name ?? ''), ids: ids(c.ids, [...books, ...movies]) }))
-      : []
+      : [],
+    ...(deletedItems.length ? { deletedItems } : {})
   };
+}
+
+/** The valid tombstones of a library. */
+export function deletedOf(raw: Partial<MediaLibraryState>): MediaDeletedItem[] {
+  return Array.isArray(raw.deletedItems)
+    ? raw.deletedItems.filter((x) => x && typeof x.id === 'string' && typeof x.at === 'number')
+    : [];
 }
 
 export function updateMovieProgress(
@@ -276,7 +287,15 @@ export function unlinkEntries(lib: MediaLibraryState, a: string, b: string): voi
 }
 
 /** Delete a title and every link and ranking that points at it. Mutates the library. */
-export function removeEntry(lib: MediaLibraryState, id: string): void {
+/** Tombstones kept per vault; the oldest go first past this. */
+const MAX_DELETED = 500;
+
+export function removeEntry(lib: MediaLibraryState, id: string, now = Date.now()): void {
+  const gone = [...lib.movies, ...lib.books].find((x) => x.id === id) as CinemaEntry | BookEntry | undefined;
+  if (gone) {
+    const item: MediaDeletedItem = { id, at: now, ...(gone.linkedNotePath ? { path: gone.linkedNotePath } : {}) };
+    lib.deletedItems = [...(lib.deletedItems ?? []).filter((x) => x.id !== id), item].slice(-MAX_DELETED);
+  }
   lib.movies = lib.movies.filter((x) => x.id !== id);
   lib.books = lib.books.filter((x) => x.id !== id);
   for (const e of [...lib.movies, ...lib.books] as (CinemaEntry | BookEntry)[]) {

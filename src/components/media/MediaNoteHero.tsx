@@ -8,8 +8,7 @@ import type { JSX } from "solid-js";
 import { t } from "../../i18n";
 import { blobUrl } from "../../lib/attachments";
 import { backend } from "../../backend";
-import { findMediaEntry, media, openMediaNote } from "../../state/media";
-import { openView } from "../../state/views";
+import { findMediaEntry, media, openMediaEntry, openMediaNote } from "../../state/media";
 import { openNote } from "../../state/vault";
 import { noteTitle } from "../../lib/markdown";
 import { computeBookProgressPercent, computeSeriesProgressPercent, seasonPosition, yearText } from "../../core/mediaLibrary";
@@ -73,7 +72,7 @@ export function MediaNoteHero(props: { path: string }) {
                 <For each={related()}>{(r) => (
                   <button class="btn sm" title={t("media-related")} onClick={() => void openMediaNote(r.kind, r.e)}><KindIcon entry={r.e} /><span dir="auto">{r.e.title}</span></button>
                 )}</For>
-                <button class="btn sm" onClick={() => void openView("media")}><Library />{t("media-open-shelf")}</button>
+                <button class="btn sm" onClick={() => openMediaEntry(f().e.id)}><Library />{t("media-open-shelf")}</button>
               </div>
             </div>
           </aside>

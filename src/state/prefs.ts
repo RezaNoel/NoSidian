@@ -83,6 +83,8 @@ export interface Prefs {
   youtubeStyle: "player" | "card";
   /** The shelf card on top of book and film notes is folded to one line. */
   mediaHeroCollapsed: boolean;
+  /** The shelf part shown last (books or films), opened again next time. */
+  mediaShelfKind: "books" | "cinema";
   /** The first-run tutorial popup has been shown (or dismissed). */
   tutorialSeen: boolean;
   /** Buttons on the start page, in order (comma-separated ids). */
@@ -142,6 +144,7 @@ export const DEFAULT_PREFS: Prefs = {
   zettelFolder: "Zettelkasten",
   youtubeStyle: "player",
   mediaHeroCollapsed: false,
+  mediaShelfKind: "books",
   tutorialSeen: false,
   startButtons: "new-note,daily,switcher,palette,flashcards,focus",
 };
@@ -161,6 +164,7 @@ const ENUMS: Partial<Record<keyof Prefs, readonly string[]>> = {
   attachmentMode: ["copy", "move", "link"],
   pkmMethod: ["none", "para", "zettel", "gtd", "ace"],
   youtubeStyle: ["player", "card"],
+  mediaShelfKind: ["books", "cinema"],
 };
 
 /** Validate one stored value against the default's type and limits. */
