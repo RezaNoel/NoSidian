@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<style>#graph { display: flex; height: 100vh; }</style>
+<main id="graph"></main>
+<script type="module">
+import "../src/styles/tokens.css";
+import "../src/styles/base.css";
+import "../src/styles/app.css";
+import "../src/styles/features.css";
+import { createComponent } from "solid-js";
+import { render } from "solid-js/web";
+import { memoryBackend } from "../src/backend/memory";
+import { enterVault } from "../src/state/vault";
+import { initSettings } from "../src/state/settings";
+
+try {
+  const { files, variant } = await (await fetch("/__graph_fixture__")).json();
+  const { default: Graph } = variant === "before"
+    ? await import("../src/components/graph/GraphBenchmarkBaseline")
+    : await import("../src/components/graph/GraphView");
+  await initSettings();
+  const vault = await memoryBackend.createVault("", "Graph benchmark");
+  const paths = Object.keys(files).sort();
+  memoryBackend.scan = async () => ({
+    notes: paths.map((path) => ({ path, kind: "markdown", size: files[path].length, created: 0, modified: 0 })),
+    folders: [],
+  });
+  memoryBackend.readMany = async (batch) => Object.fromEntries(batch.map((path) => [path, files[path]]));
+  await enterVault(vault);
+
+  const root = document.querySelector("#graph");
+  const clear = CanvasRenderingContext2D.prototype.clearRect;
+  const frames = [];
+  let open, ready, lastFrame, zoomIssued = false, edges = 0;
+  let started;
+  CanvasRenderingContext2D.prototype.clearRect = function (...args) {
+    if (this.canvas.classList.contains("graph-canvas")) {
+      const now = performance.now();
+      open ??= now - started;
+      if (lastFrame !== undefined) frames.push(now - lastFrame);
+      lastFrame = now;
+      if (zoomIssued) ready ??= now - started;
+      queueMicrotask(() => {
+        const count = root.querySelector(".graph-status, .graph-bar > .muted")?.textContent;
+        const values = count?.match(/[\d,]+/g)?.map((n) => Number(n.replaceAll(",", ""))) ?? [];
+        if (!zoomIssued && values[0] >= paths.length && values[1] > 0) {
+          edges = values[1];
+          root.querySelector(".graph-zoom button").click();
+          zoomIssued = true;
+        }
+        if (ready !== undefined && frames.length >= 31) {
+          const sorted = frames.slice(0, 31).sort((a, b) => a - b);
+          window.graphBenchmark = { open, ready, edges, frame: sorted[Math.ceil(sorted.length * 0.95) - 1] };
+        }
+      });
+    }
+    return clear.apply(this, args);
+  };
+  started = performance.now();
+  render(() => createComponent(Graph, {}), root);
+} catch (error) {
+  window.graphBenchmarkError = String(error?.stack ?? error);
+}
+</script>

@@ -13,12 +13,12 @@ function noteLinkKey(target: string): string {
 }
 
 export function resolveNoteByLink(notes: Note[], target: string): Note | undefined {
-  const clean = noteLinkKey(target);
+  const clean = target.split('#')[0].split('|')[0].trim().replace(/\.md$/i, '');
   if (!clean) return undefined;
   return notes.find(
     n =>
-      n.path.replace(/\.md$/i, '').toLowerCase() === clean ||
-      noteBaseName(n.path).toLowerCase() === clean
+      n.path.replace(/\.md$/i, '').toLowerCase() === clean.toLowerCase() ||
+      noteBaseName(n.path).toLowerCase() === clean.toLowerCase()
   );
 }
 
