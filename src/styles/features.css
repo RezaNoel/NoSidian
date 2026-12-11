@@ -849,6 +849,67 @@ svg.filled { fill: currentColor; }
 .music-dock.k-deezer .music-dock-frame { block-size: 152px; background: transparent; }
 /* Smaller, but still loaded so the music keeps playing. */
 .music-dock.small .music-dock-frame { block-size: 0; opacity: 0; }
+.music-dock:has(~ .music-overlay:not([hidden])) { inset-block-end: calc(env(safe-area-inset-bottom, 0px) + 80px); }
+
+.music-overlay {
+  position: fixed;
+  z-index: 96;
+  inset-block-end: calc(env(safe-area-inset-bottom, 0px) + 40px);
+  inset-inline-end: 16px;
+  display: flex;
+  align-items: center;
+  inline-size: fit-content;
+  max-inline-size: min(360px, calc(100vw - 32px));
+  padding: 2px 4px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+}
+.music-overlay[hidden] { display: none; }
+@media (max-width: 767px) {
+  html:not([data-desktop]) .music-overlay {
+    inset-block-end: calc(var(--mobile-nav-height) + var(--safe-bottom) + 8px);
+  }
+  html:not([data-desktop]) .music-dock:has(~ .music-overlay:not([hidden])) {
+    inset-block-end: calc(var(--mobile-nav-height) + var(--safe-bottom) + 48px);
+  }
+}
+.music-overlay-track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  min-block-size: 32px;
+  padding-inline: 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.music-overlay-track:hover { background: var(--hover); }
+.music-overlay-track span { font-size: 0.82em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-overlay-track svg { inline-size: 13px; flex: none; color: var(--text-secondary); }
+.music-wave { inline-size: 32px; block-size: 20px; display: block; flex: none; color: var(--accent); }
+.amb-popover.behind-music { visibility: hidden; }
+html body .modal-scrim:has(> .music-fullscreen) { padding: 0; }
+.modal.music-fullscreen {
+  inline-size: 100%;
+  block-size: 100%;
+  max-block-size: 100dvh;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  border: 0;
+  border-radius: 0;
+}
+.music-fullscreen > .modal-title { padding-inline-end: 36px; }
+.music-fullscreen .mus { max-inline-size: 780px; margin-inline: auto; }
+.music-fullscreen .mus-now-text strong { white-space: normal; overflow-wrap: anywhere; }
+.music-fullscreen .music-wave-large {
+  inline-size: 100%;
+  block-size: clamp(110px, 43dvh, 440px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: radial-gradient(ellipse at 50% 50%, var(--accent-soft), transparent 75%);
+}
 
 /* Flashcards, review 3 */
 .flashcards .page-head { flex-wrap: wrap; }
@@ -2487,7 +2548,7 @@ html:not([data-desktop]) .mus-keys { display: none; }
 .mus-list li:hover .mus-grip { opacity: 1; }
 .mus-grip svg { inline-size: 14px; block-size: 14px; }
 .mus-row { flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 10px; padding: 7px 6px; border: 0; background: transparent; color: var(--text-primary); text-align: start; cursor: pointer; font: inherit; font-size: 0.88em; }
-.mus-n { inline-size: 18px; flex: none; text-align: center; color: var(--text-muted); font-size: 0.85em; font-variant-numeric: tabular-nums; display: inline-flex; justify-content: center; }
+.mus-n { inline-size: 18px; flex: none; display: inline-flex; justify-content: center; }
 .mus-name { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mus-list li.on .mus-name { color: var(--accent); font-weight: 600; }
 .mus-kind svg { inline-size: 13px; block-size: 13px; color: var(--text-muted); }

@@ -2904,6 +2904,9 @@ export interface MessageArgs {
   "music-previous": undefined;
   "music-autoplay": undefined;
   "music-key-play": undefined;
+  "music-fullscreen": undefined;
+  "music-hide-overlay": undefined;
+  "music-overlay-setting": undefined;
   "music-repeat-all": undefined;
   "music-repeat-one": undefined;
   "music-repeat-off": undefined;
@@ -6009,6 +6012,9 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "music-previous",
   "music-autoplay",
   "music-key-play",
+  "music-fullscreen",
+  "music-hide-overlay",
+  "music-overlay-setting",
   "music-repeat-all",
   "music-repeat-one",
   "music-repeat-off",

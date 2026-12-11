@@ -387,6 +387,7 @@ export const ENTRIES: Entry[] = [
   ), { tags: "size spacing compact small big font" }),
   e("appearance", LayoutPanelLeft, ["focus-profile", "focus-clean-minimal", "focus-deep-writing", "focus-review-quiz", "focus-full-studio", "focus-layout-hint", "focus-parts"], () => <FocusLayouts />, { tags: "layout panels sidebars workspace minimal focus writing review studio custom pet format bar ribbon status", wide: true }),
   e("appearance", Sparkles, ["field-ambient-mesh"], () => <Toggle label={t("field-ambient-mesh")} checked={settings.appearance.ambientMesh} onChange={(v) => updateSettings((c) => { c.appearance.ambientMesh = v; })} />, { tags: "background glow animation" }),
+  e("appearance", Sparkles, ["music-overlay-setting"], () => <Toggle label={t("music-overlay-setting")} checked={pref("musicOverlay")} onChange={(v) => setPref("musicOverlay", v)} />, { tags: "music ambience player overlay" }),
   e("appearance", LayoutGrid, ["start-buttons", "start-buttons-hint"], () => <StartButtonsPicker />, { tags: "start page empty buttons shortcuts home new tab" }),
   e("appearance", PanelTop, ["shell-status-bar-label"], () => <Toggle label={t("shell-status-bar-label")} checked={profile.panels.statusBar} onChange={(v) => updateProfile((p) => { p.panels.statusBar = v; })} />, { tags: "footer bottom bar words count" }),
   e("appearance", Image, ["banner-title"], () => (

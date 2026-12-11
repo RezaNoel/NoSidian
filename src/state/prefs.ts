@@ -9,6 +9,7 @@ export type StartupScreen = "last" | "empty" | "daily" | "dashboard";
 export type DefaultMode = "editor" | "split" | "reader" | "mindmap" | "kanban";
 
 export interface Prefs {
+  musicOverlay: boolean;
   startup: StartupScreen;
   editorDefaultMode: DefaultMode;
   readableLine: boolean;
@@ -90,6 +91,7 @@ export interface Prefs {
 }
 
 export const DEFAULT_PREFS: Prefs = {
+  musicOverlay: true,
   startup: "last",
   editorDefaultMode: "split",
   readableLine: true,
