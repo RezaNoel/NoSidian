@@ -480,6 +480,60 @@ pub async fn page_fetch(url: String) -> CmdResult<(String, String)> {
     .map_err(internal)?
 }
 
+/// Hosts `translate_fetch` will call: the translation services in core/translate.ts.
+const TRANSLATE_HOSTS: [&str; 4] = ["translate.googleapis.com", "translation.googleapis.com", "api-free.deepl.com", "api.deepl.com"];
+
+fn translate_host_ok(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://") else { return false };
+    let host = rest.split(['/', '?']).next().unwrap_or("");
+    TRANSLATE_HOSTS.contains(&host)
+}
+
+/// One request to a translation service (GET, or POST with a JSON body and an
+/// optional Authorization header) for flashcards made from selected text.
+/// DeepL sends no CORS headers, so the page can't call it itself. Only the
+/// known translation hosts are allowed. A service error comes back as
+/// "status: body" so the page can show why.
+#[tauri::command]
+pub async fn translate_fetch(url: String, body: Option<String>, auth: Option<String>) -> CmdResult<String> {
+    if !translate_host_ok(&url) {
+        return Err(CommandError { code: "invalid-path", detail: url });
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let req = ureq::request(if body.is_some() { "POST" } else { "GET" }, &url)
+            .set("User-Agent", "Mozilla/5.0 (compatible; NoSidian)")
+            .timeout(std::time::Duration::from_secs(15));
+        let req = match &auth { Some(a) => req.set("Authorization", a), None => req };
+        let res = match &body {
+            Some(b) => req.set("Content-Type", "application/json").send_string(b),
+            None => req.call(),
+        };
+        match res {
+            Ok(r) => r.into_string().map_err(internal),
+            Err(ureq::Error::Status(code, r)) => {
+                let text = r.into_string().unwrap_or_default();
+                Err(internal(format!("{code}: {}", text.chars().take(300).collect::<String>())))
+            }
+            Err(e) => Err(internal(e)),
+        }
+    })
+    .await
+    .map_err(internal)?
+}
+
+#[cfg(test)]
+mod translate_tests {
+    use super::translate_host_ok;
+    #[test]
+    fn only_translation_hosts() {
+        assert!(translate_host_ok("https://translate.googleapis.com/translate_a/single?q=x"));
+        assert!(translate_host_ok("https://api-free.deepl.com/v2/translate"));
+        assert!(!translate_host_ok("http://api.deepl.com/v2/translate"));
+        assert!(!translate_host_ok("https://api.deepl.com.evil.example/v2"));
+        assert!(!translate_host_ok("https://evil.example/?h=translate.googleapis.com"));
+    }
+}
+
 /// Write a generated image to the app's cache so the system share sheet can send it.
 #[tauri::command]
 pub fn share_temp_file(app: tauri::AppHandle, name: String, data: String) -> CmdResult<String> {

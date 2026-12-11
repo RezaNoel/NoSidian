@@ -3099,6 +3099,35 @@ export interface MessageArgs {
   "hw-pick-card": undefined;
   "hw-pick-note": undefined;
   "hw-search-notes": undefined;
+  "cal-mode": undefined;
+  "cal-mode-auto": undefined;
+  "cal-mode-persian": undefined;
+  "cal-mode-gregorian": undefined;
+  "cal-mode-persian-gregorian": undefined;
+  "cal-mode-gregorian-persian": undefined;
+  "cal-mode-example": { date: string | number };
+  "selcard-command": undefined;
+  "selcard-add": undefined;
+  "selcard-title": undefined;
+  "selcard-translate": undefined;
+  "selcard-translating": undefined;
+  "selcard-translate-failed": { detail: string | number };
+  "selcard-setup-translate": undefined;
+  "selcard-settings": undefined;
+  "selcard-button": undefined;
+  "selcard-button-hint": undefined;
+  "selcard-provider": undefined;
+  "selcard-provider-off": undefined;
+  "selcard-provider-google": undefined;
+  "selcard-provider-google-cloud": undefined;
+  "selcard-provider-deepl": undefined;
+  "selcard-provider-google-hint": undefined;
+  "selcard-provider-google-cloud-hint": undefined;
+  "selcard-provider-deepl-hint": undefined;
+  "selcard-key": undefined;
+  "selcard-target": undefined;
+  "selcard-target-app": undefined;
+  "selcard-auto": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -6201,5 +6230,34 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "hw-tasks",
   "hw-pick-card",
   "hw-pick-note",
-  "hw-search-notes"
+  "hw-search-notes",
+  "cal-mode",
+  "cal-mode-auto",
+  "cal-mode-persian",
+  "cal-mode-gregorian",
+  "cal-mode-persian-gregorian",
+  "cal-mode-gregorian-persian",
+  "cal-mode-example",
+  "selcard-command",
+  "selcard-add",
+  "selcard-title",
+  "selcard-translate",
+  "selcard-translating",
+  "selcard-translate-failed",
+  "selcard-setup-translate",
+  "selcard-settings",
+  "selcard-button",
+  "selcard-button-hint",
+  "selcard-provider",
+  "selcard-provider-off",
+  "selcard-provider-google",
+  "selcard-provider-google-cloud",
+  "selcard-provider-deepl",
+  "selcard-provider-google-hint",
+  "selcard-provider-google-cloud-hint",
+  "selcard-provider-deepl-hint",
+  "selcard-key",
+  "selcard-target",
+  "selcard-target-app",
+  "selcard-auto"
 ];

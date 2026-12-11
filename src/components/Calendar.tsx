@@ -1,7 +1,8 @@
 // Calendar panel: month grid with small symbols on days that stand out
 // (birthday, important dates, deadlines, scheduled tasks, Google events,
 // review and focus days, daily notes) and the focused day's agenda below.
-// Uses the Persian (Jalali) calendar when the UI language is Persian. Arrow
+// Uses the calendar picked in Settings (Jalali, Gregorian or both side by
+// side; by default Jalali when the UI language is Persian). Arrow
 // keys move between days; Enter opens or creates that day's note.
 import { For, Show, createMemo, createSignal } from "solid-js";
 import { Brain, CalendarDays, Cake, ChevronLeft, ChevronRight, Clock, FileText, Flag, ListChecks, ListPlus, Plus, Star, Timer } from "lucide-solid";
@@ -10,7 +11,7 @@ import { addEventToTasks, addGoogleEvent, googleStatus } from "../state/google";
 import { projectState } from "../state/projects";
 import { askText, toast } from "../state/ui";
 import { locale, t } from "../i18n";
-import { calendarFor, intlLocale, monthGrid, monthOf, sameDay, shiftMonth, weekStartFor, type MonthRef } from "../lib/dates";
+import { calendarFor, daysOf, dualDate, intlLocale, monthGrid, monthOf, sameDay, secondDayLabel, secondMonthTitle, shiftMonth, weekStartFor, type MonthRef } from "../lib/dates";
 import { openDailyNote } from "../state/daily";
 import { dayMenu } from "./itemMenus";
 import { isMobile, setDrawer } from "../state/ui";
@@ -48,6 +49,7 @@ export function CalendarPanel() {
     const mid = weeks().flat().find((d) => d)!;
     return new Intl.DateTimeFormat(intlLocale(locale()), { month: "long", year: "numeric" }).format(mid);
   });
+  const title2 = createMemo(() => secondMonthTitle(daysOf(month()), locale()));
   const weekdays = createMemo(() => {
     const fmt = new Intl.DateTimeFormat(locale(), { weekday: "narrow" });
     const long = new Intl.DateTimeFormat(locale(), { weekday: "long" });
@@ -58,7 +60,7 @@ export function CalendarPanel() {
     });
   });
   const dayNum = createMemo(() => new Intl.DateTimeFormat(intlLocale(locale()), { day: "numeric" }));
-  const fullDate = createMemo(() => new Intl.DateTimeFormat(intlLocale(locale()), { dateStyle: "full" }));
+  const fullDate = () => ({ format: (d: Date) => dualDate(d, locale()) });
 
   const move = (by: number) => {
     setShown(shiftMonth(month(), by));
@@ -99,7 +101,7 @@ export function CalendarPanel() {
   return (
     <div class="panel calendar">
       <div class="panel-head cal-head">
-        <h2 class="section-title" aria-live="polite">{title()}</h2>
+        <h2 class="section-title cal-title" aria-live="polite">{title()}<Show when={title2()}><span class="cal-title2">{title2()}</span></Show></h2>
         <div class="cal-nav">
           <button class="icon-btn" title={t("calendar-prev")} aria-label={t("calendar-prev")} onClick={() => move(-1)}><ChevronLeft class="flip-rtl" /></button>
           <button class="btn sm" onClick={goToday}>{t("calendar-today")}</button>
@@ -136,6 +138,7 @@ export function CalendarPanel() {
                               onContextMenu={(e) => { setFocus(day()); dayMenu(e, day()); }}
                             >
                               <span class="cal-num">{dayNum().format(day())}</span>
+                              <Show when={secondDayLabel(day(), locale())}>{(n) => <span class="cal-num2" aria-hidden="true">{n()}</span>}</Show>
                               <DayMarks marks={marks()} />
                             </button>
                           );

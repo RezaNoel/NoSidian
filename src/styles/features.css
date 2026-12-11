@@ -2591,3 +2591,17 @@ html:not([data-desktop]) .mus-keys { display: none; }
 .modal.bm-details .modal-close { z-index: 2; background: rgb(var(--l1) / 0.8); }
 .bm-hero.k-file .bm-thumb, .bm-hero.k-image .bm-thumb { object-fit: contain; }
 .modal.media-detail .modal-close { z-index: 2; }
+
+/* ---------- Flashcards from selected text ---------- */
+.sel-card-chip {
+  position: fixed; z-index: 900; display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px; border: 1px solid var(--border-strong); border-radius: 999px;
+  background: var(--bg-elevated, var(--bg-primary)); color: var(--text-primary);
+  font: inherit; font-size: 0.8em; white-space: nowrap; cursor: pointer;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+}
+.sel-card-chip:hover { border-color: var(--accent-border); color: var(--accent); }
+.sel-card-chip:focus-visible { box-shadow: var(--focus-ring); outline: none; }
+.sel-card-chip svg { inline-size: 14px; block-size: 14px; color: var(--accent); }
+.sel-card-back-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.sel-card-dialog .hint.error { color: #d9534f; margin: 0; }

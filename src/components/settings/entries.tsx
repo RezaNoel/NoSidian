@@ -38,6 +38,7 @@ import { Toggle, changeLanguage, changeTheme } from "../controls";
 import { CssSettings, SnippetSettings, McpSettings, PetSettings, PluginSettings, PrefToggle, ShellSettings, VaultTools } from "./advanced";
 import { Hotkeys } from "./hotkeys";
 import { CalendarSettings } from "./calendar";
+import { SelectionCardSettings } from "./translate";
 import { UpdateSettings } from "../UpdateBanner";
 import { SyncSettings } from "./sync";
 import { GUIDE } from "../../core/guide";
@@ -431,6 +432,7 @@ export const ENTRIES: Entry[] = [
       <PrefToggle k="autopairMarkdown" label={t("pref-autopair-md")} />
     </>
   ), { tags: "brackets quotes close pair wrap" }),
+  e("editor", Languages, ["selcard-settings", "selcard-button", "selcard-provider", "selcard-key", "selcard-target"], () => <SelectionCardSettings />, { tags: "flashcard card selection select word phrase translate translation google deepl key vocabulary ترجمه فلشکارت", wide: true }),
   e("editor", SpellCheck, ["editor-spellcheck"], () => <Toggle label={t("editor-spellcheck")} checked={pref("spellcheck")} onChange={(v) => setPref("spellcheck", v)} />, { tags: "spelling typo check" }),
   e("editor", SquareRadical, ["editor-strict-breaks"], () => <Toggle label={t("editor-strict-breaks")} checked={pref("strictBreaks")} onChange={(v) => setPref("strictBreaks", v)} />, { tags: "line break newline markdown" }),
   e("editor", Keyboard, ["editor-tab-size"], () => (
@@ -524,7 +526,7 @@ export const ENTRIES: Entry[] = [
   e("features", Blocks, [...(Object.values(MODULE_LABEL) as MessageKey[]), ...FEATURES.map((f) => `module-desc-${f.id}` as MessageKey), "feature-search"], () => <FeatureList />, { tags: "modules features enable disable turn on off tools search filter sort group", wide: true }),
 
   // Calendar
-  e("calendar", CalendarDays, ["cal-show", "cal-google"], () => <CalendarSettings />, { tags: "calendar google events tasks markers sync", wide: true }),
+  e("calendar", CalendarDays, ["cal-mode", "cal-show", "cal-google"], () => <CalendarSettings />, { tags: "calendar jalali persian shamsi solar hijri gregorian both شمسی میلادی تقویم google events tasks markers sync", wide: true }),
   e("sync", undefined, ["sync-provider", "sync-drive", "sync-webdav"], () => <SyncSettings />, { tags: "sync google drive webdav nextcloud cloud backup devices phone computer همگام سازی", wide: true }),
 
   // Companion

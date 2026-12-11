@@ -94,6 +94,7 @@ export const COMMANDS: Command[] = [
   { id: "open-dashboard", label: "view-dashboard", defaultKey: "Mod+Shift+H", run: () => void openView("dashboard") },
   { id: "open-graph", label: "view-graph", defaultKey: "Mod+G", run: () => void openView("graph") },
   { id: "open-flashcards", label: "view-flashcards", defaultKey: "Mod+Shift+R", run: () => void openView("flashcards") },
+  { id: "card-from-selection", label: "selcard-command", defaultKey: "Mod+Shift+L", when: () => moduleOn("flashcards"), run: () => void import("../components/flashcards/SelectionCard").then((m) => m.openSelectionCard()) },
   { id: "open-projects", label: "view-projects", defaultKey: "Mod+Shift+P", run: () => void openView("projects") },
   { id: "open-media", label: "view-media", run: () => void openView("media") },
   { id: "open-people", label: "view-people", run: () => void openView("people") },
