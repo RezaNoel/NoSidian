@@ -1,7 +1,7 @@
 name: Graph performance
 on:
   push:
-    branches: [preview/graph-view]
+    branches: [main, preview/graph-view]
   workflow_dispatch:
 
 permissions:
