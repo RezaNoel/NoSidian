@@ -87,6 +87,18 @@ export interface Prefs {
   tutorialSeen: boolean;
   /** Buttons on the start page, in order (comma-separated ids). */
   startButtons: string;
+  /** Calendar shown in calendars and date pickers, apart from the app language (see lib/dates.ts CalendarMode). */
+  calendarMode: string;
+  /** A small "add to flashcards" button appears next to selected text anywhere in the app. */
+  selectionCardButton: boolean;
+  /** Translation service for new cards from selected text: off, Google (free), Google Cloud (key) or DeepL (key). */
+  translateProvider: string;
+  /** API key for Google Cloud Translation or DeepL (stored only in this device's settings). */
+  translateKey: string;
+  /** Language to translate into ("" = the app language). */
+  translateTarget: string;
+  /** Fill the back of the card with the translation as soon as the dialog opens. */
+  translateAuto: boolean;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -144,6 +156,12 @@ export const DEFAULT_PREFS: Prefs = {
   mediaHeroCollapsed: false,
   tutorialSeen: false,
   startButtons: "new-note,daily,switcher,palette,flashcards,focus",
+  calendarMode: "auto",
+  selectionCardButton: true,
+  translateProvider: "off",
+  translateKey: "",
+  translateTarget: "",
+  translateAuto: true,
 };
 
 const LIMITS: Partial<Record<keyof Prefs, [number, number]>> = {
@@ -161,6 +179,8 @@ const ENUMS: Partial<Record<keyof Prefs, readonly string[]>> = {
   attachmentMode: ["copy", "move", "link"],
   pkmMethod: ["none", "para", "zettel", "gtd", "ace"],
   youtubeStyle: ["player", "card"],
+  calendarMode: ["auto", "persian", "gregorian", "persian+gregorian", "gregorian+persian"],
+  translateProvider: ["off", "google", "google-cloud", "deepl"],
 };
 
 /** Validate one stored value against the default's type and limits. */

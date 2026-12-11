@@ -112,6 +112,7 @@ html[data-activity="away"] .med-ring.breathing .med-breath { animation-play-stat
 .mood-editor .wb-field { margin-block-end: 12px; }
 .mood-cal { margin-block-end: 12px; }
 .mood-cal-title { text-align: center; font-size: 0.95em; }
+.mood-cal-title2 { display: block; }
 .mood-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .mood-cal-wd { text-align: center; padding-block: 2px; }
 .mood-cal-day {

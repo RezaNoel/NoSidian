@@ -74,6 +74,8 @@ export interface VaultBackend {
   streamResolve(url: string): Promise<string | null>;
   /** A web page's HTML and final address, or null when it cannot be read. */
   fetchPage(url: string): Promise<{ url: string; html: string } | null>;
+  /** Send a translation request (see core/translate.ts) and return the answer's text; rejects with the service's error. */
+  translateFetch(req: { url: string; body?: string; auth?: string }): Promise<string>;
   /** Title and channel of a YouTube video, or null when offline. */
   youtubeInfo(id: string): Promise<{ title: string; author: string } | null>;
   /** Ask where to save and write text there. Returns false if cancelled. */
@@ -165,6 +167,7 @@ const tauriBackend: VaultBackend = {
   openUrl: (url) => invoke("plugin:opener|open_url", { url }),
   streamResolve: (url) => invoke<string | null>("stream_resolve", { url }).catch(() => null),
   fetchPage: (url) => invoke<[string, string]>("page_fetch", { url }).then(([at, html]) => ({ url: at, html })).catch(() => null),
+  translateFetch: (req) => invoke<string>("translate_fetch", { url: req.url, body: req.body ?? null, auth: req.auth ?? null }),
   async youtubeInfo(id) {
     try {
       const j = JSON.parse(await invoke<string>("youtube_info", { id })) as { title?: string; author_name?: string };

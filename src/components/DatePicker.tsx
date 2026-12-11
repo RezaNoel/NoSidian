@@ -5,7 +5,7 @@ import { For, Show, createMemo, createSignal, onCleanup, onMount } from "solid-j
 import { Portal } from "solid-js/web";
 import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-solid";
 import { locale, t } from "../i18n";
-import { calendarFor, daysOf, intlLocale, isoDate, monthGrid, monthOf, sameDay, shiftMonth, weekStartFor, type MonthRef } from "../lib/dates";
+import { calendarFor, daysOf, dualDate, intlLocale, isoDate, monthGrid, monthOf, sameDay, secondDayLabel, secondMonthTitle, shiftMonth, weekStartFor, type MonthRef } from "../lib/dates";
 
 const parse = (v: string): Date | null => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
@@ -85,7 +85,8 @@ function DatePopover(props: { anchor: HTMLElement; value: string; noYear?: boole
     });
   });
   const dayNum = createMemo(() => new Intl.DateTimeFormat(intlLocale(locale()), { day: "numeric" }));
-  const full = createMemo(() => new Intl.DateTimeFormat(intlLocale(locale()), { dateStyle: "full" }));
+  const full = () => ({ format: (d: Date) => dualDate(d, locale()) });
+  const title2 = createMemo(() => secondMonthTitle(daysOf(month()), locale()));
   const selected = () => parse(props.value);
 
   // Place below the field, or above when there is no room; keep inside the window.
@@ -174,6 +175,7 @@ function DatePopover(props: { anchor: HTMLElement; value: string; noYear?: boole
           </div>
           <button type="button" class="icon-btn" aria-label={t("calendar-next")} title={t("calendar-next")} onClick={() => step(1)}><ChevronRight class="flip-rtl" /></button>
         </div>
+        <Show when={view() === "days" && title2()}><div class="date-pop-title2 muted xs">{title2()}</div></Show>
         <Show when={view() === "days"}>
         <table ref={grid} class="cal-grid date-grid" role="grid" aria-label={title()}>
           <thead><tr><For each={weekdays()}>{(w) => <th scope="col" abbr={w.long}>{w.short}</th>}</For></tr></thead>
@@ -194,7 +196,7 @@ function DatePopover(props: { anchor: HTMLElement; value: string; noYear?: boole
                               aria-label={full().format(day())}
                               aria-pressed={!!selected() && sameDay(day(), selected()!)}
                               onClick={() => props.onPick(isoDate(day()))}
-                            >{dayNum().format(day())}</button>
+                            >{dayNum().format(day())}<Show when={secondDayLabel(day(), locale())}>{(n) => <span class="cal-num2" aria-hidden="true">{n()}</span>}</Show></button>
                           )}
                         </Show>
                       </td>

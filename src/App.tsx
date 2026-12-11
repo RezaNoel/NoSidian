@@ -36,6 +36,8 @@ import { promptNewFolder, promptNewNote } from "./components/FileTree";
 import { bindPrompts, installHotkeys } from "./state/commands";
 import { installHistoryButtons } from "./state/history";
 import { applyPrefsToDocument, pref } from "./state/prefs";
+import { setCalendarMode } from "./lib/dates";
+import { SelectionCards } from "./components/flashcards/SelectionCard";
 const TutorialWelcome = lazy(() => import("./components/settings/learn").then((m) => ({ default: m.TutorialWelcome })));
 import { enabledModules } from "./state/modules";
 import { Lightbox, SlidesOverlay } from "./components/Overlays";
@@ -57,6 +59,7 @@ export function App() {
   const [phase, setPhase] = createSignal<Phase>("loading");
 
   createEffect(() => applyPrefsToDocument());
+  createEffect(() => setCalendarMode(pref("calendarMode")));
   onCleanup(installHotkeys());
   onCleanup(installHistoryButtons());
   installContextMenuGuard();
@@ -169,6 +172,7 @@ export function App() {
         <MusicDock />
         <ZenOverlay />
         <SlidesOverlay />
+        <Show when={mods().has("flashcards")}><SelectionCards /></Show>
         <Show when={mods().has("integrated-terminal") && terminalOpen()}><TerminalDrawer /></Show>
         <Show when={mods().has("companion-pet") && settings.petEnabled}>
           <PetCompanion />

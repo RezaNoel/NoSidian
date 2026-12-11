@@ -5,7 +5,7 @@ import { Dynamic } from "solid-js/web";
 import { Angry, Bell, ChevronLeft, ChevronRight, Frown, Laugh, Meh, Plus, Smile, Trash2 } from "lucide-solid";
 import { addDays, dayKey, keyDate, summarizeMood, type MoodLevel } from "../../core/wellbeing";
 import { locale, t, type MessageKey } from "../../i18n";
-import { intlLocale, monthGrid, monthOf, shiftMonth, calendarFor, weekStartFor, type MonthRef } from "../../lib/dates";
+import { daysOf, intlLocale, monthGrid, monthOf, shiftMonth, calendarFor, secondMonthTitle, weekStartFor, type MonthRef } from "../../lib/dates";
 import { FEELINGS, REASONS, addCustom, deleteMood, isBuiltinFeeling, isBuiltinReason, mood, removeCustom, saveMood } from "../../state/mood";
 import { ensureNotifyPermission } from "../../state/reminders";
 import { askConfirm, askText } from "../../state/ui";
@@ -98,7 +98,7 @@ function MonthCalendar(props: { selected: string; onPick: (k: string) => void })
     <div class="mood-cal">
       <div class="wb-section-head">
         <button class="icon-btn" aria-label={t("wb-prev-month")} onClick={() => setMonth(shiftMonth(m(), -1))}><ChevronLeft class="flip-rtl" /></button>
-        <strong class="wb-grow mood-cal-title">{fmtTitle().format(mid())}</strong>
+        <strong class="wb-grow mood-cal-title">{fmtTitle().format(mid())}<Show when={secondMonthTitle(daysOf(m()), locale())}>{(s) => <span class="cal-title2 mood-cal-title2">{s()}</span>}</Show></strong>
         <button class="icon-btn" aria-label={t("wb-next-month")} onClick={() => setMonth(shiftMonth(m(), 1))}><ChevronRight class="flip-rtl" /></button>
       </div>
       <div class="mood-cal-grid" role="grid">

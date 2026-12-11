@@ -509,6 +509,7 @@ export const cloudBackend: VaultBackend = {
   },
   async openUrl(url) { window.open(url, "_blank", "noopener"); },
   fetchPage: (url) => memoryBackend.fetchPage(url),
+  translateFetch: (req) => memoryBackend.translateFetch(req),
   streamResolve: (url) => memoryBackend.streamResolve(url),
   async youtubeInfo(id: string) {
     try {

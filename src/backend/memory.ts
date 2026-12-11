@@ -234,6 +234,15 @@ export const memoryBackend: VaultBackend = {
   },
   async openExternalFile() {},
   async openUrl(url) { window.open(url, "_blank", "noopener"); },
+  async translateFetch(req) {
+    // Google's endpoints send CORS headers; DeepL does not, so it only works in the desktop and phone apps.
+    const res = await fetch(req.url, req.body
+      ? { method: "POST", body: req.body, headers: { "Content-Type": "application/json", ...(req.auth ? { Authorization: req.auth } : {}) } }
+      : undefined);
+    const text = await res.text();
+    if (!res.ok) throw new Error(`${res.status} ${text.slice(0, 200)}`);
+    return text;
+  },
   async fetchPage(url) {
     // Most sites send no CORS headers, so this works only for a few.
     try {

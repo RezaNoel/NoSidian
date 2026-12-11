@@ -1,6 +1,8 @@
 // Calendar helpers: Gregorian/Jalali (Solar Hijri) conversion, month grids
 // and daily-note file names. Daily-note names always use Gregorian dates so a
-// vault stays portable; only the calendar display follows the UI language.
+// vault stays portable; only the calendar display follows the calendar
+// setting (by default the UI language).
+import { createSignal } from "solid-js";
 
 const div = (a: number, b: number) => Math.trunc(a / b);
 const mod = (a: number, b: number) => a - Math.trunc(a / b) * b;
@@ -85,7 +87,34 @@ export function jalaliMonthLength(jy: number, jm: number): number {
 
 export type CalendarKind = "gregorian" | "persian";
 
-export const calendarFor = (lang: string): CalendarKind => (lang === "fa" ? "persian" : "gregorian");
+/**
+ * Which calendar the app shows, picked in Settings › Calendar apart from the
+ * app language: "auto" follows the language (Persian for fa), the others fix
+ * one calendar, and the "+" ones show the second calendar's day numbers and
+ * month names beside the first.
+ */
+export type CalendarMode = "auto" | "persian" | "gregorian" | "persian+gregorian" | "gregorian+persian";
+export const CALENDAR_MODES: readonly CalendarMode[] = ["auto", "persian", "gregorian", "persian+gregorian", "gregorian+persian"];
+
+// Set from the prefs by the app (see App.tsx); a signal so every calendar redraws.
+const [calendarMode, setCalendarModeSignal] = createSignal<CalendarMode>("auto");
+export { calendarMode };
+export function setCalendarMode(mode: string): void {
+  setCalendarModeSignal((CALENDAR_MODES as readonly string[]).includes(mode) ? (mode as CalendarMode) : "auto");
+}
+
+/** The main calendar for this language under the current mode. */
+export function calendarFor(lang: string, mode: CalendarMode = calendarMode()): CalendarKind {
+  if (mode === "auto") return lang === "fa" ? "persian" : "gregorian";
+  return mode.startsWith("persian") ? "persian" : "gregorian";
+}
+
+/** The calendar shown beside the main one, or null when only one is shown. */
+export function secondCalendar(mode: CalendarMode = calendarMode()): CalendarKind | null {
+  if (mode === "persian+gregorian") return "gregorian";
+  if (mode === "gregorian+persian") return "persian";
+  return null;
+}
 
 /** First day of the week: 0 = Sunday, 1 = Monday, 6 = Saturday. */
 export function weekStartFor(lang: string): number {
@@ -215,7 +244,41 @@ export function isoDate(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** Intl locale tag that renders the display calendar (Persian months for fa). */
-export function intlLocale(lang: string): string {
-  return calendarFor(lang) === "persian" ? `${lang}-u-ca-persian` : lang;
+/** Intl locale tag that renders a calendar (the main display calendar by default). */
+export function intlLocale(lang: string, kind: CalendarKind = calendarFor(lang)): string {
+  // Spell Gregorian out too: some languages (fa) default to their own calendar.
+  return `${lang}-u-ca-${kind === "persian" ? "persian" : "gregory"}`;
+}
+
+/** Day number in the second calendar, for the small figure in calendar cells ("" when off). */
+export function secondDayLabel(date: Date, lang: string, mode: CalendarMode = calendarMode()): string {
+  const k = secondCalendar(mode);
+  if (!k) return "";
+  try { return new Intl.DateTimeFormat(intlLocale(lang, k), { day: "numeric" }).format(date); } catch { return ""; }
+}
+
+/**
+ * The second calendar's months covered by a month of the main one, for the
+ * calendar title: "Nov – Dec 2026" beside "Azar 1405" ("" when off).
+ */
+export function secondMonthTitle(days: Date[], lang: string, mode: CalendarMode = calendarMode()): string {
+  const k = secondCalendar(mode);
+  if (!k || !days.length) return "";
+  try {
+    const first = days[0], last = days[days.length - 1];
+    const loc = intlLocale(lang, k);
+    const mo = new Intl.DateTimeFormat(loc, { month: "short" });
+    const yr = new Intl.DateTimeFormat(loc, { year: "numeric" });
+    const a = mo.format(first), b = mo.format(last), ya = yr.format(first), yb = yr.format(last);
+    if (a === b) return `${a} ${ya}`;
+    return ya === yb ? `${a} – ${b} ${yb}` : `${a} ${ya} – ${b} ${yb}`;
+  } catch { return ""; }
+}
+
+/** A full date in the main calendar, followed by the second calendar's date when both are shown. */
+export function dualDate(date: Date, lang: string, opts: Intl.DateTimeFormatOptions = { dateStyle: "full" }, mode: CalendarMode = calendarMode()): string {
+  const main = new Intl.DateTimeFormat(intlLocale(lang, calendarFor(lang, mode)), opts).format(date);
+  const k = secondCalendar(mode);
+  if (!k) return main;
+  try { return `${main} · ${new Intl.DateTimeFormat(intlLocale(lang, k), { day: "numeric", month: "long", year: "numeric" }).format(date)}`; } catch { return main; }
 }

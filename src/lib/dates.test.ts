@@ -52,3 +52,25 @@ describe("daily names", () => {
     expect(dayOfLife(new Date(2026, 0, 1), "2026-01-02")).toBeNull();
   });
 });
+
+describe("calendar setting", () => {
+  it("picks the calendar apart from the language", async () => {
+    const { calendarFor, secondCalendar, intlLocale, secondDayLabel, dualDate, setCalendarMode } = await import("./dates");
+    expect(calendarFor("fa", "auto")).toBe("persian");
+    expect(calendarFor("en", "auto")).toBe("gregorian");
+    expect(calendarFor("fa", "gregorian")).toBe("gregorian");
+    expect(calendarFor("en", "persian+gregorian")).toBe("persian");
+    expect(secondCalendar("gregorian+persian")).toBe("persian");
+    expect(secondCalendar("persian")).toBeNull();
+    expect(intlLocale("fa", "gregorian")).toBe("fa-u-ca-gregory");
+    const d = new Date(2026, 11, 11); // 20 Azar 1405
+    expect(secondDayLabel(d, "en", "gregorian+persian")).toBe("20");
+    expect(secondDayLabel(d, "en", "gregorian")).toBe("");
+    expect(dualDate(d, "en", { dateStyle: "medium" }, "gregorian+persian")).toContain("1405");
+    setCalendarMode("nonsense");
+    expect(calendarFor("fa")).toBe("persian");
+    setCalendarMode("gregorian");
+    expect(calendarFor("fa")).toBe("gregorian");
+    setCalendarMode("auto");
+  });
+});
