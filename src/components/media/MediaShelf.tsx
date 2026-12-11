@@ -6,7 +6,7 @@ import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, BookmarkPlus, CalendarDays, Camera, Check, Clapperboard, Dices, Ellipsis, FileStack, FileText,
   Film, Hash, Hourglass, ImagePlus, Layers, Library, Link, ListChecks, ListVideo, Minus, MonitorPlay, NotebookPen, PenLine, Plus, Quote,
   Search, Share2, SkipForward, Star, Tablet, Target, Timer, Trash2, Trophy, Tv, Unlink, UserRound, X,
-  Building2, ChevronDown, ExternalLink, Info, Repeat, CircleCheck, FilePlus, LibraryBig, ListOrdered, MessageSquareText, Sparkle, UserRoundPlus, Users,
+  Building2, ChevronDown, ExternalLink, Info, Repeat, CircleCheck, FilePlus, LibraryBig, ListOrdered, ListEnd, FileInput, FolderInput, MessageSquareText, Sparkle, UserRoundPlus, Users,
 } from "lucide-solid";
 import { backend } from "../../backend";
 import { shareImage } from "../../backend/share";
@@ -16,21 +16,25 @@ import { coverColor, renderBestCard, renderEntryCard, safeName, scoreText, type 
 import { KindIcon, StatusIcon, kindText, statusText } from "./mediaIcons";
 import { locale, t, tPlain } from "../../i18n";
 import {
-  addBookHighlight, computeBookProgressPercent, computeSeriesProgressPercent, linkEntries, removeEntry, seasonCounts, seasonPosition,
+  addBookHighlight, computeBookProgressPercent, computeSeriesProgressPercent, linkEntries, seasonCounts, seasonPosition,
   seasonWatched, setSeasonEpisode, unlinkEntries, updateBookReadingPage, updateMovieProgress, withSeasons,
   BOOK_ROLES, CINEMA_ROLES, COMPANY_ROLES, collectionsOf, createCollection, creditsOf, episodeKey, genresOf, joinGenres, moveInCollection, toggleInCollection, withCredits, splitYearRange, yearText,
 } from "../../core/mediaLibrary";
 import type { BookChapter, BookEntry, BookReadStatus, CinemaEntry, CinemaWatchStatus, MediaCollection, MediaCredit, MediaCreditRole, MediaPartNote } from "../../core/types";
 import { createNote, markdownPaths, openNote } from "../../state/vault";
-import { clearPendingEntry, findMediaEntry, media, openMediaNote, pendingEntry } from "../../state/media";
+import { pref, setPref } from "../../state/prefs";
+import { importMediaNotes } from "../../state/mediaSync";
+import { clearPendingEntry, deleteMediaEntry, findMediaEntry, media, openMediaNote, pendingEntry } from "../../state/media";
 import { newId } from "../../state/projects";
-import { createPerson, peoplePaths } from "../../state/people";
-import { askConfirm, askText, toast } from "../../state/ui";
+import { createPerson, peoplePaths, personByName } from "../../state/people";
+import { PersonPicker } from "../people/People";
+import { askConfirm, askConfirmWithCheck, askText, toast } from "../../state/ui";
 import { Modal } from "../Modal";
 import { openMenu, type MenuItem } from "../ContextMenu";
 
 type Kind = "books" | "cinema";
-type Sort = "added" | "updated" | "title" | "rating";
+type Sort = "added" | "updated" | "title" | "rating" | "status" | "year";
+const SORTS: Sort[] = ["added", "updated", "title", "rating", "status", "year"];
 const MOVIE_STATUSES: CinemaWatchStatus[] = ["watchlist", "watching", "watched"];
 const BOOK_STATUSES: BookReadStatus[] = ["to-read", "reading", "finished"];
 const num = (n: number) => n.toLocaleString(locale());
@@ -48,8 +52,15 @@ function setMovie(next: CinemaEntry) { media.update((m) => { const i = m.movies.
 const setEntry = (e: Entry) => (isBookEntry(e) ? setBook(e) : setMovie(e));
 const patchEntry = (e: Entry, patch: Record<string, unknown>) => setEntry({ ...copy(e), ...patch, updatedAt: Date.now() } as Entry);
 async function deleteEntry(e: Entry): Promise<boolean> {
-  if (!(await askConfirm(t("media-delete-title"), t("media-delete-body", { name: e.title }), t("action-delete")))) return false;
-  media.update((m) => removeEntry(m, e.id));
+  const hasNote = !!e.linkedNotePath && markdownPaths().includes(e.linkedNotePath);
+  if (!hasNote) {
+    if (!(await askConfirm(t("media-delete-title"), t("media-delete-body-short", { name: e.title }), t("action-delete")))) return false;
+    await deleteMediaEntry(e.id, false);
+    return true;
+  }
+  const answer = await askConfirmWithCheck(t("media-delete-title"), t("media-delete-body-short", { name: e.title }), t("action-delete"), t("media-delete-note-too"));
+  if (!answer) return false;
+  await deleteMediaEntry(e.id, answer.checked);
   return true;
 }
 
@@ -643,21 +654,18 @@ function AddEntry(props: { kind: Kind; onClose: () => void; onAdded: (id: string
 /** Who recommended it (a person note), a web link, where to watch or the book format, and tags. */
 function ExtraFields(props: { e: Entry }) {
   const save = (patch: Record<string, unknown>) => patchEntry(props.e, patch);
-  const pickPerson = async (v: string) => {
-    if (v !== "__new") return save({ recommendedBy: v || undefined });
-    const name = await askText(t("media-person-new"), "", t("action-add"));
-    const path = name?.trim() ? await createPerson(name, false) : null;
+  const pickPerson = async (name: string) => {
+    const path = await personByName(name);
     if (path) save({ recommendedBy: path });
   };
   return (
     <div class="form-grid">
       <F icon={<UserRound />} label={t("media-recommended-label")}>
-        <select class="select" value={props.e.recommendedBy ?? ""} onChange={(ev) => void pickPerson(ev.currentTarget.value)}>
-          <option value="">{t("media-recommended-none")}</option>
-          <For each={peoplePaths()}>{(p) => <option value={p}>{personName(p)}</option>}</For>
-          <Show when={props.e.recommendedBy && !peoplePaths().includes(props.e.recommendedBy)}><option value={props.e.recommendedBy}>{personName(props.e.recommendedBy!)}</option></Show>
-          <option value="__new">{t("media-person-new")}</option>
-        </select>
+        <span class="input-with-btn">
+          <PersonPicker class="select picker-select" icon={<UserRound />} exclude={props.e.recommendedBy ? [props.e.recommendedBy] : []}
+            label={props.e.recommendedBy ? personName(props.e.recommendedBy) : t("media-recommended-none")} onPick={(n) => void pickPerson(n)} />
+          <Show when={props.e.recommendedBy}><button type="button" class="icon-btn" title={t("media-recommended-none")} aria-label={t("media-recommended-none")} onClick={() => save({ recommendedBy: undefined })}><X /></button></Show>
+        </span>
       </F>
       <Show when={isBookEntry(props.e)} fallback={
         <F icon={<MonitorPlay />} label={t("media-platform")}><input class="input" dir="auto" value={(props.e as CinemaEntry).platform ?? ""} onChange={(ev) => save({ platform: ev.currentTarget.value.trim() || undefined })} /></F>
@@ -1220,29 +1228,122 @@ function ShelfItem(props: { e: Entry; open: (id: string) => void }) {
   );
 }
 
+const DONE = new Set(["finished", "watched"]);
+const isDone = (e: Entry) => DONE.has(e.status);
+/** In progress first, then planned, then finished. */
+const statusRank = (e: Entry) => (["reading", "watching"].includes(e.status) ? 0 : isDone(e) ? 2 : 1);
+const yearOf = (e: Entry) => parseInt(isBookEntry(e) ? (e.finishedDate ?? e.startedDate ?? "") : e.year, 10) || 0;
+const collectionNames = (e: Entry) => (media.state.collections ?? []).filter((c) => c.ids.includes(e.id)).map((c) => c.name);
+/** All the text a title can be found by. */
+function searchText(e: Entry): string {
+  const extra = isBookEntry(e) ? [e.author, e.format ?? ""] : [e.director, yearText(e), e.platform ?? "", e.mediaType];
+  return [e.title, e.genre, ...extra, ...creditsOf(e).map((c) => c.name), e.recommendedBy ? personName(e.recommendedBy) : "", ...(e.tags ?? []), ...collectionNames(e)]
+    .join("\n").toLowerCase();
+}
+type Hint = { value: string; kind: string; count: number };
+/** Names, genres, tags... that start with or contain what is typed, most used first. */
+function searchHints(list: Entry[], q: string): Hint[] {
+  const s = q.trim().toLowerCase();
+  if (!s) return [];
+  const found = new Map<string, Hint>();
+  const add = (value: string, kind: string) => {
+    const v = value.trim();
+    if (!v || !v.toLowerCase().includes(s) || v.toLowerCase() === s) return;
+    const key = `${kind}\n${v.toLowerCase()}`;
+    const h = found.get(key) ?? { value: v, kind, count: 0 };
+    h.count++;
+    found.set(key, h);
+  };
+  for (const e of list) {
+    for (const c of creditsOf(e)) add(c.name, roleLabel(c.role));
+    if (e.recommendedBy) add(personName(e.recommendedBy), t("media-recommended-label"));
+    for (const g of genresOf(e.genre)) add(g, t("media-genre"));
+    for (const x of e.tags ?? []) add(x, t("media-tags"));
+    if (!isBookEntry(e) && e.platform) add(e.platform, t("media-platform"));
+    for (const c of collectionNames(e)) add(c, t("media-collections"));
+  }
+  const starts = (h: Hint) => (h.value.toLowerCase().startsWith(s) ? 0 : 1);
+  return [...found.values()].sort((a, b) => starts(a) - starts(b) || b.count - a.count || a.value.localeCompare(b.value, locale())).slice(0, 8);
+}
+
+/** The shelf search with suggestions (people, genres, tags...) in the themed list. */
+function SearchBox(props: { value: string; onInput: (v: string) => void; hints: Hint[] }) {
+  const [open, setOpen] = createSignal(false);
+  const [hi, setHi] = createSignal(-1);
+  const shown = () => open() && props.hints.length > 0;
+  const pick = (h: Hint) => { props.onInput(h.value); setOpen(false); setHi(-1); };
+  return (
+    <div class="search-field shelf-search">
+      <Search aria-hidden="true" />
+      <input class="input sm" type="search" dir="auto" placeholder={t("media-search")} aria-label={t("media-search")} autocomplete="off"
+        role="combobox" aria-expanded={shown()} value={props.value}
+        onInput={(e) => { props.onInput(e.currentTarget.value); setOpen(true); setHi(-1); }}
+        onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
+        onKeyDown={(e) => {
+          const n = props.hints.length;
+          if (!shown()) return;
+          if (e.key === "ArrowDown") { e.preventDefault(); setHi((i) => (i + 1) % n); }
+          else if (e.key === "ArrowUp") { e.preventDefault(); setHi((i) => (i - 1 + n) % n); }
+          else if (e.key === "Enter" && hi() >= 0) { e.preventDefault(); pick(props.hints[hi()]); }
+          else if (e.key === "Escape") { e.stopPropagation(); setOpen(false); }
+        }} />
+      <Show when={shown()}>
+        <ul class="person-suggest chip-suggest shelf-hints" role="listbox">
+          <For each={props.hints}>{(h, i) => (
+            <li role="option" aria-selected={i() === hi()} classList={{ hi: i() === hi() }}
+              onMouseDown={(e) => { e.preventDefault(); pick(h); }} onMouseEnter={() => setHi(i())}>
+              <span dir="auto">{h.value}</span><span class="muted sm">{h.kind} · {num(h.count)}</span>
+            </li>
+          )}</For>
+        </ul>
+      </Show>
+    </div>
+  );
+}
+
 export default function MediaShelf() {
-  const [kind, setKind] = createSignal<Kind>("books");
-  const [filter, setFilter] = createSignal<string>("all");
-  const [type, setType] = createSignal<"all" | "movie" | "series">("all");
-  const [sort, setSort] = createSignal<Sort>("added");
+  // Opens on the part (books or films) used last.
+  const [kind, setKindSignal] = createSignal<Kind>(pref("mediaShelfKind"));
+  const setKind = (k: Kind) => { setKindSignal(k); if (pref("mediaShelfKind") !== k) setPref("mediaShelfKind", k); };
+  // Filter, type and sort stay as they were left (per books/films for the filter).
+  const view = (k: string) => pref("mediaShelfView")[k];
+  const keep = (k: string, v: string) => { if (view(k) !== v) setPref("mediaShelfView", { ...pref("mediaShelfView"), [k]: v }); };
+  const storedFilter = (k: Kind) => view(`filter-${k}`) || "all";
+  const [filter, setFilterSignal] = createSignal<string>(storedFilter(kind()));
+  const setFilter = (f: string) => { setFilterSignal(f); keep(`filter-${kind()}`, f); };
+  const [type, setTypeSignal] = createSignal<"all" | "movie" | "series">((["all", "movie", "series"] as const).find((x) => x === view("type")) ?? "all");
+  const setType = (v: "all" | "movie" | "series") => { setTypeSignal(v); keep("type", v); };
+  const [sort, setSortSignal] = createSignal<Sort>(SORTS.find((x) => x === view("sort")) ?? "added");
+  const setSort = (v: Sort) => { setSortSignal(v); keep("sort", v); };
+  const [doneLast, setDoneLastSignal] = createSignal(view("doneLast") === "1");
+  const setDoneLast = (v: boolean) => { setDoneLastSignal(v); keep("doneLast", v ? "1" : ""); };
   const [q, setQ] = createSignal("");
   const [adding, setAdding] = createSignal(false);
   const [open, setOpen] = createSignal<string | null>(null);
   const year = String(new Date().getFullYear());
 
-  const match = (...xs: string[]) => { const s = q().trim().toLowerCase(); return !s || xs.some((x) => (x ?? "").toLowerCase().includes(s)); };
+  // Every word must be found somewhere: title, people, who recommended it, genre, tags, year, platform...
+  const match = (e: Entry) => {
+    const words = q().trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return true;
+    const hay = searchText(e);
+    return words.every((w) => hay.includes(w));
+  };
   const sorted = <T extends Entry>(list: T[]): T[] => {
     const s = sort();
-    if (s === "added") return list;
     const out = [...list];
     if (s === "updated") out.sort((a, b) => b.updatedAt - a.updatedAt);
     else if (s === "title") out.sort((a, b) => a.title.localeCompare(b.title, locale()));
-    else out.sort((a, b) => (b.score ?? b.rating * 2) - (a.score ?? a.rating * 2));
+    else if (s === "rating") out.sort((a, b) => (b.score ?? b.rating * 2) - (a.score ?? a.rating * 2));
+    else if (s === "status") out.sort((a, b) => statusRank(a) - statusRank(b));
+    else if (s === "year") out.sort((a, b) => yearOf(b) - yearOf(a));
+    // Finished ones at the end, keeping the order above.
+    if (doneLast()) out.sort((a, b) => Number(isDone(a)) - Number(isDone(b)));
     return out;
   };
-  const names = (e: Entry) => creditsOf(e).map((c) => c.name);
-  const books = createMemo(() => sorted(media.state.books.filter((b) => (filter() === "all" || b.status === filter()) && match(b.title, b.author, b.genre, ...names(b), ...(b.tags ?? [])))));
-  const movies = createMemo(() => sorted(media.state.movies.filter((m) => (filter() === "all" || m.status === filter()) && (type() === "all" || m.mediaType === type()) && match(m.title, m.director, m.genre, yearText(m), ...names(m), ...(m.tags ?? [])))));
+  const books = createMemo(() => sorted(media.state.books.filter((b) => (filter() === "all" || b.status === filter()) && match(b))));
+  const movies = createMemo(() => sorted(media.state.movies.filter((m) => (filter() === "all" || m.status === filter()) && (type() === "all" || m.mediaType === type()) && match(m))));
+  const hints = createMemo(() => searchHints(kind() === "books" ? media.state.books : media.state.movies, q()));
   const nowBooks = () => media.state.books.filter((b) => b.status === "reading");
   const nowMovies = () => media.state.movies.filter((m) => m.status === "watching");
   const finishedThisYear = () => media.state.books.filter((b) => b.status === "finished" && (b.finishedDate ?? "").startsWith(year)).length;
@@ -1253,22 +1354,38 @@ export default function MediaShelf() {
   const count = (s: string) => (s === "collections" ? (media.state.collections ?? []).length : s === "best" ? bestIds(kind()).length : (kind() === "books" ? media.state.books : media.state.movies).filter((x) => s === "all" || x.status === s).length);
   const goal = () => media.state.readingGoal ?? 0;
   const setGoal = async () => { const v = await askText(t("media-goal-set"), String(goal() || 12), t("action-save")); if (v !== null) media.update((m) => { m.readingGoal = Math.max(0, Math.round(Number(v) || 0)); }); };
-  const switchKind = (k: Kind) => { if (k === kind()) return; setKind(k); setFilter("all"); setType("all"); };
+  const switchKind = (k: Kind) => { if (k === kind()) return; setKind(k); setFilterSignal(storedFilter(k)); };
   /** Open any title, switching between books and films when needed. */
   const openEntry = (id: string) => {
     const f = findMediaEntry(id);
     if (!f) return;
     const k: Kind = f.kind === "book" ? "books" : "cinema";
-    if (k !== kind()) { setKind(k); setFilter("all"); }
+    if (k !== kind()) { setKind(k); setFilterSignal(storedFilter(k)); }
     setOpen(id);
   };
   // Opened from elsewhere (People's recommended titles): go straight to that title's page.
   createEffect(() => {
     const id = pendingEntry();
-    if (!id) return;
+    // Wait for the shelf to be read (the note's title may not be known yet).
+    if (!id || !media.ready()) return;
     clearPendingEntry();
     openEntry(id);
   });
+  /** Copy film or book notes from files or a folder (another vault) onto the shelf. */
+  const pickImport = (folder: boolean) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.multiple = true;
+    if (folder) input.webkitdirectory = true; else input.accept = ".md,text/markdown";
+    input.onchange = async () => {
+      const files = [...(input.files ?? [])];
+      if (!files.length) return;
+      const k = kind() === "books" ? "book" : "movie";
+      const { added, skipped } = await importMediaNotes(files, k);
+      toast(added ? t("media-import-done", { count: added, left: skipped }) : t("media-import-none"));
+    };
+    input.click();
+  };
   const pickOne = () => {
     const pool: Entry[] = kind() === "books" ? media.state.books.filter((b) => b.status === "to-read") : media.state.movies.filter((m) => m.status === "watchlist");
     if (!pool.length) return toast(t("media-pick-empty"));
@@ -1283,6 +1400,13 @@ export default function MediaShelf() {
           <button role="tab" aria-selected={kind() === "books"} onClick={() => switchKind("books")}><Library aria-hidden="true" /><span>{t("media-books")}</span><span class="count">{num(media.state.books.length)}</span></button>
           <button role="tab" aria-selected={kind() === "cinema"} onClick={() => switchKind("cinema")}><Clapperboard aria-hidden="true" /><span>{t("media-movies")}</span><span class="count">{num(media.state.movies.length)}</span></button>
         </div>
+        <button class="icon-btn" title={t("media-import")} aria-label={t("media-import")} onClick={(ev) => {
+          const r = ev.currentTarget.getBoundingClientRect();
+          openMenu({ clientX: r.left, clientY: r.bottom + 4 }, [
+            { label: t("media-import-files"), icon: <FileInput />, run: () => pickImport(false) },
+            { label: t("media-import-folder"), icon: <FolderInput />, run: () => pickImport(true) },
+          ]);
+        }}><FileInput /></button>
         <button class="btn primary add-btn" onClick={() => setAdding(true)} title={kind() === "books" ? t("media-add-book") : t("media-add-movie")}><Plus /><span>{kind() === "books" ? t("media-add-book") : t("media-add-movie")}</span></button>
       </header>
 
@@ -1362,7 +1486,7 @@ export default function MediaShelf() {
           </For>
         </div>
         <Show when={filter() !== "best" && filter() !== "collections"}><div class="shelf-tools">
-          <label class="search-field"><Search aria-hidden="true" /><input class="input sm" type="search" dir="auto" placeholder={t("media-search")} aria-label={t("media-search")} value={q()} onInput={(e) => setQ(e.currentTarget.value)} /></label>
+          <SearchBox value={q()} onInput={setQ} hints={hints()} />
           <Show when={kind() === "cinema"}>
             <label class="mini-field" title={t("media-type")}><Tv aria-hidden="true" />
               <select class="select sm" aria-label={t("media-type")} value={type()} onChange={(e) => setType(e.currentTarget.value as "all")}>
@@ -1378,8 +1502,11 @@ export default function MediaShelf() {
               <option value="updated">{t("media-sort-updated")}</option>
               <option value="title">{t("media-sort-title")}</option>
               <option value="rating">{t("media-sort-rating")}</option>
+              <option value="status">{t("media-sort-status")}</option>
+              <option value="year">{t("media-sort-year")}</option>
             </select>
           </label>
+          <button class="icon-btn" aria-pressed={doneLast()} title={t(kind() === "books" ? "media-done-last-books" : "media-done-last-films")} aria-label={t(kind() === "books" ? "media-done-last-books" : "media-done-last-films")} onClick={() => setDoneLast(!doneLast())}><ListEnd /></button>
           <button class="icon-btn" data-sound="pick" title={t("media-pick")} aria-label={t("media-pick")} onClick={pickOne}><Dices /></button>
         </div></Show>
       </div>

@@ -43,6 +43,8 @@ export function resolveAttachment(target: string, from?: string): string | null 
 const urls = new Map<string, Promise<string>>();
 /** Blob URL for a vault file (cached for the session). */
 export function blobUrl(path: string): Promise<string> {
+  // A web address (a poster link from an imported note) is shown as it is.
+  if (/^https?:\/\//i.test(path)) return Promise.resolve(path.replace(/ /g, "%20"));
   let p = urls.get(path);
   if (!p) {
     p = backend.fileRead(path).then((bytes) => {

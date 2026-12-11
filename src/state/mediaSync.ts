@@ -10,9 +10,11 @@ import { parseProps } from "../lib/frontmatter";
 import type { BookEntry, BookReadStatus, CinemaEntry, CinemaWatchStatus, MediaCredit, MediaCreditRole } from "../core/types";
 import { backend } from "../backend";
 import { media } from "./media";
-import { creditsOf, removeEntry } from "../core/mediaLibrary";
+import { creditsOf, deletedOf, removeEntry } from "../core/mediaLibrary";
+import { forgetDeletions, markDeletedOnPurpose } from "./deletions";
 import { pref } from "./prefs";
-import { contents, ensureLoaded, markdownPaths, onTrashed, setContent, tree, vault } from "./vault";
+import { isPersonPath } from "./people";
+import { contents, createNote, ensureLoaded, markdownPaths, onTrashed, setContent, tree, vault } from "./vault";
 
 export type MediaKind = "book" | "movie";
 
@@ -58,12 +60,74 @@ function creditsFromProps(kind: "book" | "movie", props: Record<string, string |
 const keepPaths = (next: MediaCredit[], old: MediaCredit[]) =>
   next.map((c) => (c.path ? c : { ...c, ...(old.find((o) => o.role === c.role && o.name === c.name && o.path) ? { path: old.find((o) => o.role === c.role && o.name === c.name)!.path } : {}) }));
 
+/** "[[Biography]]" or "[[People/Ana|Ana]]" -> "Biography" / "Ana". */
+const linkText = (v: string) => { const x = v.trim().replace(/^["']|["']$/g, "").trim(); const m = x.match(/^\[\[(.+)\]\]$/); return m ? (m[1].split("|")[1] ?? m[1].split("|")[0].split("/").pop() ?? m[1]).trim() : x; };
+/** A person link from another vault ("[[Ana]]") points at the People note with that name when there is one. */
+function personLink(raw: string): string {
+  const m = raw.trim().replace(/^["']|["']$/g, "").match(/^\[\[([^|\]]+)(\|[^\]]*)?\]\]$/);
+  if (!m || m[1].includes("/")) return raw;
+  const hit = markdownPaths().find((p) => isPersonPath(p) && p.split("/").pop()!.replace(/\.md$/i, "").toLowerCase() === m[1].trim().toLowerCase());
+  return hit ? `[[${hit.replace(/\.md$/i, "")}${m[2] ?? `|${m[1].trim()}`}]]` : raw;
+}
+
+/**
+ * Field names other film and book note layouts use (Obsidian movie databases,
+ * Dataview templates...), read as the shelf's own names when those are missing:
+ * release_date -> year, actors -> cast, genres -> genre, poster -> cover,
+ * duration_minutes -> runtime_min, watched: true -> status... Lists of
+ * "[[links]]" become names.
+ */
+export function withAliases(kind: MediaKind, raw: Record<string, string | string[]>): Record<string, string | string[]> {
+  const p: Record<string, string | string[]> = { ...raw };
+  const has = (k: string) => p[k] !== undefined && str(p[k]) !== "";
+  const take = (to: string, from: string[], map: (v: string | string[]) => string | string[] = (v) => v) => {
+    if (has(to)) return;
+    const k = from.find(has);
+    if (k) p[to] = map(p[k]);
+  };
+  const names = (v: string | string[]) => list(v).map(linkText).join(", ");
+  const people = (v: string | string[]) => list(v).map(personLink);
+  const year = (v: string | string[]) => str(v).match(/\d{4}/)?.[0] ?? "";
+  const digits = (v: string | string[]) => str(v).match(/\d+/)?.[0] ?? "";
+  take("title", ["name"]);
+  take("genre", ["genres", "category", "categories"], names);
+  if (has("genre")) p.genre = names(p.genre);
+  take("cover", ["poster", "image", "cover_url", "coverUrl", "thumbnail", "banner"], (v) => str(v));
+  take("link", ["url", "imdb", "imdb_url", "goodreads"], (v) => str(v));
+  // A yes/no "watched" or "read" is the status, never a date.
+  const flag = (k: string) => (/^(true|yes|false|no)$/i.test(str(p[k])) ? /^(true|yes)$/i.test(str(p[k])) : null);
+  if (kind === "movie") {
+    take("year", ["release_date", "release_year", "production_year", "released", "date"], year);
+    take("runtime_min", ["duration_minutes", "runtime", "duration", "length"], digits);
+    take("cast", ["actors", "stars", "starring", "actor"], people);
+    take("writers", ["writer", "screenwriter", "screenplay"], people);
+    take("platform", ["network", "channel", "service"], (v) => str(v));
+    if (has("director")) p.director = names(p.director);
+    if (has("cast")) p.cast = people(p.cast);
+    if (has("writers")) p.writers = people(p.writers);
+    if (["tv", "show", "tv series", "tvseries", "series"].includes(str(p.type).toLowerCase())) p.type = "series";
+    const w = flag("watched");
+    if (w !== null) { delete p.watched; if (!has("status")) p.status = w ? "watched" : "watchlist"; }
+  } else {
+    take("author", ["authors", "writer", "by"], names);
+    if (has("author")) p.author = names(p.author);
+    take("pages", ["page_count", "pagecount", "total_pages", "length"], digits);
+    take("translator", ["translators"], people);
+    take("publisher", ["publishers"], people);
+    take("started", ["start_date", "date_started"], (v) => str(v));
+    take("finished", ["end_date", "date_finished", "date_read"], (v) => str(v));
+    const r = flag("read");
+    if (r !== null && !has("status")) p.status = r ? "finished" : "to-read";
+  }
+  return p;
+}
+
 const BOOK_STATUS: BookReadStatus[] = ["to-read", "reading", "finished"];
 const MOVIE_STATUS: CinemaWatchStatus[] = ["watchlist", "watching", "watched"];
 
 function bookFromNote(path: string, text: string, known?: Record<string, string | string[]>): BookEntry {
   const { body } = parseFrontmatter(text);
-  const props = known ?? propsOf(text) ?? {};
+  const props = withAliases("book", known ?? propsOf(text) ?? {});
   const progress = str(props.progress).match(/(\d+)\s*\/\s*(\d+)/);
   const status = str(props.status) as BookReadStatus;
   const now = Date.now();
@@ -83,7 +147,7 @@ function bookFromNote(path: string, text: string, known?: Record<string, string 
 
 function movieFromNote(path: string, text: string, known?: Record<string, string | string[]>): CinemaEntry {
   const { body } = parseFrontmatter(text);
-  const props = known ?? propsOf(text) ?? {};
+  const props = withAliases("movie", known ?? propsOf(text) ?? {});
   const status = str(props.status) as CinemaWatchStatus;
   const now = Date.now();
   return {
@@ -260,7 +324,8 @@ const CREDIT_ROLE_KEYS: Record<MediaKind, [MediaCreditRole, string][]> = {
  * except the notes and quotes sections).
  */
 function mergeNoteFields(kind: MediaKind, e: BookEntry | CinemaEntry, path: string, text: string): boolean {
-  const props = propsOf(text);
+  const own = propsOf(text);
+  const props = own ? withAliases(kind, own) : null;
   const body = parseFrontmatter(text).body;
   const notesSec = readSection(props ? body : text, NOTE_HEADS[kind]);
   const quotesSec = readSection(props ? body : text, QUOTE_HEADS[kind]);
@@ -330,6 +395,8 @@ export async function scanMediaFolders(): Promise<void> {
   scanning = true;
   try {
     const linked = new Set([...media.state.books, ...media.state.movies].map((e) => e.linkedNotePath).filter(Boolean) as string[]);
+    // Notes of titles taken off the shelf stay off it (sync may bring the note back).
+    for (const d of deletedOf(media.state)) if (d.path) linked.add(d.path);
     const books = mediaFolder("book"), movies = mediaFolder("movie");
     const fresh = markdownPaths().filter((p) => !linked.has(p) && (inFolder(p, books) || inFolder(p, movies)));
     if (!fresh.length) return;
@@ -349,6 +416,55 @@ export async function scanMediaFolders(): Promise<void> {
   } finally {
     scanning = false;
   }
+}
+
+/** Drop titles another device took off the shelf (when its copy was merged in by an older sync). */
+function dropDeletedEntries(): void {
+  const gone = new Set(deletedOf(media.state).map((d) => d.id));
+  if (!gone.size || ![...media.state.books, ...media.state.movies].some((e) => gone.has(e.id))) return;
+  media.update((m) => {
+    m.books = m.books.filter((e) => !gone.has(e.id));
+    m.movies = m.movies.filter((e) => !gone.has(e.id));
+  });
+}
+
+/**
+ * Bring film or book notes from elsewhere (a file, or a whole folder from
+ * another vault) onto the shelf: each Markdown file is copied, as it is, into
+ * the films or books folder and read from its frontmatter (other layouts'
+ * field names too, see withAliases). Files whose name is taken there are left
+ * out. Returns how many were added and left out.
+ */
+export async function importMediaNotes(files: File[], kind: MediaKind): Promise<{ added: number; skipped: number }> {
+  let added = 0, skipped = 0;
+  const md = files.filter((f) => /\.md$/i.test(f.name));
+  skipped += files.length - md.length;
+  const paths: string[] = [];
+  for (const f of md) {
+    const text = await f.text().catch(() => null);
+    if (text === null) { skipped++; continue; }
+    const type = str(propsOf(text)?.type).toLowerCase();
+    const k: MediaKind = type === "book" ? "book" : ["movie", "series", "tv", "show", "film"].includes(type) ? "movie" : kind;
+    // Keep the subfolders the files had inside the picked folder.
+    const rel = ((f as File & { webkitRelativePath?: string }).webkitRelativePath ?? "").split("/").slice(1, -1).filter((x) => x && !x.startsWith("."));
+    const folder = [mediaFolder(k), ...rel].join("/");
+    const name = f.name.replace(/\.md$/i, "");
+    const path = `${folder}/${name}.md`;
+    if (markdownPaths().includes(path)) { skipped++; continue; }
+    const made = await createNote(name, folder, text, false);
+    if (!made) { skipped++; continue; }
+    paths.push(made);
+    added++;
+  }
+  if (paths.length) {
+    // An imported note is wanted on the shelf, even where a removed title's note was.
+    forgetDeletions(paths);
+    const set = new Set(paths);
+    if (deletedOf(media.state).some((d) => d.path && set.has(d.path))) media.update((m) => { m.deletedItems = (m.deletedItems ?? []).filter((d) => !d.path || !set.has(d.path)); });
+    while (scanning) await new Promise((r) => setTimeout(r, 100));
+    await scanMediaFolders();
+  }
+  return { added, skipped };
 }
 
 /** Follow notes that were renamed or moved, so entries keep their note. */
@@ -387,7 +503,7 @@ createRoot(() => {
     () => [vault()?.root, tree.notes.length, media.ready(), pref("mediaBooksFolder"), pref("mediaMoviesFolder")],
     () => {
       clearTimeout(timer);
-      timer = setTimeout(() => { if (media.ready() && tree.notes.length) { dropMissingLinks(); void scanMediaFolders(); } }, 300);
+      timer = setTimeout(() => { if (media.ready() && tree.notes.length) { dropDeletedEntries(); dropMissingLinks(); void scanMediaFolders(); } }, 300);
     },
   ));
 
@@ -420,6 +536,8 @@ onTrashed(async (gone) => {
   const names = hit.map((e) => e.title).join("، ");
   const yes = await askConfirm(t("media-delete-also-title"), t("media-delete-also-body", { name: names }), t("action-delete"));
   const ids = new Set(hit.map((e) => e.id));
+  // Note and title both deleted on purpose: the note must not come back from the cloud either.
+  if (yes) markDeletedOnPurpose(hit.map((e) => e.linkedNotePath!));
   media.update((m) => {
     if (yes) { for (const id of ids) removeEntry(m, id); return; }
     for (const e of [...m.books, ...m.movies]) if (ids.has(e.id)) e.linkedNotePath = undefined;

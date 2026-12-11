@@ -1,9 +1,10 @@
 // Media shelf: movies, series and books with progress, ratings and quotes,
 // stored per vault; each entry can open or create a linked note.
 import { vaultDoc } from "./persist";
-import { normalizeMediaLibrary, buildMediaNotePath, generateBookNoteMarkdown, generateMovieNoteMarkdown, sanitizeMediaNoteSlug } from "../core/mediaLibrary";
+import { normalizeMediaLibrary, removeEntry, buildMediaNotePath, generateBookNoteMarkdown, generateMovieNoteMarkdown, sanitizeMediaNoteSlug } from "../core/mediaLibrary";
 import type { BookEntry, CinemaEntry, MediaLibraryState } from "../core/types";
-import { createNote, markdownPaths, openNote } from "./vault";
+import { createNote, markdownPaths, openNote, trashEntry } from "./vault";
+import { forgetDeletion, markDeletedOnPurpose } from "./deletions";
 import { pref } from "./prefs";
 import { createSignal } from "solid-js";
 
@@ -11,6 +12,18 @@ import { createSignal } from "solid-js";
 const [pendingEntry, setPendingEntry] = createSignal<string | null>(null);
 export { pendingEntry };
 export const clearPendingEntry = () => setPendingEntry(null);
+/** Remove a title from the shelf, and its note too (to the trash) when `withNote`. */
+export async function deleteMediaEntry(id: string, withNote: boolean): Promise<void> {
+  const found = findMediaEntry(id);
+  if (!found) return;
+  const note = found.e.linkedNotePath && markdownPaths().includes(found.e.linkedNotePath) ? found.e.linkedNotePath : undefined;
+  media.update((m) => removeEntry(m, id));
+  if (withNote && note) {
+    markDeletedOnPurpose([note]);
+    await trashEntry(note);
+  }
+}
+
 /** Open the shelf straight on one book, film or series. */
 export function openMediaEntry(id: string) {
   setPendingEntry(id);
@@ -44,7 +57,10 @@ export async function openMediaNote(kind: "movie" | "book", entry: CinemaEntry |
     const folder = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : undefined;
     const created = await createNote(path.split("/").pop()!.replace(/\.md$/i, ""), folder, body);
     if (!created) return;
+    // A note made again where a deleted title's note was: it belongs to this title now.
+    forgetDeletion(created);
     media.update((m) => {
+      if (m.deletedItems?.some((d) => d.path === created)) m.deletedItems = m.deletedItems.filter((d) => d.path !== created);
       const list = (kind === "movie" ? m.movies : m.books) as (CinemaEntry | BookEntry)[];
       const e = list.find((x) => x.id === entry.id);
       if (e) e.linkedNotePath = created;

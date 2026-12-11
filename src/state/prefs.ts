@@ -83,6 +83,10 @@ export interface Prefs {
   youtubeStyle: "player" | "card";
   /** The shelf card on top of book and film notes is folded to one line. */
   mediaHeroCollapsed: boolean;
+  /** The shelf part shown last (books or films), opened again next time. */
+  mediaShelfKind: "books" | "cinema";
+  /** Shelf filters kept between visits: filter-books, filter-cinema, type, sort, doneLast ("1"). */
+  mediaShelfView: Record<string, string>;
   /** The first-run tutorial popup has been shown (or dismissed). */
   tutorialSeen: boolean;
   /** Buttons on the start page, in order (comma-separated ids). */
@@ -154,6 +158,8 @@ export const DEFAULT_PREFS: Prefs = {
   zettelFolder: "Zettelkasten",
   youtubeStyle: "player",
   mediaHeroCollapsed: false,
+  mediaShelfKind: "books",
+  mediaShelfView: {},
   tutorialSeen: false,
   startButtons: "new-note,daily,switcher,palette,flashcards,focus",
   calendarMode: "auto",
@@ -181,6 +187,7 @@ const ENUMS: Partial<Record<keyof Prefs, readonly string[]>> = {
   youtubeStyle: ["player", "card"],
   calendarMode: ["auto", "persian", "gregorian", "persian+gregorian", "gregorian+persian"],
   translateProvider: ["off", "google", "google-cloud", "deepl"],
+  mediaShelfKind: ["books", "cinema"],
 };
 
 /** Validate one stored value against the default's type and limits. */

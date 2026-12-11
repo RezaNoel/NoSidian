@@ -20,6 +20,14 @@ export function Dialogs() {
               <Show when={d.items?.length}>
                 <ul class="dialog-items" dir="auto"><For each={d.items}>{(it) => <li>{it}</li>}</For></ul>
               </Show>
+              <Show when={d.kind === "confirm" && d.check}>
+                {(c) => (
+                  <label class="check dialog-check">
+                    <input type="checkbox" checked={c().value} onChange={(e) => { c().value = e.currentTarget.checked; }} />
+                    <span dir="auto">{c().label}</span>
+                  </label>
+                )}
+              </Show>
               <Show when={d.kind === "prompt"}>
                 <input
                   class="input"

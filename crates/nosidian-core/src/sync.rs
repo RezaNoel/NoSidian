@@ -354,11 +354,56 @@ pub fn restore_last_trash(root: &Path) -> std::io::Result<usize> {
     Ok(n)
 }
 
+/// Key of an app document's list of removed items: `[{ "id": .., "at": ms }]`.
+/// Items with those ids are dropped from the document's other lists when two
+/// versions are merged, so a deletion on one device is not undone by the
+/// copy the other device still has.
+pub const DELETED_ITEMS_KEY: &str = "deletedItems";
+
 /// Merge two versions of an app data document, `newer` winning where both
 /// set the same plain value. Objects keep the keys of both; lists of items
 /// with an `id` keep the items of both (the later `updatedAt` wins for the
-/// same id). An empty value never replaces a filled one.
+/// same id), except items named in the object's `deletedItems` list. An
+/// empty value never replaces a filled one.
 pub fn merge_json(newer: &serde_json::Value, older: &serde_json::Value) -> serde_json::Value {
+    let mut out = merge_values(newer, older);
+    drop_deleted_items(&mut out);
+    out
+}
+
+/// Remove, from every list of items in this object (and in nested objects),
+/// the items whose id is in a `deletedItems` list next to them.
+fn drop_deleted_items(v: &mut serde_json::Value) {
+    use serde_json::Value;
+    let Value::Object(map) = v else { return };
+    let gone: BTreeSet<String> = match map.get(DELETED_ITEMS_KEY) {
+        Some(Value::Array(items)) => items
+            .iter()
+            .filter_map(|x| match x.get("id")? {
+                Value::String(s) => Some(s.clone()),
+                Value::Number(n) => Some(n.to_string()),
+                _ => None,
+            })
+            .collect(),
+        _ => BTreeSet::new(),
+    };
+    for (k, child) in map.iter_mut() {
+        if k == DELETED_ITEMS_KEY {
+            continue;
+        }
+        match child {
+            Value::Array(items) if !gone.is_empty() => items.retain(|x| match x.get("id") {
+                Some(Value::String(s)) => !gone.contains(s),
+                Some(Value::Number(n)) => !gone.contains(&n.to_string()),
+                _ => true,
+            }),
+            Value::Object(_) => drop_deleted_items(child),
+            _ => {}
+        }
+    }
+}
+
+fn merge_values(newer: &serde_json::Value, older: &serde_json::Value) -> serde_json::Value {
     use serde_json::Value;
     fn stamp(v: &Value) -> f64 {
         ["updatedAt", "lastReviewed", "timestamp", "createdAt"].iter().filter_map(|k| v.get(*k).and_then(Value::as_f64)).fold(0.0, f64::max)
@@ -384,7 +429,7 @@ pub fn merge_json(newer: &serde_json::Value, older: &serde_json::Value) -> serde
             let mut out = o.clone();
             for (k, v) in n {
                 let merged = match o.get(k) {
-                    Some(ov) => merge_json(v, ov),
+                    Some(ov) => merge_values(v, ov),
                     None => v.clone(),
                 };
                 out.insert(k.clone(), merged);
@@ -534,6 +579,9 @@ pub fn sync_with_progress(
     state.remote = opts.remote_id.clone();
 
     let paths: BTreeSet<String> = ctx.local.keys().chain(ctx.remote.keys()).chain(state.files.keys()).cloned().collect();
+    // Files the person deleted on purpose in the app (on any device): their
+    // deletion travels even when sync only adds.
+    let deleted = deleted_on_purpose(&ctx, state, remote);
 
     // Plan everything first, so a run that would delete a lot can be stopped.
     let mut plans: Vec<(String, Plan, Option<String>)> = Vec::new();
@@ -567,10 +615,15 @@ pub fn sync_with_progress(
             }
             (Some(h), None) => match base {
                 Some(b) if &b.hash == h && opts.sync_deletes => Plan::RemoveLocal,
+                // Deleted on purpose on another device, not edited here since.
+                _ if deleted.get(rel).is_some_and(|at| ctx.local.get(rel).is_some_and(|l| l.mtime_ms <= *at)) => Plan::RemoveLocal,
                 _ => Plan::Upload,
             },
             (None, Some(r)) => match base {
                 Some(b) if b.rev == r.rev && opts.sync_deletes => Plan::RemoveRemote,
+                // Deleted on purpose here: the cloud copy goes to the cloud trash
+                // too, unless another device changed it after the deletion.
+                _ if deleted.get(rel).is_some_and(|at| base.is_some_and(|b| b.rev == r.rev) || r.modified_ms <= *at) => Plan::RemoveRemote,
                 _ => Plan::Download,
             },
             (None, None) => Plan::Forget,
@@ -628,6 +681,43 @@ pub fn sync_with_progress(
     }
     state.last_sync_ms = opts.now_ms;
     Ok(ctx.report)
+}
+
+/// App document listing files the person deleted on purpose in the app:
+/// `{ "items": [{ "id": "<vault path>", "at": <ms> }] }`.
+pub const DELETED_DOC: &str = ".nosidian/deleted.json";
+
+fn deleted_items(bytes: &[u8]) -> BTreeMap<String, u64> {
+    let mut out = BTreeMap::new();
+    let Ok(v) = serde_json::from_slice::<serde_json::Value>(bytes) else { return out };
+    for x in v.get("items").and_then(|i| i.as_array()).into_iter().flatten() {
+        let (Some(id), Some(at)) = (x.get("id").and_then(|i| i.as_str()), x.get("at").and_then(|a| a.as_f64())) else { continue };
+        if is_synced_path(id) && !is_app_doc(id) && at > 0.0 {
+            let at = at as u64;
+            let e = out.entry(id.to_string()).or_insert(at);
+            *e = (*e).max(at);
+        }
+    }
+    out
+}
+
+/// The deliberate deletions known on this device and in the cloud copy of
+/// [`DELETED_DOC`] (read here before the files are planned, so a deletion
+/// made elsewhere is applied in the same run that brings the list).
+fn deleted_on_purpose(ctx: &Ctx, state: &SyncState, remote: &mut dyn Remote) -> BTreeMap<String, u64> {
+    let mut out = fs::read(ctx.root.join(DELETED_DOC)).map(|b| deleted_items(&b)).unwrap_or_default();
+    if let Some(r) = ctx.remote.get(DELETED_DOC) {
+        let known = state.files.get(DELETED_DOC).is_some_and(|b| b.rev == r.rev) && ctx.local.contains_key(DELETED_DOC);
+        if !known {
+            if let Ok(bytes) = remote.download(r) {
+                for (k, at) in deleted_items(&bytes) {
+                    let e = out.entry(k).or_insert(at);
+                    *e = (*e).max(at);
+                }
+            }
+        }
+    }
+    out
 }
 
 /// Remembered files that are notes or attachments (not app data documents).
@@ -1215,6 +1305,54 @@ mod tests {
         assert_eq!(read(a.path(), "kept.md").as_deref(), Some("new"));
         assert_eq!(read(a.path(), ".nosidian/trash/sync-9/kept.md").as_deref(), Some("trash copy"));
         assert!(!a.path().join("old.md").exists());
+    }
+
+    #[test]
+    fn merge_drops_deleted_items() {
+        let pc: serde_json::Value = serde_json::from_str(r#"{"movies":[{"id":"m2","title":"Kept"}],"deletedItems":[{"id":"m1","at":9}]}"#).unwrap();
+        let phone: serde_json::Value = serde_json::from_str(r#"{"movies":[{"id":"m1","title":"Gone","updatedAt":20},{"id":"m2","title":"Kept"}],"books":[{"id":"m1"}]}"#).unwrap();
+        for merged in [merge_json(&pc, &phone), merge_json(&phone, &pc)] {
+            let ids: Vec<&str> = merged["movies"].as_array().unwrap().iter().map(|x| x["id"].as_str().unwrap()).collect();
+            assert_eq!(ids, vec!["m2"]);
+            assert!(merged["books"].as_array().unwrap().is_empty());
+            assert_eq!(merged[DELETED_ITEMS_KEY].as_array().unwrap().len(), 1);
+        }
+    }
+
+    #[test]
+    fn deleted_on_purpose_travels_in_add_only_mode() {
+        let a = tempfile::tempdir().unwrap();
+        let b = tempfile::tempdir().unwrap();
+        let mut remote = Mem::default();
+        let (mut sa, mut sb) = (SyncState::default(), SyncState::default());
+        let mut o = opts();
+        o.sync_deletes = false;
+        write(a.path(), "Movies/Film.md", "film");
+        write(a.path(), "Movies/Other.md", "other");
+        sync(a.path(), &mut remote, &mut sa, &o).unwrap();
+        sync(b.path(), &mut remote, &mut sb, &o).unwrap();
+        assert!(b.path().join("Movies/Film.md").exists());
+        // Deleted in the app on A, with the deletion written to the list.
+        fs::remove_file(a.path().join("Movies/Film.md")).unwrap();
+        fs::remove_file(a.path().join("Movies/Other.md")).unwrap();
+        let later = std::time::SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64 + 60_000;
+        write(a.path(), DELETED_DOC, &format!(r#"{{"items":[{{"id":"Movies/Film.md","at":{later}}}]}}"#));
+        let r = sync(a.path(), &mut remote, &mut sa, &o).unwrap();
+        assert_eq!(r.removed_remote, 1);
+        assert!(!a.path().join("Movies/Film.md").exists() && remote.get("Movies/Film.md").is_none());
+        // Other.md was not on the list: it comes back as before.
+        assert!(a.path().join("Movies/Other.md").exists());
+        // B gets the list and moves its copy to the trash in the same run.
+        let r = sync(b.path(), &mut remote, &mut sb, &o).unwrap();
+        assert_eq!(r.removed_local, 1);
+        assert!(!b.path().join("Movies/Film.md").exists());
+        assert!(remote.get("Movies/Film.md").is_none());
+        // A note edited after the deletion is kept and sent again.
+        write(b.path(), "Movies/Film.md", "new film");
+        let f = fs::File::options().write(true).open(b.path().join("Movies/Film.md")).unwrap();
+        f.set_modified(UNIX_EPOCH + std::time::Duration::from_millis(later + 10_000)).unwrap();
+        sync(b.path(), &mut remote, &mut sb, &o).unwrap();
+        assert_eq!(remote.get("Movies/Film.md").as_deref(), Some("new film"));
     }
 
     #[test]

@@ -16,6 +16,8 @@ export interface PromptRequest {
   value?: string;
   confirmLabel: string;
   danger?: boolean;
+  /** A checkbox under the body (confirm only); its value is read after the dialog closes. */
+  check?: { label: string; value: boolean };
   resolve: (v: string | boolean | null) => void;
 }
 
@@ -63,6 +65,14 @@ export function askText(title: string, value = "", confirmLabel: string): Promis
 export function askConfirm(title: string, body: string, confirmLabel: string, danger = true, items?: string[]): Promise<boolean> {
   return new Promise((resolve) =>
     ui.setDialog({ kind: "confirm", title, body, items, confirmLabel, danger, resolve: (v) => resolve(v === true) }),
+  );
+}
+
+/** Ask a yes/no question with one extra checkbox ("also delete its note"). Null when cancelled. */
+export function askConfirmWithCheck(title: string, body: string, confirmLabel: string, checkLabel: string, checked = false, danger = true): Promise<{ checked: boolean } | null> {
+  const check = { label: checkLabel, value: checked };
+  return new Promise((resolve) =>
+    ui.setDialog({ kind: "confirm", title, body, confirmLabel, danger, check, resolve: (v) => resolve(v === true ? { checked: check.value } : null) }),
   );
 }
 

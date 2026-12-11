@@ -2763,6 +2763,8 @@ export interface MessageArgs {
   "site-page-settings": { name: string | number };
   "media-delete-title": undefined;
   "media-delete-body": { name: string | number };
+  "media-delete-body-short": { name: string | number };
+  "media-delete-note-too": undefined;
   "media-se-short": { episode: string | number; season: string | number };
   "media-se-long": { episode: string | number; season: string | number; total: string | number };
   "media-season-episode": { episode: string | number; total: string | number };
@@ -2800,6 +2802,15 @@ export interface MessageArgs {
   "media-sort-updated": undefined;
   "media-sort-title": undefined;
   "media-sort-rating": undefined;
+  "media-sort-status": undefined;
+  "media-sort-year": undefined;
+  "media-done-last-books": undefined;
+  "media-done-last-films": undefined;
+  "media-import": undefined;
+  "media-import-files": undefined;
+  "media-import-folder": undefined;
+  "media-import-done": { count: string | number; left: string | number };
+  "media-import-none": undefined;
   "media-add-hint": undefined;
   "media-add-more": undefined;
   "media-add-name": undefined;
@@ -5895,6 +5906,8 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "site-page-settings",
   "media-delete-title",
   "media-delete-body",
+  "media-delete-body-short",
+  "media-delete-note-too",
   "media-se-short",
   "media-se-long",
   "media-season-episode",
@@ -5932,6 +5945,15 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "media-sort-updated",
   "media-sort-title",
   "media-sort-rating",
+  "media-sort-status",
+  "media-sort-year",
+  "media-done-last-books",
+  "media-done-last-films",
+  "media-import",
+  "media-import-files",
+  "media-import-folder",
+  "media-import-done",
+  "media-import-none",
   "media-add-hint",
   "media-add-more",
   "media-add-name",
