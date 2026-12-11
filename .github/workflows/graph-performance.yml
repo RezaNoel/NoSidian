@@ -22,6 +22,7 @@ jobs:
           npm install --no-save --package-lock=false playwright@1.57.0
           npx playwright install --with-deps chromium
       - name: Compare the two graph implementations
+        shell: bash
         env:
           GRAPH_BASELINE: e8ed413ab127636624c23388ae835fdd2b09e696
         run: |

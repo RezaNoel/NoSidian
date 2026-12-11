@@ -20,9 +20,10 @@ if (paths.length < 650) throw new Error(`Expected at least 650 real notes, found
 const sizes = [650, 1500, 3000];
 
 const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
-let server, browser;
+let server, browser, baselineWritten = false;
 try {
   writeFileSync(baselineFile, source, { flag: "wx" });
+  baselineWritten = true;
   server = await createServer({ server: { host: "127.0.0.1", port: 4173, strictPort: true } });
   await server.listen();
   browser = await chromium.launch();
@@ -65,5 +66,5 @@ try {
 } finally {
   await browser?.close();
   await server?.close();
-  rmSync(baselineFile, { force: true });
+  if (baselineWritten) rmSync(baselineFile, { force: true });
 }

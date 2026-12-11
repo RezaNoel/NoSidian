@@ -92,13 +92,12 @@ export default function GraphView() {
   let lastPos = new Map<string, N>();
   const graph = createMemo(() => {
     const allNotes = notes();
-    const initialSpread = Math.max(200, Math.sqrt(allNotes.length) * 20);
     const resolve = resolveLink();
     const byPath = new Map<string, N>();
     const nodes: N[] = [];
     const edges: E[] = [];
     allNotes.forEach((n, i) => {
-      const node: N = { id: n.path, label: noteTitle(n.path), note: n, kind: noteKind(n.content, n.path, peopleFolder()), x: Math.cos(i) * initialSpread * Math.random(), y: Math.sin(i) * initialSpread * Math.random(), vx: 0, vy: 0, r: 7, deg: 0, group: "", created: resolveNoteCreationTimestamp(n, i) };
+      const node: N = { id: n.path, label: noteTitle(n.path), note: n, kind: noteKind(n.content, n.path, peopleFolder()), x: Math.cos(i) * 200 * Math.random(), y: Math.sin(i) * 200 * Math.random(), vx: 0, vy: 0, r: 7, deg: 0, group: "", created: resolveNoteCreationTimestamp(n, i) };
       byPath.set(n.path, node);
       nodes.push(node);
     });
@@ -252,7 +251,6 @@ export default function GraphView() {
   const step = () => {
     const { nodes, edges } = visible();
     if (firstDraw || (ready() && !firstDataDraw)) {
-      if (nodes.length && !touched) fit(false);
       draw();
       if (firstDraw) performance.measure("graph:open", { start: openedAt });
       firstDraw = false;
@@ -333,24 +331,17 @@ export default function GraphView() {
     const edgeCol = css.getPropertyValue("--text-muted").trim() || "#888";
     ctx.lineWidth = g().edgeWidth / view.k;
     const accent = css.getPropertyValue("--accent").trim() || "#3b7ddd";
-    const batches: E[][] = [[], [], [], [], []];
+    const dash = [5 / view.k, 4 / view.k];
+    const solid: number[] = [];
     for (const e of edges) {
       if ((e.a.x < vx0 && e.b.x < vx0) || (e.a.x > vx1 && e.b.x > vx1) || (e.a.y < vy0 && e.b.y < vy0) || (e.a.y > vy1 && e.b.y > vy1)) continue;
       const lit = hv && (e.a === hv || e.b === hv);
-      const style = e.kind === "field" ? (lit ? 4 : 1) : lit ? 3 : e.kind === "manual" ? 2 : 0;
-      batches[style].push(e);
+      ctx.globalAlpha = lit ? 0.9 : hv ? g().edgeOpacity * 0.4 : e.kind === "manual" ? Math.min(1, g().edgeOpacity + 0.25) : g().edgeOpacity;
+      ctx.strokeStyle = lit || e.kind === "manual" ? accent : edgeCol;
+      // Property links are dashed, so they read apart from [[links]] in the text.
+      ctx.setLineDash(e.kind === "field" ? dash : solid);
+      ctx.beginPath(); ctx.moveTo(e.a.x, e.a.y); ctx.lineTo(e.b.x, e.b.y); ctx.stroke();
     }
-    const opacity = g().edgeOpacity;
-    const dash = [5 / view.k, 4 / view.k];
-    batches.forEach((batch, style) => {
-      if (!batch.length) return;
-      ctx.globalAlpha = style >= 3 ? 0.9 : hv ? opacity * 0.4 : style === 2 ? Math.min(1, opacity + 0.25) : opacity;
-      ctx.strokeStyle = style >= 2 ? accent : edgeCol;
-      ctx.setLineDash(style === 1 || style === 4 ? dash : []);
-      ctx.beginPath();
-      for (const { a, b } of batch) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
-      ctx.stroke();
-    });
     ctx.setLineDash([]);
     let maxDeg = 1, minT = Infinity, maxT = -Infinity;
     for (const n of nodes) {
@@ -359,6 +350,12 @@ export default function GraphView() {
     }
     const active = activePath();
     const bg = css.getPropertyValue("--bg-primary").trim() || "#fff";
+    const textPrimary = css.getPropertyValue("--text-primary").trim();
+    const font = css.getPropertyValue("--font-ui").trim() || "sans-serif";
+    const fontSize = g().labelFontSize / Math.max(0.8, view.k);
+    ctx.font = `${fontSize}px ${font}`;
+    ctx.textAlign = "center";
+    const showAllLabels = view.k > (nodes.length > 400 ? 1.5 : 0.55);
     for (const n of nodes) {
       // Never smaller than a dot on screen, however far out the view is zoomed.
       const r = Math.max(radius(n), 1.3 / view.k);
@@ -370,14 +367,12 @@ export default function GraphView() {
       else shape(ctx, n.x, n.y, r);
       ctx.fill();
       if (linking() && n.id === linking()) { ctx.lineWidth = 3 / view.k; ctx.strokeStyle = accent; ctx.stroke(); }
-      if (n.id === active) { ctx.lineWidth = 2.5 / view.k; ctx.strokeStyle = css.getPropertyValue("--text-primary").trim(); ctx.stroke(); }
+      if (n.id === active) { ctx.lineWidth = 2.5 / view.k; ctx.strokeStyle = textPrimary; ctx.stroke(); }
       // A dropped node shows a small dot in its middle: it stays where it was put.
       if (n.pinned && n !== dragging && r * view.k > 4) { ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(n.x, n.y, Math.min(r * 0.32, 3.5 / view.k), 0, Math.PI * 2); ctx.fill(); }
       // Labels show when zoomed in, and for big nodes even when zoomed out.
-      if (view.k > 0.55 || r * view.k > 9 || n === hv || near.has(n)) {
+      if (showAllLabels || (r * view.k > (nodes.length > 400 ? 22 : 9)) || n === hv || near.has(n) || n.id === active) {
         ctx.fillStyle = text;
-        ctx.font = `${g().labelFontSize / Math.max(0.8, view.k)}px var(--font-ui, sans-serif)`;
-        ctx.textAlign = "center";
         ctx.fillText(n.label.length > 32 ? `${n.label.slice(0, 31)}…` : n.label, n.x, n.y + r + 12 / view.k);
       }
     }
@@ -665,7 +660,7 @@ export default function GraphView() {
                   {t(`graph-kind-${kind}`)}
                 </label>}</For>
               </Fold>
-              <Fold id="folders" icon={<Folder />} title={t("site-f-folders")}>
+              <Fold id="folders" icon={<Folder />} title={t("site-folder")}>
                 <For each={folders()}>{(folder) => <label class="check graph-path">
                   <input type="checkbox" checked={!(g().hideFolders ?? []).includes(folder)} onChange={() => toggleIn("hideFolders", folder)} />
                   <span dir="auto">{folder || t("files-root")}</span>
