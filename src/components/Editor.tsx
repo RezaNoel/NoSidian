@@ -41,7 +41,7 @@ const theme = EditorView.theme({
   // The pane around the editor scrolls (so the properties above the text scroll with it).
   ".cm-scroller": { fontFamily: "var(--font-editor)", lineHeight: "var(--editor-line-height)", overflow: "visible" },
   ".cm-content": { maxWidth: "var(--editor-max-width)", margin: "0 auto", padding: "28px 28px 40vh", caretColor: "var(--accent)" },
-  ".cm-line": { padding: "0" },
+  ".cm-line": { padding: "0", textAlign: "start" },
   ".cm-cursor": { borderInlineStartColor: "var(--accent)", borderInlineStartWidth: "2px" },
   ".cm-activeLine": { backgroundColor: "var(--active-line)" },
   "&:not(.cm-focused) .cm-activeLine": { backgroundColor: "transparent" },
@@ -353,7 +353,7 @@ export function Editor(props: { path: string }) {
           keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
           placeholder(t("editor-label")),
           autocompletion({ override: [linkSource, peopleSource, tagSource, slashSource], icons: false }),
-          EditorView.contentAttributes.of({ "aria-label": `${t("editor-label")}: ${noteTitle(props.path)}`, "aria-multiline": "true", dir: "auto" }),
+          EditorView.contentAttributes.of({ "aria-label": `${t("editor-label")}: ${noteTitle(props.path)}`, "aria-multiline": "true" }),
           theme,
           prefsSlot.of(prefExtensions()),
           EditorView.updateListener.of((u) => {

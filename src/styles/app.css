@@ -1012,8 +1012,7 @@ label.btn:focus-within { box-shadow: var(--focus-ring); }
 .cm-lp-bullet { display: inline-block; min-inline-size: 1.3em; color: var(--bullet-color, var(--text-muted)); }
 .cm-lp-bullet::before { content: var(--bullet, "•"); font-size: var(--bullet-size, 1em); }
 .cm-lp-num { display: inline-block; min-inline-size: 1.6em; color: var(--text-muted); }
-.cm-lp-check { margin: 0 0.45em 0 0; accent-color: var(--accent); inline-size: 1em; block-size: 1em; vertical-align: -0.12em; cursor: pointer; }
-[dir="rtl"] .cm-lp-check, .cm-line[dir="rtl"] .cm-lp-check { margin: 0 0 0 0.45em; }
+.cm-lp-check { margin: 0; margin-inline-end: 0.45em; accent-color: var(--accent); inline-size: 1em; block-size: 1em; vertical-align: -0.12em; cursor: pointer; }
 .cm-line.cm-lp-done { color: var(--text-muted); }
 .cm-lp-hr { display: inline-block; inline-size: 100%; vertical-align: middle; border-block-start: 1px solid var(--border-strong); }
 .cm-line.cm-lp-quote { border-inline-start: var(--quote-border, 3px solid var(--accent)); background: var(--quote-bg, var(--accent-soft)); padding-inline-start: 14px !important; color: var(--text-secondary); font-style: var(--quote-style, normal); }

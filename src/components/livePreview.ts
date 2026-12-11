@@ -102,6 +102,7 @@ export const CALLOUT_HEAD = /^>\s?\[!([\w-]+)\]([+-]?)\s?(.*)$/;
 const hide = Decoration.replace({});
 const mark = (cls: string) => Decoration.mark({ class: cls });
 const line = (cls: string) => Decoration.line({ class: cls });
+const autoDirection = Decoration.line({ attributes: { dir: "auto" } });
 const IMG = /\.(png|jpe?g|gif|webp|svg|avif|bmp)$/i;
 
 /** Wikilinks, embeds and ==highlights==, which the Markdown grammar does not know. */
@@ -287,9 +288,10 @@ function build(view: EditorView, render: boolean): DecorationSet {
         return;
       },
     });
-    // Wikilinks and highlights, line by line.
+    // Each line uses its own first strong character for direction in both editor modes.
     for (let p = from; p <= to;) {
       const l = doc.lineAt(p);
+      out.push(autoDirection.range(l.from));
       inlineExtras(l.text, l.from, lineRaw(l.number), out);
       p = l.to + 1;
     }
@@ -305,7 +307,7 @@ function build(view: EditorView, render: boolean): DecorationSet {
       // One line decoration of each kind per line is enough.
       if (r.from === lastLine && (r.value.spec as { class: string }).class.startsWith("cm-lp-h")) continue;
       lastLine = r.from;
-    } else if (r.from < hiddenTo) continue; // overlapping replacements
+    } else if (r.value !== autoDirection && r.from < hiddenTo) continue; // overlapping replacements
     if ((r.value.spec as { widget?: unknown }).widget || (r.value as unknown as { point?: boolean }).point) hiddenTo = Math.max(hiddenTo, r.to);
     try { b.add(r.from, r.to, r.value); } catch { /* out of order: skip */ }
   }
