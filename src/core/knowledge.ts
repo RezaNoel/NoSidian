@@ -8,14 +8,30 @@ import type {
   Note
 } from './types';
 
+function noteLinkKey(target: string): string {
+  return target.split('#')[0].split('|')[0].trim().replace(/\.md$/i, '').toLowerCase();
+}
+
 export function resolveNoteByLink(notes: Note[], target: string): Note | undefined {
-  const clean = target.split('#')[0].split('|')[0].trim().replace(/\.md$/i, '');
+  const clean = noteLinkKey(target);
   if (!clean) return undefined;
   return notes.find(
     n =>
-      n.path.replace(/\.md$/i, '').toLowerCase() === clean.toLowerCase() ||
-      noteBaseName(n.path).toLowerCase() === clean.toLowerCase()
+      n.path.replace(/\.md$/i, '').toLowerCase() === clean ||
+      noteBaseName(n.path).toLowerCase() === clean
   );
+}
+
+/** Resolve many links against the same ordered notes, including ambiguous names. */
+export function indexNoteLinks(notes: Note[]): (target: string) => Note | undefined {
+  const index = new Map<string, Note>();
+  for (const note of notes) {
+    const path = note.path.replace(/\.md$/i, '').toLowerCase();
+    const name = noteBaseName(note.path).toLowerCase();
+    if (path && !index.has(path)) index.set(path, note);
+    if (name && !index.has(name)) index.set(name, note);
+  }
+  return target => index.get(noteLinkKey(target));
 }
 
 export function renameNoteInVault(

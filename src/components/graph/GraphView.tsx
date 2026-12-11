@@ -3,11 +3,11 @@
 // node shapes, force sliders and a creation-order timelapse. A list of notes
 // with their link counts mirrors the graph for keyboard and screen readers.
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount, untrack, type JSX } from "solid-js";
-import { ChevronDown, Eye, Link2, ListFilter, Maximize, Palette, Pause, PinOff, Play, RotateCcw, Settings2, Shuffle, Waypoints, X, ZoomIn, ZoomOut } from "lucide-solid";
+import { ChevronDown, File, Folder, Link2, ListFilter, Maximize, Palette, Pause, PinOff, Play, RotateCcw, Settings2, Shuffle, Waypoints, X, ZoomIn, ZoomOut } from "lucide-solid";
 import { t } from "../../i18n";
 import { DEFAULT_GRAPH_SETTINGS, GRAPH_PALETTE_PRESETS, computeNodeGroupKey, resolveNoteCreationTimestamp } from "../../core/graphPrefs";
 import { extractTags, extractWikilinks } from "../../core/markdown";
-import { resolveNoteByLink } from "../../core/knowledge";
+import { indexNoteLinks } from "../../core/knowledge";
 import { DEFAULT_LINK_FIELDS, MEDIA_FIELDS, PEOPLE_FIELDS, fieldKey, noteKind, type NodeKind, addManualLink, addRelated, hasRelated, linkKey, readFieldLinks, removeManualLink, removeRelated, sharedValues, type ManualLink } from "../../core/graphEntities";
 import type { GraphSettings, Note } from "../../core/types";
 import { corpus, loadAllNotes } from "../../state/corpus";
@@ -17,10 +17,10 @@ import { vaultDoc } from "../../state/persist";
 import { noteTitle } from "../../lib/markdown";
 import { settings } from "../../state/settings";
 import { peopleFolder } from "../../state/people";
-import { openMenu } from "../ContextMenu";
 import { windowShown } from "../../state/activity";
 import { toast } from "../../state/ui";
 import { bounds, tick, type SimNode } from "./forces";
+import "./graphView.css";
 
 type GraphExtra = {
   showTags: boolean; centerForce: number; layout: "network" | "islands" | "ring";
@@ -38,8 +38,9 @@ type GraphExtra = {
   pins: Record<string, [number, number]>;
   /** Kinds of nodes left out (notes, films, books, people, tags, values). */
   hideKinds: string[];
-  /** Top folders whose notes are left out ("" is the vault root). */
+  /** Folders whose notes are left out ("" is the vault root). */
   hideFolders: string[];
+  hideFiles?: string[];
 };
 export const graphPrefs = vaultDoc<GraphSettings & GraphExtra>("graph", () => ({
   ...DEFAULT_GRAPH_SETTINGS, customPalette: [...DEFAULT_GRAPH_SETTINGS.customPalette], showTags: false, centerForce: 2, layout: "network",
@@ -48,7 +49,11 @@ export const graphPrefs = vaultDoc<GraphSettings & GraphExtra>("graph", () => ({
 
 /** How far the view can zoom out and in. Wide enough for vaults of thousands of notes. */
 const MIN_ZOOM = 0.01, MAX_ZOOM = 12;
-const topFolder = (path: string) => (path.includes("/") ? path.slice(0, path.indexOf("/")) : "");
+function noteFolders(path: string): string[] {
+  const parts = path.split("/");
+  parts.pop();
+  return parts.length ? parts.map((_, index) => parts.slice(0, index + 1).join("/")) : [""];
+}
 
 interface N extends SimNode { id: string; label: string; note?: Note; tag?: boolean; shared?: string[]; group: string; created: number; kind: NodeKind | "tag" | "value" }
 /** What the "Show" menu can hide. */
@@ -64,34 +69,45 @@ const SHAPE_PATHS: Record<string, string> = {
 
 export default function GraphView() {
   let canvas!: HTMLCanvasElement;
+  let showButton!: HTMLButtonElement, settingsButton!: HTMLButtonElement;
   const [filter, setFilter] = createSignal("");
-  const [panel, setPanel] = createSignal(false);
+  const [panel, setPanel] = createSignal<"visibility" | "settings" | null>(null);
+  const [fileFilter, setFileFilter] = createSignal("");
   const [hover, setHover] = createSignal<N | null>(null);
   const [lapse, setLapse] = createSignal<number | null>(null);
   // Linking by hand: null = off, "" = waiting for the first note, else its path.
   const [linking, setLinking] = createSignal<string | null>(null);
   const view = { x: 0, y: 0, k: 1 };
   const g = () => graphPrefs.state;
-  onMount(() => void loadAllNotes());
+  const openedAt = performance.now();
+  let firstDraw = true, firstDataDraw = false;
+  const [ready, setReady] = createSignal(false);
+  onMount(() => {
+    void loadAllNotes().finally(() => { if (raf !== -1) { setReady(true); kick(); } });
+  });
+  const notes = createMemo(() => ready() ? corpus() : []);
+  const resolveLink = createMemo(() => indexNoteLinks(notes()));
 
   // Positions survive a rebuild (a new link, a changed setting), so the graph does not jump.
   let lastPos = new Map<string, N>();
   const graph = createMemo(() => {
-    const notes = corpus();
+    const allNotes = notes();
+    const initialSpread = Math.max(200, Math.sqrt(allNotes.length) * 20);
+    const resolve = resolveLink();
     const byPath = new Map<string, N>();
     const nodes: N[] = [];
     const edges: E[] = [];
-    notes.forEach((n, i) => {
-      const node: N = { id: n.path, label: noteTitle(n.path), note: n, kind: noteKind(n.content, n.path, peopleFolder()), x: Math.cos(i) * 200 * Math.random(), y: Math.sin(i) * 200 * Math.random(), vx: 0, vy: 0, r: 7, deg: 0, group: "", created: resolveNoteCreationTimestamp(n, i) };
+    allNotes.forEach((n, i) => {
+      const node: N = { id: n.path, label: noteTitle(n.path), note: n, kind: noteKind(n.content, n.path, peopleFolder()), x: Math.cos(i) * initialSpread * Math.random(), y: Math.sin(i) * initialSpread * Math.random(), vx: 0, vy: 0, r: 7, deg: 0, group: "", created: resolveNoteCreationTimestamp(n, i) };
       byPath.set(n.path, node);
       nodes.push(node);
     });
     const seen = new Set<string>();
     const tagNodes = new Map<string, N>();
-    for (const n of notes) {
+    for (const n of allNotes) {
       const a = byPath.get(n.path)!;
       for (const target of extractWikilinks(n.content)) {
-        const hit = resolveNoteByLink(notes, target);
+        const hit = resolve(target);
         if (!hit || hit.path === n.path) continue;
         const key = [n.path, hit.path].sort().join("\u0000");
         if (seen.has(key)) continue;
@@ -110,7 +126,7 @@ export default function GraphView() {
     if (g().fieldLinks ?? true) {
       // Films, series and books always link to their credits (director, cast, author, publisher...).
       const fields = [...new Set([...(g().linkFields ?? DEFAULT_LINK_FIELDS.join(",")).split(",").map((x) => x.trim()).filter(Boolean), ...MEDIA_FIELDS])];
-      const links = readFieldLinks(notes, fields, (v) => resolveNoteByLink(notes, v)?.path ?? null);
+      const links = readFieldLinks(allNotes, fields, (v) => resolve(v)?.path ?? null);
       for (const l of links) {
         if (!l.note) continue;
         const key = [l.from, l.note].sort().join("\u0000");
@@ -152,16 +168,29 @@ export default function GraphView() {
     return { nodes, edges };
   });
 
+  const foldersByPath = createMemo(() => new Map(notes().map((note) => [note.path, noteFolders(note.path)])));
+  const folders = createMemo(() => [...new Set([...foldersByPath().values()].flat())].sort((a, b) => a.localeCompare(b)));
+  const hiddenFolder = (path: string, hidden: Set<string>) => foldersByPath().get(path)?.some((folder) => hidden.has(folder));
+  const hiddenFolders = createMemo(() => new Set(g().hideFolders ?? []));
+  const hiddenFiles = createMemo(() => new Set(g().hideFiles ?? []));
+  const hasHidden = () => !!(g().hideKinds?.length || hiddenFolders().size || hiddenFiles().size);
+  const matchingFiles = createMemo(() => {
+    const query = fileFilter().trim().toLowerCase();
+    return notes().filter((note) => note.path.toLowerCase().includes(query));
+  });
+
   /** Nodes shown after filters (search, orphans, local graph, timelapse). */
   const visible = createMemo(() => {
     const { nodes, edges } = graph();
     let set = new Set(nodes);
-    // The "Show" menu: kinds and top folders left out.
-    const hideK = new Set(g().hideKinds ?? []), hideF = new Set(g().hideFolders ?? []);
-    if (hideK.size || hideF.size) set = new Set(nodes.filter((n) => !hideK.has(n.kind) && !(n.note && hideF.has(topFolder(n.note.path)))));
+    const hideK = new Set(g().hideKinds ?? []);
+    const hideF = hiddenFolders(), hideN = hiddenFiles();
+    if (hideK.size || hideF.size || hideN.size) {
+      set = new Set(nodes.filter((n) => !hideK.has(n.kind) && !(n.note && (hideN.has(n.id) || hiddenFolder(n.id, hideF)))));
+    }
     const q = filter().trim().toLowerCase();
     if (q) set = new Set([...set].filter((n) => n.label.toLowerCase().includes(q) || n.note?.content.toLowerCase().includes(q)));
-    if (!g().showOrphans) set = new Set([...set].filter((n) => n.deg > 0));
+
     if (g().localOnly && activePath()) {
       const center = nodes.find((n) => n.id === activePath());
       if (center) {
@@ -176,7 +205,13 @@ export default function GraphView() {
       const shown = new Set(order.slice(0, l));
       set = new Set([...set].filter((n) => !n.note || shown.has(n)));
     }
-    return { nodes: [...set], edges: edges.filter((e) => set.has(e.a) && set.has(e.b)) };
+    const shownEdges = edges.filter((e) => set.has(e.a) && set.has(e.b));
+    if (!g().showOrphans) {
+      const linked = new Set<N>();
+      for (const { a, b } of shownEdges) { linked.add(a); linked.add(b); }
+      set = new Set([...set].filter((node) => linked.has(node)));
+    }
+    return { nodes: [...set], edges: shownEdges };
   });
 
   const groups = createMemo(() => [...new Set(graph().nodes.map((n) => n.group))]);
@@ -203,7 +238,7 @@ export default function GraphView() {
   // After a search or a change in what is shown, pull the nodes left back
   // together around the middle (dropped ones stay) and frame them again, so
   // they do not stay spread over the space the whole vault took.
-  createEffect(on(() => [filter().trim(), (g().hideKinds ?? []).join(), (g().hideFolders ?? []).join(), g().localOnly] as const, () => {
+  createEffect(on(() => [filter().trim(), (g().hideKinds ?? []).join(), (g().hideFolders ?? []).join(), (g().hideFiles ?? []).join(), g().localOnly, g().showOrphans] as const, () => {
     const vis = visible().nodes.filter((n) => !n.pinned);
     if (!vis.length) return;
     const cx = vis.reduce((a, n) => a + n.x, 0) / vis.length, cy = vis.reduce((a, n) => a + n.y, 0) / vis.length;
@@ -216,6 +251,18 @@ export default function GraphView() {
   }, { defer: true }));
   const step = () => {
     const { nodes, edges } = visible();
+    if (firstDraw || (ready() && !firstDataDraw)) {
+      if (nodes.length && !touched) fit(false);
+      draw();
+      if (firstDraw) performance.measure("graph:open", { start: openedAt });
+      firstDraw = false;
+      if (ready()) {
+        firstDataDraw = true;
+        performance.measure("graph:ready", { start: openedAt });
+      }
+      raf = ready() ? requestAnimationFrame(step) : 0;
+      return;
+    }
     if (alpha > 0.02 && !settings.accessibility.reduceMotion) {
       const layout = g().layout ?? "network";
       const gs = groups();
@@ -266,7 +313,8 @@ export default function GraphView() {
     if (!ctx) return;
     const dpr = devicePixelRatio || 1;
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (canvas.width !== w * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+    const width = Math.round(w * dpr), height = Math.round(h * dpr);
+    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     ctx.translate(w / 2 + view.x, h / 2 + view.y);
@@ -285,19 +333,30 @@ export default function GraphView() {
     const edgeCol = css.getPropertyValue("--text-muted").trim() || "#888";
     ctx.lineWidth = g().edgeWidth / view.k;
     const accent = css.getPropertyValue("--accent").trim() || "#3b7ddd";
+    const batches: E[][] = [[], [], [], [], []];
     for (const e of edges) {
       if ((e.a.x < vx0 && e.b.x < vx0) || (e.a.x > vx1 && e.b.x > vx1) || (e.a.y < vy0 && e.b.y < vy0) || (e.a.y > vy1 && e.b.y > vy1)) continue;
       const lit = hv && (e.a === hv || e.b === hv);
-      ctx.globalAlpha = lit ? 0.9 : hv ? g().edgeOpacity * 0.4 : e.kind === "manual" ? Math.min(1, g().edgeOpacity + 0.25) : g().edgeOpacity;
-      ctx.strokeStyle = lit || e.kind === "manual" ? accent : edgeCol;
-      // Property links are dashed, so they read apart from [[links]] in the text.
-      ctx.setLineDash(e.kind === "field" ? [5 / view.k, 4 / view.k] : []);
-      ctx.beginPath(); ctx.moveTo(e.a.x, e.a.y); ctx.lineTo(e.b.x, e.b.y); ctx.stroke();
+      const style = e.kind === "field" ? (lit ? 4 : 1) : lit ? 3 : e.kind === "manual" ? 2 : 0;
+      batches[style].push(e);
     }
+    const opacity = g().edgeOpacity;
+    const dash = [5 / view.k, 4 / view.k];
+    batches.forEach((batch, style) => {
+      if (!batch.length) return;
+      ctx.globalAlpha = style >= 3 ? 0.9 : hv ? opacity * 0.4 : style === 2 ? Math.min(1, opacity + 0.25) : opacity;
+      ctx.strokeStyle = style >= 2 ? accent : edgeCol;
+      ctx.setLineDash(style === 1 || style === 4 ? dash : []);
+      ctx.beginPath();
+      for (const { a, b } of batch) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+      ctx.stroke();
+    });
     ctx.setLineDash([]);
-    const maxDeg = Math.max(1, ...nodes.map((n) => n.deg));
-    const times = nodes.filter((n) => n.note).map((n) => n.created);
-    const minT = Math.min(...times), maxT = Math.max(...times);
+    let maxDeg = 1, minT = Infinity, maxT = -Infinity;
+    for (const n of nodes) {
+      maxDeg = Math.max(maxDeg, n.deg);
+      if (n.note) { minT = Math.min(minT, n.created); maxT = Math.max(maxT, n.created); }
+    }
     const active = activePath();
     const bg = css.getPropertyValue("--bg-primary").trim() || "#fff";
     for (const n of nodes) {
@@ -484,25 +543,26 @@ export default function GraphView() {
     alpha = Math.max(alpha, 0.4); kick();
   };
   const labelOf = (id: string) => graph().nodes.find((n) => n.id === id)?.label ?? noteTitle(id);
-  const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && linking() !== null) { setLinking(null); kick(); } };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    if (panel()) {
+      const trigger = panel() === "visibility" ? showButton : settingsButton;
+      setPanel(null);
+      trigger.focus();
+    } else if (linking() !== null) { setLinking(null); kick(); }
+  };
   onMount(() => window.addEventListener("keydown", onKey));
   onCleanup(() => window.removeEventListener("keydown", onKey));
 
-  // "Show": pick which kinds of nodes and which top folders are in the graph.
-  const toggleIn = (key: "hideKinds" | "hideFolders", v: string) => graphPrefs.update((s) => {
+  const toggleIn = (key: "hideKinds" | "hideFolders" | "hideFiles", value: string) => graphPrefs.update((s) => {
     const list = s[key] ?? [];
-    s[key] = list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
+    s[key] = list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
   });
-  const showMenu = (e: MouseEvent) => {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const at = { clientX: Math.max(8, r.right - 240), clientY: r.bottom + 4 };
-    const folders = [...new Set(corpus().map((n) => topFolder(n.path)))].sort((a, b) => a.localeCompare(b));
-    openMenu(at, [
-      ...KINDS.map((k) => ({ label: t(`graph-kind-${k}`), checked: !(g().hideKinds ?? []).includes(k), run: () => toggleIn("hideKinds", k) })),
-      ...folders.map((f, i) => ({ label: f || `/ ${t("files-root")}`, sep: i === 0, checked: !(g().hideFolders ?? []).includes(f), run: () => toggleIn("hideFolders", f) })),
-      ...((g().hideKinds?.length || g().hideFolders?.length) ? [{ label: t("graph-show-all"), sep: true, run: () => graphPrefs.update((s) => { s.hideKinds = []; s.hideFolders = []; }) }] : []),
-    ], { search: folders.length > 8, compact: true });
-  };
+  const showAll = () => graphPrefs.update((s) => {
+    s.hideKinds = [];
+    s.hideFolders = [];
+    s.hideFiles = [];
+  });
 
   // Timelapse: reveal notes in creation order.
   let lapseTimer: ReturnType<typeof setInterval> | undefined;
@@ -536,7 +596,7 @@ export default function GraphView() {
     );
   }
   /** A section that folds; which ones are open is remembered. */
-  const [openSecs, setOpenSecs] = createSignal<string[]>(JSON.parse(localStorage.getItem("nosidian.graphSections") ?? '["show","color"]'));
+  const [openSecs, setOpenSecs] = createSignal<string[]>(JSON.parse(localStorage.getItem("nosidian.graphSections") ?? '["kinds","folders","color"]'));
   function Fold(p: { id: string; icon: JSX.Element; title: string; children: JSX.Element }) {
     const isOpen = () => openSecs().includes(p.id);
     const flip = () => { const next = isOpen() ? openSecs().filter((x) => x !== p.id) : [...openSecs(), p.id]; setOpenSecs(next); localStorage.setItem("nosidian.graphSections", JSON.stringify(next)); };
@@ -561,12 +621,12 @@ export default function GraphView() {
       <div class="graph-bar">
         <input class="input sm" type="search" placeholder={t("graph-filter")} aria-label={t("graph-filter")} value={filter()} onInput={(e) => setFilter(e.currentTarget.value)} />
         <label class="check"><input type="checkbox" checked={g().localOnly} onChange={(e) => set("localOnly", e.currentTarget.checked)} />{t("graph-local")}</label>
-        <span class="muted">{t("graph-count", { nodes: visible().nodes.length, links: visible().edges.length })}</span>
-        <span class="tb-fill" />
-        <button class="btn sm graph-show-btn" aria-haspopup="menu" aria-pressed={!!(g().hideKinds?.length || g().hideFolders?.length)} title={t("graph-show")} onClick={showMenu}><ListFilter aria-hidden="true" /><span>{t("graph-show")}</span></button>
+        <div class="graph-toolbar-actions">
+        <button ref={showButton} class="btn sm graph-show-btn" aria-expanded={panel() === "visibility"} classList={{ "has-hidden": hasHidden() }} aria-label={t("graph-sec-show")} title={t("graph-sec-show")} onClick={() => setPanel(panel() === "visibility" ? null : "visibility")}><ListFilter aria-hidden="true" /><span>{t("graph-show")}</span></button>
         <button class="icon-btn" aria-pressed={linking() !== null} title={t("graph-link-mode")} aria-label={t("graph-link-mode")} onClick={() => { setLinking(linking() === null ? "" : null); kick(); }}><Link2 /></button>
         <button class="icon-btn" aria-pressed={lapse() !== null} title={t("graph-timelapse")} aria-label={t("graph-timelapse")} onClick={toggleLapse}>{lapse() !== null ? <Pause /> : <Play />}</button>
-        <button class="icon-btn" aria-pressed={panel()} title={t("graph-settings")} aria-label={t("graph-settings")} onClick={() => setPanel(!panel())}><Settings2 /></button>
+        <button ref={settingsButton} class="icon-btn" aria-expanded={panel() === "settings"} title={t("graph-settings")} aria-label={t("graph-settings")} onClick={() => setPanel(panel() === "settings" ? null : "settings")}><Settings2 /></button>
+        </div>
       </div>
       <div class="graph-body">
         <canvas ref={canvas} class="graph-canvas" aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={(e) => { endTouch(e); if (dragging) dragging.pinned = wasPinned; dragging = null; panning = false; }} onPointerLeave={() => setHover(null)} onWheel={wheel}
@@ -583,28 +643,52 @@ export default function GraphView() {
             <button class="icon-btn sm" title={t("action-cancel")} aria-label={t("action-cancel")} onClick={() => { setLinking(null); kick(); }}><X /></button>
           </div>
         </Show>
-        <Show when={panel()}>
+        <div class="graph-status glass-modal" role="status">
+          {ready() ? t("graph-count", { nodes: visible().nodes.length, links: visible().edges.length }) : t("loading")}
+        </div>
+        <Show when={panel() === "visibility"}>
+          <aside class="graph-panel graph-visibility glass-modal" aria-label={t("graph-sec-show")}>
+            <header class="graph-panel-head">
+              <strong>{t("graph-sec-show")}</strong>
+              <button class="btn sm ghost" disabled={!hasHidden()} onClick={showAll}>{t("graph-show-all")}</button>
+              <button class="icon-btn sm" aria-label={t("action-close")} onClick={() => { setPanel(null); showButton.focus(); }}><X /></button>
+            </header>
+            <div class="graph-panel-scroll">
+              <div class="graph-visibility-group">
+                <label class="check"><input type="checkbox" checked={g().showOrphans} onChange={(e) => set("showOrphans", e.currentTarget.checked)} />{t("graph-orphans")}</label>
+                <label class="check"><input type="checkbox" checked={g().showTags} onChange={(e) => set("showTags", e.currentTarget.checked)} />{t("graph-tags")}</label>
+                <label class="check"><input type="checkbox" checked={g().fieldLinks ?? true} onChange={(e) => set("fieldLinks", e.currentTarget.checked)} />{t("graph-field-links")}</label>
+              </div>
+              <Fold id="kinds" icon={<ListFilter />} title={t("media-type")}>
+                <For each={KINDS}>{(kind) => <label class="check">
+                  <input type="checkbox" checked={!(g().hideKinds ?? []).includes(kind)} onChange={() => toggleIn("hideKinds", kind)} />
+                  {t(`graph-kind-${kind}`)}
+                </label>}</For>
+              </Fold>
+              <Fold id="folders" icon={<Folder />} title={t("site-f-folders")}>
+                <For each={folders()}>{(folder) => <label class="check graph-path">
+                  <input type="checkbox" checked={!(g().hideFolders ?? []).includes(folder)} onChange={() => toggleIn("hideFolders", folder)} />
+                  <span dir="auto">{folder || t("files-root")}</span>
+                </label>}</For>
+              </Fold>
+              <Fold id="files" icon={<File />} title={t("tab-files")}>
+                <input class="input sm" type="search" aria-label={t("graph-filter")} placeholder={t("graph-filter")} value={fileFilter()} onInput={(e) => setFileFilter(e.currentTarget.value)} />
+                <For each={matchingFiles()}>{(note) => <label class="check graph-path">
+                  <input type="checkbox" checked={!hiddenFiles().has(note.path) && !hiddenFolder(note.path, hiddenFolders())} disabled={hiddenFolder(note.path, hiddenFolders())} onChange={() => toggleIn("hideFiles", note.path)} />
+                  <span dir="auto">{note.path}</span>
+                </label>}</For>
+              </Fold>
+            </div>
+          </aside>
+        </Show>
+        <Show when={panel() === "settings"}>
           <aside class="graph-panel glass-modal" aria-label={t("graph-settings")}>
             <header class="graph-panel-head">
               <strong>{t("graph-settings")}</strong>
               <button class="btn sm ghost" title={t("graph-reset-hint")} onClick={resetLook}><RotateCcw aria-hidden="true" />{t("graph-reset")}</button>
-              <button class="icon-btn sm" title={t("action-close")} aria-label={t("action-close")} onClick={() => setPanel(false)}><X /></button>
+              <button class="icon-btn sm" title={t("action-close")} aria-label={t("action-close")} onClick={() => { setPanel(null); settingsButton.focus(); }}><X /></button>
             </header>
             <div class="graph-panel-scroll">
-              <Fold id="show" icon={<Eye />} title={t("graph-sec-show")}>
-                <label class="check"><input type="checkbox" checked={g().showOrphans} onChange={(e) => set("showOrphans", e.currentTarget.checked)} />{t("graph-orphans")}</label>
-                <label class="check"><input type="checkbox" checked={g().showTags} onChange={(e) => set("showTags", e.currentTarget.checked)} />{t("graph-tags")}</label>
-                <label class="check"><input type="checkbox" checked={g().fieldLinks ?? true} onChange={(e) => set("fieldLinks", e.currentTarget.checked)} />{t("graph-field-links")}</label>
-                <Show when={g().fieldLinks ?? true}>
-                  <div class="graph-sub">
-                    <label class="field graph-fields"><span>{t("graph-link-fields")}</span>
-                      <textarea class="input sm" rows={2} dir="ltr" value={g().linkFields ?? DEFAULT_LINK_FIELDS.join(", ")} onChange={(e) => set("linkFields", e.currentTarget.value)} />
-                      <span class="muted sm">{t("graph-link-fields-hint")}</span>
-                    </label>
-                    {slider("sharedMin", 1, 6, 1, t("graph-shared-min", { count: g().sharedMin ?? 2 }))}
-                  </div>
-                </Show>
-              </Fold>
               <Fold id="color" icon={<Palette />} title={t("graph-sec-look")}>
                 <Choice label={t("graph-color")} value={g().colorMode} options={["group", "kind", "heatmap", "age", "monochrome", "custom"] as const} text={(x) => t(`graph-color-${x}`)} onPick={(x) => set("colorMode", x)} />
                 <Show when={g().colorMode === "custom"}>
@@ -643,6 +727,15 @@ export default function GraphView() {
                 </div>
               </Fold>
               <Fold id="links" icon={<Link2 />} title={t("graph-sec-links")}>
+                <Show when={g().fieldLinks ?? true}>
+                  <div class="graph-sub">
+                    <label class="field graph-fields"><span>{t("graph-link-fields")}</span>
+                      <textarea class="input sm" rows={2} dir="ltr" value={g().linkFields ?? DEFAULT_LINK_FIELDS.join(", ")} onChange={(e) => set("linkFields", e.currentTarget.value)} />
+                      <span class="muted sm">{t("graph-link-fields-hint")}</span>
+                    </label>
+                    {slider("sharedMin", 1, 6, 1, t("graph-shared-min", { count: g().sharedMin ?? 2 }))}
+                  </div>
+                </Show>
                 <p class="muted sm graph-note">{t("graph-link-how")}</p>
                 <button class="btn sm align-start" aria-pressed={linking() !== null} onClick={() => { setLinking(linking() === null ? "" : null); kick(); }}><Link2 aria-hidden="true" />{t("graph-link-mode")}</button>
                 <Show when={(g().manualLinks ?? []).length}>
