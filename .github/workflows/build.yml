@@ -160,6 +160,23 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: npm ci
       - run: npx tauri android init --ci
+      - name: Configure the Maven Central mirror
+        run: |
+          # The plugin portal redirects Kotlin dependencies to Maven Central,
+          # which can rate-limit hosted runners. Try the public mirror first.
+          init_dir="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+          mkdir -p "$init_dir"
+          cat > "$init_dir/nosidian-maven-central.gradle" <<'GRADLE'
+          gradle.beforeSettings { settings ->
+              settings.pluginManagement.repositories {
+                  maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+                  gradlePluginPortal()
+              }
+          }
+          GRADLE
+          for file in src-tauri/gen/android/{build.gradle.kts,buildSrc/build.gradle.kts}; do
+            sed -i '/mavenCentral()/i\        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }' "$file"
+          done
       - name: Allow plain-http radio streams in the release build
         # Many internet radio stations (Radio Faaz among them) only stream over
         # http. Tauri allows that in debug builds only.
