@@ -45,7 +45,7 @@ try {
         try {
           await page.route("**/__graph_fixture__", (route) => route.fulfill({ json: { files, variant } }));
           await page.goto("http://127.0.0.1:4173/scripts/graph-benchmark.html");
-          await page.waitForFunction(() => window.graphBenchmark || window.graphBenchmarkError);
+          await page.waitForFunction(() => window.graphBenchmark || window.graphBenchmarkError, undefined, { timeout: 120_000 });
           const result = await page.evaluate(() => {
             if (window.graphBenchmarkError) throw new Error(window.graphBenchmarkError);
             return window.graphBenchmark;
