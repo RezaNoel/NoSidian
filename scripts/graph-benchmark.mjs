@@ -51,6 +51,23 @@ try {
             return window.graphBenchmark;
           });
           if (repeat) results[variant].push(result);
+          if (!repeat && size === 650 && variant === "after") {
+            await page.locator(".graph-show-btn").click();
+            const panel = page.locator(".graph-visibility");
+            if (await panel.evaluate((el) => getComputedStyle(el).position) !== "relative") {
+              throw new Error("The desktop visibility panel should sit beside the canvas");
+            }
+            await panel.getByRole("button", { name: "Files", exact: true }).click();
+            const checkboxes = panel.getByRole("checkbox");
+            const file = checkboxes.last();
+            await file.uncheck();
+            if (await file.isChecked()) throw new Error("The file visibility switch did not update");
+            await file.check();
+            await page.setViewportSize({ width: 390, height: 700 });
+            if (await panel.evaluate((el) => getComputedStyle(el).position) !== "absolute") {
+              throw new Error("The narrow visibility panel should open as a bottom sheet");
+            }
+          }
         } finally {
           await page.close();
         }

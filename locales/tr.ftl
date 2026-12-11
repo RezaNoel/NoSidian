@@ -3171,3 +3171,6 @@ hw-tasks = Görevler
 hw-pick-card = Bu araç ne göstersin?
 hw-pick-note = Bu araç hangi notu göstersin?
 hw-search-notes = Notlarda ara
+
+field-low-power = Hafif mod
+field-low-power-hint = Animasyonları, saydamlık efektlerini ve dekoratif grafikleri azaltır.

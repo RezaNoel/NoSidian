@@ -92,12 +92,14 @@ export async function reloadChanged(paths: string[]): Promise<void> {
 /** Load a note's text into memory (the editor, reader and outline use it). */
 export async function ensureLoaded(path: string): Promise<void> {
   if (v.contents[path] !== undefined || !/\.(md|canvas)$/i.test(path)) return;
+  const currentVault = vault();
   const text = await backend.read(path).catch(() => "");
-  if (v.contents[path] === undefined) { v.setContents(path, text); bumpTexts(); }
+  if (vault() === currentVault && v.contents[path] === undefined) { v.setContents(path, text); bumpTexts(); }
 }
 
 /** Load many notes' texts with one backend call and one store update. */
 export async function ensureLoadedMany(paths: string[]): Promise<void> {
+  const currentVault = vault();
   const need = paths.filter((p) => v.contents[p] === undefined && /\.(md|canvas)$/i.test(p));
   if (!need.length) return;
   const CHUNK = 400;
@@ -106,6 +108,7 @@ export async function ensureLoadedMany(paths: string[]): Promise<void> {
     const got = backend.readMany
       ? await backend.readMany(part).catch(() => ({} as Record<string, string>))
       : Object.fromEntries(await Promise.all(part.map(async (p) => [p, await backend.read(p).catch(() => "")] as const)));
+    if (vault() !== currentVault) return;
     v.setContents(produce((c) => { for (const p of part) if (c[p] === undefined) c[p] = got[p] ?? ""; }));
   }
   bumpTexts();

@@ -56,6 +56,7 @@ const store = createRoot(() => {
 });
 
 export const settings = store.config;
+export const reducedMotion = () => settings.appearance.lowPowerMode || settings.accessibility.reduceMotion || settings.accessibility.screenReaderMode;
 export const initSettings = store.init;
 export const updateSettings = store.update;
 export const resetSettings = store.reset;
@@ -74,14 +75,15 @@ export function accentInk(hex: string): string {
 export function applyToDocument(cfg: AppConfig, root: HTMLElement = document.documentElement): void {
   const a = cfg.appearance;
   const acc = cfg.accessibility;
+  root.dataset.lowPower = String(!!a.lowPowerMode);
   root.dataset.theme = a.theme;
-  root.dataset.themePack = a.themeExtras === false ? "off" : "on";
+  root.dataset.themePack = a.lowPowerMode || a.themeExtras === false ? "off" : "on";
   root.dataset.themeNight = String(!!a.themeNight && a.theme === "christmas");
   root.dataset.radius = a.radius;
   root.dataset.density = a.density;
-  root.dataset.mesh = !a.ambientMesh ? "false" : acc.reduceMotion ? "static" : "true";
+  root.dataset.mesh = a.lowPowerMode || !a.ambientMesh ? "false" : acc.reduceMotion ? "static" : "true";
   root.dataset.a11y = String(acc.screenReaderMode);
-  root.dataset.reduceMotion = String(acc.reduceMotion || acc.screenReaderMode);
+  root.dataset.reduceMotion = String(a.lowPowerMode || acc.reduceMotion || acc.screenReaderMode);
   root.style.setProperty("--accent", a.accent);
   root.style.setProperty("--accent-ink", accentInk(a.accent));
   root.style.setProperty("--glass-blur", `${a.glassBlur}px`);

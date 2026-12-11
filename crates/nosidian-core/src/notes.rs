@@ -155,6 +155,29 @@ pub fn read_text(root: &Path, rel: &str) -> CoreResult<String> {
     })
 }
 
+/// Read a large batch with bounded parallelism, skipping unreadable files.
+pub fn read_many_texts(root: &Path, paths: &[String]) -> std::collections::HashMap<String, String> {
+    let read = |batch: &[String]| {
+        batch.iter().filter_map(|path| {
+            read_text(root, path).ok().map(|text| (path.clone(), text))
+        }).collect::<std::collections::HashMap<_, _>>()
+    };
+    let workers = std::thread::available_parallelism().map_or(1, |count| count.get().min(4));
+    if paths.len() < 32 || workers == 1 {
+        return read(paths);
+    }
+    std::thread::scope(|scope| {
+        let readers: Vec<_> = paths.chunks(paths.len().div_ceil(workers))
+            .map(|chunk| scope.spawn(move || read(chunk)))
+            .collect();
+        let mut result = std::collections::HashMap::with_capacity(paths.len());
+        for reader in readers {
+            result.extend(reader.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic)));
+        }
+        result
+    })
+}
+
 pub fn read_bytes(root: &Path, rel: &str) -> CoreResult<Vec<u8>> {
     let p = resolve(root, rel)?;
     fs::read(&p).map_err(|e| CoreError::io(&p, e))

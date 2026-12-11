@@ -197,3 +197,14 @@ html[data-activity="idle"] .backdrop span, html[data-activity="idle"] .start-pet
 html[data-activity="idle"] .xmas-garland i, html[data-activity="idle"] .xmas-friends .xmas-fig {
   animation-play-state: paused !important;
 }
+
+/* Avoid compositor blur and transparent surfaces in low-power mode. */
+html[data-low-power="true"] {
+  --glass-opacity: 1 !important;
+  --glass-surface: 1;
+}
+html[data-low-power="true"] * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-low-power="true"] .backdrop { display: none; }

@@ -3216,3 +3216,6 @@ hw-tasks = Tareas
 hw-pick-card = ¿Qué debe mostrar este widget?
 hw-pick-note = ¿Qué nota debe mostrar este widget?
 hw-search-notes = Buscar notas
+
+field-low-power = Modo ligero
+field-low-power-hint = Reduce las animaciones, los efectos de transparencia y los elementos decorativos.

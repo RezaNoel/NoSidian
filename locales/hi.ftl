@@ -3171,3 +3171,6 @@ hw-tasks = काम
 hw-pick-card = यह विजेट क्या दिखाए?
 hw-pick-note = यह विजेट कौन-सा नोट दिखाए?
 hw-search-notes = नोट खोजें
+
+field-low-power = हल्का मोड
+field-low-power-hint = ऐनिमेशन, पारदर्शिता प्रभाव और सजावटी ग्राफ़िक्स कम करता है।

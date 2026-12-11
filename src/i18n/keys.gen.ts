@@ -3099,6 +3099,8 @@ export interface MessageArgs {
   "hw-pick-card": undefined;
   "hw-pick-note": undefined;
   "hw-search-notes": undefined;
+  "field-low-power": undefined;
+  "field-low-power-hint": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -6201,5 +6203,7 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "hw-tasks",
   "hw-pick-card",
   "hw-pick-note",
-  "hw-search-notes"
+  "hw-search-notes",
+  "field-low-power",
+  "field-low-power-hint"
 ];

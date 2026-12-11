@@ -3216,3 +3216,6 @@ hw-tasks = Aufgaben
 hw-pick-card = Was soll dieses Widget zeigen?
 hw-pick-note = Welche Notiz soll dieses Widget zeigen?
 hw-search-notes = Notizen durchsuchen
+
+field-low-power = Leichtmodus
+field-low-power-hint = Reduziert Animationen, Transparenzeffekte und dekorative Grafiken.

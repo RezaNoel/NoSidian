@@ -39,6 +39,7 @@ export interface Appearance {
   glassBlur: number;
   glassOpacity: number;
   ambientMesh: boolean;
+  lowPowerMode: boolean;
   radius: RadiusScale;
   density: Density;
   /** Interface typeface: "google:<family>", "sys:<family>" or "custom:<id>". */
@@ -100,6 +101,7 @@ export function defaultConfig(): AppConfig {
       glassBlur: 18,
       glassOpacity: 0.62,
       ambientMesh: true,
+      lowPowerMode: false,
       radius: "balanced",
       density: "comfortable",
       uiFont: "jakarta",

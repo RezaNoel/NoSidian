@@ -365,6 +365,10 @@ export const ENTRIES: Entry[] = [
   e("appearance", Type, ["field-ui-font-size"], () => (
     <Range label={t("field-ui-font-size")} value={settings.appearance.uiFontSize ?? 16} min={12} max={20} step={1} show={(v) => `${v}px`} onChange={(v) => updateSettings((c) => { c.appearance.uiFontSize = v; })} />
   ), { tags: "text size bigger smaller menus interface" }),
+  e("appearance", Sparkles, ["field-low-power", "field-low-power-hint"], () => (
+    <Toggle label={t("field-low-power")} hint={t("field-low-power-hint")} checked={settings.appearance.lowPowerMode}
+      onChange={(value) => updateSettings((config) => { config.appearance.lowPowerMode = value; })} />
+  ), { tags: "performance lite battery low power blur animation fps" }),
   e("appearance", Droplets, ["field-glass-blur"], () => (
     <Range label={t("field-glass-blur")} value={settings.appearance.glassBlur} min={0} max={40} step={1} show={(v) => `${v}px`} onChange={(v) => updateSettings((c) => { c.appearance.glassBlur = v; })} />
   ), { tags: "glass frosted blur transparency" }),

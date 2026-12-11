@@ -3188,3 +3188,6 @@ hw-tasks = المهام
 hw-pick-card = ماذا تعرض هذه الأداة؟
 hw-pick-note = أي ملاحظة تعرض هذه الأداة؟
 hw-search-notes = البحث في الملاحظات
+
+field-low-power = الوضع الخفيف
+field-low-power-hint = يقلل الحركة وتأثيرات الشفافية والرسومات الزخرفية.

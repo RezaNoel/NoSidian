@@ -3157,3 +3157,6 @@ hw-tasks = 任务
 hw-pick-card = 此小组件显示什么？
 hw-pick-note = 此小组件显示哪条笔记？
 hw-search-notes = 搜索笔记
+
+field-low-power = 轻量模式
+field-low-power-hint = 减少动画、透明效果和装饰图形。

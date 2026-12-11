@@ -129,7 +129,7 @@ export function App() {
     <>
       <a class="skip-link" href="#main">{t("shell-skip-to-content")}</a>
       <div class="backdrop" aria-hidden="true"><span /><span /><span /></div>
-      <XmasDecor />
+      <Show when={!settings.appearance.lowPowerMode}><XmasDecor /></Show>
       <UpdateBanner />
       <Show when={hasTitleBar()}><TitleBar /></Show>
       <Switch>
@@ -171,8 +171,10 @@ export function App() {
         <SlidesOverlay />
         <Show when={mods().has("integrated-terminal") && terminalOpen()}><TerminalDrawer /></Show>
         <Show when={mods().has("companion-pet") && settings.petEnabled}>
-          <PetCompanion />
-          <PetBubble />
+          <Show when={!settings.appearance.lowPowerMode}>
+            <PetCompanion />
+            <PetBubble />
+          </Show>
           <PetStudio />
         </Show>
       </Show>

@@ -3157,3 +3157,6 @@ hw-tasks = 할 일
 hw-pick-card = 이 위젯에 무엇을 보여 줄까요?
 hw-pick-note = 이 위젯에 어떤 노트를 보여 줄까요?
 hw-search-notes = 노트 검색
+
+field-low-power = 경량 모드
+field-low-power-hint = 애니메이션, 투명 효과 및 장식 그래픽을 줄입니다.

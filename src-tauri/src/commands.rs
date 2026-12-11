@@ -138,13 +138,12 @@ pub fn note_read(state: State<'_, AppState>, path: String) -> CmdResult<String> 
 
 /// Read many notes in one call (vault-wide features load every note once).
 /// Notes that cannot be read are left out. Runs off the UI thread.
-#[tauri::command(async)]
-pub fn notes_read_many(state: State<'_, AppState>, paths: Vec<String>) -> CmdResult<std::collections::HashMap<String, String>> {
+#[tauri::command]
+pub async fn notes_read_many(state: State<'_, AppState>, paths: Vec<String>) -> CmdResult<std::collections::HashMap<String, String>> {
     let root = active_root(&state)?;
-    Ok(paths
-        .into_iter()
-        .filter_map(|p| notes::read_text(&root, &p).ok().map(|t| (p, t)))
-        .collect())
+    tauri::async_runtime::spawn_blocking(move || notes::read_many_texts(&root, &paths))
+        .await
+        .map_err(internal)
 }
 
 #[tauri::command(async)]

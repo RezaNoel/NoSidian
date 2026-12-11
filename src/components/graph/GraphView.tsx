@@ -15,7 +15,7 @@ import { activePath, contents, ensureLoadedMany, openNote, setContent } from "..
 import { noteItemMenu, tagMenu } from "../itemMenus";
 import { vaultDoc } from "../../state/persist";
 import { noteTitle } from "../../lib/markdown";
-import { settings } from "../../state/settings";
+import { reducedMotion, settings } from "../../state/settings";
 import { peopleFolder } from "../../state/people";
 import { windowShown } from "../../state/activity";
 import { toast } from "../../state/ui";
@@ -72,7 +72,9 @@ export default function GraphView() {
   let showButton!: HTMLButtonElement, settingsButton!: HTMLButtonElement;
   const [filter, setFilter] = createSignal("");
   const [panel, setPanel] = createSignal<"visibility" | "settings" | null>(null);
+  const [visibilitySection, setVisibilitySection] = createSignal<"kinds" | "folders" | "files">("kinds");
   const [fileFilter, setFileFilter] = createSignal("");
+  const [fileLimit, setFileLimit] = createSignal(80);
   const [hover, setHover] = createSignal<N | null>(null);
   const [lapse, setLapse] = createSignal<number | null>(null);
   // Linking by hand: null = off, "" = waiting for the first note, else its path.
@@ -92,12 +94,13 @@ export default function GraphView() {
   let lastPos = new Map<string, N>();
   const graph = createMemo(() => {
     const allNotes = notes();
+    const spread = untrack(() => settings.appearance.lowPowerMode) ? Math.max(200, Math.sqrt(allNotes.length) * 18) : 200;
     const resolve = resolveLink();
     const byPath = new Map<string, N>();
     const nodes: N[] = [];
     const edges: E[] = [];
     allNotes.forEach((n, i) => {
-      const node: N = { id: n.path, label: noteTitle(n.path), note: n, kind: noteKind(n.content, n.path, peopleFolder()), x: Math.cos(i) * 200 * Math.random(), y: Math.sin(i) * 200 * Math.random(), vx: 0, vy: 0, r: 7, deg: 0, group: "", created: resolveNoteCreationTimestamp(n, i) };
+      const node: N = { id: n.path, label: noteTitle(n.path), note: n, kind: noteKind(n.content, n.path, peopleFolder()), x: Math.cos(i) * spread * Math.random(), y: Math.sin(i) * spread * Math.random(), vx: 0, vy: 0, r: 7, deg: 0, group: "", created: resolveNoteCreationTimestamp(n, i) };
       byPath.set(n.path, node);
       nodes.push(node);
     });
@@ -251,6 +254,7 @@ export default function GraphView() {
   const step = () => {
     const { nodes, edges } = visible();
     if (firstDraw || (ready() && !firstDataDraw)) {
+      if (ready() && settings.appearance.lowPowerMode && nodes.length) fit(false);
       draw();
       if (firstDraw) performance.measure("graph:open", { start: openedAt });
       firstDraw = false;
@@ -261,7 +265,7 @@ export default function GraphView() {
       raf = ready() ? requestAnimationFrame(step) : 0;
       return;
     }
-    if (alpha > 0.02 && !settings.accessibility.reduceMotion) {
+    if (alpha > 0.02 && !reducedMotion()) {
       const layout = g().layout ?? "network";
       const gs = groups();
       const ring = 160 + gs.length * 26;
@@ -289,7 +293,7 @@ export default function GraphView() {
     draw();
     // Keep animating only while the layout is still settling or a node is held;
     // a settled graph is redrawn on demand (see kick) instead of every frame.
-    const settling = (alpha > 0.02 && !settings.accessibility.reduceMotion) || !!dragging;
+    const settling = (alpha > 0.02 && !reducedMotion()) || !!dragging;
     raf = settling && windowShown() ? requestAnimationFrame(step) : 0;
   };
   const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
@@ -309,7 +313,7 @@ export default function GraphView() {
   function draw() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const dpr = devicePixelRatio || 1;
+    const dpr = settings.appearance.lowPowerMode ? 1 : devicePixelRatio || 1;
     const w = canvas.clientWidth, h = canvas.clientHeight;
     const width = Math.round(w * dpr), height = Math.round(h * dpr);
     if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
@@ -571,7 +575,7 @@ export default function GraphView() {
   let ro: ResizeObserver | undefined;
   onMount(() => { kick(); ro = new ResizeObserver(kick); ro.observe(canvas); });
   // Anything the drawing reads: redraw once when it changes.
-  createEffect(on([g, hover, activePath, windowShown, () => settings.appearance.theme, () => settings.appearance.accent, () => settings.accessibility.reduceMotion], kick, { defer: true }));
+  createEffect(on([g, hover, activePath, windowShown, () => settings.appearance.theme, () => settings.appearance.accent, reducedMotion, () => settings.appearance.lowPowerMode], kick, { defer: true }));
   onCleanup(() => { cancelAnimationFrame(raf); raf = -1; ro?.disconnect(); clearInterval(lapseTimer); });
 
   const set = <K extends keyof (GraphSettings & GraphExtra)>(k: K, v: (GraphSettings & GraphExtra)[K]) => { graphPrefs.update((s) => { (s as unknown as Record<string, unknown>)[k] = v; }); alpha = Math.max(alpha, 0.6); kick(); };
@@ -624,6 +628,7 @@ export default function GraphView() {
         </div>
       </div>
       <div class="graph-body">
+        <div class="graph-stage">
         <canvas ref={canvas} class="graph-canvas" aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={(e) => { endTouch(e); if (dragging) dragging.pinned = wasPinned; dragging = null; panning = false; }} onPointerLeave={() => setHover(null)} onWheel={wheel}
           onContextMenu={(e) => { const n = pick(e); if (n?.note) noteItemMenu(e, n.note.path); else if (n?.tag) tagMenu(e, n.label.replace(/^#/, "")); else e.preventDefault(); }} />
         <div class="graph-zoom glass-modal" role="group" aria-label={t("graph-zoom")}>
@@ -641,8 +646,9 @@ export default function GraphView() {
         <div class="graph-status glass-modal" role="status">
           {ready() ? t("graph-count", { nodes: visible().nodes.length, links: visible().edges.length }) : t("loading")}
         </div>
+        </div>
         <Show when={panel() === "visibility"}>
-          <aside class="graph-panel graph-visibility glass-modal" aria-label={t("graph-sec-show")}>
+          <aside class="graph-panel graph-visibility" aria-label={t("graph-sec-show")}>
             <header class="graph-panel-head">
               <strong>{t("graph-sec-show")}</strong>
               <button class="btn sm ghost" disabled={!hasHidden()} onClick={showAll}>{t("graph-show-all")}</button>
@@ -654,30 +660,50 @@ export default function GraphView() {
                 <label class="check"><input type="checkbox" checked={g().showTags} onChange={(e) => set("showTags", e.currentTarget.checked)} />{t("graph-tags")}</label>
                 <label class="check"><input type="checkbox" checked={g().fieldLinks ?? true} onChange={(e) => set("fieldLinks", e.currentTarget.checked)} />{t("graph-field-links")}</label>
               </div>
-              <Fold id="kinds" icon={<ListFilter />} title={t("media-type")}>
-                <For each={KINDS}>{(kind) => <label class="check">
+            </div>
+            <div class="graph-visibility-nav" role="group" aria-label={t("graph-sec-show")}>
+              <For each={[
+                { id: "kinds", icon: ListFilter, label: "media-type" },
+                { id: "folders", icon: Folder, label: "site-folder" },
+                { id: "files", icon: File, label: "tab-files" },
+              ] as const}>{(item) => (
+                <button type="button" aria-pressed={visibilitySection() === item.id} onClick={() => setVisibilitySection(item.id)}>
+                  <item.icon aria-hidden="true" /><span>{t(item.label)}</span>
+                </button>
+              )}</For>
+            </div>
+            <div class="graph-panel-scroll graph-visibility-list">
+              <Show when={visibilitySection() === "kinds"}>
+                <For each={KINDS}>{(kind) => <label class="check graph-visibility-row">
                   <input type="checkbox" checked={!(g().hideKinds ?? []).includes(kind)} onChange={() => toggleIn("hideKinds", kind)} />
                   {t(`graph-kind-${kind}`)}
                 </label>}</For>
-              </Fold>
-              <Fold id="folders" icon={<Folder />} title={t("site-folder")}>
-                <For each={folders()}>{(folder) => <label class="check graph-path">
-                  <input type="checkbox" checked={!(g().hideFolders ?? []).includes(folder)} onChange={() => toggleIn("hideFolders", folder)} />
-                  <span dir="auto">{folder || t("files-root")}</span>
-                </label>}</For>
-              </Fold>
-              <Fold id="files" icon={<File />} title={t("tab-files")}>
-                <input class="input sm" type="search" aria-label={t("graph-filter")} placeholder={t("graph-filter")} value={fileFilter()} onInput={(e) => setFileFilter(e.currentTarget.value)} />
-                <For each={matchingFiles()}>{(note) => <label class="check graph-path">
+              </Show>
+              <Show when={visibilitySection() === "folders"}>
+                <For each={folders()} fallback={<p class="graph-visibility-empty muted">{t("no-results")}</p>}>{(folder) => {
+                  const inherited = () => !!folder && folder.split("/").slice(0, -1).some((_, index, parts) => hiddenFolders().has(parts.slice(0, index + 1).join("/")));
+                  return <label class="check graph-visibility-row graph-path">
+                    <input type="checkbox" checked={!inherited() && !hiddenFolders().has(folder)} disabled={inherited()} onChange={() => toggleIn("hideFolders", folder)} />
+                    <span dir="auto">{folder || t("files-root")}</span>
+                  </label>;
+                }}</For>
+              </Show>
+              <Show when={visibilitySection() === "files"}>
+                <input class="input sm graph-file-search" type="search" aria-label={t("graph-filter")} placeholder={t("graph-filter")} value={fileFilter()}
+                  onInput={(e) => { setFileFilter(e.currentTarget.value); setFileLimit(80); }} />
+                <For each={matchingFiles().slice(0, fileLimit())} fallback={<p class="graph-visibility-empty muted">{t("no-results")}</p>}>{(note) => <label class="check graph-visibility-row graph-path">
                   <input type="checkbox" checked={!hiddenFiles().has(note.path) && !hiddenFolder(note.path, hiddenFolders())} disabled={hiddenFolder(note.path, hiddenFolders())} onChange={() => toggleIn("hideFiles", note.path)} />
                   <span dir="auto">{note.path}</span>
                 </label>}</For>
-              </Fold>
+                <Show when={matchingFiles().length > fileLimit()}>
+                  <button class="btn sm ghost" onClick={() => setFileLimit(fileLimit() + 80)}>{t("nav-more")}</button>
+                </Show>
+              </Show>
             </div>
           </aside>
         </Show>
         <Show when={panel() === "settings"}>
-          <aside class="graph-panel glass-modal" aria-label={t("graph-settings")}>
+          <aside class="graph-panel" aria-label={t("graph-settings")}>
             <header class="graph-panel-head">
               <strong>{t("graph-settings")}</strong>
               <button class="btn sm ghost" title={t("graph-reset-hint")} onClick={resetLook}><RotateCcw aria-hidden="true" />{t("graph-reset")}</button>

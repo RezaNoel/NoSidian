@@ -3157,3 +3157,6 @@ hw-tasks = タスク
 hw-pick-card = このウィジェットに何を表示しますか？
 hw-pick-note = このウィジェットにどのノートを表示しますか？
 hw-search-notes = ノートを検索
+
+field-low-power = 軽量モード
+field-low-power-hint = アニメーション、透明効果、装飾グラフィックを抑えます。
