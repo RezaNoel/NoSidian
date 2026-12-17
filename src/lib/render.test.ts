@@ -49,3 +49,27 @@ describe("rich rendering", () => {
     expect(splitSlides("# A\n---\n# B\n```\n---\n```")).toHaveLength(2);
   });
 });
+
+describe("footnotes", () => {
+  it("numbers references and lists the notes at the end", () => {
+    const html = renderMarkdown("First[^b] and second[^a] and again[^b] and ^[inline one].\n\n[^a]: Note **A**\n[^b]: Note B\n    continued\n");
+    expect(html).toMatch(/<sup class="fn-ref"><a href="#fn-b" id="fnref-b" data-fn="b">1<\/a><\/sup>/);
+    expect(html).toMatch(/data-fn="a">2</);
+    expect(html).toMatch(/id="fnref-b-2" data-fn="b">1</);
+    expect(html).toMatch(/data-fn="inline-1">3</);
+    expect(html).toContain('<section class="footnotes"');
+    expect(html.indexOf('id="fn-b"')).toBeLessThan(html.indexOf('id="fn-a"'));
+    expect(html).toContain("<strong>A</strong>");
+    expect(html).toContain("continued");
+    expect(html).not.toContain("[^a]:");
+  });
+  it("leaves a reference without a note as text", () => {
+    const html = renderMarkdown("Lone[^x] here");
+    expect(html).toContain("[^x]");
+    expect(html).not.toContain("footnotes");
+  });
+  it("keeps each note's footnotes to itself", () => {
+    renderMarkdown("a[^1]\n\n[^1]: one");
+    expect(renderMarkdown("b[^1]")).not.toContain("fn-ref");
+  });
+});

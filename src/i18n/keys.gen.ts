@@ -243,6 +243,7 @@ export interface MessageArgs {
   "explorer-words": undefined;
   "explorer-backlinks": undefined;
   "explorer-tags": undefined;
+  "explorer-cover": undefined;
   "switcher-placeholder": undefined;
   "switcher-create": { name: string | number };
   "switcher-hint": undefined;
@@ -1602,6 +1603,23 @@ export interface MessageArgs {
   "youtube-style-player": undefined;
   "youtube-style-card": undefined;
   "img-resize": undefined;
+  "img-align-left": undefined;
+  "img-align-center": undefined;
+  "img-align-right": undefined;
+  "img-align-none": undefined;
+  "img-zoom": undefined;
+  "img-size-pct": { pct: string | number };
+  "img-size-full": undefined;
+  "img-size-original": undefined;
+  "img-size-custom": undefined;
+  "img-size-custom-hint": undefined;
+  "footnote-label": { n: string | number };
+  "footnote-show-all": undefined;
+  "pref-footnotes": undefined;
+  "pref-footnotes-hint": undefined;
+  "footnotes-end": undefined;
+  "footnotes-popup": undefined;
+  "footnotes-both": undefined;
   "player-volume": undefined;
   "table-row": undefined;
   "table-column": undefined;
@@ -3407,6 +3425,7 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "explorer-words",
   "explorer-backlinks",
   "explorer-tags",
+  "explorer-cover",
   "switcher-placeholder",
   "switcher-create",
   "switcher-hint",
@@ -4766,6 +4785,23 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "youtube-style-player",
   "youtube-style-card",
   "img-resize",
+  "img-align-left",
+  "img-align-center",
+  "img-align-right",
+  "img-align-none",
+  "img-zoom",
+  "img-size-pct",
+  "img-size-full",
+  "img-size-original",
+  "img-size-custom",
+  "img-size-custom-hint",
+  "footnote-label",
+  "footnote-show-all",
+  "pref-footnotes",
+  "pref-footnotes-hint",
+  "footnotes-end",
+  "footnotes-popup",
+  "footnotes-both",
   "player-volume",
   "table-row",
   "table-column",

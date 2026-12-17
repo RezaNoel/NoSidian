@@ -3,10 +3,18 @@
 // lines the cursor or selection is on, which show their raw Markdown for
 // editing. With the editor not focused, the whole note reads as rendered.
 import { syntaxTree } from "@codemirror/language";
-import { RangeSetBuilder, type EditorState, type Range } from "@codemirror/state";
+import { RangeSetBuilder, type EditorState, type Range, type Text } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType } from "@codemirror/view";
 import { blobUrl, resolveAttachment } from "../lib/attachments";
 import { liveTables } from "./liveTable";
+import { applyImgSpec, parseImgSpec, rewriteImage, type ImgSpec } from "../lib/images";
+import { setZoomImage } from "../state/ui";
+import { openMenu } from "./ContextMenu";
+import { footnoteDefs, renderMarkdown, stripCode } from "../lib/markdown";
+import { pref } from "../state/prefs";
+import { t } from "../i18n";
+import { showFootnote } from "./footnotePop";
+import { imageMenuItems } from "./imageMenu";
 
 /** Lines (numbers) that show raw Markdown: those the selection touches, while the editor has focus. */
 function activeLines(view: EditorView): Set<number> {
@@ -60,18 +68,93 @@ class FenceWidget extends WidgetType {
   toDOM() { const s = document.createElement("span"); s.className = "cm-lp-fence"; s.textContent = this.lang; return s; }
 }
 
+/** An image with its size and alignment from the note (`![[pic|center|300]]`); its menu writes them back. */
 class ImageWidget extends WidgetType {
-  constructor(readonly src: string, readonly vaultPath: string | null) { super(); }
-  eq(o: ImageWidget) { return o.src === this.src; }
-  toDOM() {
+  constructor(readonly src: string, readonly vaultPath: string | null, readonly raw: string, readonly target: string, readonly spec: ImgSpec) { super(); }
+  eq(o: ImageWidget) { return o.raw === this.raw && o.vaultPath === this.vaultPath; }
+  toDOM(view: EditorView) {
+    const box = document.createElement("span");
+    box.className = "cm-lp-imgbox";
     const img = document.createElement("img");
     img.className = "cm-lp-img";
-    img.alt = "";
+    img.alt = this.spec.text.join(" ");
     img.loading = "lazy";
     if (this.vaultPath) void blobUrl(this.vaultPath).then((u) => { img.src = u; }).catch(() => undefined);
     else img.src = this.src;
-    return img;
+    box.append(img);
+    applyImgSpec(img, box, this.spec);
+    if (this.spec.align || this.spec.width?.endsWith("%")) box.classList.add("block");
+    if (this.spec.width) img.classList.add("sized");
+    img.addEventListener("contextmenu", (e) => {
+      const change = (fn: (s: ImgSpec) => ImgSpec) => {
+        const pos = view.posAtDOM(box);
+        if (view.state.doc.sliceString(pos, pos + this.raw.length) !== this.raw) return;
+        view.dispatch({ changes: { from: pos, to: pos + this.raw.length, insert: rewriteImage(this.raw, this.target, fn) } });
+      };
+      openMenu(e, imageMenuItems(this.spec, change, () => setZoomImage({ src: img.src, alt: img.alt })));
+    });
+    return box;
   }
+}
+
+/** Footnote numbers and texts of a note, worked out once per version of the text. */
+interface FnInfo { defs: Map<string, string>; num: Map<string, number>; inline: Map<number, number> }
+const fnCache = new WeakMap<Text, FnInfo>();
+function footnotes(doc: Text): FnInfo {
+  let info = fnCache.get(doc);
+  if (info) return info;
+  const src = doc.toString();
+  const defs = footnoteDefs(src);
+  const num = new Map<string, number>(), inline = new Map<number, number>();
+  if (defs.size || src.includes("^[")) {
+    const code = stripCode(src);
+    for (const m of code.matchAll(/\[\^([^\]\s]+)\](?!:)|\^\[([^\]\n]+)\]/g)) {
+      if (m[1] !== undefined) { if (defs.has(m[1]) && !num.has(m[1])) num.set(m[1], num.size + inline.size + 1); }
+      else inline.set(m.index!, num.size + inline.size + 1);
+    }
+  }
+  info = { defs, num, inline };
+  fnCache.set(doc, info);
+  return info;
+}
+
+/** A footnote reference drawn as its number; a click or tap opens the note (or goes to it). */
+class FootnoteWidget extends WidgetType {
+  constructor(readonly n: number, readonly id: string, readonly text: string) { super(); }
+  eq(o: FootnoteWidget) { return o.n === this.n && o.text === this.text; }
+  toDOM(view: EditorView) {
+    const sup = document.createElement("sup");
+    sup.className = "cm-lp-fn";
+    const a = document.createElement("button");
+    a.type = "button";
+    a.textContent = String(this.n);
+    a.id = `cm-fnref-${this.n}`;
+    a.setAttribute("aria-label", t("footnote-label", { n: String(this.n) }));
+    const goToDef = () => {
+      if (this.id.startsWith("^")) return;
+      const at = view.state.doc.toString().search(new RegExp(`^\\[\\^${this.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\]:`, "m"));
+      if (at < 0) return;
+      view.dispatch({ selection: { anchor: at }, scrollIntoView: true });
+      view.focus();
+    };
+    a.addEventListener("mousedown", (e) => e.preventDefault());
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      const mode = pref("footnoteMode");
+      if (mode === "end" && !this.id.startsWith("^")) { goToDef(); return; }
+      showFootnote(a, renderMarkdown(this.text), t("footnote-label", { n: String(this.n) }),
+        mode === "both" && !this.id.startsWith("^") ? { text: t("footnote-show-all"), run: goToDef } : undefined);
+    });
+    sup.append(a);
+    return sup;
+  }
+  ignoreEvent() { return true; }
+}
+
+class FootnoteLabelWidget extends WidgetType {
+  constructor(readonly label: string) { super(); }
+  eq(o: FootnoteLabelWidget) { return o.label === this.label; }
+  toDOM() { const s = document.createElement("span"); s.className = "cm-lp-fndef"; s.textContent = this.label; return s; }
 }
 
 /** The start of a callout's first line ("> [!todo] "): its icon, and its type's name when it has no title of its own. */
@@ -106,7 +189,7 @@ const autoDirection = Decoration.line({ attributes: { dir: "auto" } });
 const IMG = /\.(png|jpe?g|gif|webp|svg|avif|bmp)$/i;
 
 /** Wikilinks, embeds and ==highlights==, which the Markdown grammar does not know. */
-function inlineExtras(text: string, from: number, raw: boolean, out: Range<Decoration>[]) {
+function inlineExtras(text: string, from: number, raw: boolean, out: Range<Decoration>[], fn: FnInfo) {
   for (const m of text.matchAll(/(!?)\[\[([^\]\n|]+)(?:\|([^\]\n]+))?\]\]/g)) {
     const start = from + m.index!;
     const end = start + m[0].length;
@@ -114,7 +197,7 @@ function inlineExtras(text: string, from: number, raw: boolean, out: Range<Decor
     if (m[1] && IMG.test(target.split("#")[0])) {
       if (raw) { out.push(mark("cm-lp-link").range(start, end)); continue; }
       const path = resolveAttachment(target);
-      out.push(Decoration.replace({ widget: new ImageWidget(target, path) }).range(start, end));
+      out.push(Decoration.replace({ widget: new ImageWidget(target, path, m[0], target, parseImgSpec(m[3] ?? "")) }).range(start, end));
       continue;
     }
     const linkMark = Decoration.mark({ class: "cm-lp-link", attributes: { "data-target": target } });
@@ -138,6 +221,18 @@ function inlineExtras(text: string, from: number, raw: boolean, out: Range<Decor
     out.push(hide.range(end - 7, end));
   }
   if (raw) return;
+  // Footnotes: `[^id]` and `^[text]` show as their number; a `[^id]:` line starts with it.
+  if (fn.defs.size || fn.inline.size) {
+    const def = /^\[\^([^\]\s]+)\]:[ \t]?/.exec(text);
+    if (def && fn.defs.has(def[1])) out.push(Decoration.replace({ widget: new FootnoteLabelWidget(`${fn.num.get(def[1]) ?? def[1]}.`) }).range(from, from + def[0].length));
+    for (const m of text.matchAll(/\[\^([^\]\s]+)\](?!:)|\^\[([^\]\n]+)\]/g)) {
+      const start = from + m.index!;
+      const n = m[1] !== undefined ? fn.num.get(m[1]) : fn.inline.get(start);
+      if (!n) continue;
+      const widget = m[1] !== undefined ? new FootnoteWidget(n, m[1], fn.defs.get(m[1]) ?? "") : new FootnoteWidget(n, `^${n}`, m[2]);
+      out.push(Decoration.replace({ widget }).range(start, start + m[0].length));
+    }
+  }
   for (const m of text.matchAll(/==([^=\n]+)==/g)) {
     const start = from + m.index!;
     out.push(hide.range(start, start + 2));
@@ -155,6 +250,7 @@ function build(view: EditorView, render: boolean): DecorationSet {
   const isRaw = (pos: number) => lineRaw(doc.lineAt(pos).number);
   const tree = syntaxTree(state);
   const calloutHeads = new Set<number>();
+  const fnInfo = footnotes(doc);
 
   for (const { from, to } of view.visibleRanges) {
     tree.iterate({
@@ -261,6 +357,8 @@ function build(view: EditorView, render: boolean): DecorationSet {
           case "Link": {
             // The inside of a [[wikilink]] is handled with the wikilinks.
             if (doc.sliceString(node.from - 1, node.from) === "[" || doc.sliceString(node.from, node.from + 2) === "[[") return false;
+            // A footnote reference `[^1]` reads as a link when its note exists; it is drawn with the footnotes.
+            if (doc.sliceString(node.from, node.from + 2) === "[^") return false;
             // [text](url): only the text shows, as a link.
             if (raw) { out.push(mark("cm-lp-url").range(node.from, node.to)); return; }
             const marks = node.node.getChildren("LinkMark");
@@ -277,8 +375,12 @@ function build(view: EditorView, render: boolean): DecorationSet {
             const url = node.node.getChild("URL");
             if (!url) return false;
             const src = doc.sliceString(url.from, url.to);
-            const path = /^[a-z]+:/i.test(src) ? null : resolveAttachment(decodeURI(src));
-            out.push(Decoration.replace({ widget: new ImageWidget(src, path) }).range(node.from, node.to));
+            let decoded = src;
+            try { decoded = decodeURI(src); } catch { /* keep as written */ }
+            const path = /^[a-z]+:/i.test(src) ? null : resolveAttachment(decoded);
+            const whole = doc.sliceString(node.from, node.to);
+            const alt = /^!\[([^\]\n]*)\]/.exec(whole)?.[1] ?? "";
+            out.push(Decoration.replace({ widget: new ImageWidget(src, path, whole, src, parseImgSpec(alt)) }).range(node.from, node.to));
             return false;
           }
           case "Paragraph": case "SetextHeading1": case "SetextHeading2": case "TableCell": {
@@ -292,7 +394,7 @@ function build(view: EditorView, render: boolean): DecorationSet {
     for (let p = from; p <= to;) {
       const l = doc.lineAt(p);
       out.push(autoDirection.range(l.from));
-      inlineExtras(l.text, l.from, lineRaw(l.number), out);
+      inlineExtras(l.text, l.from, lineRaw(l.number), out, fnInfo);
       p = l.to + 1;
     }
   }

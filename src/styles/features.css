@@ -2677,3 +2677,47 @@ html:not([data-desktop]) .mus-keys { display: none; }
 .shelf-hints { inset-block-start: calc(100% + 4px); inline-size: max(240px, 100%); max-inline-size: min(360px, 90vw); }
 .shelf-hints li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .shelf-hints li .muted { flex: none; white-space: nowrap; }
+
+/* Image alignment (`![[pic|center|300]]`): the box is a block that shrinks to the image. */
+.img-resize.img-align-left, .img-resize.img-align-center, .img-resize.img-align-right { display: table; }
+.markdown-body .img-align-left { margin-left: 0; margin-right: auto; }
+.markdown-body .img-align-center { margin-left: auto; margin-right: auto; }
+.markdown-body .img-align-right { margin-left: auto; margin-right: 0; }
+.markdown-body img.img-align-left, .markdown-body img.img-align-center, .markdown-body img.img-align-right { display: block; }
+.markdown-body img[style*="height"] { object-fit: cover; }
+.cm-lp-imgbox { display: inline; }
+.cm-lp-imgbox.block { display: block; line-height: 0; }
+.cm-lp-imgbox.img-align-left { text-align: left; }
+.cm-lp-imgbox.img-align-center { text-align: center; }
+.cm-lp-imgbox.img-align-right { text-align: right; }
+.cm-lp-imgbox .cm-lp-img.sized { max-block-size: none; }
+
+/* A note's picture in the file list. */
+.tree-thumb { inline-size: 18px; block-size: 18px; border-radius: 4px; object-fit: cover; display: block; }
+
+/* Footnotes */
+.markdown-body sup.fn-ref, .cm-lp-fn { line-height: 0; font-size: 0.72em; vertical-align: super; }
+.markdown-body sup.fn-ref a, .cm-lp-fn button {
+  display: inline-block; min-inline-size: 1.5em; padding: 0 0.3em; border: 0; border-radius: 999px; text-align: center; text-decoration: none;
+  font: inherit; line-height: 1.5; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); cursor: pointer;
+}
+.markdown-body sup.fn-ref a:hover, .cm-lp-fn button:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.markdown-body .footnotes { margin-block-start: 2em; font-size: 0.9em; color: var(--text-muted); }
+.markdown-body .footnotes hr { margin-block: 0 0.8em; }
+.markdown-body .footnotes ol { padding-inline-start: 1.6em; }
+.markdown-body .footnotes li { border-radius: var(--radius-sm); scroll-margin: 80px; }
+.markdown-body .footnotes li p { margin: 0.2em 0; }
+.markdown-body .fn-back { margin-inline-start: 0.3em; text-decoration: none; }
+.markdown-body .footnotes li.fn-flash { animation: fn-flash 1.4s ease-out; }
+@keyframes fn-flash { from { background: color-mix(in srgb, var(--accent) 22%, transparent); } to { background: transparent; } }
+.reader.fn-popup-only .footnotes { display: none; }
+.cm-lp-fndef { color: var(--accent); font-size: 0.85em; margin-inline-end: 0.4em; }
+.fn-pop {
+  position: fixed; z-index: 112; padding: 10px 14px; border-radius: var(--radius-md); font-size: 0.92em; line-height: 1.6;
+  max-block-size: min(50vh, 320px); overflow-y: auto; color: var(--text-primary);
+  background: rgb(var(--l2)); border: 1px solid var(--border-strong); box-shadow: var(--shadow); animation: pop 110ms ease-out;
+}
+.fn-pop p { margin: 0.2em 0; }
+.fn-pop img { max-inline-size: 100%; }
+.fn-pop-jump { display: block; margin-block-start: 6px; font-size: 0.9em; }
+@media (prefers-reduced-motion: reduce) { .fn-pop, .markdown-body .footnotes li.fn-flash { animation: none; } }

@@ -12,7 +12,7 @@ import {
   Eye, FileClock, FilePlus, FileText, FolderOpen, Gauge, Hand, Image, Keyboard, Languages, LayoutPanelLeft, ListOrdered,
   MessageSquareText, Monitor, Music2, Palette, PanelTop, PartyPopper, Play, Plus, Rocket, RotateCcw, Ruler, ScanEye,
   Sparkles, SpellCheck, SquareRadical, Trash2, User, Library as VaultIcon, Volume2, VolumeX, RefreshCw, Brackets, Type, Cake,
-  ListChecks, Paperclip, Film, Link2, Users, Network,
+  ListChecks, Paperclip, Film, Link2, Superscript, Users, Network,
   LayoutGrid, Bookmark, Heading, Sun, Moon,
 } from "lucide-solid";
 import { t, type MessageKey } from "../../i18n";
@@ -428,6 +428,11 @@ export const ENTRIES: Entry[] = [
       options={[{ value: "name", label: t("link-style-name") }, { value: "card", label: t("link-style-card") }]}
       onChange={(v) => setPref("linkStyle", v)} />
   ), { tags: "link wikilink preview card embed note title" }),
+  e("editor", Superscript, ["pref-footnotes", "pref-footnotes-hint", "footnotes-end", "footnotes-popup", "footnotes-both"], () => (
+    <Select<"end" | "popup" | "both"> label={t("pref-footnotes")} hint={t("pref-footnotes-hint")} value={pref("footnoteMode")}
+      options={[{ value: "both", label: t("footnotes-both") }, { value: "popup", label: t("footnotes-popup") }, { value: "end", label: t("footnotes-end") }]}
+      onChange={(v) => setPref("footnoteMode", v)} />
+  ), { tags: "footnote footnotes note reference endnote پاورقی" }),
   e("editor", CaseSensitive, ["pref-format-bar"], () => <PrefToggle k="formatBar" label={t("pref-format-bar")} />, { tags: "toolbar bold italic buttons formatting" }),
   e("editor", Brackets, ["pref-show-properties"], () => <PrefToggle k="showProperties" label={t("pref-show-properties")} />, { tags: "frontmatter yaml metadata properties" }),
   e("editor", Eye, ["pref-props-reader"], () => <PrefToggle k="propsInReader" label={t("pref-props-reader")} />, { tags: "frontmatter metadata reader preview" }),

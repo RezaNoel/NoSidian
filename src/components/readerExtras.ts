@@ -10,6 +10,9 @@ import { attachFromComputer } from "../state/dropFiles";
 import { contents, ensureLoaded, markdownPaths } from "../state/vault";
 import { openMenu, type MenuItem } from "./ContextMenu";
 import { parseEmbed } from "../lib/mediaEmbeds";
+import { applyImgSpec, rewriteImage, type ImgSpec } from "../lib/images";
+import { setZoomImage } from "../state/ui";
+import { imageMenuItems } from "./imageMenu";
 
 type Ctx = { path: string; editable: boolean; get: () => string; set: (text: string) => void };
 
@@ -125,35 +128,45 @@ export function audioEmbeds(root: HTMLElement): void {
   }
 }
 
-// ---------- Resizable images ----------
+// ---------- Resizable, aligned images ----------
 
-const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/** Wrap an embedded image so it can be resized by dragging its corner; the width is saved as `![[img|300]]`. */
-export function makeResizable(img: HTMLImageElement, target: string, ctx: Ctx): HTMLElement {
-  if (!ctx.editable) return img;
+/**
+ * Wrap an embedded image so it can be resized by dragging its corner and
+ * aligned from its menu (right-click or long-press). Both are written into
+ * the note (`![[img|center|300]]`); `nth` is which embed of this file it is.
+ */
+export function makeResizable(img: HTMLImageElement, target: string, ctx: Ctx | undefined, spec: ImgSpec, nth: number): HTMLElement {
   const wrap = document.createElement("span");
   wrap.className = "img-resize";
+  wrap.append(img);
+  applyImgSpec(img, wrap, spec);
+  const zoom = () => setZoomImage({ src: img.src, alt: img.alt });
+  if (!ctx?.editable) return wrap;
+  const change = (fn: (s: ImgSpec) => ImgSpec) => {
+    const text = ctx.get();
+    const next = rewriteImage(text, target, fn, nth);
+    if (next !== text) ctx.set(next);
+  };
+  img.addEventListener("contextmenu", (e) => openMenu(e, imageMenuItems(spec, change, zoom)));
   const handle = document.createElement("span");
   handle.className = "img-handle";
   handle.setAttribute("role", "slider");
   handle.setAttribute("aria-label", t("img-resize"));
   handle.tabIndex = 0;
-  wrap.append(img, handle);
-  const commit = (w: number) => {
-    const width = Math.max(40, Math.round(w));
-    const rx = new RegExp(`!\\[\\[${escRe(target)}(?:\\|[^\\]]*)?\\]\\]`);
-    const text = ctx.get();
-    if (rx.test(text)) ctx.set(text.replace(rx, `![[${target}|${width}]]`));
-  };
+  wrap.append(handle);
+  const commit = (w: number) => change((s) => ({ ...s, width: String(Math.max(40, Math.round(w))), height: undefined }));
   handle.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     e.stopPropagation();
     const startX = e.clientX, startW = img.getBoundingClientRect().width;
+    // Centred images grow on both sides, so the corner moves half as far.
+    const factor = spec.align === "center" ? 2 : 1;
     const rtl = getComputedStyle(wrap).direction === "rtl";
+    const flip = spec.align === "right" ? !rtl : spec.align === "left" ? false : rtl;
     const max = (wrap.closest(".reader") as HTMLElement | null)?.clientWidth ?? 2000;
     handle.setPointerCapture(e.pointerId);
-    const move = (ev: PointerEvent) => { img.style.width = `${Math.min(max, Math.max(40, startW + (rtl ? startX - ev.clientX : ev.clientX - startX)))}px`; };
+    wrap.style.width = "";
+    const move = (ev: PointerEvent) => { img.style.width = `${Math.min(max, Math.max(40, startW + factor * (flip ? startX - ev.clientX : ev.clientX - startX)))}px`; };
     const up = () => { handle.removeEventListener("pointermove", move); handle.removeEventListener("pointerup", up); commit(img.getBoundingClientRect().width); };
     handle.addEventListener("pointermove", move);
     handle.addEventListener("pointerup", up);

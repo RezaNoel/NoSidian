@@ -3,6 +3,7 @@
 // `#tag`, `tag:`, `title:`, `path:`, "quoted phrases" and `-exclusions`.
 import { headings, noteTitle, splitFrontMatter, stats, tagsOf } from "../lib/markdown";
 import { backlinks, outgoing, unlinkedMentions } from "../lib/links";
+import { coverOf } from "../lib/images";
 import type { NoteLinks, NoteSummary, SearchHit, SearchSort, TagCount } from "../state/types";
 
 export interface Doc { content: string; modified: number }
@@ -86,5 +87,6 @@ export function memorySummaries(docs: Record<string, Doc>): NoteSummary[] {
     backlinks: backlinks(p, c, paths).length,
     tags: tagsOf(c[p]),
     headings: headings(c[p]).map((h) => ({ level: h.level, text: h.text, line: h.line })),
+    ...(() => { const cover = coverOf(splitFrontMatter(c[p])[0]); return cover ? { cover } : {}; })(),
   }));
 }
