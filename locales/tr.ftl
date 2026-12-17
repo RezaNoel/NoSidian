@@ -3218,3 +3218,20 @@ selcard-target-app = Uygulama dili
 selcard-auto = Kart açılınca hemen çevir
 field-low-power = Hafif mod
 field-low-power-hint = Animasyonları, saydamlık efektlerini ve dekoratif grafikleri azaltır.
+
+## Settings categories and subheadings
+scat-files = Dosyalar ve kasa
+sgrp-calendar = Takvim görünümü
+sgrp-theme = Tema ve renk
+sgrp-text = Metin
+sgrp-layout = Düzen
+sgrp-effects = Cam ve efektler
+sgrp-view = Görünüm
+sgrp-typing = Yazma
+sgrp-embeds = Bağlantılar ve gömmeler
+sgrp-selection = Seçili metin
+sgrp-profile = Profil
+sgrp-startup = Başlangıç
+sgrp-sounds = Sesler ve güncellemeler
+sgrp-modules = Modüller
+sgrp-developer = Geliştirici araçları

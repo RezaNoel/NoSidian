@@ -787,6 +787,9 @@ label.btn:focus-within { box-shadow: var(--focus-ring); }
 .set-range input { flex: 1; }
 .set-range output { min-inline-size: 44px; text-align: end; font-size: 0.85em; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .set-sub { margin: 16px 0 4px; font-size: 0.82em; font-weight: 600; color: var(--text-muted); }
+.set-heading { margin: 22px 0 2px; padding-block-end: 6px; border-block-end: 1px solid var(--border); font-size: 0.95em; font-weight: 600; color: var(--text-primary); scroll-margin-block-start: 8px; }
+.settings-scroll > .set-group:first-child > :is(.set-heading, .set-sub):first-child { margin-block-start: 6px; }
+.set-group > .set-sub { scroll-margin-block-start: 8px; }
 .setting-where { align-self: flex-start; border: 0; background: none; padding: 0 0 6px; font-size: 0.78em; color: var(--accent); cursor: pointer; }
 .set-block { display: flex; flex-direction: column; gap: 6px; }
 .set-block-head { display: flex; align-items: center; gap: 10px; font-size: 0.94em; }

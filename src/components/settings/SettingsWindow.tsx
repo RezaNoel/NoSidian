@@ -2,48 +2,70 @@
 // the UI language and in English plus extra keywords, tolerates typos and
 // partial words, and lists related settings from the same section.
 import { For, Match, Show, Switch, createMemo, createSignal } from "solid-js";
-import { Bot, Blocks, Cloud, CalendarCheck, CalendarDays, Network, ChevronLeft, Code2, FileText, GraduationCap, FolderTree, Keyboard, Palette, PawPrint, PersonStanding, Search, User, Library as VaultIcon, X } from "lucide-solid";
+import { ChevronLeft, Search, X } from "lucide-solid";
 import { format, locale, t, type MessageKey } from "../../i18n";
 import { rovingKeydown } from "../../a11y/roving";
 import { isMobile, setOverlay } from "../../state/ui";
 import { Modal } from "../Modal";
 import { ENTRIES, type Entry, type TabId } from "./entries";
-
-/** Ordered by how often people open them: looks and writing first, rare and technical last. */
-export const SETTINGS_TABS: { id: TabId; icon: typeof Search }[] = [
-  { id: "appearance", icon: Palette },
-  { id: "editor", icon: FileText },
-  { id: "files", icon: FolderTree },
-  { id: "sync", icon: Cloud },
-  { id: "hotkeys", icon: Keyboard },
-  { id: "features", icon: Blocks },
-  { id: "daily", icon: CalendarCheck },
-  { id: "calendar", icon: CalendarDays },
-  { id: "organize", icon: Network },
-  { id: "you", icon: User },
-  { id: "companion", icon: PawPrint },
-  { id: "vault", icon: VaultIcon },
-  { id: "learn", icon: GraduationCap },
-  { id: "access", icon: PersonStanding },
-  { id: "ai", icon: Bot },
-  { id: "advanced", icon: Code2 },
-];
+import { CATEGORIES, SECTION_GROUPS, categoryOf, type CategoryId } from "./sections";
 
 /** Older code and commands still ask for the previous tab names. */
 const LEGACY: Record<string, TabId> = { general: "you", workspace: "appearance", pet: "companion", mcp: "ai", modules: "features", developer: "advanced" };
 
-const [tab, setTab] = createSignal<TabId>("appearance");
+const [tab, setTab] = createSignal<CategoryId>("appearance");
 /** Phones show the list of sections first; a section opens its own page. */
 const [mobileDetail, setMobileDetail] = createSignal(false);
-export function openSettings(at?: TabId | string): void {
+/** Bring a section's heading into view once its category is showing. */
+function revealSection(id: string): void {
+  requestAnimationFrame(() => document.getElementById(`ssec-${id}`)?.scrollIntoView({ block: "start" }));
+}
+/** Open settings at a category or at any section (old tab names work too). */
+export function openSettings(at?: TabId | CategoryId | string): void {
   // The general settings button opens the list of sections on phones.
   if (at === "home") at = isMobile() ? undefined : "appearance";
   setMobileDetail(!!at);
-  if (at) setTab((LEGACY[at] ?? at) as TabId);
+  if (at) {
+    const id = LEGACY[at] ?? at;
+    const cat = categoryOf(id as TabId);
+    setTab(cat.id);
+    if (cat.sections.length > 1 && cat.id !== id) revealSection(id);
+  }
   setOverlay("settings");
 }
 
-const tabLabel = (id: TabId) => t(`stab-${id}` as MessageKey);
+const label = (k: MessageKey) => t(k);
+/** "Files and vault › Note system" for a section inside a shared category. */
+function whereLabel(id: TabId): string {
+  const cat = categoryOf(id);
+  const sec = cat.sections.find((s) => s.id === id);
+  return cat.sections.length > 1 && sec ? `${t(cat.label)} › ${t(sec.heading)}` : t(cat.label);
+}
+
+interface Block { id: string; heading?: MessageKey; level: 3 | 4; entries: Entry[] }
+
+/** A category's page: each section under its own heading (when shared), then its subheadings. */
+function categoryBlocks(id: CategoryId): Block[] {
+  const cat = CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[0];
+  const shared = cat.sections.length > 1;
+  const out: Block[] = [];
+  for (const sec of cat.sections) {
+    const entries = ENTRIES.filter((e) => e.tab === sec.id && !e.hidden);
+    if (!entries.length) continue;
+    if (shared) out.push({ id: `ssec-${sec.id}`, heading: sec.heading, level: 3, entries: [] });
+    const groups = SECTION_GROUPS[sec.id] ?? [];
+    const groupOf = (e: Entry) => e.group ?? groups.find((g) => g.keys.includes(e.keys[0]))?.heading;
+    const order = [...groups.map((g) => g.heading)];
+    for (const e of entries) { const g = e.group; if (g && !order.includes(g)) order.push(g); }
+    const loose = entries.filter((e) => !groupOf(e));
+    if (loose.length) out.push({ id: `sgrp-${sec.id}-loose`, level: 4, entries: loose });
+    for (const heading of order) {
+      const list = entries.filter((e) => groupOf(e) === heading);
+      if (list.length) out.push({ id: `sgrp-${sec.id}-${heading}`, heading, level: shared ? 4 : 3, entries: list });
+    }
+  }
+  return out;
+}
 
 // ---------- Fuzzy matching ----------
 
@@ -93,7 +115,7 @@ export function SettingsWindow() {
     return ENTRIES.map((entry) => {
       const parts = [
         ...entry.keys.flatMap((k) => [t(k as "app-name"), format("en", k as "app-name")]),
-        tabLabel(entry.tab), format("en", `stab-${entry.tab}` as "app-name"), entry.tags ?? "", entry.search?.() ?? "",
+        whereLabel(entry.tab), format("en", categoryOf(entry.tab).label), format("en", `stab-${entry.tab}` as "app-name"), entry.tags ?? "", entry.search?.() ?? "",
       ];
       const text = norm(parts.join(" "));
       return { entry, text, words: text.split(/[^\p{L}\p{N}]+/u).filter(Boolean) };
@@ -115,9 +137,10 @@ export function SettingsWindow() {
     const related = [...partial, ...ENTRIES.filter((x) => tabs.has(x.tab) && !seen.has(x) && !x.hidden)].slice(0, 8);
     return { best, related };
   });
-  const current = createMemo(() => ENTRIES.filter((e) => e.tab === tab() && !e.hidden));
+  const current = createMemo(() => categoryBlocks(tab()));
   const close = () => setOverlay("none");
-  const go = (id: TabId) => { setTab(id); setQuery(""); };
+  const go = (id: CategoryId) => { setTab(id); setQuery(""); };
+  const goSection = (id: TabId) => { const cat = categoryOf(id); go(cat.id); if (cat.sections.length > 1) revealSection(id); };
 
   const EntryView = (props: { entry: Entry; showTab?: boolean }) => (
     <div class="setting" classList={{ wide: !!props.entry.wide }}>
@@ -125,7 +148,7 @@ export function SettingsWindow() {
       <div class="setting-body">
         {props.entry.render()}
         <Show when={props.showTab}>
-          <button class="setting-where" onClick={() => go(props.entry.tab)}>{tabLabel(props.entry.tab)}</button>
+          <button class="setting-where" onClick={() => goSection(props.entry.tab)}>{whereLabel(props.entry.tab)}</button>
         </Show>
       </div>
     </div>
@@ -140,7 +163,7 @@ export function SettingsWindow() {
             <input class="input" type="search" placeholder={t("settings-search")} aria-label={t("settings-search")} value={query()} onInput={(e) => setQuery(e.currentTarget.value)} dir="auto" autofocus />
           </div>
           <div class="settings-tabs" role="tablist" aria-orientation="vertical" aria-label={t("settings-tabs-label")} onKeyDown={rovingKeydown("[role=tab]", "vertical")}>
-            <For each={SETTINGS_TABS}>
+            <For each={CATEGORIES}>
               {(x) => (
                 <button
                   role="tab"
@@ -149,11 +172,11 @@ export function SettingsWindow() {
                   aria-selected={!results() && tab() === x.id}
                   tabIndex={tab() === x.id ? 0 : -1}
                   class="settings-tab"
-                  title={tabLabel(x.id)}
+                  title={label(x.label)}
                   onClick={() => { setMobileDetail(true); go(x.id); }}
                 >
                   <x.icon aria-hidden="true" />
-                  <span>{tabLabel(x.id)}</span>
+                  <span>{label(x.label)}</span>
                 </button>
               )}
             </For>
@@ -162,7 +185,7 @@ export function SettingsWindow() {
         <section id="settings-panel" class="settings-panel" role="tabpanel" aria-labelledby={results() ? undefined : `stab-${tab()}`} aria-label={results() ? t("settings-search") : undefined}>
           <header class="settings-panel-head">
             <button class="icon-btn settings-back" title={t("action-back")} aria-label={t("action-back")} onClick={() => { setQuery(""); setMobileDetail(false); }}><ChevronLeft class="flip-rtl" aria-hidden="true" /></button>
-            <h2 class="modal-title">{results() ? t("settings-results") : tabLabel(tab())}</h2>
+            <h2 class="modal-title">{results() ? t("settings-results") : t(categoryOf(tab()).label)}</h2>
             <button class="icon-btn" title={t("action-close")} aria-label={t("action-close")} onClick={close}><X /></button>
           </header>
           <div class="settings-scroll">
@@ -182,7 +205,20 @@ export function SettingsWindow() {
                 )}
               </Match>
               <Match when={!results()}>
-                <For each={current()}>{(entry) => <EntryView entry={entry} />}</For>
+                <For each={current()}>
+                  {(b) => (
+                    <Show when={b.heading} fallback={<For each={b.entries}>{(entry) => <EntryView entry={entry} />}</For>}>
+                      {(h) => (
+                        <div class="set-group">
+                          <Show when={b.level === 3} fallback={<h4 class="set-sub" id={b.id}>{t(h())}</h4>}>
+                            <h3 class="set-heading" id={b.id}>{t(h())}</h3>
+                          </Show>
+                          <For each={b.entries}>{(entry) => <EntryView entry={entry} />}</For>
+                        </div>
+                      )}
+                    </Show>
+                  )}
+                </For>
               </Match>
             </Switch>
           </div>

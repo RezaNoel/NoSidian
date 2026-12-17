@@ -3204,3 +3204,20 @@ selcard-target-app = 앱 언어
 selcard-auto = 카드가 열리면 바로 번역
 field-low-power = 경량 모드
 field-low-power-hint = 애니메이션, 투명 효과 및 장식 그래픽을 줄입니다.
+
+## Settings categories and subheadings
+scat-files = 파일 및 보관함
+sgrp-calendar = 캘린더 표시
+sgrp-theme = 테마 및 색상
+sgrp-text = 텍스트
+sgrp-layout = 레이아웃
+sgrp-effects = 유리 및 효과
+sgrp-view = 보기
+sgrp-typing = 입력
+sgrp-embeds = 링크 및 임베드
+sgrp-selection = 선택한 텍스트
+sgrp-profile = 프로필
+sgrp-startup = 시작
+sgrp-sounds = 소리 및 업데이트
+sgrp-modules = 모듈
+sgrp-developer = 개발자 도구
