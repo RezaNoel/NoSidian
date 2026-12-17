@@ -3205,3 +3205,20 @@ selcard-target-app = 应用语言
 selcard-auto = 打开卡片时立即翻译
 field-low-power = 轻量模式
 field-low-power-hint = 减少动画、透明效果和装饰图形。
+
+## Settings categories and subheadings
+scat-files = 文件与仓库
+sgrp-calendar = 日历显示
+sgrp-theme = 主题与颜色
+sgrp-text = 文字
+sgrp-layout = 布局
+sgrp-effects = 玻璃与效果
+sgrp-view = 视图
+sgrp-typing = 输入
+sgrp-embeds = 链接与嵌入
+sgrp-selection = 选中的文字
+sgrp-profile = 个人资料
+sgrp-startup = 启动
+sgrp-sounds = 声音与更新
+sgrp-modules = 模块
+sgrp-developer = 开发者工具

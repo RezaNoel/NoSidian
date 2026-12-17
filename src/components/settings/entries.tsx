@@ -55,9 +55,11 @@ export interface Entry {
   search?: () => string;
   /** Found by search but not listed in its tab (the tab shows it another way). */
   hidden?: boolean;
+  /** Subheading inside its section; SECTION_GROUPS in sections.ts can set it too. */
+  group?: MessageKey;
 }
 
-const e = (tab: TabId, icon: Icon | undefined, keys: MessageKey[], render: () => JSX.Element, extra: Partial<Pick<Entry, "tags" | "wide" | "search" | "hidden">> = {}): Entry =>
+const e = (tab: TabId, icon: Icon | undefined, keys: MessageKey[], render: () => JSX.Element, extra: Partial<Pick<Entry, "tags" | "wide" | "search" | "hidden" | "group">> = {}): Entry =>
   ({ tab, icon, keys, render, ...extra });
 
 // ---------- Row building blocks ----------

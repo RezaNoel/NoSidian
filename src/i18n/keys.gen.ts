@@ -3145,6 +3145,21 @@ export interface MessageArgs {
   "selcard-auto": undefined;
   "field-low-power": undefined;
   "field-low-power-hint": undefined;
+  "scat-files": undefined;
+  "sgrp-calendar": undefined;
+  "sgrp-theme": undefined;
+  "sgrp-text": undefined;
+  "sgrp-layout": undefined;
+  "sgrp-effects": undefined;
+  "sgrp-view": undefined;
+  "sgrp-typing": undefined;
+  "sgrp-embeds": undefined;
+  "sgrp-selection": undefined;
+  "sgrp-profile": undefined;
+  "sgrp-startup": undefined;
+  "sgrp-sounds": undefined;
+  "sgrp-modules": undefined;
+  "sgrp-developer": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -6293,5 +6308,20 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "selcard-target-app",
   "selcard-auto",
   "field-low-power",
-  "field-low-power-hint"
+  "field-low-power-hint",
+  "scat-files",
+  "sgrp-calendar",
+  "sgrp-theme",
+  "sgrp-text",
+  "sgrp-layout",
+  "sgrp-effects",
+  "sgrp-view",
+  "sgrp-typing",
+  "sgrp-embeds",
+  "sgrp-selection",
+  "sgrp-profile",
+  "sgrp-startup",
+  "sgrp-sounds",
+  "sgrp-modules",
+  "sgrp-developer"
 ];

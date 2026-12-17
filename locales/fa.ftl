@@ -3219,3 +3219,20 @@ selcard-target-app = زبان برنامه
 selcard-auto = ترجمه به محض باز شدن کارت
 field-low-power = حالت سبک
 field-low-power-hint = انیمیشن‌ها، جلوه‌های شفافیت و عناصر تزئینی را کاهش می‌دهد.
+
+## Settings categories and subheadings
+scat-files = فایل‌ها و خزانه
+sgrp-calendar = نمایش تقویم
+sgrp-theme = پوسته و رنگ
+sgrp-text = متن
+sgrp-layout = چیدمان
+sgrp-effects = شیشه و جلوه‌ها
+sgrp-view = نما
+sgrp-typing = تایپ
+sgrp-embeds = پیوندها و جاسازی‌ها
+sgrp-selection = متن انتخاب‌شده
+sgrp-profile = نمایه
+sgrp-startup = شروع برنامه
+sgrp-sounds = صداها و به‌روزرسانی
+sgrp-modules = ماژول‌ها
+sgrp-developer = ابزارهای توسعه

@@ -3236,3 +3236,20 @@ selcard-target-app = لغة التطبيق
 selcard-auto = الترجمة فور فتح البطاقة
 field-low-power = الوضع الخفيف
 field-low-power-hint = يقلل الحركة وتأثيرات الشفافية والرسومات الزخرفية.
+
+## Settings categories and subheadings
+scat-files = الملفات والخزنة
+sgrp-calendar = عرض التقويم
+sgrp-theme = السمة واللون
+sgrp-text = النص
+sgrp-layout = التخطيط
+sgrp-effects = الزجاج والتأثيرات
+sgrp-view = العرض
+sgrp-typing = الكتابة
+sgrp-embeds = الروابط والتضمينات
+sgrp-selection = النص المحدد
+sgrp-profile = الملف الشخصي
+sgrp-startup = بدء التشغيل
+sgrp-sounds = الأصوات والتحديثات
+sgrp-modules = الوحدات
+sgrp-developer = أدوات المطورين

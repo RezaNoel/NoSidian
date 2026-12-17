@@ -317,3 +317,8 @@ fr:ns-align-center
 de:bm-kind-link
 pt-BR:bm-kind-link
 es:bm-kind-text
+fr:sgrp-modules
+de:sgrp-layout
+de:sgrp-text
+pt-BR:sgrp-layout
+it:sgrp-layout

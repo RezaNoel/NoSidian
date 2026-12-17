@@ -3219,3 +3219,20 @@ selcard-target-app = ऐप की भाषा
 selcard-auto = कार्ड खुलते ही अनुवाद करें
 field-low-power = हल्का मोड
 field-low-power-hint = ऐनिमेशन, पारदर्शिता प्रभाव और सजावटी ग्राफ़िक्स कम करता है।
+
+## Settings categories and subheadings
+scat-files = फ़ाइलें और वॉल्ट
+sgrp-calendar = कैलेंडर प्रदर्शन
+sgrp-theme = थीम और रंग
+sgrp-text = टेक्स्ट
+sgrp-layout = लेआउट
+sgrp-effects = ग्लास और इफ़ेक्ट
+sgrp-view = दृश्य
+sgrp-typing = टाइपिंग
+sgrp-embeds = लिंक और एम्बेड
+sgrp-selection = चयनित टेक्स्ट
+sgrp-profile = प्रोफ़ाइल
+sgrp-startup = स्टार्टअप
+sgrp-sounds = ध्वनियाँ और अपडेट
+sgrp-modules = मॉड्यूल
+sgrp-developer = डेवलपर टूल

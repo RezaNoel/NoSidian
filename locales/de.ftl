@@ -3264,3 +3264,20 @@ selcard-target-app = Die App-Sprache
 selcard-auto = Sofort übersetzen, wenn die Karte aufgeht
 field-low-power = Leichtmodus
 field-low-power-hint = Reduziert Animationen, Transparenzeffekte und dekorative Grafiken.
+
+## Settings categories and subheadings
+scat-files = Dateien und Tresor
+sgrp-calendar = Kalenderanzeige
+sgrp-theme = Design und Farbe
+sgrp-text = Text
+sgrp-layout = Layout
+sgrp-effects = Glas und Effekte
+sgrp-view = Ansicht
+sgrp-typing = Tippen
+sgrp-embeds = Links und Einbettungen
+sgrp-selection = Markierter Text
+sgrp-profile = Profil
+sgrp-startup = Start
+sgrp-sounds = Töne und Updates
+sgrp-modules = Module
+sgrp-developer = Entwicklerwerkzeuge
