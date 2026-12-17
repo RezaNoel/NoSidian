@@ -254,7 +254,7 @@ fn front_matter_cover(fm: &str) -> Option<String> {
         }
         let key = key.trim().to_lowercase();
         if let Some(rank) = COVER_KEYS.iter().position(|k| *k == key) {
-            if best.as_ref().map_or(true, |(r, _)| rank < *r) {
+            if best.as_ref().is_none_or(|(r, _)| rank < *r) {
                 best = Some((rank, v.to_string()));
             }
         } else if first.is_none() {
