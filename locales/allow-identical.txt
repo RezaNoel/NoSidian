@@ -322,3 +322,6 @@ de:sgrp-layout
 de:sgrp-text
 pt-BR:sgrp-layout
 it:sgrp-layout
+de:srs-tags
+pt-BR:srs-tags
+pt-BR:srs-tags-count

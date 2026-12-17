@@ -2738,3 +2738,31 @@ html:not([data-desktop]) .mus-keys { display: none; }
 .tpl-syntax dt code { font-family: var(--font-mono); font-size: 0.85em; overflow-wrap: anywhere; }
 .tpl-syntax dd { margin: 0; color: var(--text-muted); font-size: 0.9em; }
 @media (max-width: 767px) { .tpl-syntax > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+/* Flashcards: quick filters (language, level, tags), pinned decks, drag to reorder. */
+.srs-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-block-end: 10px; }
+.srs-filters .chip-row { align-items: center; }
+.srs-filter-icon { inline-size: 16px; block-size: 16px; color: var(--text-muted); flex: none; }
+.srs-filter-end { margin-inline-start: auto; gap: 6px; flex-wrap: wrap; }
+.srs-tag-pick { display: inline-flex; align-items: center; gap: 5px; max-inline-size: 220px; }
+.srs-tag-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srs-tag-pick svg { inline-size: 14px; block-size: 14px; flex: none; }
+.srs-meta { flex: none; display: inline-block; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); font-size: 0.74em; font-weight: 600; color: var(--text-secondary); line-height: 1.5; }
+.srs-meta.level { border-color: var(--accent-border); color: var(--accent); }
+.deck-name .srs-meta { margin-inline-start: 2px; }
+.card-row .srs-meta { align-self: center; }
+.srs-meta-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.srs-meta-pick { display: flex; align-items: center; gap: 8px; inline-size: 100%; text-align: start; cursor: pointer; }
+.srs-meta-pick svg { inline-size: 15px; block-size: 15px; color: var(--text-muted); flex: none; }
+.srs-meta-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deck-group-label { display: flex; align-items: center; gap: 6px; padding: 8px 10px 2px; font-size: 0.78em; font-weight: 600; color: var(--text-muted); }
+.deck-group-label svg { inline-size: 13px; block-size: 13px; }
+.deck-row.pinned .deck-name svg:first-child { color: var(--accent); }
+.deck-row[draggable="true"] { cursor: grab; }
+.deck-row.dragging { opacity: 0.45; }
+.deck-row.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+.deck-row.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
+@media (max-width: 560px) {
+  .srs-filters { gap: 6px; }
+  .srs-filter-end { margin-inline-start: 0; }
+  .card-row .srs-meta.lang { display: none; }
+}

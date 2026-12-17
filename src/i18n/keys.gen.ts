@@ -3228,6 +3228,30 @@ export interface MessageArgs {
   "tpl-syn-ask-kind": undefined;
   "tpl-syn-ask-choice": undefined;
   "tpl-syn-ask-default": undefined;
+  "srs-meta-inherit": { name: string | number };
+  "srs-meta-none": undefined;
+  "srs-lang-new": undefined;
+  "srs-level-new": undefined;
+  "srs-language": undefined;
+  "srs-level": undefined;
+  "srs-tags-all": undefined;
+  "srs-lang-all": undefined;
+  "srs-tags-count": { count: string | number };
+  "srs-tags": undefined;
+  "srs-filters-clear": undefined;
+  "srs-set-language": undefined;
+  "srs-set-level": undefined;
+  "srs-pinned": undefined;
+  "srs-all-decks": undefined;
+  "srs-pin": undefined;
+  "srs-unpin": undefined;
+  "srs-move-up": undefined;
+  "srs-move-down": undefined;
+  "srs-deck-language": undefined;
+  "srs-deck-level": undefined;
+  "srs-lang-level": undefined;
+  "srs-lang-level-help": undefined;
+  "srs-levels": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -6459,5 +6483,29 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "tpl-syn-ask",
   "tpl-syn-ask-kind",
   "tpl-syn-ask-choice",
-  "tpl-syn-ask-default"
+  "tpl-syn-ask-default",
+  "srs-meta-inherit",
+  "srs-meta-none",
+  "srs-lang-new",
+  "srs-level-new",
+  "srs-language",
+  "srs-level",
+  "srs-tags-all",
+  "srs-lang-all",
+  "srs-tags-count",
+  "srs-tags",
+  "srs-filters-clear",
+  "srs-set-language",
+  "srs-set-level",
+  "srs-pinned",
+  "srs-all-decks",
+  "srs-pin",
+  "srs-unpin",
+  "srs-move-up",
+  "srs-move-down",
+  "srs-deck-language",
+  "srs-deck-level",
+  "srs-lang-level",
+  "srs-lang-level-help",
+  "srs-levels"
 ];

@@ -9,6 +9,7 @@ import { For, Match, Show, Switch, createEffect, createMemo, createSignal, on, o
 import {
   BarChart3, Brain, CircleCheck, CircleX, Clock, Download, Ellipsis, EyeOff, FileText, GraduationCap, Layers, LayoutGrid, List, ListChecks,
   Folder, FolderOpen, ChevronDown, ChevronRight, Hash, Library, Highlighter, Pause, Pencil, Play, Plus, Repeat, RotateCcw, Settings2, Sparkles, Undo2, Upload, Volume2, X, Zap,
+  ArrowDown, ArrowUp, Gauge, Languages, Pin, PinOff, Tags,
 } from "lucide-solid";
 import { locale, t, type MessageKey } from "../../i18n";
 import { backend } from "../../backend";
@@ -17,14 +18,16 @@ import { computeContributionHeatmap, computeStreakWithFreeze, computeTrueRetenti
 import { exportCardsToApkgBlob, exportCardsToCsv, importApkgArrayBuffer, importCsvToMarkdownNote } from "../../core/flashcards";
 import type { Flashcard, SRSRating } from "../../core/types";
 import {
-  addCard, allCards, buildQueue, cardSources, cardsInDeck, cardsPath, countDeck, editCard, inSources, isLeech, presetFor, presets, resetCard, review, setCardFlag, setCardSources, srs, stageOf,
-  stateOf, undoReview, type CardStage, type NewCardKind, type ReviewUndo,
+  addCard, allCards, anyLevel, buildQueue, cardLang, cardLanguages, cardLevel, cardLevels, cardSources, cardTags, cardView, cardsInDeck, cardsPath, countDeck, deckOrder, editCard, inSources,
+  isLeech, pinnedDecks, presetFor, presets, resetCard, review, setCardFlag, setCardSources, setCardView, setDeckOrder, setMeta, setPinned, shownCards, srs, stageOf,
+  stateOf, togglePin, undoReview, type CardStage, type NewCardKind, type ReviewUndo,
 } from "../../state/srs";
 import { loadAllNotes } from "../../state/corpus";
 import { createNote, openNote, tree } from "../../state/vault";
 import { corpus } from "../../state/corpus";
 import { FindMark } from "./FindMark";
-import { toast } from "../../state/ui";
+import { askText, toast } from "../../state/ui";
+import { DEFAULT_LEVELS, isMetaTag, moveDeck, orderDeckTree, siblingsOf, speechLang, withAncestors, type DeckRow } from "../../core/deckOrg";
 import { announce } from "../../a11y/announcer";
 import { revealLine } from "../Editor";
 import { Modal } from "../Modal";
@@ -39,42 +42,30 @@ const num = (n: number) => n.toLocaleString(locale());
 
 function decks(): string[] {
   const set = new Set<string>();
-  for (const c of allCards()) {
+  for (const c of shownCards()) {
     set.add(c.folder);
-    c.tags.forEach((tg) => set.add(`#${tg}`));
+    c.tags.forEach((tg) => { if (!isMetaTag(tg)) set.add(`#${tg}`); });
   }
   return [...set].sort((a, b) => (a.startsWith("#") === b.startsWith("#") ? a.localeCompare(b) : a.startsWith("#") ? 1 : -1));
 }
-interface DeckRow { key: string; name: string; depth: number; hasChildren: boolean; tag: boolean }
 /**
  * Decks as a tree: a folder deck holds the decks of its subfolders (and
  * studying it studies them all), so each name shows once, at its own level.
- * Tag decks follow, nested the same way for tags like #lang/en.
+ * Tag decks follow, nested the same way for tags like #lang/en. Each level
+ * keeps the order the person dragged it into.
  */
-function deckTree(): DeckRow[] {
-  const keys = new Set<string>();
-  for (const d of decks()) {
-    const tag = d.startsWith("#");
-    const parts = (tag ? d.slice(1) : d).split("/");
-    for (let i = 1; i <= parts.length; i++) keys.add((tag ? "#" : "") + parts.slice(0, i).join("/"));
-  }
-  const all = [...keys];
-  const sorted = all.sort((a, b) => (a.startsWith("#") === b.startsWith("#") ? a.localeCompare(b) : a.startsWith("#") ? 1 : -1));
-  return sorted.map((key) => {
-    const tag = key.startsWith("#");
-    const body = tag ? key.slice(1) : key;
-    return { key, name: (tag ? "#" : "") + body.split("/").pop()!, depth: body.split("/").length - 1, hasChildren: all.some((k) => k.startsWith(`${key}/`)), tag };
-  });
-}
+const deckTree = (): DeckRow[] => orderDeckTree(withAncestors(decks()), deckOrder());
 const [deckOpen, setDeckOpen] = createSignal<Set<string>>(new Set());
 const deckLabel = (d: string | null) => (d === null ? t("srs-all-cards") : d === "Root" ? t("srs-root-deck") : d.replace(/\.md$/i, ""));
 const plain = (md: string) => md.replace(/\{\{c\d+::(.*?)(::.*?)?\}\}/g, "$1").replace(/[*_`#>[\]()!]/g, "").replace(/\s+/g, " ").trim();
 
-function speak(text: string) {
+function speak(text: string, card?: Flashcard) {
   if (!("speechSynthesis" in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(plain(text));
+  const lang = speechLang(card && cardLang(card));
   if (/[؀-ۿ]/.test(text)) u.lang = "fa-IR";
+  else if (lang) u.lang = lang;
   speechSynthesis.speak(u);
 }
 
@@ -97,10 +88,90 @@ function CardFace(props: { card: Flashcard; side: "q" | "a"; flip?: boolean }) {
   );
 }
 
+// ---------- Which cards show: tags, language, level ----------
+
+/** A menu to pick a language or level (or none, or a new one). */
+function pickMeta(e: MouseEvent, kind: "lang" | "level", current: string | undefined, inherited: string | undefined, onPick: (v: string) => void) {
+  const options = kind === "lang" ? cardLanguages() : cardLevels();
+  openMenu(e, [
+    { label: inherited && !current ? t("srs-meta-inherit", { name: inherited }) : t("srs-meta-none"), mark: !current, run: () => onPick("") },
+    ...options.map((o, i) => ({ label: o, mark: current === o, sep: i === 0, run: () => onPick(o) })),
+    { label: kind === "lang" ? t("srs-lang-new") : t("srs-level-new"), icon: <Plus />, sep: true, run: () => void askText(kind === "lang" ? t("srs-lang-new") : t("srs-level-new"), "", t("action-save")).then((v) => { if (v?.trim()) onPick(v.trim()); }) },
+  ], { search: options.length > 10 });
+}
+
+/** Small language and level marks next to a deck or card. */
+function MetaBadges(props: { lang?: string; level?: string }) {
+  return (
+    <>
+      <Show when={props.lang}><span class="srs-meta lang" title={t("srs-language")} dir="auto">{props.lang}</span></Show>
+      <Show when={props.level}><span class="srs-meta level" title={t("srs-level")} dir="auto">{props.level}</span></Show>
+    </>
+  );
+}
+
+/**
+ * The quick filters above decks and the card list: a language switch, level
+ * chips and a tag picker. They narrow every deck count, study session and list.
+ */
+function CardFilters() {
+  const v = cardView;
+  const active = () => v().tags.length + (v().lang ? 1 : 0) + v().levels.length;
+  const toggleTag = (tg: string) => { const now = cardView().tags; setCardView({ tags: now.includes(tg) ? now.filter((x) => x !== tg) : [...now, tg] }); };
+  const tagMenu = (e: MouseEvent) => openMenu(e, [
+    { label: t("srs-tags-all"), icon: <Tags />, mark: !v().tags.length, run: () => setCardView({ tags: [] }) },
+    ...cardTags().map((tg, i) => ({ label: `#${tg}`, checked: v().tags.includes(tg), sep: i === 0, run: () => toggleTag(tg) })),
+  ], { search: cardTags().length > 8, minWidth: 220 });
+  const toggleLevel = (l: string) => { const now = cardView().levels; setCardView({ levels: now.includes(l) ? now.filter((x) => x !== l) : [...now, l] }); };
+  const usedLevels = createMemo(() => { const used = new Set(allCards().map(cardLevel).filter(Boolean)); return cardLevels().filter((l) => used.has(l)); });
+  return (
+    <Show when={cardTags().length || cardLanguages().length || anyLevel() || active()}>
+      <div class="srs-filters">
+        <Show when={cardLanguages().length}>
+          <div class="chip-row srs-langs" role="radiogroup" aria-label={t("srs-language")}>
+            <Languages class="srs-filter-icon" aria-hidden="true" />
+            <button class="chip" role="radio" aria-checked={!v().lang} onClick={() => setCardView({ lang: "" })}>{t("srs-lang-all")}</button>
+            <For each={cardLanguages()}>{(l) => <button class="chip" role="radio" aria-checked={v().lang === l} dir="auto" onClick={() => setCardView({ lang: v().lang === l ? "" : l })}>{l}</button>}</For>
+          </div>
+        </Show>
+        <Show when={usedLevels().length}>
+          <div class="chip-row srs-levels" role="group" aria-label={t("srs-level")}>
+            <Gauge class="srs-filter-icon" aria-hidden="true" />
+            <For each={usedLevels()}>{(l) => <button class="chip" aria-pressed={v().levels.includes(l)} dir="auto" onClick={() => toggleLevel(l)}>{l}</button>}</For>
+          </div>
+        </Show>
+        <div class="row srs-filter-end">
+          <Show when={cardTags().length}>
+            <button class="chip srs-tag-pick" aria-pressed={!!v().tags.length} aria-haspopup="menu" onClick={tagMenu}>
+              <Hash aria-hidden="true" />
+              <span dir="auto">{v().tags.length ? (v().tags.length === 1 ? v().tags[0] : t("srs-tags-count", { count: v().tags.length })) : t("srs-tags")}</span>
+              <ChevronDown aria-hidden="true" />
+            </button>
+          </Show>
+          <Show when={active()}>
+            <button class="btn ghost sm" onClick={() => setCardView({ tags: [], lang: "", levels: [] })}><X />{t("srs-filters-clear")}</button>
+          </Show>
+        </div>
+      </div>
+    </Show>
+  );
+}
+
 // ---------- Adding and editing cards ----------
 
 const [editor, setEditor] = createSignal<{ card?: Flashcard } | null>(null);
 export const openCardEditor = (card?: Flashcard) => setEditor({ card });
+
+/**
+ * Give the cards that appear in a note after an edit (ids not in `before`)
+ * a language and level. Cards are read from the note a moment after it
+ * changes, so this waits for them.
+ */
+function tagNewCards(path: string, before: Set<string>, lang: string, level: string, tries = 15) {
+  const fresh = allCards().filter((c) => c.sourcePath === path && !before.has(c.id));
+  if (!fresh.length) { if (tries > 0) setTimeout(() => tagNewCards(path, before, lang, level, tries - 1), 200); return; }
+  for (const c of fresh) { if (lang) setMeta("cardLangs", c.id, lang); if (level) setMeta("cardLevels", c.id, level); }
+}
 
 function CardEditor() {
   const card = () => editor()?.card;
@@ -108,16 +179,33 @@ function CardEditor() {
   const [front, setFront] = createSignal(card()?.question ?? "");
   const [back, setBack] = createSignal(card()?.answer ?? "");
   const [note, setNote] = createSignal(cardsPath());
+  // Language and level: an existing card's own, or for a new card the one the page is showing.
+  const [lang, setLang] = createSignal(card() ? srs.state.cardLangs?.[card()!.id] ?? "" : cardView().lang);
+  const [level, setLevel] = createSignal(card() ? srs.state.cardLevels?.[card()!.id] ?? "" : cardView().levels.length === 1 ? cardView().levels[0] : "");
+  const inherited = (k: "lang" | "level") => { const c = card(); if (!c) return undefined; const own = k === "lang" ? srs.state.cardLangs?.[c.id] : srs.state.cardLevels?.[c.id]; return own ? undefined : k === "lang" ? cardLang(c) : cardLevel(c); };
   const notes = createMemo(() => [...new Set([cardsPath(), ...allCards().map((c) => c.sourcePath), ...(cardSources().length ? corpus().map((n) => n.path).filter((p) => inSources(p)) : [])])].sort());
   const save = async (again: boolean) => {
     if (!front().trim() || (kind() !== "cloze" && !back().trim())) return;
     if (card()) {
-      if (await editCard(card()!, front(), back())) toast(t("srs-card-saved"));
+      const c = card()!;
+      const metaChanged = lang() !== (srs.state.cardLangs?.[c.id] ?? "") || level() !== (srs.state.cardLevels?.[c.id] ?? "");
+      const textChanged = front() !== c.question || back() !== c.answer;
+      setMeta("cardLangs", c.id, lang());
+      setMeta("cardLevels", c.id, level());
+      const others = new Set(allCards().filter((x) => x.sourcePath === c.sourcePath && x.id !== c.id).map((x) => x.id));
+      if (!textChanged) { if (metaChanged) toast(t("srs-card-saved")); }
+      else if (await editCard(c, front(), back())) {
+        toast(t("srs-card-saved"));
+        // The card's id follows its text, so carry its language and level over.
+        if (lang() || level()) tagNewCards(c.sourcePath, others, lang(), level());
+      }
       else toast(t("srs-card-edit-source"), true);
       setEditor(null);
       return;
     }
+    const before = new Set(allCards().filter((c) => c.sourcePath === note()).map((c) => c.id));
     await addCard(kind(), front(), back(), note());
+    if (lang() || level()) tagNewCards(note(), before, lang(), level());
     toast(t("srs-card-added"));
     if (again) { setFront(""); setBack(""); (document.querySelector(".card-editor textarea") as HTMLTextAreaElement | null)?.focus(); }
     else setEditor(null);
@@ -146,6 +234,18 @@ function CardEditor() {
         }>
           <div class="row"><button type="button" class="btn sm" onClick={wrapCloze}>{t("srs-make-cloze")}</button><span class="muted sm">{t("srs-cloze-help")}</span></div>
         </Show>
+        <div class="srs-meta-fields">
+          <div class="field"><span>{t("srs-language")}</span>
+            <button type="button" class="select srs-meta-pick" aria-haspopup="menu" onClick={(e) => pickMeta(e, "lang", lang() || undefined, inherited("lang"), setLang)}>
+              <Languages aria-hidden="true" /><span dir="auto">{lang() || inherited("lang") || t("srs-meta-none")}</span>
+            </button>
+          </div>
+          <div class="field"><span>{t("srs-level")}</span>
+            <button type="button" class="select srs-meta-pick" aria-haspopup="menu" onClick={(e) => pickMeta(e, "level", level() || undefined, inherited("level"), setLevel)}>
+              <Gauge aria-hidden="true" /><span dir="auto">{level() || inherited("level") || t("srs-meta-none")}</span>
+            </button>
+          </div>
+        </div>
         <Show when={!card()}>
           <label class="field"><span>{t("srs-save-in")}</span>
             <select class="select" value={note()} onChange={(e) => setNote(e.currentTarget.value)}>
@@ -200,7 +300,7 @@ function Study(props: { deck: string | null; mode: Mode; onExit: () => void; onA
     return [c.answer, ...wrong].sort(() => Math.random() - 0.5);
   });
 
-  const showCard = () => { if (srs.state.readAloud && card()) speak(flip ? card()!.answer : card()!.question); };
+  const showCard = () => { if (srs.state.readAloud && card()) speak(flip ? card()!.answer : card()!.question, card()); };
   onMount(showCard);
   const reveal = () => { setShown(true); announce(card()?.answer ?? ""); };
   const advance = (requeue: boolean) => {
@@ -267,7 +367,7 @@ function Study(props: { deck: string | null; mode: Mode; onExit: () => void; onA
   // Everything that is not the card, the reveal button or the ratings lives in one menu.
   const actions = (e: MouseEvent, c: Flashcard) => openMenu(e, [
     { label: t("srs-undo"), icon: <Undo2 />, disabled: !undo(), run: doUndo },
-    { label: t("srs-read-aloud"), icon: <Volume2 />, run: () => speak(shown() ? (flip ? c.question : c.answer) : (flip ? c.answer : c.question)) },
+    { label: t("srs-read-aloud"), icon: <Volume2 />, run: () => speak(shown() ? (flip ? c.question : c.answer) : (flip ? c.answer : c.question), c) },
     { label: t("srs-edit-card"), icon: <Pencil />, run: () => openCardEditor(c) },
     { label: t("srs-open-source"), icon: <FileText />, run: () => { props.onExit(); openNote(c.sourcePath); revealLine(c.sourcePath, Math.max(0, c.lineNumber - 1)); } },
     { label: t("srs-bury"), icon: <EyeOff />, sep: true, run: () => { setCardFlag(c, "buried", true); advance(false); } },
@@ -430,7 +530,7 @@ function Browse() {
     const s = q().trim().toLowerCase();
     const now = Date.now();
     const f = filter();
-    return (deck() ? cardsInDeck(deck()) : allCards())
+    return cardsInDeck(deck() || null)
       .filter((c) => !s || c.question.toLowerCase().includes(s) || c.answer.toLowerCase().includes(s) || c.sourcePath.toLowerCase().includes(s))
       .filter((c) => f === "all" || (f === "due" ? (stateOf(c)?.reps ?? 0) > 0 && !stateOf(c)?.suspended && stateOf(c)!.dueAt <= now : f === "leech" ? isLeech(c) : stageOf(c) === f))
       .slice(0, 500);
@@ -443,6 +543,7 @@ function Browse() {
   };
   return (
     <div class="stack">
+      <CardFilters />
       <div class="browse-bar">
         <input class="input" type="search" placeholder={t("srs-search")} aria-label={t("srs-search")} value={q()} onInput={(e) => setQ(e.currentTarget.value)} />
         <select class="select" aria-label={t("srs-deck")} value={deck()} onChange={(e) => setDeck(e.currentTarget.value)}>
@@ -464,12 +565,15 @@ function Browse() {
                 { label: t("srs-open-source"), icon: <FileText />, run: () => { openNote(c.sourcePath); revealLine(c.sourcePath, Math.max(0, c.lineNumber - 1)); } },
                 { label: st()?.suspended ? t("srs-unsuspend") : t("srs-suspend"), icon: <Pause />, run: () => setCardFlag(c, "suspended", !st()?.suspended) },
                 { label: t("srs-reset"), icon: <RotateCcw />, run: () => resetCard(c) },
+                { label: t("srs-set-language"), icon: <Languages />, sep: true, run: () => pickMeta(e, "lang", srs.state.cardLangs?.[c.id], srs.state.cardLangs?.[c.id] ? undefined : cardLang(c), (v) => setMeta("cardLangs", c.id, v)) },
+                { label: t("srs-set-level"), icon: <Gauge />, run: () => pickMeta(e, "level", srs.state.cardLevels?.[c.id], srs.state.cardLevels?.[c.id] ? undefined : cardLevel(c), (v) => setMeta("cardLevels", c.id, v)) },
               ]); }}>
                 <span class={`stage-dot st-${stageOf(c)}`} title={t(`srs-filter-${stageOf(c)}` as MessageKey)} aria-hidden="true" />
                 <div class="card-row-text">
                   <span class="card-row-q" dir="auto">{plain(c.question).slice(0, 140)}</span>
                   <span class="card-row-a" dir="auto">{plain(c.answer).slice(0, 140)}</span>
                 </div>
+                <MetaBadges lang={cardLang(c)} level={cardLevel(c)} />
                 <span class="card-row-meta" title={st()?.reps ? t("srs-card-stats", { reps: st()!.reps, lapses: st()!.lapses }) : undefined}>{dueText(c)}</span>
                 <button class="icon-btn sm" title={t("srs-edit-card")} aria-label={t("srs-edit-card")} onClick={() => openCardEditor(c)}><Pencil /></button>
                 <button class="icon-btn sm" aria-pressed={!!st()?.suspended} title={st()?.suspended ? t("srs-unsuspend") : t("srs-suspend")} aria-label={t("srs-suspend")} onClick={() => setCardFlag(c, "suspended", !st()?.suspended)}><Pause /></button>
@@ -634,6 +738,16 @@ function Settings() {
         </select>
       </label>
       <SourceFolders />
+      <section class="stack">
+        <h3 class="section-title">{t("srs-lang-level")}</h3>
+        <p class="muted sm">{t("srs-lang-level-help")}</p>
+        <label class="field"><span>{t("srs-levels")}</span>
+          <input class="input" dir="auto" value={(srs.state.levels ?? DEFAULT_LEVELS).join(", ")} onChange={(e) => {
+            const list = [...new Set(e.currentTarget.value.split(/[,،\n]/).map((x) => x.trim()).filter(Boolean))];
+            srs.update((s) => { s.levels = list.length ? list : undefined; });
+          }} />
+        </label>
+      </section>
       <label class="field inline"><span>{t("srs-cards-note")}</span><input class="input sm" value={srs.state.cardsNote} onChange={(e) => { const v = e.currentTarget.value.trim() || "Flashcards.md"; srs.update((s) => { s.cardsNote = v.endsWith(".md") ? v : `${v}.md`; }); }} /></label>
       <Toggle label={t("srs-focus-review")} checked={srs.state.focusReview !== false} onChange={(v) => srs.update((s) => { s.focusReview = v; })} />
       <Toggle label={t("srs-type-answers")} checked={srs.state.typeAnswers} onChange={(v) => srs.update((s) => { s.typeAnswers = v; })} />
@@ -675,6 +789,84 @@ export default function Flashcards() {
     for (let i = 1; i < parts.length; i++) if (!deckOpen().has((r.tag ? "#" : "") + parts.slice(0, i).join("/"))) return false;
     return true;
   }));
+  // Pinned decks sit above the tree, in the order they were pinned or dragged.
+  const pinnedRows = createMemo(() => {
+    const rows = new Map(deckRows().map((r) => [r.key, r]));
+    return pinnedDecks().filter((k) => rows.has(k)).map((k) => ({ ...rows.get(k)!, depth: 0 }));
+  });
+  const [drag, setDrag] = createSignal<{ key: string; pinned: boolean } | null>(null);
+  const [dropAt, setDropAt] = createSignal<{ key: string; after: boolean } | null>(null);
+  /** Decks this row can be moved among: the pins, or decks under the same parent. */
+  const peers = (key: string, pinned: boolean) => (pinned ? pinnedDecks().filter((k) => deckRows().some((r) => r.key === k)) : siblingsOf(deckRows(), key));
+  const place = (key: string, pinned: boolean, index: number) => {
+    const list = peers(key, pinned);
+    if (pinned) { const rest = list.filter((k) => k !== key); rest.splice(Math.max(0, Math.min(index, rest.length)), 0, key); setPinned([...rest, ...pinnedDecks().filter((k) => !list.includes(k))]); }
+    else setDeckOrder(moveDeck(deckOrder(), list, key, index));
+  };
+  const shift = (key: string, pinned: boolean, by: number) => {
+    const i = peers(key, pinned).indexOf(key);
+    if (i >= 0) place(key, pinned, i + by);
+  };
+  const DeckLine = (p: { row: DeckRow | null; pinned?: boolean }) => {
+    const row = p.row;
+    const d = row?.key ?? null;
+    const c = createMemo(() => countDeck(d));
+    const open = () => !!row && deckOpen().has(row.key);
+    const tree = !p.pinned && !!row?.hasChildren;
+    const toggle = () => { if (!row || !tree) return; setDeckOpen((x) => { const n = new Set(x); if (n.has(row.key)) n.delete(row.key); else n.add(row.key); return n; }); };
+    const lang = () => (d ? srs.state.deckLangs?.[d] : undefined);
+    const level = () => (d ? srs.state.deckLevels?.[d] : undefined);
+    const pos = () => (row ? peers(row.key, !!p.pinned) : []);
+    const more = (e: MouseEvent) => openMenu(e, [
+      { label: t("srs-mode-cram"), icon: <Zap />, disabled: !cardsInDeck(d).length, run: () => study(d, "cram") },
+      { label: t("srs-mode-reverse"), icon: <Repeat />, disabled: !cardsInDeck(d).length, run: () => study(d, "reverse") },
+      { label: t("srs-mode-quiz"), icon: <ListChecks />, disabled: !cardsInDeck(d).length, run: () => study(d, "quiz") },
+      ...(row ? [
+        { label: pinnedDecks().includes(row.key) ? t("srs-unpin") : t("srs-pin"), icon: pinnedDecks().includes(row.key) ? <PinOff /> : <Pin />, sep: true, run: () => togglePin(row.key) },
+        { label: t("srs-move-up"), icon: <ArrowUp />, disabled: pos().indexOf(row.key) <= 0, run: () => shift(row.key, !!p.pinned, -1) },
+        { label: t("srs-move-down"), icon: <ArrowDown />, disabled: pos().indexOf(row.key) >= pos().length - 1, run: () => shift(row.key, !!p.pinned, 1) },
+        { label: t("srs-deck-language"), icon: <Languages />, sep: true, run: () => pickMeta(e, "lang", lang(), undefined, (v) => setMeta("deckLangs", row.key, v)) },
+        { label: t("srs-deck-level"), icon: <Gauge />, run: () => pickMeta(e, "level", level(), undefined, (v) => setMeta("deckLevels", row.key, v)) },
+      ] : []),
+    ]);
+    // Drag a deck onto another deck at the same level (or another pin) to put it there.
+    const canDrop = () => { const g = drag(); return !!row && !!g && g.key !== row.key && g.pinned === !!p.pinned && pos().includes(g.key); };
+    return (
+      <div class="deck-row" role="treeitem" aria-level={(row?.depth ?? -1) + 2} aria-expanded={tree ? open() : undefined}
+        classList={{ all: !row, tag: !!row?.tag, pinned: !!p.pinned, dragging: !!row && drag()?.key === row.key && drag()?.pinned === !!p.pinned, "drop-before": !!row && dropAt()?.key === row.key && !dropAt()!.after, "drop-after": !!row && dropAt()?.key === row.key && dropAt()!.after }}
+        style={{ "--depth": row?.depth ?? 0 }}
+        draggable={!!row}
+        onDragStart={(e) => { if (!row) return; setDrag({ key: row.key, pinned: !!p.pinned }); e.dataTransfer?.setData("text/x-nosidian-deck", row.key); if (e.dataTransfer) e.dataTransfer.effectAllowed = "move"; }}
+        onDragOver={(e) => { if (!canDrop()) return; e.preventDefault(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setDropAt({ key: row!.key, after: e.clientY > r.top + r.height / 2 }); }}
+        onDragLeave={() => { if (dropAt()?.key === row?.key) setDropAt(null); }}
+        onDrop={(e) => {
+          const g = drag(); const at = dropAt();
+          if (!g || !at || !canDrop()) return;
+          e.preventDefault();
+          const list = pos().filter((k) => k !== g.key);
+          place(g.key, g.pinned, list.indexOf(at.key) + (at.after ? 1 : 0));
+          setDrag(null); setDropAt(null);
+        }}
+        onDragEnd={() => { setDrag(null); setDropAt(null); }}
+        onContextMenu={(e) => { e.preventDefault(); more(e); }}>
+        <button class="deck-caret" tabIndex={-1} aria-hidden={!tree} disabled={!tree} onClick={toggle}>
+          <Show when={tree}>{open() ? <ChevronDown /> : <ChevronRight class="flip-rtl" />}</Show>
+        </button>
+        <button class="deck-name" onClick={() => (tree ? toggle() : (c().due || c().fresh) && study(d))} title={row?.key ?? t("srs-all-cards")}>
+          {!row ? <Library aria-hidden="true" /> : p.pinned ? <Pin aria-hidden="true" /> : row.tag ? <Hash aria-hidden="true" /> : row.hasChildren ? (open() ? <FolderOpen aria-hidden="true" /> : <Folder aria-hidden="true" />) : <Layers aria-hidden="true" />}
+          <span dir="auto">{row ? (row.key === "Root" ? t("srs-root-deck") : row.name.replace(/\.md$/i, "")) : t("srs-all-cards")}</span>
+          <MetaBadges lang={lang()} level={level()} />
+        </button>
+        <span class="deck-counts">
+          <span class="dc due" title={t("srs-filter-due")}><Clock aria-hidden="true" />{num(c().due)}</span>
+          <span class="dc fresh" title={t("srs-filter-new")}><Sparkles aria-hidden="true" />{num(c().fresh)}</span>
+          <span class="dc total" title={t("srs-total")}><Layers aria-hidden="true" />{num(c().total)}</span>
+        </span>
+        <button class="btn sm primary" disabled={!c().due && !c().fresh} onClick={() => study(d)}><Play /><span class="deck-study-label">{t("srs-study")}</span></button>
+        <button class="icon-btn sm" title={t("more-actions")} aria-label={t("more-actions")} onClick={more}><Ellipsis /></button>
+      </div>
+    );
+  };
   const study = (d: string | null, m: Mode = "review") => { setDeck(d); setMode(m); setSession((n) => n + 1); setTab("study"); };
   const TABS: { id: Tab; icon: typeof Brain }[] = [
     { id: "decks", icon: LayoutGrid }, { id: "study", icon: GraduationCap }, { id: "mark", icon: Highlighter }, { id: "browse", icon: List }, { id: "stats", icon: BarChart3 }, { id: "settings", icon: Settings2 },
@@ -697,39 +889,15 @@ export default function Flashcards() {
               <span>{t("srs-goal-today", { done: reviewedToday(), goal: srs.state.dailyGoal })}</span>
               <div class="meter"><span style={{ width: `${Math.min(100, (reviewedToday() / Math.max(1, srs.state.dailyGoal)) * 100)}%` }} /></div>
             </div>
+            <CardFilters />
             <div class="deck-tree" role="tree" aria-label={t("srs-deck")}>
-              <For each={[null, ...visibleDecks()]}>
-                {(row) => {
-                  const d = row?.key ?? null;
-                  const c = createMemo(() => countDeck(d));
-                  const open = () => !!row && deckOpen().has(row.key);
-                  const toggle = () => { if (!row?.hasChildren) return; setDeckOpen((s) => { const n = new Set(s); if (n.has(row.key)) n.delete(row.key); else n.add(row.key); return n; }); };
-                  const more = (e: MouseEvent) => openMenu(e, [
-                    { label: t("srs-mode-cram"), icon: <Zap />, run: () => study(d, "cram") },
-                    { label: t("srs-mode-reverse"), icon: <Repeat />, run: () => study(d, "reverse") },
-                    { label: t("srs-mode-quiz"), icon: <ListChecks />, run: () => study(d, "quiz") },
-                  ]);
-                  return (
-                    <div class="deck-row" role="treeitem" aria-level={(row?.depth ?? -1) + 2} aria-expanded={row?.hasChildren ? open() : undefined}
-                      classList={{ all: !row, tag: !!row?.tag }} style={{ "--depth": row?.depth ?? 0 }} onContextMenu={(e) => { e.preventDefault(); more(e); }}>
-                      <button class="deck-caret" tabIndex={-1} aria-hidden={!row?.hasChildren} disabled={!row?.hasChildren} onClick={toggle}>
-                        <Show when={row?.hasChildren}>{open() ? <ChevronDown /> : <ChevronRight class="flip-rtl" />}</Show>
-                      </button>
-                      <button class="deck-name" onClick={() => (row?.hasChildren ? toggle() : (c().due || c().fresh) && study(d))} title={row?.key ?? t("srs-all-cards")}>
-                        {!row ? <Library aria-hidden="true" /> : row.tag ? <Hash aria-hidden="true" /> : row.hasChildren ? (open() ? <FolderOpen aria-hidden="true" /> : <Folder aria-hidden="true" />) : <Layers aria-hidden="true" />}
-                        <span dir="auto">{row ? (row.key === "Root" ? t("srs-root-deck") : row.name.replace(/\.md$/i, "")) : t("srs-all-cards")}</span>
-                      </button>
-                      <span class="deck-counts">
-                        <span class="dc due" title={t("srs-filter-due")}><Clock aria-hidden="true" />{num(c().due)}</span>
-                        <span class="dc fresh" title={t("srs-filter-new")}><Sparkles aria-hidden="true" />{num(c().fresh)}</span>
-                        <span class="dc total" title={t("srs-total")}><Layers aria-hidden="true" />{num(c().total)}</span>
-                      </span>
-                      <button class="btn sm primary" disabled={!c().due && !c().fresh} onClick={() => study(d)}><Play /><span class="deck-study-label">{t("srs-study")}</span></button>
-                      <button class="icon-btn sm" title={t("srs-practice")} aria-label={t("srs-practice")} disabled={!cardsInDeck(d).length} onClick={more}><Ellipsis /></button>
-                    </div>
-                  );
-                }}
-              </For>
+              <DeckLine row={null} />
+              <Show when={pinnedRows().length}>
+                <div class="deck-group-label" role="presentation"><Pin aria-hidden="true" />{t("srs-pinned")}</div>
+                <For each={pinnedRows()}>{(row) => <DeckLine row={row} pinned />}</For>
+                <div class="deck-group-label" role="presentation"><Layers aria-hidden="true" />{t("srs-all-decks")}</div>
+              </Show>
+              <For each={visibleDecks()}>{(row) => <DeckLine row={row} />}</For>
             </div>
           </Show>
         </Match>
