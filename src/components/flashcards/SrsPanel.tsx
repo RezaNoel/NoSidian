@@ -7,7 +7,7 @@ import { openView } from "../../state/views";
 
 export function SrsPanel(props: { path: string }) {
   const cards = createMemo(() => allCards().filter((c) => c.sourcePath === props.path));
-  const counts = createMemo(() => countDeck(props.path));
+  const counts = createMemo(() => countDeck(props.path, allCards()));
   return (
     <div class="stack">
       <p class="muted">{t("srs-note-counts", { total: counts().total, due: counts().due, fresh: counts().fresh })}</p>

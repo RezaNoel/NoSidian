@@ -605,6 +605,10 @@ export interface Flashcard {
     activeBoxId: string;
   };
   inlineSrs?: Partial<SRSCardState>;
+  /** Language the note names (front matter `lang`, or a `#lang/xx` tag). */
+  lang?: string;
+  /** Level the note names (front matter `level`, or a `#level/xx` tag), e.g. A1. */
+  level?: string;
 }
 
 export interface FlashcardReviewStat {

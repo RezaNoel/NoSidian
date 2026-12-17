@@ -8,6 +8,7 @@ import { corpus } from "./corpus";
 import { vaultDoc } from "./persist";
 import { appendToNote, contents, ensureLoaded, setContent } from "./vault";
 import { noteBaseName } from "../core/markdown";
+import { DEFAULT_LEVELS, EMPTY_VIEW, isMetaTag, filterCards, inheritFromDeck, levelList, type CardView } from "../core/deckOrg";
 
 export interface SrsDoc {
   states: Record<string, SRSCardState>;
@@ -29,6 +30,20 @@ export interface SrsDoc {
   focusReview?: boolean;
   /** Folders whose notes give cards; empty means the whole vault. The cards note always counts. */
   sources?: string[];
+  /** Deck keys in the order the person placed them (each level sorts by its own keys). */
+  deckOrder?: string[];
+  /** Decks pinned to the top of the list, in order. */
+  pinnedDecks?: string[];
+  /** Which cards show on the flashcards page: tags, language, levels. */
+  view?: CardView;
+  /** Card language and level set for a whole deck (folder or `#tag`). */
+  deckLangs?: Record<string, string>;
+  deckLevels?: Record<string, string>;
+  /** Language and level set on one card, by card id (wins over its note and deck). */
+  cardLangs?: Record<string, string>;
+  cardLevels?: Record<string, string>;
+  /** The levels to offer, in order (default A1 to C2). */
+  levels?: string[];
 }
 
 export const srs = vaultDoc<SrsDoc>("srs", () => ({
@@ -69,6 +84,55 @@ const memo = createRoot(() => ({
 
 /** Every card in the vault. */
 export const allCards = memo.cards;
+
+/** A card's language: set on the card, else its note, else its deck. */
+export const cardLang = (c: Flashcard): string | undefined => srs.state.cardLangs?.[c.id] ?? c.lang ?? inheritFromDeck(srs.state.deckLangs, c.folder, c.tags);
+/** A card's level (A1, B2, …): set on the card, else its note, else its deck. */
+export const cardLevel = (c: Flashcard): string | undefined => srs.state.cardLevels?.[c.id] ?? c.level ?? inheritFromDeck(srs.state.deckLevels, c.folder, c.tags);
+export const cardView = (): CardView => ({ ...EMPTY_VIEW, ...srs.state.view });
+export function setCardView(patch: Partial<CardView>): void {
+  srs.update((s) => { s.view = { ...EMPTY_VIEW, ...s.view, ...patch }; });
+}
+
+const shown = createRoot(() => createMemo(() => filterCards(allCards(), cardView(), cardLang, cardLevel)));
+/** The cards the page shows: every card, narrowed by the tag, language and level picks. */
+export const shownCards = shown;
+
+/** Every language a card uses, by name. */
+export const cardLanguages = createRoot(() => createMemo(() => {
+  const set = new Set<string>();
+  for (const c of allCards()) { const l = cardLang(c); if (l) set.add(l); }
+  return [...set].sort((a, b) => a.localeCompare(b));
+}));
+/** The levels to offer: the person's list, then any other level a card uses. */
+export const cardLevels = createRoot(() => createMemo(() => {
+  const used: string[] = [];
+  for (const c of allCards()) { const l = cardLevel(c); if (l) used.push(l); }
+  return levelList(srs.state.levels ?? DEFAULT_LEVELS, used);
+}));
+/** Whether any card has a level. */
+export const anyLevel = createRoot(() => createMemo(() => allCards().some((c) => !!cardLevel(c))));
+/** Every tag on a card. */
+export const cardTags = createRoot(() => createMemo(() => [...new Set(allCards().flatMap((c) => c.tags))].filter((tg) => !isMetaTag(tg)).sort((a, b) => a.localeCompare(b))));
+
+type MetaKey = "deckLangs" | "deckLevels" | "cardLangs" | "cardLevels";
+/** Set (or clear, with "") a deck's or card's language or level. */
+export function setMeta(key: MetaKey, id: string, value: string): void {
+  srs.update((s) => {
+    const map = { ...(s[key] ?? {}) };
+    if (value.trim()) map[id] = value.trim(); else delete map[id];
+    s[key] = map;
+  });
+}
+
+export const deckOrder = () => srs.state.deckOrder ?? [];
+export const pinnedDecks = () => srs.state.pinnedDecks ?? [];
+export function setDeckOrder(order: string[]): void { srs.update((s) => { s.deckOrder = order; }); }
+export function setPinned(list: string[]): void { srs.update((s) => { s.pinnedDecks = [...new Set(list)]; }); }
+export function togglePin(key: string): void {
+  const now = pinnedDecks();
+  setPinned(now.includes(key) ? now.filter((k) => k !== key) : [...now, key]);
+}
 export const cardsPath = () => srs.state.cardsNote || "Flashcards.md";
 
 /** Card source folders (empty: the whole vault). */
@@ -188,9 +252,9 @@ export function presetFor(deck: string): DeckPreset {
 /** Decks: every folder that has cards plus every tag. */
 export type DeckKey = string;
 export function deckOf(card: Flashcard): DeckKey { return card.folder; }
-export function cardsInDeck(deck: DeckKey | null, cards = allCards()): Flashcard[] {
+export function cardsInDeck(deck: DeckKey | null, cards = shownCards()): Flashcard[] {
   if (!deck) return cards;
-  if (deck.startsWith("#")) return cards.filter((c) => c.tags.includes(deck.slice(1)));
+  if (deck.startsWith("#")) { const tg = deck.slice(1); return cards.filter((c) => c.tags.some((x) => x === tg || x.startsWith(`${tg}/`))); }
   if (deck.toLowerCase().endsWith(".md")) return cards.filter((c) => c.sourcePath === deck);
   return cards.filter((c) => c.folder === deck || c.folder.startsWith(`${deck}/`));
 }
@@ -202,10 +266,10 @@ export function stateOf(card: Flashcard): SRSCardState | undefined {
 const startOfDay = (now = Date.now()) => { const d = new Date(now); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
 export interface DeckCounts { total: number; due: number; fresh: number; learned: number; suspended: number }
-export function countDeck(deck: DeckKey | null): DeckCounts {
+export function countDeck(deck: DeckKey | null, cards = shownCards()): DeckCounts {
   const out: DeckCounts = { total: 0, due: 0, fresh: 0, learned: 0, suspended: 0 };
   const eod = getEndOfDayTs();
-  for (const c of cardsInDeck(deck)) {
+  for (const c of cardsInDeck(deck, cards)) {
     out.total++;
     const st = stateOf(c);
     if (st?.suspended) out.suspended++;

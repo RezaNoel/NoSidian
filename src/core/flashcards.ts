@@ -367,6 +367,20 @@ export function highlightCards(line: string): { question: string; answer: string
   return out;
 }
 
+const firstOf = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim().replace(/^["']|["']$/g, '') || undefined;
+
+/**
+ * A note's card language and level: front matter `lang`/`language` and
+ * `level`, or a `#lang/xx` / `#level/xx` tag. Empty when the note names none.
+ */
+export function noteCardMeta(props: Record<string, string | string[]>, tags: string[]): { lang?: string; level?: string } {
+  const tag = (prefix: string) => tags.find(tg => tg.toLowerCase().startsWith(`${prefix}/`))?.slice(prefix.length + 1);
+  return {
+    lang: firstOf(props.lang) ?? firstOf(props.language) ?? tag('lang'),
+    level: firstOf(props.level) ?? tag('level'),
+  };
+}
+
 export function extractFlashcardsAdvanced(
   notes: Note[],
   options: ExtractionOptions = { headers: false, bullets: false, tables: true }
@@ -374,9 +388,10 @@ export function extractFlashcardsAdvanced(
   const cards: Flashcard[] = [];
 
   for (const n of notes) {
-    const { body, rawYaml } = parseFrontmatter(n.content);
+    const { body, rawYaml, props } = parseFrontmatter(n.content);
     const yamlOffset = rawYaml ? rawYaml.split(/\r?\n/).length + 2 : 0;
     const noteTags = extractTags(n);
+    const meta = noteCardMeta(props, noteTags);
     const folder = n.path.includes('/') ? n.path.slice(0, n.path.lastIndexOf('/')) : 'Root';
     const noteName = noteBaseName(n.path);
     const lines = body.split(/\r?\n/);
@@ -392,6 +407,8 @@ export function extractFlashcardsAdvanced(
     };
 
     const pushCard = (c: Flashcard) => {
+      if (meta.lang) c.lang = meta.lang;
+      if (meta.level) c.level = meta.level;
       cards.push(c);
     };
 
