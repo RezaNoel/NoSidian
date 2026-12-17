@@ -317,3 +317,6 @@ fr:ns-align-center
 de:bm-kind-link
 pt-BR:bm-kind-link
 es:bm-kind-text
+de:srs-tags
+pt-BR:srs-tags
+pt-BR:srs-tags-count
