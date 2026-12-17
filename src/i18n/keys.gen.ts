@@ -3144,6 +3144,56 @@ export interface MessageArgs {
   "selcard-auto": undefined;
   "field-low-power": undefined;
   "field-low-power-hint": undefined;
+  "stab-templates": undefined;
+  "tpl-new-from": undefined;
+  "tpl-none-yet": undefined;
+  "tpl-all": undefined;
+  "tpl-manage": undefined;
+  "tpl-default": undefined;
+  "tpl-default-none": undefined;
+  "tpl-default-inherit": { name: string | number };
+  "tpl-default-cleared": undefined;
+  "tpl-default-set": { name: string | number };
+  "tpl-ask-title": { name: string | number };
+  "tpl-ask-where": { folder: string | number };
+  "tpl-starter-topic": undefined;
+  "tpl-starter-question": undefined;
+  "tpl-folder": undefined;
+  "tpl-folder-hint": undefined;
+  "tpl-folder-none": undefined;
+  "tpl-folder-make": undefined;
+  "tpl-list": undefined;
+  "tpl-new": undefined;
+  "tpl-new-name": undefined;
+  "tpl-for-folders": undefined;
+  "tpl-for-folders-hint": undefined;
+  "tpl-add-folder": undefined;
+  "tpl-remove": undefined;
+  "tpl-target": undefined;
+  "tpl-target-hint": undefined;
+  "tpl-target-default": undefined;
+  "tpl-name-pattern": undefined;
+  "tpl-name-pattern-hint": undefined;
+  "tpl-shortcut": undefined;
+  "tpl-shortcut-hint": undefined;
+  "tpl-shortcut-clear": undefined;
+  "tpl-empty": { folder: string | number };
+  "tpl-empty-no-folder": undefined;
+  "tpl-use": undefined;
+  "tpl-edit": undefined;
+  "tpl-options": undefined;
+  "tpl-folder-defaults": undefined;
+  "tpl-folder-defaults-hint": undefined;
+  "tpl-syntax": undefined;
+  "tpl-syn-title": undefined;
+  "tpl-syn-date": undefined;
+  "tpl-syn-date-format": undefined;
+  "tpl-syn-time": undefined;
+  "tpl-syn-folder": undefined;
+  "tpl-syn-ask": undefined;
+  "tpl-syn-ask-kind": undefined;
+  "tpl-syn-ask-choice": undefined;
+  "tpl-syn-ask-default": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -6291,5 +6341,55 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "selcard-target-app",
   "selcard-auto",
   "field-low-power",
-  "field-low-power-hint"
+  "field-low-power-hint",
+  "stab-templates",
+  "tpl-new-from",
+  "tpl-none-yet",
+  "tpl-all",
+  "tpl-manage",
+  "tpl-default",
+  "tpl-default-none",
+  "tpl-default-inherit",
+  "tpl-default-cleared",
+  "tpl-default-set",
+  "tpl-ask-title",
+  "tpl-ask-where",
+  "tpl-starter-topic",
+  "tpl-starter-question",
+  "tpl-folder",
+  "tpl-folder-hint",
+  "tpl-folder-none",
+  "tpl-folder-make",
+  "tpl-list",
+  "tpl-new",
+  "tpl-new-name",
+  "tpl-for-folders",
+  "tpl-for-folders-hint",
+  "tpl-add-folder",
+  "tpl-remove",
+  "tpl-target",
+  "tpl-target-hint",
+  "tpl-target-default",
+  "tpl-name-pattern",
+  "tpl-name-pattern-hint",
+  "tpl-shortcut",
+  "tpl-shortcut-hint",
+  "tpl-shortcut-clear",
+  "tpl-empty",
+  "tpl-empty-no-folder",
+  "tpl-use",
+  "tpl-edit",
+  "tpl-options",
+  "tpl-folder-defaults",
+  "tpl-folder-defaults-hint",
+  "tpl-syntax",
+  "tpl-syn-title",
+  "tpl-syn-date",
+  "tpl-syn-date-format",
+  "tpl-syn-time",
+  "tpl-syn-folder",
+  "tpl-syn-ask",
+  "tpl-syn-ask-kind",
+  "tpl-syn-ask-choice",
+  "tpl-syn-ask-default"
 ];

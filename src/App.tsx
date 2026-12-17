@@ -25,6 +25,8 @@ import { installNativeMedia } from "./state/nativeMedia";
 import { installHomeWidgets } from "./state/homeWidgets";
 import "./state/mediaSync";
 import { Dialogs } from "./components/Dialogs";
+import { TemplateDialog } from "./components/TemplateDialog";
+import { installTemplates } from "./state/templates";
 import { Modal } from "./components/Modal";
 import { Onboarding } from "./components/Onboarding";
 import { VaultPicker } from "./components/VaultPicker";
@@ -61,6 +63,7 @@ export function App() {
   createEffect(() => applyPrefsToDocument());
   createEffect(() => setCalendarMode(pref("calendarMode")));
   onCleanup(installHotkeys());
+  installTemplates();
   onCleanup(installHistoryButtons());
   installContextMenuGuard();
   installSelectEnhancer();
@@ -185,6 +188,7 @@ export function App() {
       </Show>
       <Lightbox />
       <Dialogs />
+      <TemplateDialog />
       <ContextMenu />
       <div class="toasts" aria-hidden="true">
         <For each={toasts()}>{(x) => <div class="toast glass-modal" classList={{ error: x.error }}>{x.text}</div>}</For>

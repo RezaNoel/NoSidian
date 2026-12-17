@@ -2677,3 +2677,21 @@ html:not([data-desktop]) .mus-keys { display: none; }
 .shelf-hints { inset-block-start: calc(100% + 4px); inline-size: max(240px, 100%); max-inline-size: min(360px, 90vw); }
 .shelf-hints li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .shelf-hints li .muted { flex: none; white-space: nowrap; }
+
+/* Note templates: questions dialog and Settings › Templates */
+.tpl-ask .tpl-field { display: flex; flex-direction: column; gap: 6px; min-inline-size: 0; }
+.tpl-ask .tpl-field > label, .tpl-ask .tpl-field > span { font-size: 0.9em; color: var(--text-secondary, var(--text-muted)); }
+.tpl-ask .tpl-field .input, .tpl-ask .tpl-field .select { inline-size: 100%; }
+.tpl-list .tpl-item + .tpl-item { border-block-start: 1px solid var(--border); }
+.tpl-list .snippet-name { display: flex; flex-direction: column; gap: 2px; }
+.tpl-summary { font-size: 0.8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tpl-options { padding: 4px 12px 12px; background: rgb(var(--l2, 0 0 0) / 0.25); }
+.tpl-folders { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; min-inline-size: 0; }
+.tpl-folders .chip { display: inline-flex; align-items: center; gap: 5px; max-inline-size: 100%; }
+.tpl-folders .chip > svg { inline-size: 14px; block-size: 14px; flex: none; }
+.tpl-folders .chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tpl-syntax { display: grid; gap: 8px; margin: 0; }
+.tpl-syntax > div { display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.tpl-syntax dt code { font-family: var(--font-mono); font-size: 0.85em; overflow-wrap: anywhere; }
+.tpl-syntax dd { margin: 0; color: var(--text-muted); font-size: 0.9em; }
+@media (max-width: 767px) { .tpl-syntax > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }

@@ -29,8 +29,13 @@ export interface Command {
   when?: () => boolean;
   /** "editor": a writing shortcut that only works while a note's text has the cursor; it wins over app shortcuts there. */
   scope?: "editor";
+  /** Label made at run time (a template's name); `label` is used when absent. */
+  text?: () => string;
   run: () => unknown;
 }
+
+/** What a command is called in the palette and the shortcuts list. */
+export const commandLabel = (c: Command): string => (c.text ? c.text() : t(c.label));
 
 const moduleOn = (id: ModuleId) => enabledModules(settings.experienceLevel, settings.moduleOverrides).has(id);
 const boardsMod = () => { const m = enabledModules(settings.experienceLevel, settings.moduleOverrides); return { mindmap: m.has("mindmap"), canvas: m.has("canvas") }; };
@@ -65,6 +70,7 @@ export const COMMANDS: Command[] = [
   { id: "quick-switcher", label: "ribbon-quick-switcher", defaultKey: "Mod+O", run: () => setOverlay("switcher") },
   { id: "command-palette", label: "ribbon-command-palette", defaultKey: "Mod+P", run: () => setOverlay("palette") },
   { id: "new-note", label: "action-new-note", defaultKey: "Mod+N", run: () => promptNote() },
+  { id: "new-from-template", label: "tpl-new-from", run: async () => { const m = await import("./templates"); m.pickTemplate(); } },
   { id: "new-folder", label: "action-new-folder", defaultKey: "Mod+Shift+N", run: () => promptFolder() },
   { id: "daily-note", label: "ribbon-daily-note", defaultKey: "Alt+D", run: () => openDailyNote(new Date()) },
   { id: "search", label: "ribbon-search", defaultKey: "Mod+Shift+F", run: () => {
@@ -156,6 +162,12 @@ COMMANDS.push(
 );
 
 export const commandById = (id: string) => COMMANDS.find((c) => c.id === id);
+
+/** Replace the commands whose id starts with `prefix` (one per template, say). */
+export function setDynamicCommands(prefix: string, list: Command[]): void {
+  for (let i = COMMANDS.length - 1; i >= 0; i--) if (COMMANDS[i].id.startsWith(prefix)) COMMANDS.splice(i, 1);
+  COMMANDS.push(...list);
+}
 
 const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 

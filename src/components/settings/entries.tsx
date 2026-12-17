@@ -42,11 +42,12 @@ import { SelectionCardSettings } from "./translate";
 import { UpdateSettings } from "../UpdateBanner";
 import { SyncSettings } from "./sync";
 import { GUIDE } from "../../core/guide";
+import { FolderDefaults, TemplateManager, TemplateSyntax, TemplatesFolderSetting } from "./templates";
 import { GuideBrowser, GuideCard, VideoCard, guideSearchText } from "./learn";
 
 export type TabId =
   | "you" | "appearance" | "editor" | "files" | "daily" | "organize" | "features" | "calendar" | "companion"
-  | "hotkeys" | "ai" | "advanced" | "access" | "vault" | "sync" | "learn";
+  | "hotkeys" | "ai" | "advanced" | "access" | "vault" | "sync" | "learn" | "templates";
 
 type Icon = typeof User;
 export interface Entry {
@@ -525,6 +526,12 @@ export const ENTRIES: Entry[] = [
   ), { tags: "daily template journal" }),
   e("daily", Rocket, ["daily-open-startup"], () => <Toggle label={t("daily-open-startup")} checked={pref("dailyOnStartup")} onChange={(v) => setPref("dailyOnStartup", v)} />, { tags: "daily open start launch" }),
   e("daily", ListChecks, ["daily-tasks", "daily-tasks-help"], () => <Toggle label={t("daily-tasks")} hint={t("daily-tasks-help")} checked={pref("dailyTasks")} onChange={(v) => setPref("dailyTasks", v)} />, { tags: "daily tasks todo google calendar agenda" }),
+
+  // Templates
+  e("templates", FolderOpen, ["tpl-folder", "tpl-folder-hint"], () => <TemplatesFolderSetting />, { tags: "templates folder template notes قالب پوشه" }),
+  e("templates", undefined, ["tpl-list", "tpl-new", "tpl-for-folders", "tpl-target", "tpl-name-pattern", "tpl-shortcut"], () => <TemplateManager />, { tags: "templates template new create edit shortcut hotkey folder output name questions interactive قالب", wide: true }),
+  e("templates", undefined, ["tpl-folder-defaults"], () => <FolderDefaults />, { tags: "templates default folder new note قالب پیش فرض", wide: true }),
+  e("templates", undefined, ["tpl-syntax"], () => <TemplateSyntax />, { tags: "templates syntax placeholders questions date title variables", wide: true }),
 
   // Features
   e("features", Gauge, ["feature-sets", "feature-sets-hint", "field-experience", "experience-beginner", "experience-intermediate", "experience-advanced", "feature-set-custom"], () => <FeatureSets />, { tags: "level beginner advanced simple power user custom preset set modules", wide: true }),

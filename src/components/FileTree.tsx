@@ -3,7 +3,7 @@
 import { For, Show, createMemo, createResource, createSignal } from "solid-js";
 import {
   ArrowUpDown, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Crosshair, FilePlus, FileText, FileType,
-  Copy, CopyPlus, ExternalLink, Folder, FolderInput, FolderOpen, FolderPlus, FolderSearch, Link, Palette, Pencil, SlidersHorizontal, Star, Trash2, LayoutDashboard, Workflow, GitMerge } from "lucide-solid";
+  Copy, CopyPlus, FileStack, ExternalLink, Folder, FolderInput, FolderOpen, FolderPlus, FolderSearch, Link, Palette, Pencil, SlidersHorizontal, Star, Trash2, LayoutDashboard, Workflow, GitMerge } from "lucide-solid";
 import { inTauri } from "../state/backend";
 import { locale, t, tPlain } from "../i18n";
 import { buildTree, relativeTime, visibleNodes, type TreeNode } from "../lib/tree";
@@ -26,15 +26,45 @@ import { roleIcon } from "./pkmIcons";
 import { setProp } from "../lib/frontmatter";
 import { groupConflicts, parseConflictPath } from "../core/merge";
 import { openConflict } from "../state/conflicts";
+import { folderTemplate, newFromTemplate, newNoteWithFolderTemplate, ownFolderTemplate, pickTemplate, setFolderTemplate, templateList, templatesFor } from "../state/templates";
+import { openSettings } from "./settings/SettingsWindow";
 import { canvasOn, mindmapOn, newCanvasFile, newMindmapFile } from "../state/boards";
 
-/** Everything that can be made in a folder: note, folder, canvas (also the drawing board), mind map. */
-const newItems = (folder: string): MenuItem[] => [
+/** Everything that can be made in a folder: note, note from a template, folder, canvas (also the drawing board), mind map. */
+const newItems = (folder: string, e?: MouseEvent | { clientX: number; clientY: number }): MenuItem[] => [
   { label: t("action-new-note"), icon: <FilePlus />, run: () => void promptNewNote(folder || undefined) },
+  ...(e ? [{ label: t("tpl-new-from"), icon: <FileStack />, run: () => queueMicrotask(() => templateMenu(e, folder)) }] : []),
   { label: t("action-new-folder"), icon: <FolderPlus />, run: () => void promptNewFolder(folder || undefined) },
   ...(canvasOn() ? [{ label: t("canvas-new"), icon: <LayoutDashboard />, run: () => void newCanvasFile(folder) }] : []),
   ...(mindmapOn() ? [{ label: t("mindmap-new"), icon: <Workflow />, run: () => void newMindmapFile(folder || undefined) }] : []),
 ];
+
+/** Templates for a folder: the ones meant for it first, then the rest, then a way to manage them. */
+function templateMenu(e: MouseEvent | { clientX: number; clientY: number }, folder: string): void {
+  const { related, others } = templatesFor(folder);
+  const def = folderTemplate(folder);
+  const row = (p: string, sep = false): MenuItem => ({ label: noteTitle(p), icon: <FileText />, mark: p === def, sep, run: () => void newFromTemplate(p, folder) });
+  openMenu(e, [
+    ...related.map((p) => row(p)),
+    ...(!related.length || others.length < 12 ? others.map((p, i) => row(p, i === 0 && related.length > 0)) : []),
+    ...(related.length && others.length >= 12 ? [{ label: t("tpl-all"), icon: <FileStack />, sep: true, run: () => pickTemplate(folder) }] : []),
+    ...(!templateList().length ? [{ label: t("tpl-none-yet"), icon: <FileStack />, disabled: true, run: () => undefined }] : []),
+    { label: t("tpl-manage"), icon: <SlidersHorizontal />, sep: true, run: () => openSettings("templates") },
+  ], { search: related.length + others.length > 7, compact: true });
+}
+
+/** Pick the note that "New note" fills in inside this folder: templates first, then any note. */
+function defaultTemplateMenu(e: MouseEvent | { clientX: number; clientY: number }, folder: string): void {
+  const own = ownFolderTemplate(folder);
+  const inherited = !own ? folderTemplate(folder) : undefined;
+  const tpls = templateList();
+  const rest = tree.notes.filter((n) => n.kind === "markdown" && !tpls.includes(n.path)).map((n) => n.path).sort((a, b) => a.localeCompare(b));
+  openMenu(e, [
+    { label: inherited ? t("tpl-default-inherit", { name: noteTitle(inherited) }) : t("tpl-default-none"), icon: <FilePlus />, mark: !own, run: () => { setFolderTemplate(folder, ""); toast(t("tpl-default-cleared")); } },
+    ...tpls.map((p, i) => ({ label: noteTitle(p), icon: <FileStack />, mark: p === own, sep: i === 0, run: () => { setFolderTemplate(folder, p); toast(t("tpl-default-set", { name: noteTitle(p) })); } })),
+    ...rest.map((p, i) => ({ label: p.replace(/\.md$/i, ""), icon: <FileText />, mark: p === own, sep: i === 0, run: () => { setFolderTemplate(folder, p); toast(t("tpl-default-set", { name: noteTitle(p) })); } })),
+  ], { search: true, compact: true });
+}
 
 type DisplayKey = "updated" | "last-opened" | "words" | "backlinks" | "tags";
 const DISPLAY: DisplayKey[] = ["updated", "last-opened", "words", "backlinks", "tags"];
@@ -45,6 +75,8 @@ async function copyText(text: string) {
 }
 
 export async function promptNewNote(folder?: string) {
+  // A folder with a default template makes its new notes from it.
+  if (await newNoteWithFolderTemplate(folder ?? newNoteFolder() ?? "")) return;
   const name = await askText(t("prompt-note-name"), t("untitled-note"), t("action-create"));
   if (name) {
     // A taken name gets a number ("Untitled 2"), so there is never a new name to think of.
@@ -156,7 +188,8 @@ export function FileTree() {
     openMenu(e, [
       ...(isFolder
         ? [
-            ...newItems(n.path),
+            ...newItems(n.path, e),
+            { label: t("tpl-default"), icon: <FileStack />, run: () => queueMicrotask(() => defaultTemplateMenu(e, n.path)) },
           ]
         : [
             { label: t("menu-open"), icon: <ExternalLink />, run: () => openNote(n.path) },
@@ -218,7 +251,7 @@ export function FileTree() {
   const expandAll = () => updateProfile((p) => { p.collapsedFolders = []; });
   /** Right-click on empty space in the explorer: what the tool bar above does, and more. */
   const areaMenu = (e: MouseEvent) => openMenu(e, [
-    ...newItems(""),
+    ...newItems("", e),
     { label: `${t("action-sort")}: ${t(`sort-${profile.sort}`)}`, icon: <ArrowUpDown />, sep: true, run: () => queueMicrotask(() => cycleSort(e)) },
     { label: t("explorer-display"), icon: <SlidersHorizontal />, run: () => queueMicrotask(() => displayMenu(e)) },
     ...(activePath() && !activePath()!.startsWith("app:") ? [{ label: t("action-reveal-active"), icon: <Crosshair />, run: reveal }] : []),
