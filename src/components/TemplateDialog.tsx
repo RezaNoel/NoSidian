@@ -1,0 +1,71 @@
+// The questions a template asks before its note is made: the file name (when
+// the template has no name pattern) and each {{? question}} in it.
+import { For, Match, Show, Switch, createUniqueId } from "solid-js";
+import { createStore } from "solid-js/store";
+import { t } from "../i18n";
+import { noteTitle } from "../lib/markdown";
+import { closeTemplateAsk, templateAsk, type TemplateAsk } from "../state/templates";
+import { DatePicker } from "./DatePicker";
+import { Modal } from "./Modal";
+
+function AskForm(props: { req: TemplateAsk }) {
+  const uid = createUniqueId();
+  const [answers, setAnswers] = createStore<Record<string, string>>(Object.fromEntries(props.req.fields.map((f) => [f.question, f.initial])));
+  // Empty means "Untitled" (the placeholder); no pre-selected text, so the add-to-flashcards button stays away.
+  const [name, setName] = createStore({ v: "" });
+  const submit = (e: Event) => {
+    e.preventDefault();
+    closeTemplateAsk({ name: name.v.trim(), answers: { ...answers } });
+  };
+  const where = () => props.req.folder || `/ ${t("files-root")}`;
+  return (
+    <Modal title={t("tpl-ask-title", { name: noteTitle(props.req.template) })} onClose={() => closeTemplateAsk(null)} class="modal-sm tpl-ask">
+      <form class="dialog-form" onSubmit={submit}>
+        <p class="muted sm" dir="auto">{t("tpl-ask-where", { folder: where() })}</p>
+        <Show when={props.req.askName}>
+          <label class="tpl-field" for={`${uid}-name`}>
+            <span>{t("prompt-note-name")}</span>
+            <input id={`${uid}-name`} class="input" dir="auto" value={name.v} placeholder={props.req.name} onInput={(e) => setName("v", e.currentTarget.value)} data-autofocus />
+          </label>
+        </Show>
+        <For each={props.req.fields}>
+          {(f, i) => {
+            const id = `${uid}-${i()}`;
+            const first = () => !props.req.askName && i() === 0;
+            return (
+              <div class="tpl-field">
+                <label for={id} dir="auto">{f.question}</label>
+                <Switch fallback={
+                  <input id={id} class="input" dir="auto" value={answers[f.question]} onInput={(e) => setAnswers(f.question, e.currentTarget.value)} data-autofocus={first() || undefined} />
+                }>
+                  <Match when={f.kind === "long"}>
+                    <textarea id={id} class="input" dir="auto" rows={3} value={answers[f.question]} onInput={(e) => setAnswers(f.question, e.currentTarget.value)} data-autofocus={first() || undefined} />
+                  </Match>
+                  <Match when={f.kind === "number"}>
+                    <input id={id} class="input" type="number" inputMode="decimal" dir="ltr" value={answers[f.question]} onInput={(e) => setAnswers(f.question, e.currentTarget.value)} data-autofocus={first() || undefined} />
+                  </Match>
+                  <Match when={f.kind === "date"}>
+                    <DatePicker id={id} value={answers[f.question]} clearable onChange={(v) => setAnswers(f.question, v)} />
+                  </Match>
+                  <Match when={f.kind === "choice"}>
+                    <select id={id} class="select" value={answers[f.question]} onChange={(e) => setAnswers(f.question, e.currentTarget.value)}>
+                      <For each={f.options}>{(o) => <option value={o}>{o}</option>}</For>
+                    </select>
+                  </Match>
+                </Switch>
+              </div>
+            );
+          }}
+        </For>
+        <div class="dialog-actions">
+          <button type="button" class="btn" onClick={() => closeTemplateAsk(null)}>{t("action-cancel")}</button>
+          <button type="submit" class="btn primary">{t("action-create")}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+export function TemplateDialog() {
+  return <Show when={templateAsk()} keyed>{(req) => <AskForm req={req} />}</Show>;
+}

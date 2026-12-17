@@ -1,6 +1,5 @@
 // Daily notes: one note per day in the daily folder, named with the chosen
 // format and created from an optional template note.
-import { backend } from "../backend";
 import { formatDailyName, isoDate, type DailyNameContext } from "../lib/dates";
 import { settings } from "./settings";
 import { personal } from "./personal";
@@ -20,12 +19,6 @@ export function dailyPath(date: Date): string {
 /** Set of daily-note paths that exist, for the calendar dots. */
 export const existingPaths = () => new Set(tree.notes.map((n) => n.path));
 
-/** Fill `{{date}}`, `{{title}}` and `{{time}}` in a template. */
-export function fillTemplate(src: string, date: Date, title: string): string {
-  const time = `${String(new Date().getHours()).padStart(2, "0")}:${String(new Date().getMinutes()).padStart(2, "0")}`;
-  return src.replace(/\{\{\s*date\s*\}\}/g, isoDate(date)).replace(/\{\{\s*title\s*\}\}/g, title).replace(/\{\{\s*time\s*\}\}/g, time);
-}
-
 export async function openDailyNote(date: Date): Promise<void> {
   const path = dailyPath(date);
   if (existingPaths().has(path)) {
@@ -39,8 +32,11 @@ export async function openDailyNote(date: Date): Promise<void> {
   let body = `# ${title}\n\n`;
   const tpl = pref("dailyTemplate");
   if (tpl && existingPaths().has(tpl)) {
-    const src = contents[tpl] ?? (await backend.read(tpl).catch(() => ""));
-    body = fillTemplate(src, date, title);
+    // The template's questions are asked here too; cancelling makes no note.
+    const { fillFromTemplate } = await import("./templates");
+    const filled = await fillFromTemplate(tpl, title, folder ?? "", date);
+    if (filled === null) return;
+    body = filled;
   }
   const made = await createNote(title, folder, body);
   if (made && pref("dailyTasks")) void addDayTasks(date, made);

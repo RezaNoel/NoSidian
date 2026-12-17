@@ -106,6 +106,12 @@ export interface Prefs {
   translateTarget: string;
   /** Fill the back of the card with the translation as soon as the dialog opens. */
   translateAuto: boolean;
+  /** Folder whose notes are the templates. */
+  templatesFolder: string;
+  /** Per template: folders it is for, output folder and file name (JSON, see core/templates.ts TemplateRule). */
+  templateRules: string;
+  /** Folder → the note "New note" fills in there (a folder's subfolders use it too). */
+  folderTemplates: Record<string, string>;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -173,6 +179,9 @@ export const DEFAULT_PREFS: Prefs = {
   translateKey: "",
   translateTarget: "",
   translateAuto: true,
+  templatesFolder: "Templates",
+  templateRules: "",
+  folderTemplates: {},
 };
 
 const LIMITS: Partial<Record<keyof Prefs, [number, number]>> = {

@@ -8,7 +8,7 @@ import { revealLine } from "./Editor";
 import { t } from "../i18n";
 import { rank, type FuzzyResult } from "../lib/fuzzy";
 import { noteTitle } from "../lib/markdown";
-import { COMMANDS, formatCombo, keyFor } from "../state/commands";
+import { COMMANDS, commandLabel, formatCombo, keyFor } from "../state/commands";
 import { profile } from "../state/workspace";
 import { setOverlay } from "../state/ui";
 import { createNote, openNote, tree } from "../state/vault";
@@ -140,9 +140,9 @@ export function QuickSwitcher() {
 
 export function CommandPalette() {
   const rows = (q: string): Row[] =>
-    rank(COMMANDS.filter((c) => c.id !== "command-palette" && (!c.when || c.when())), q, (c) => t(c.label), 80).map(({ item, match }) => ({
+    rank(COMMANDS.filter((c) => c.id !== "command-palette" && (!c.when || c.when())), q, (c) => commandLabel(c), 80).map(({ item, match }) => ({
       id: item.id,
-      label: t(item.label),
+      label: commandLabel(item),
       match,
       icon: <Terminal />,
       hint: formatCombo(keyFor(item.id)) || undefined,

@@ -2,7 +2,7 @@
 import { For, Show, createMemo, createSignal, onCleanup } from "solid-js";
 import { RotateCcw } from "lucide-solid";
 import { t } from "../../i18n";
-import { COMMANDS, comboOf, conflictFor, formatCombo, keyFor, setKey, setRecording, commandById } from "../../state/commands";
+import { COMMANDS, commandLabel, comboOf, conflictFor, formatCombo, keyFor, setKey, setRecording, commandById } from "../../state/commands";
 
 // ---------- Hotkeys ----------
 
@@ -12,7 +12,7 @@ export function Hotkeys() {
   const [problem, setProblem] = createSignal<{ id: string; text: string } | null>(null);
   const rows = createMemo(() => {
     const q = filter().trim().toLocaleLowerCase();
-    return COMMANDS.filter((c) => !q || t(c.label).toLocaleLowerCase().includes(q) || formatCombo(keyFor(c.id)).toLocaleLowerCase().includes(q));
+    return COMMANDS.filter((c) => !q || commandLabel(c).toLocaleLowerCase().includes(q) || formatCombo(keyFor(c.id)).toLocaleLowerCase().includes(q));
   });
   const stop = () => { setRec(null); setRecording(false); };
   onCleanup(() => setRecording(false));
@@ -30,7 +30,7 @@ export function Hotkeys() {
     if (!combo) return;
     const other = conflictFor(combo, id);
     if (other) {
-      setProblem({ id, text: t("hotkeys-conflict", { name: t(other.label) }) });
+      setProblem({ id, text: t("hotkeys-conflict", { name: commandLabel(other) }) });
       return;
     }
     setKey(id, combo);
@@ -52,19 +52,19 @@ export function Hotkeys() {
             const isCustom = () => keyFor(c.id) !== (commandById(c.id)?.defaultKey ?? "");
             return (
               <li class="hotkey-row">
-                <span class="hotkey-name" id={`hk-${c.id}`}>{t(c.label)}</span>
+                <span class="hotkey-name" id={`hk-${c.id}`}>{commandLabel(c)}</span>
                 <button
                   class="kbd-btn"
                   classList={{ recording: recording() === c.id }}
                   aria-describedby={`hk-${c.id}`}
-                  aria-label={`${t(c.label)}: ${recording() === c.id ? t("hotkeys-record") : formatCombo(keyFor(c.id)) || t("hotkey-none")}`}
+                  aria-label={`${commandLabel(c)}: ${recording() === c.id ? t("hotkeys-record") : formatCombo(keyFor(c.id)) || t("hotkey-none")}`}
                   onClick={() => { setRec(c.id); setRecording(true); setProblem(null); }}
                   onKeyDown={(ev) => onKey(c.id, ev)}
                   onBlur={() => recording() === c.id && stop()}
                 >
                   {recording() === c.id ? t("hotkeys-record") : formatCombo(keyFor(c.id)) || t("hotkey-none")}
                 </button>
-                <button class="icon-btn" disabled={!isCustom()} title={t("hotkeys-reset")} aria-label={`${t("hotkeys-reset")}: ${t(c.label)}`} onClick={() => setKey(c.id, commandById(c.id)?.defaultKey ?? "")}>
+                <button class="icon-btn" disabled={!isCustom()} title={t("hotkeys-reset")} aria-label={`${t("hotkeys-reset")}: ${commandLabel(c)}`} onClick={() => setKey(c.id, commandById(c.id)?.defaultKey ?? "")}>
                   <RotateCcw />
                 </button>
                 <Show when={problem()?.id === c.id}><p class="field-error" role="alert">{problem()!.text}</p></Show>

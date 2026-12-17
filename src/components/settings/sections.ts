@@ -34,6 +34,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "files", icon: FolderTree, label: "scat-files", sections: [
       { id: "files", heading: "stab-files" },
+      { id: "templates", heading: "stab-templates" },
       { id: "organize", heading: "stab-organize" },
       { id: "vault", heading: "stab-vault" },
     ],
