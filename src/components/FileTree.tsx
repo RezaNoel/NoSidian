@@ -8,6 +8,7 @@ import { inTauri } from "../state/backend";
 import { locale, t, tPlain } from "../i18n";
 import { buildTree, relativeTime, visibleNodes, type TreeNode } from "../lib/tree";
 import { noteTitle } from "../lib/markdown";
+import { blobUrl, resolveAttachment } from "../lib/attachments";
 import { backend } from "../backend";
 import { activePath, canMoveInto, contents, indexRev, moveEntry, createFolder, createNote, openNote, renameEntry, toggleStar, trashEntry, tree } from "../state/vault";
 import { profile, updateProfile } from "../state/workspace";
@@ -36,8 +37,18 @@ const newItems = (folder: string): MenuItem[] => [
   ...(mindmapOn() ? [{ label: t("mindmap-new"), icon: <Workflow />, run: () => void newMindmapFile(folder || undefined) }] : []),
 ];
 
-type DisplayKey = "updated" | "last-opened" | "words" | "backlinks" | "tags";
-const DISPLAY: DisplayKey[] = ["updated", "last-opened", "words", "backlinks", "tags"];
+type DisplayKey = "updated" | "last-opened" | "words" | "backlinks" | "tags" | "cover";
+const DISPLAY: DisplayKey[] = ["updated", "last-opened", "words", "backlinks", "tags", "cover"];
+
+/** A note's picture (its cover property) in place of the file icon. */
+function CoverThumb(props: { cover: string; path: string }) {
+  const [url] = createResource(() => [props.cover, props.path] as const, ([c, p]) => {
+    if (/^https?:\/\//i.test(c)) return Promise.resolve(c);
+    const file = resolveAttachment(c, p);
+    return file ? blobUrl(file).catch(() => "") : Promise.resolve("");
+  });
+  return <Show when={url()} fallback={<FileText />}>{(u) => <img class="tree-thumb" src={u()} alt="" loading="lazy" draggable={false} />}</Show>;
+}
 const SORTS: SortMode[] = ["name-asc", "name-desc", "modified-new", "modified-old", "created-new", "created-old"];
 
 async function copyText(text: string) {
@@ -262,8 +273,8 @@ export function FileTree() {
     focusPath(a);
   };
 
-  const show = (k: DisplayKey) => profile.uiButtons[`explorer.${k}`] ?? k === "updated";
-  const needSummaries = () => show("words") || show("backlinks") || show("tags");
+  const show = (k: DisplayKey) => profile.uiButtons[`explorer.${k}`] ?? (k === "updated" || k === "cover");
+  const needSummaries = () => show("words") || show("backlinks") || show("tags") || show("cover");
   const [summaries] = createResource(
     () => (needSummaries() ? indexRev() + 1 : false),
     async () => new Map((await backend.summaries()).map((x) => [x.path, x])),
@@ -414,6 +425,8 @@ export function FileTree() {
                       // A folder with a role in the note system shows that role's icon.
                       const role = isFolder && pref("pkmMethod") !== "none" ? roleOfFolder(n.path) : null;
                       if (role) return <Dynamic component={roleIcon(role)} />;
+                      const cover = !isFolder && show("cover") ? summaries().get(n.path)?.cover : undefined;
+                      if (cover) return <CoverThumb cover={cover} path={n.path} />;
                       return isFolder ? (open() ? <FolderOpen /> : <Folder />) : n.kind === "pdf" ? <FileType /> : n.kind === "canvas" ? <LayoutDashboard /> : <FileText />;
                     })()}
                   </span>

@@ -40,6 +40,8 @@ struct Entry {
     links: Vec<(String, usize)>,
     headings: Vec<Heading>,
     words: usize,
+    /// Picture from the note's properties (cover, image, ...), shown beside its name.
+    cover: Option<String>,
 }
 
 #[derive(Debug, Default)]
@@ -112,6 +114,9 @@ pub struct NoteSummary {
     pub backlinks: usize,
     pub tags: Vec<String>,
     pub headings: Vec<Heading>,
+    /// Picture from the note's properties: a vault path or link target, or a web address.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover: Option<String>,
 }
 
 // ---------- Markdown helpers ----------
@@ -221,6 +226,44 @@ fn front_matter_tags(fm: &str, out: &mut BTreeSet<String>) {
     }
 }
 
+const IMAGE_EXT: [&str; 8] = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".avif", ".bmp"];
+/// Property names read as a note's picture first, in this order.
+const COVER_KEYS: [&str; 7] = ["cover", "image", "thumbnail", "banner", "poster", "photo", "picture"];
+
+/// The note's picture from its front matter: the first image value under a
+/// cover-like key, or else the first top-level property whose value is an image.
+/// `[[pic.png|200]]` gives `pic.png`; a web address is kept as it is.
+fn front_matter_cover(fm: &str) -> Option<String> {
+    let mut first: Option<String> = None;
+    let mut best: Option<(usize, String)> = None;
+    for line in fm.lines() {
+        if line.starts_with([' ', '\t', '-', '#']) {
+            continue;
+        }
+        let Some((key, value)) = line.split_once(':') else { continue };
+        let mut v = value.trim().trim_matches(['"', '\'']).trim();
+        if let Some(inner) = v.strip_prefix("[[").and_then(|x| x.strip_suffix("]]")) {
+            v = inner.split('|').next().unwrap_or("").trim();
+        } else if let Some(open) = v.strip_prefix("![").and_then(|x| x.split_once("](")) {
+            v = open.1.trim_end_matches(')').trim();
+        }
+        let lower = v.to_lowercase();
+        let path_part = lower.split(['?', '#']).next().unwrap_or("");
+        if v.is_empty() || !IMAGE_EXT.iter().any(|e| path_part.ends_with(e)) {
+            continue;
+        }
+        let key = key.trim().to_lowercase();
+        if let Some(rank) = COVER_KEYS.iter().position(|k| *k == key) {
+            if best.as_ref().map_or(true, |(r, _)| rank < *r) {
+                best = Some((rank, v.to_string()));
+            }
+        } else if first.is_none() {
+            first = Some(v.to_string());
+        }
+    }
+    best.map(|(_, v)| v).or(first)
+}
+
 fn heading_of(line: &str) -> Option<(u8, String)> {
     let hashes = line.chars().take_while(|&c| c == '#').count();
     if !(1..=6).contains(&hashes) {
@@ -307,6 +350,7 @@ fn analyze(meta: NoteMeta, src: &str) -> Entry {
         links,
         headings,
         words,
+        cover: front_matter_cover(fm),
     }
 }
 
@@ -691,6 +735,7 @@ impl VaultIndex {
                 backlinks: back.get(p.as_str()).map_or(0, |s| s.len()),
                 tags: e.tags.iter().cloned().collect(),
                 headings: e.headings.clone(),
+                cover: e.cover.clone(),
             })
             .collect()
     }
@@ -699,6 +744,13 @@ impl VaultIndex {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cover_comes_from_image_properties() {
+        assert_eq!(front_matter_cover("title: A\nphoto: \"[[img/me.jpg|120]]\"\ncover: [[art/c.png]]"), Some("art/c.png".into()));
+        assert_eq!(front_matter_cover("source: https://x.org\npic: https://x.org/a.webp?w=2"), Some("https://x.org/a.webp?w=2".into()));
+        assert_eq!(front_matter_cover("tags:\n  - cover.png\nlink: [[Note]]"), None);
+    }
 
     #[test]
     fn fold_matches_persian_and_arabic_forms() {

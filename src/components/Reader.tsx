@@ -14,6 +14,8 @@ import { mountPlayer } from "./MediaPlayer";
 import { embedDroppedFiles, hasOsFiles } from "../state/dropFiles";
 import { backend } from "../backend";
 import { hoverRow, leaveRow } from "./HoverPreview";
+import { parseImgSpec } from "../lib/images";
+import { closeFootnote, showFootnote } from "./footnotePop";
 import { audioEmbeds, linkCards, makeResizable, tableTools, youtubeEmbeds } from "./readerExtras";
 
 type ReaderCtx = { path: string; editable: boolean; get: () => string; set: (text: string) => void };
@@ -63,6 +65,8 @@ async function renderMermaid(root: HTMLElement) {
 
 /** Fill `<span class="embed">` placeholders. Note embeds render one level deep. */
 async function renderEmbeds(root: HTMLElement, from: string, depth: number, top: HTMLElement = root) {
+  // Which embed of the same file each one is, so a change goes to the right one in the note.
+  const seen = new Map<string, number>();
   for (const el of [...root.querySelectorAll<HTMLElement>("span.embed:not([data-done])")]) {
     el.dataset.done = "1";
     const target = el.dataset.embed ?? "";
@@ -106,21 +110,22 @@ async function renderEmbeds(root: HTMLElement, from: string, depth: number, top:
       el.replaceWith(a);
       continue;
     }
+    // Size and alignment: `![[pic|center|300]]`, or the alt text of `![alt|300](pic)`.
+    const spec = parseImgSpec(el.dataset.size ?? el.dataset.alt ?? "");
+    const nth = seen.get(target) ?? 0;
+    seen.set(target, nth + 1);
     try {
       const url = await blobUrl(path);
-      const size = el.dataset.size ?? "";
       let node: HTMLElement;
       if (kind === "image") {
         const img = document.createElement("img");
         img.src = url;
-        img.alt = el.dataset.alt || path.split("/").pop()!;
+        img.alt = spec.text.join(" ") || path.split("/").pop()!;
         img.loading = "lazy";
         img.className = "zoomable";
         img.tabIndex = 0;
-        const w = /^(\d+)(?:x(\d+))?$/.exec(size);
-        if (w) img.style.width = `${w[1]}px`;
         const ctx = root === top ? ctxOf.get(top) : undefined;
-        node = ctx ? makeResizable(img, target, ctx) : img;
+        node = makeResizable(img, target, ctx, spec, nth);
       } else {
         node = document.createElement("div");
         node.className = "media-embed";
@@ -186,6 +191,13 @@ export function followLink(target: string) {
   } else void createNote(name.split("/").pop()!, name.includes("/") ? name.slice(0, name.lastIndexOf("/")) : undefined);
 }
 
+/** Briefly mark a footnote the reader jumped to. */
+function flash(item: HTMLElement) {
+  item.classList.remove("fn-flash");
+  void item.offsetWidth;
+  item.classList.add("fn-flash");
+}
+
 export function Reader(props: { path: string; source?: () => string; readOnly?: boolean }) {
   let el!: HTMLElement;
   const text = () => (props.source ? props.source() : contents[props.path] ?? "");
@@ -200,11 +212,31 @@ export function Reader(props: { path: string; source?: () => string; readOnly?: 
     const p = a ? resolveLink((a.dataset.target ?? "").split("#")[0], markdownPaths()) : null;
     if (p) hoverRow(e, p); else leaveRow();
   };
-  onCleanup(() => el && disposePlayers(el));
+  onCleanup(() => { closeFootnote(); if (el) disposePlayers(el); });
   const dir = () => "auto" as const;
 
   const onClick = (e: MouseEvent) => {
     const target = e.target as HTMLElement;
+    // Footnotes: open beside the reference, or go to the list at the end and back.
+    const ref = target.closest<HTMLAnchorElement>(".fn-ref a[data-fn]");
+    if (ref) {
+      e.preventDefault();
+      const item = el.querySelector<HTMLElement>(`#fn-${CSS.escape(ref.dataset.fn!)}`);
+      if (!item) return;
+      const mode = pref("footnoteMode");
+      if (mode === "end") { item.scrollIntoView({ block: "center" }); flash(item); return; }
+      showFootnote(ref, item.innerHTML, t("footnote-label", { n: ref.textContent ?? "" }),
+        mode === "both" ? { text: t("footnote-show-all"), run: () => { item.scrollIntoView({ block: "center" }); flash(item); } } : undefined);
+      return;
+    }
+    const back = target.closest<HTMLAnchorElement>("a[data-fn-back]");
+    if (back) {
+      e.preventDefault();
+      const r = el.querySelector<HTMLElement>(`#fnref-${CSS.escape(back.dataset.fnBack!)}`);
+      r?.scrollIntoView({ block: "center" });
+      r?.focus();
+      return;
+    }
     if (target.matches("img.zoomable")) {
       setZoomImage({ src: (target as HTMLImageElement).src, alt: (target as HTMLImageElement).alt });
       return;
@@ -271,7 +303,7 @@ export function Reader(props: { path: string; source?: () => string; readOnly?: 
   return (
     <div class="reader-wrap" onDragOver={onDragOver} onDrop={(e) => void onDrop(e)}>
       {pref("propsInReader") && !props.source && <Properties path={props.path} readOnly />}
-      <article ref={el} class="reader markdown-body" dir={dir()} aria-label={t("mode-reader")} innerHTML={html()} onClick={onClick} onKeyDown={onKey} onChange={onChange} onMouseMove={onMove} onMouseLeave={leaveRow} tabIndex={0} />
+      <article ref={el} class="reader markdown-body" classList={{ "fn-popup-only": pref("footnoteMode") === "popup" }} dir={dir()} aria-label={t("mode-reader")} innerHTML={html()} onClick={onClick} onKeyDown={onKey} onChange={onChange} onMouseMove={onMove} onMouseLeave={leaveRow} tabIndex={0} />
     </div>
   );
 }

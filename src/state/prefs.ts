@@ -64,6 +64,8 @@ export interface Prefs {
   keepTabs: boolean;
   /** How a bare link to another note shows in reading view: its name, or a preview card. */
   linkStyle: "name" | "card";
+  /** Footnotes: listed at the end of the note, opened beside the reference on click or tap, or both. */
+  footnoteMode: "end" | "popup" | "both";
   /** Where pasted or dropped attachments are stored ("" = vault root). */
   attachmentFolder: string;
   /** Files from outside the vault: copy them in, move them in, or keep a link to where they are. */
@@ -149,6 +151,7 @@ export const DEFAULT_PREFS: Prefs = {
   uiSounds: true,
   keepTabs: true,
   linkStyle: "name",
+  footnoteMode: "both",
   attachmentFolder: "",
   attachmentMode: "copy",
   mediaBooksFolder: "Books",
@@ -184,6 +187,7 @@ const ENUMS: Partial<Record<keyof Prefs, readonly string[]>> = {
   editorDefaultMode: ["editor", "split", "reader", "mindmap", "kanban"],
   terminalShell: ["powershell", "cmd", "bash", "sh"],
   linkStyle: ["name", "card"],
+  footnoteMode: ["end", "popup", "both"],
   attachmentMode: ["copy", "move", "link"],
   pkmMethod: ["none", "para", "zettel", "gtd", "ace"],
   youtubeStyle: ["player", "card"],

@@ -1,6 +1,7 @@
 // Markdown helpers shared by the editor, reader, outline and links panels.
 import { Marked } from "marked";
 import DOMPurify from "dompurify";
+import { cssWidth, parseImgSpec } from "./images";
 
 export interface Heading { level: number; text: string; line: number; slug: string }
 
@@ -100,6 +101,7 @@ export function tagsOf(src: string): string[] {
   return [...out];
 }
 
+const safeDecode = (s: string) => { try { return decodeURI(s); } catch { return s; } };
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 // KaTeX and highlight.js are loaded once and used synchronously by the renderer.
@@ -216,6 +218,47 @@ marked.use({
       },
     },
     {
+      name: "footnoteDef",
+      level: "block",
+      start: (src: string) => src.match(/^\[\^[^\]\s]+\]:/m)?.index,
+      tokenizer(src: string) {
+        // `[^id]: text`, with following lines indented by 2+ spaces or a tab continuing it.
+        const m = /^\[\^([^\]\s]+)\]:[ \t]*([^\n]*(?:\n(?: {2,}|\t)[^\n]*)*)(?:\n|$)/.exec(src);
+        if (!m) return undefined;
+        const id = m[1];
+        if (!fn.defs.has(id)) fn.defs.set(id, m[2].replace(/\n(?: {2,}|\t)/g, "\n").trim());
+        return { type: "footnoteDef", raw: m[0] };
+      },
+      renderer() { return ""; },
+    },
+    {
+      name: "footnoteRef",
+      level: "inline",
+      start: (src: string) => { const i = src.search(/\[\^|\^\[/); return i < 0 ? undefined : i; },
+      tokenizer(src: string) {
+        const ref = /^\[\^([^\]\s]+)\]/.exec(src);
+        if (ref) return { type: "footnoteRef", raw: ref[0], id: ref[1] };
+        // ^[an inline note]: numbered with the others, its text written in place.
+        const inline = /^\^\[([^\]\n]+)\]/.exec(src);
+        if (inline) {
+          const id = `inline-${++fn.inline}`;
+          fn.defs.set(id, inline[1].trim());
+          return { type: "footnoteRef", raw: inline[0], id };
+        }
+        return undefined;
+      },
+      renderer(tok: unknown) {
+        const id = (tok as unknown as { id: string }).id;
+        if (!fn.defs.has(id)) return escapeHtml(`[^${id}]`);
+        let n = fn.order.indexOf(id) + 1;
+        if (!n) { fn.order.push(id); n = fn.order.length; }
+        const k = (fn.uses.get(id) ?? 0) + 1;
+        fn.uses.set(id, k);
+        const slug = escapeHtml(fnSlug(id));
+        return `<sup class="fn-ref"><a href="#fn-${slug}" id="fnref-${slug}${k > 1 ? `-${k}` : ""}" data-fn="${slug}">${n}</a></sup>`;
+      },
+    },
+    {
       name: "hashtag",
       level: "inline",
       start: (src: string) => { const m = /(^|\s)#[\p{L}\p{N}_]/u.exec(src); return m ? m.index + m[1].length : undefined; },
@@ -256,9 +299,11 @@ marked.use({
     image({ href, title, text }) {
       const local = !/^(https?:|data:|blob:)/i.test(href);
       const t = title ? ` title="${escapeHtml(title)}"` : "";
-      return local
-        ? `<span class="embed" data-embed="${escapeHtml(decodeURI(href))}" data-alt="${escapeHtml(text)}"></span>`
-        : `<img src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${t} loading="lazy">`;
+      if (local) return `<span class="embed" data-embed="${escapeHtml(safeDecode(href))}" data-alt="${escapeHtml(text)}"></span>`;
+      // `![alt|center|300](https://...)`: size and alignment from the alt text.
+      const spec = parseImgSpec(text);
+      const style = [spec.width ? `width:${cssWidth(spec.width)}` : "", spec.height && !spec.width?.endsWith("%") ? `height:${spec.height}px;object-fit:cover` : ""].filter(Boolean).join(";");
+      return `<img src="${escapeHtml(href)}" alt="${escapeHtml(spec.text.join(" "))}"${t}${spec.align ? ` class="img-align-${spec.align}"` : ""}${style ? ` style="${style}"` : ""} loading="lazy">`;
     },
     blockquote({ tokens }) {
       const inner = this.parser.parse(tokens);
@@ -278,12 +323,52 @@ marked.use({
   },
 });
 
-/** Render Markdown to sanitized HTML (math, callouts, code, tasks, embeds). */
+/** Render Markdown to sanitized HTML (math, callouts, code, tasks, embeds, footnotes). */
 export function renderMarkdown(src: string, opts: { breaks?: boolean } = {}): string {
   const [, body] = splitFrontMatter(src);
   taskCounter = 0;
-  const html = marked.parse(body, { async: false, breaks: opts.breaks ?? false }) as string;
-  return DOMPurify.sanitize(html, { ADD_ATTR: ["data-target", "dir", "target"], ADD_TAGS: ["details", "summary"] });
+  const outer = fn;
+  fn = newFootnotes();
+  try {
+    let html = marked.parse(body, { async: false, breaks: opts.breaks ?? false }) as string;
+    html += footnoteSection(opts.breaks ?? false);
+    return DOMPurify.sanitize(html, { ADD_ATTR: ["data-target", "dir", "target"], ADD_TAGS: ["details", "summary"] });
+  } finally {
+    fn = outer;
+  }
+}
+
+// ---------- Footnotes ----------
+
+interface Footnotes { defs: Map<string, string>; order: string[]; uses: Map<string, number>; inline: number }
+const newFootnotes = (): Footnotes => ({ defs: new Map(), order: [], uses: new Map(), inline: 0 });
+/** The footnotes of the note being rendered. */
+let fn = newFootnotes();
+const fnSlug = (id: string) => id.replace(/[^\p{L}\p{N}_-]/gu, "_");
+
+/** The list of footnotes under the note, in the order they are first referenced. */
+function footnoteSection(breaks: boolean): string {
+  if (!fn.order.length) return "";
+  const done = fn;
+  const items: string[] = [];
+  // A footnote's own text can reference another footnote; those join the end of the list.
+  for (let i = 0; i < done.order.length; i++) {
+    const id = done.order[i];
+    const slug = escapeHtml(fnSlug(id));
+    const body = marked.parse(done.defs.get(id) ?? "", { async: false, breaks }) as string;
+    const back = `<a href="#fnref-${slug}" class="fn-back" data-fn-back="${slug}" aria-label="↩">↩</a>`;
+    items.push(`<li id="fn-${slug}" dir="auto">${body.replace(/<\/p>\s*$/, ` ${back}</p>`)}${/<\/p>\s*$/.test(body) ? "" : back}</li>`);
+  }
+  return `<section class="footnotes" role="doc-endnotes"><hr><ol>${items.join("")}</ol></section>\n`;
+}
+
+/** Footnote definitions in a note (`[^id]: text`), for the editor's live preview. */
+export function footnoteDefs(src: string): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const m of stripCode(src).matchAll(/^\[\^([^\]\s]+)\]:[ \t]*([^\n]*(?:\n(?: {2,}|\t)[^\n]*)*)/gm)) {
+    if (!out.has(m[1])) out.set(m[1], src.slice(m.index! + m[0].length - m[2].length, m.index! + m[0].length).replace(/\n(?: {2,}|\t)/g, "\n").trim());
+  }
+  return out;
 }
 
 /** Line numbers (0-based) of task list items, in document order. */
