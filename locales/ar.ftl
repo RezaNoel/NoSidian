@@ -2883,6 +2883,7 @@ media-sort-title = العنوان
 media-sort-rating = الأعلى تقييمًا
 media-sort-status = قيد التقدم أولًا
 media-sort-year = السنة
+media-view-options = النوع والترتيب
 media-done-last-books = المقروءة في النهاية
 media-done-last-films = المشاهدة في النهاية
 media-import = استيراد ملاحظات

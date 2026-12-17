@@ -2852,6 +2852,7 @@ media-sort-title = タイトル
 media-sort-rating = 評価が高い順
 media-sort-status = 進行中を先に
 media-sort-year = 年
+media-view-options = 種類と並べ替え
 media-done-last-books = 読了を最後に
 media-done-last-films = 視聴済みを最後に
 media-import = ノートを取り込む

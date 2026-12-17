@@ -6,7 +6,7 @@ import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, BookmarkPlus, CalendarDays, Camera, Check, Clapperboard, Dices, Ellipsis, FileStack, FileText,
   Film, Hash, Hourglass, ImagePlus, Layers, Library, Link, ListChecks, ListVideo, Minus, MonitorPlay, NotebookPen, PenLine, Plus, Quote,
   Search, Share2, SkipForward, Star, Tablet, Target, Timer, Trash2, Trophy, Tv, Unlink, UserRound, X,
-  Building2, ChevronDown, ExternalLink, Info, Repeat, CircleCheck, FilePlus, LibraryBig, ListOrdered, ListEnd, FileInput, FolderInput, MessageSquareText, Sparkle, UserRoundPlus, Users,
+  Building2, ChevronDown, ExternalLink, Info, Repeat, CircleCheck, FilePlus, LibraryBig, ListOrdered, ListEnd, FileInput, FolderInput, MessageSquareText, Sparkle, SlidersHorizontal, UserRoundPlus, Users,
 } from "lucide-solid";
 import { backend } from "../../backend";
 import { shareImage } from "../../backend/share";
@@ -28,7 +28,7 @@ import { clearPendingEntry, deleteMediaEntry, findMediaEntry, media, openMediaNo
 import { newId } from "../../state/projects";
 import { createPerson, peoplePaths, personByName } from "../../state/people";
 import { PersonPicker } from "../people/People";
-import { askConfirm, askConfirmWithCheck, askText, toast } from "../../state/ui";
+import { askConfirm, askConfirmWithCheck, askText, isMobile, toast } from "../../state/ui";
 import { Modal } from "../Modal";
 import { openMenu, type MenuItem } from "../ContextMenu";
 
@@ -1318,6 +1318,9 @@ export default function MediaShelf() {
   const [doneLast, setDoneLastSignal] = createSignal(view("doneLast") === "1");
   const setDoneLast = (v: boolean) => { setDoneLastSignal(v); keep("doneLast", v ? "1" : ""); };
   const [q, setQ] = createSignal("");
+  const [optionsOpen, setOptionsOpen] = createSignal(false);
+  /** Type, sort or order differ from the defaults: the phone's options button shows a dot. */
+  const optionsChanged = () => (kind() === "cinema" && type() !== "all") || sort() !== "added" || doneLast();
   const [adding, setAdding] = createSignal(false);
   const [open, setOpen] = createSignal<string | null>(null);
   const year = String(new Date().getFullYear());
@@ -1474,42 +1477,95 @@ export default function MediaShelf() {
         </section>
       </Show>
 
-      <div class="shelf-bar">
-        <div class="chip-row" role="tablist" aria-label={t("media-status")}>
-          <For each={["all", ...(kind() === "books" ? BOOK_STATUSES : MOVIE_STATUSES), "collections", "best"]}>
-            {(s) => (
-              <button class="chip" classList={{ "chip-best": s === "best" }} role="tab" aria-selected={filter() === s} onClick={() => setFilter(s)}>
-                {s === "best" ? <Trophy aria-hidden="true" /> : s === "collections" ? <LibraryBig aria-hidden="true" /> : s === "all" ? null : <StatusIcon status={s} />}
-                <span>{s === "all" ? t("media-all") : s === "best" ? t("media-best") : s === "collections" ? t("media-collections") : statusLabel(kind(), s)}</span><span class="count">{num(count(s))}</span>
-              </button>
-            )}
-          </For>
-        </div>
-        <Show when={filter() !== "best" && filter() !== "collections"}><div class="shelf-tools">
-          <SearchBox value={q()} onInput={setQ} hints={hints()} />
-          <Show when={kind() === "cinema"}>
-            <label class="mini-field" title={t("media-type")}><Tv aria-hidden="true" />
-              <select class="select sm" aria-label={t("media-type")} value={type()} onChange={(e) => setType(e.currentTarget.value as "all")}>
-                <option value="all">{t("media-type-all")}</option>
-                <option value="movie">{t("media-stat-films")}</option>
-                <option value="series">{t("media-stat-series")}</option>
+      <Show when={isMobile()} fallback={
+        <div class="shelf-bar">
+          <div class="chip-row" role="tablist" aria-label={t("media-status")}>
+            <For each={["all", ...(kind() === "books" ? BOOK_STATUSES : MOVIE_STATUSES), "collections", "best"]}>
+              {(s) => (
+                <button class="chip" classList={{ "chip-best": s === "best" }} role="tab" aria-selected={filter() === s} onClick={() => setFilter(s)}>
+                  {s === "best" ? <Trophy aria-hidden="true" /> : s === "collections" ? <LibraryBig aria-hidden="true" /> : s === "all" ? null : <StatusIcon status={s} />}
+                  <span>{s === "all" ? t("media-all") : s === "best" ? t("media-best") : s === "collections" ? t("media-collections") : statusLabel(kind(), s)}</span><span class="count">{num(count(s))}</span>
+                </button>
+              )}
+            </For>
+          </div>
+          <Show when={filter() !== "best" && filter() !== "collections"}><div class="shelf-tools">
+            <SearchBox value={q()} onInput={setQ} hints={hints()} />
+            <Show when={kind() === "cinema"}>
+              <label class="mini-field" title={t("media-type")}><Tv aria-hidden="true" />
+                <select class="select sm" aria-label={t("media-type")} value={type()} onChange={(e) => setType(e.currentTarget.value as "all")}>
+                  <option value="all">{t("media-type-all")}</option>
+                  <option value="movie">{t("media-stat-films")}</option>
+                  <option value="series">{t("media-stat-series")}</option>
+                </select>
+              </label>
+            </Show>
+            <label class="mini-field" title={t("media-sort")}><ArrowUpDown aria-hidden="true" />
+              <select class="select sm" aria-label={t("media-sort")} value={sort()} onChange={(e) => setSort(e.currentTarget.value as Sort)}>
+                <option value="added">{t("media-sort-added")}</option>
+                <option value="updated">{t("media-sort-updated")}</option>
+                <option value="title">{t("media-sort-title")}</option>
+                <option value="rating">{t("media-sort-rating")}</option>
+                <option value="status">{t("media-sort-status")}</option>
+                <option value="year">{t("media-sort-year")}</option>
               </select>
             </label>
+            <button class="icon-btn" aria-pressed={doneLast()} title={t(kind() === "books" ? "media-done-last-books" : "media-done-last-films")} aria-label={t(kind() === "books" ? "media-done-last-books" : "media-done-last-films")} onClick={() => setDoneLast(!doneLast())}><ListEnd /></button>
+            <button class="icon-btn" data-sound="pick" title={t("media-pick")} aria-label={t("media-pick")} onClick={pickOne}><Dices /></button>
+          </div></Show>
+        </div>
+      }>
+        {/* Phone: search with one button for type and sort, then the shelves as a grid of large tiles. */}
+        <div class="shelf-bar-m">
+          <Show when={filter() !== "best" && filter() !== "collections"}>
+            <div class="shelf-search-row">
+              <SearchBox value={q()} onInput={setQ} hints={hints()} />
+              <button class="icon-btn shelf-opt-btn" classList={{ changed: optionsChanged() }} aria-haspopup="dialog" title={t("media-view-options")} aria-label={t("media-view-options")} onClick={() => setOptionsOpen(true)}><SlidersHorizontal /></button>
+              <button class="icon-btn" data-sound="pick" title={t("media-pick")} aria-label={t("media-pick")} onClick={pickOne}><Dices /></button>
+            </div>
           </Show>
-          <label class="mini-field" title={t("media-sort")}><ArrowUpDown aria-hidden="true" />
-            <select class="select sm" aria-label={t("media-sort")} value={sort()} onChange={(e) => setSort(e.currentTarget.value as Sort)}>
-              <option value="added">{t("media-sort-added")}</option>
-              <option value="updated">{t("media-sort-updated")}</option>
-              <option value="title">{t("media-sort-title")}</option>
-              <option value="rating">{t("media-sort-rating")}</option>
-              <option value="status">{t("media-sort-status")}</option>
-              <option value="year">{t("media-sort-year")}</option>
-            </select>
-          </label>
-          <button class="icon-btn" aria-pressed={doneLast()} title={t(kind() === "books" ? "media-done-last-books" : "media-done-last-films")} aria-label={t(kind() === "books" ? "media-done-last-books" : "media-done-last-films")} onClick={() => setDoneLast(!doneLast())}><ListEnd /></button>
-          <button class="icon-btn" data-sound="pick" title={t("media-pick")} aria-label={t("media-pick")} onClick={pickOne}><Dices /></button>
-        </div></Show>
-      </div>
+          <div class="shelf-tiles" role="tablist" aria-label={t("media-status")}>
+            <For each={["all", ...(kind() === "books" ? BOOK_STATUSES : MOVIE_STATUSES), "collections", "best"]}>
+              {(s) => (
+                <button class="shelf-tile" classList={{ "chip-best": s === "best" }} role="tab" aria-selected={filter() === s} onClick={() => setFilter(s)}>
+                  <span class="shelf-tile-ic">{s === "best" ? <Trophy aria-hidden="true" /> : s === "collections" ? <LibraryBig aria-hidden="true" /> : s === "all" ? <Layers aria-hidden="true" /> : <StatusIcon status={s} />}</span>
+                  <span class="shelf-tile-label">{s === "all" ? t("media-all") : s === "best" ? t("media-best") : s === "collections" ? t("media-collections") : statusLabel(kind(), s)}</span>
+                  <span class="count">{num(count(s))}</span>
+                </button>
+              )}
+            </For>
+          </div>
+        </div>
+      </Show>
+      <Show when={optionsOpen()}>
+        <Modal title={t("media-view-options")} class="shelf-options" onClose={() => setOptionsOpen(false)}>
+          <Show when={kind() === "cinema"}>
+            <h3 class="shelf-opt-head">{t("media-type")}</h3>
+            <div class="segmented shelf-opt-seg" role="radiogroup" aria-label={t("media-type")}>
+              <For each={[["all", t("media-type-all")], ["movie", t("media-stat-films")], ["series", t("media-stat-series")]] as const}>
+                {([v, label]) => <button type="button" role="radio" aria-checked={type() === v} onClick={() => setType(v)}>{label}</button>}
+              </For>
+            </div>
+          </Show>
+          <h3 class="shelf-opt-head">{t("media-sort")}</h3>
+          <div class="shelf-opt-list" role="radiogroup" aria-label={t("media-sort")}>
+            <For each={SORTS}>
+              {(v) => (
+                <button type="button" class="shelf-opt-row" role="radio" aria-checked={sort() === v} onClick={() => setSort(v)}>
+                  <span>{t(`media-sort-${v}`)}</span><Show when={sort() === v}><Check aria-hidden="true" /></Show>
+                </button>
+              )}
+            </For>
+          </div>
+          <button type="button" class="shelf-opt-row shelf-opt-switch" role="switch" aria-checked={doneLast()} onClick={() => setDoneLast(!doneLast())}>
+            <ListEnd aria-hidden="true" /><span>{t(kind() === "books" ? "media-done-last-books" : "media-done-last-films")}</span><span class="switch-knob" aria-hidden="true" />
+          </button>
+          <div class="modal-actions">
+            <button class="btn" disabled={!optionsChanged()} onClick={() => { setType("all"); setSort("added"); setDoneLast(false); }}>{t("action-reset-defaults")}</button>
+            <button class="btn primary" onClick={() => setOptionsOpen(false)}>{t("action-done")}</button>
+          </div>
+        </Modal>
+      </Show>
 
       <Show when={filter() !== "best" && filter() !== "collections"} fallback={filter() === "best" ? <BestList kind={kind()} open={openEntry} /> : <CollectionsView open={openEntry} />}>
         <div class="shelf" classList={{ posters: kind() === "cinema" }}>

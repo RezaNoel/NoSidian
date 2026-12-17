@@ -2927,6 +2927,7 @@ media-sort-title = Title
 media-sort-rating = Highest rated
 media-sort-status = In progress first
 media-sort-year = Year
+media-view-options = Type and sort
 media-done-last-books = Read ones at the end
 media-done-last-films = Watched ones at the end
 media-import = Import notes

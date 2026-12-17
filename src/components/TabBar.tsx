@@ -1,6 +1,6 @@
 // Open note tabs. Middle-click or the X closes; arrow keys move between tabs.
 import { For, Show } from "solid-js";
-import { Copy, FileText, FolderSearch, Pin, PinOff, Star, X } from "lucide-solid";
+import { Copy, FolderSearch, Pin, PinOff, Star, X } from "lucide-solid";
 import { t } from "../i18n";
 import { rovingKeydown } from "../a11y/roving";
 import { tabTitle as noteTitle } from "../state/views";
@@ -68,7 +68,7 @@ export function TabBar(props: { inline?: boolean }) {
                 onClick={() => openNote(path)}
                 onKeyDown={(e) => { if (e.key === "Delete") { e.preventDefault(); closeTab(path); } }}
               >
-                <Show when={pinned()} fallback={<FileText aria-hidden="true" />}><Pin class="tab-pin" aria-label={t("tab-pinned")} /></Show>
+                <Show when={pinned()}><Pin class="tab-pin" aria-label={t("tab-pinned")} /></Show>
                 <span dir="auto">{noteTitle(path)}</span>
               </button>
               <Show when={!pinned()}>

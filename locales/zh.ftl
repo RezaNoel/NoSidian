@@ -2852,6 +2852,7 @@ media-sort-title = 标题
 media-sort-rating = 评分最高
 media-sort-status = 进行中优先
 media-sort-year = 年份
+media-view-options = 类型与排序
 media-done-last-books = 已读的放最后
 media-done-last-films = 已看的放最后
 media-import = 导入笔记

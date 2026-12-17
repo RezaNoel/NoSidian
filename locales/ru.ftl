@@ -2887,6 +2887,7 @@ media-sort-title = По названию
 media-sort-rating = С высокой оценкой
 media-sort-status = Сначала в процессе
 media-sort-year = Год
+media-view-options = Тип и сортировка
 media-done-last-books = Прочитанные в конце
 media-done-last-films = Просмотренные в конце
 media-import = Импорт заметок

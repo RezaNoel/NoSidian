@@ -2908,6 +2908,7 @@ media-sort-title = Título
 media-sort-rating = Mais bem avaliados
 media-sort-status = Em andamento primeiro
 media-sort-year = Ano
+media-view-options = Tipo e ordem
 media-done-last-books = Lidos no final
 media-done-last-films = Assistidos no final
 media-import = Importar notas

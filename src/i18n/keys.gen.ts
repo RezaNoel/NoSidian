@@ -2804,6 +2804,7 @@ export interface MessageArgs {
   "media-sort-rating": undefined;
   "media-sort-status": undefined;
   "media-sort-year": undefined;
+  "media-view-options": undefined;
   "media-done-last-books": undefined;
   "media-done-last-films": undefined;
   "media-import": undefined;
@@ -5952,6 +5953,7 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "media-sort-rating",
   "media-sort-status",
   "media-sort-year",
+  "media-view-options",
   "media-done-last-books",
   "media-done-last-films",
   "media-import",

@@ -2866,6 +2866,7 @@ media-sort-title = Başlık
 media-sort-rating = En yüksek puan
 media-sort-status = Önce devam edenler
 media-sort-year = Yıl
+media-view-options = Tür ve sıralama
 media-done-last-books = Okunanlar sona
 media-done-last-films = İzlenenler sona
 media-import = Not içe aktar

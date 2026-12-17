@@ -2,10 +2,10 @@
 // status bar. On phones the sidebars become drawers and a bottom bar appears.
 import { For, Show, createEffect, createSignal, on, onCleanup } from "solid-js";
 import { MobileSyncProgress } from "./SyncProgress";
-import { Check, Pencil, Settings, Library as VaultIcon, X } from "lucide-solid";
+import { Check, Pencil, Settings, X } from "lucide-solid";
 import { t } from "../i18n";
 import { profile, updateProfile } from "../state/workspace";
-import { drawer, isMobile, setDrawer, setOverlay } from "../state/ui";
+import { drawer, isMobile, setDrawer } from "../state/ui";
 import { LeftSidebar } from "./LeftSidebar";
 import { MobileNav } from "./MobileNav";
 import { NoteView } from "./NoteView";
@@ -17,12 +17,15 @@ import { TabBar } from "./TabBar";
 import { hasTitleBar } from "./TitleBar";
 import { openSettings } from "./settings/SettingsWindow";
 
+const MORE_SKIP = new Set(["tab-calendar"]);
+
 function MoreSheet() {
   const [editing, setEditing] = createSignal(false);
   const hidden = () => profile.moreHidden ?? [];
   const isOn = (key: string) => !hidden().includes(key);
   // Normal mode shows the chosen tools; edit mode shows every tool with a tick on top.
-  const listed = () => availableTools().filter((tool) => editing() || isOn(tool.key as string));
+  // The calendar lives in the Files drawer and the vault switch in its footer, so the sheet leaves them out.
+  const listed = () => availableTools().filter((tool) => !MORE_SKIP.has(tool.key as string) && (editing() || isOn(tool.key as string)));
   const pick = (fn: () => void) => { setDrawer("none"); fn(); };
   const toggle = (key: string) => updateProfile((p) => {
     const rest = (p.moreHidden ?? []).filter((k) => k !== key);
@@ -44,7 +47,6 @@ function MoreSheet() {
       </div>
       <div class="sheet-grid">
         <Show when={!editing()}>
-          <button class="sheet-item" onClick={() => pick(() => setOverlay("vaults"))}><VaultIcon /><span>{t("vault-switcher-title")}</span></button>
           <button class="sheet-item" onClick={() => pick(() => openSettings("home"))}><Settings /><span>{t("footer-settings")}</span></button>
         </Show>
         <For each={listed()}>

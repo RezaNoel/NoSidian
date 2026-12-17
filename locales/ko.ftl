@@ -2852,6 +2852,7 @@ media-sort-title = 제목순
 media-sort-rating = 평점 높은순
 media-sort-status = 진행 중 먼저
 media-sort-year = 연도
+media-view-options = 종류와 정렬
 media-done-last-books = 읽은 것은 끝으로
 media-done-last-films = 본 것은 끝으로
 media-import = 노트 가져오기

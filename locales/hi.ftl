@@ -2866,6 +2866,7 @@ media-sort-title = शीर्षक
 media-sort-rating = सबसे ऊँची रेटिंग
 media-sort-status = चल रहे पहले
 media-sort-year = वर्ष
+media-view-options = प्रकार और क्रम
 media-done-last-books = पढ़े हुए अंत में
 media-done-last-films = देखे हुए अंत में
 media-import = नोट आयात करें

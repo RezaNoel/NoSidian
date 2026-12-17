@@ -201,7 +201,7 @@ body.resizing { cursor: col-resize; user-select: none; }
 }
 .tabbar:empty { display: none; }
 .tab {
-  display: flex; align-items: center; max-inline-size: 220px; min-inline-size: 72px; flex: 0 1 auto; border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  display: flex; align-items: center; max-inline-size: 240px; min-inline-size: 120px; flex: 0 1 auto; border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   color: var(--text-muted); position: relative;
 }
 .tab:hover { background: var(--hover); color: var(--text-secondary); }
@@ -735,7 +735,7 @@ label.btn:focus-within { box-shadow: var(--focus-ring); }
 .tb-tabs .tb-new { align-self: center; flex: none; }
 .tb-fill { flex: 1; align-self: stretch; min-inline-size: 24px; }
 .tabbar.inline { padding: 0; border: 0; min-inline-size: 0; flex: 0 1 auto; align-self: stretch; align-items: flex-end; }
-.tabbar.inline .tab { block-size: 32px; min-inline-size: 90px; max-inline-size: 200px; flex: 0 1 200px; border-radius: 8px 8px 0 0; }
+.tabbar.inline .tab { block-size: 32px; min-inline-size: 130px; max-inline-size: 220px; flex: 0 1 220px; border-radius: 8px 8px 0 0; }
 .tabbar.inline .tab-main { flex: 1; padding-block: 6px; font-size: 0.98em; }
 .tabbar.inline .tab.active { background: rgb(var(--l2) / 0.85); }
 .tabbar.inline .tab.active::after { display: none; }
@@ -965,7 +965,7 @@ label.btn:focus-within { box-shadow: var(--focus-ring); }
 @media (prefers-reduced-motion: reduce) { .sync-progress-bar i { transition: none; } }
 
 /* Pinned tabs: first in the bar, shorter, no close button. */
-.tab.pinned { flex: none; min-inline-size: 0; max-inline-size: 150px; }
+.tab.pinned { flex: none; min-inline-size: 0; max-inline-size: 170px; }
 .tab.pinned .tab-main { padding-inline: 10px 12px; }
 .tab.pinned .tab-pin { color: var(--accent); opacity: 1; transform: rotate(45deg); }
 /* Browser version: GitHub sign-in code */
