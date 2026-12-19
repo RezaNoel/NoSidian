@@ -86,7 +86,7 @@ export const GUIDE: GuideTopic[] = [
   },
   {
     id: "write-keys", cat: "write", icon: "Keyboard", open: { settings: "hotkeys" },
-    keys: ["fmt-bold", "fmt-italic", "fmt-strike", "fmt-highlight", "fmt-highlight-color", "fmt-code", "fmt-comment", "fmt-link", "fmt-wikilink",
+    keys: ["fmt-bold", "fmt-italic", "fmt-strike", "fmt-highlight", "fmt-highlight-color", "fmt-code", "fmt-footnote", "fmt-comment", "fmt-link", "fmt-wikilink",
       "fmt-h1", "fmt-h2", "fmt-h3", "fmt-list", "fmt-numbered", "fmt-task", "fmt-toggle-task", "fmt-quote", "fmt-callout", "fmt-codeblock", "fmt-math", "fmt-table", "fmt-divider"],
     en: { title: "Writing shortcuts", steps: [
       "The common ones match Obsidian: [Ctrl+B] bold, [Ctrl+I] italic, [Ctrl+K] link, [Ctrl+L] checkbox (press again to tick it), [Ctrl+/] comment.",

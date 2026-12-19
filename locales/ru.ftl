@@ -433,6 +433,7 @@ fmt-italic = Курсив
 fmt-strike = Зачёркнутый
 fmt-highlight = Выделение
 fmt-code = Встроенный код
+fmt-footnote = Сноска
 fmt-link = Ссылка
 fmt-wikilink = Внутренняя ссылка
 fmt-h1 = Заголовок 1

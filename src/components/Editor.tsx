@@ -131,7 +131,7 @@ function slashSource(ctx: CompletionContext) {
 }
 
 // ---------- Formatting commands (toolbar, palette, shortcuts) ----------
-export type FormatKind = "bold" | "italic" | "strike" | "highlight" | "code" | "comment" | "link" | "wikilink" | "h1" | "h2" | "h3" | "list" | "numbered" | "task" | "toggle-task" | "quote" | "codeblock" | "math" | "table" | "callout" | "divider";
+export type FormatKind = "bold" | "italic" | "strike" | "highlight" | "code" | "comment" | "link" | "wikilink" | "h1" | "h2" | "h3" | "list" | "numbered" | "task" | "toggle-task" | "quote" | "codeblock" | "math" | "table" | "callout" | "divider" | "footnote";
 const WRAP: Partial<Record<FormatKind, [string, string]>> = {
   bold: ["**", "**"], italic: ["*", "*"], strike: ["~~", "~~"], code: ["`", "`"], comment: ["%%", "%%"], link: ["[", "](url)"], wikilink: ["[[", "]]"],
 };
@@ -158,6 +158,7 @@ export function applyFormat(kind: FormatKind): boolean {
   if (!view) return false;
   if (kind === "highlight") return applyHighlight();
   if (kind === "table") { openTableDialog(); return true; }
+  if (kind === "footnote") return insertFootnote(view);
   const wrap = WRAP[kind], prefix = PREFIX[kind], block = BLOCK[kind];
   if (wrap) {
     view.dispatch(view.state.changeByRange((r) => {
@@ -202,6 +203,28 @@ export function applyFormat(kind: FormatKind): boolean {
     const [a, b] = block.split("$");
     view.dispatch({ changes: { from: r.from, to: r.to, insert: a + sel + b }, selection: { anchor: r.from + a.length, head: r.from + a.length + sel.length } });
   }
+  view.focus();
+  return true;
+}
+
+/** Put a footnote reference `[^n]` after the selection (or at the cursor) with the next free number,
+ *  add its `[^n]: ` line at the end of the note and move the cursor there to write the footnote. */
+function insertFootnote(view: EditorView): boolean {
+  const doc = view.state.doc.toString();
+  let n = 1;
+  for (const m of doc.matchAll(/\[\^(\d+)\]/g)) n = Math.max(n, Number(m[1]) + 1);
+  let at = view.state.selection.main.to;
+  const ref = `[^${n}]`;
+  // The definitions sit together at the end, after one blank line.
+  const tail = doc.replace(/\s+$/, "");
+  at = Math.min(at, tail.length);
+  const lastLine = tail.slice(tail.lastIndexOf("\n") + 1);
+  const sep = !tail ? "" : /^\[\^[^\]\s]+\]:/.test(lastLine) ? "\n" : "\n\n";
+  const def = `${sep}[^${n}]: `;
+  const changes = [{ from: at, insert: ref }, { from: tail.length, to: doc.length, insert: def }];
+  // Cursor at the end of the definition, which the reference before it pushes along.
+  const end = tail.length + ref.length + def.length;
+  view.dispatch({ changes, selection: EditorSelection.cursor(end), scrollIntoView: true, userEvent: "input.format" });
   view.focus();
   return true;
 }

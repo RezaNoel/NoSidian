@@ -431,6 +431,7 @@ fmt-italic = Corsivo
 fmt-strike = Barrato
 fmt-highlight = Evidenzia
 fmt-code = Codice in linea
+fmt-footnote = Nota a piè di pagina
 fmt-link = Collegamento
 fmt-wikilink = Link interno
 fmt-h1 = Titolo 1

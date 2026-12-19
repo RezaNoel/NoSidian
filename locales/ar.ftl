@@ -435,6 +435,7 @@ fmt-italic = مائل
 fmt-strike = يتوسطه خط
 fmt-highlight = تمييز
 fmt-code = شيفرة سطرية
+fmt-footnote = حاشية سفلية
 fmt-link = رابط
 fmt-wikilink = رابط داخلي
 fmt-h1 = عنوان 1

@@ -431,6 +431,7 @@ fmt-italic = İtalik
 fmt-strike = Üstü çizili
 fmt-highlight = Vurgula
 fmt-code = Satır içi kod
+fmt-footnote = Dipnot
 fmt-link = Bağlantı
 fmt-wikilink = İç bağlantı
 fmt-h1 = Başlık 1
