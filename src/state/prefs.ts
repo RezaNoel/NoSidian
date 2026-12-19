@@ -36,6 +36,10 @@ export interface Prefs {
   confirmDelete: boolean;
   dailyFolder: string;
   dailyFormat: string;
+  /** Slashes in the daily name pattern make folders (YYYY/MM/YYYY-MM-DD). */
+  dailyFolders: boolean;
+  /** Daily note names use Persian digits. */
+  dailyPersianDigits: boolean;
   dailyTemplate: string;
   dailyOnStartup: boolean;
   formatBar: boolean;
@@ -136,6 +140,8 @@ export const DEFAULT_PREFS: Prefs = {
   confirmDelete: true,
   dailyFolder: "Daily",
   dailyFormat: "YYYY-MM-DD",
+  dailyFolders: false,
+  dailyPersianDigits: false,
   dailyTemplate: "",
   dailyOnStartup: false,
   formatBar: true,

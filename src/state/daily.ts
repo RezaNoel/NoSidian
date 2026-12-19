@@ -1,6 +1,6 @@
 // Daily notes: one note per day in the daily folder, named with the chosen
 // format and created from an optional template note.
-import { formatDailyName, isoDate, type DailyNameContext } from "../lib/dates";
+import { dailyNamePath, isoDate, type DailyNameContext } from "../lib/dates";
 import { settings } from "./settings";
 import { personal } from "./personal";
 import { pref } from "./prefs";
@@ -8,11 +8,14 @@ import { contents, createNote, ensureLoaded, openNote, setContent, tree } from "
 import { updateProfile } from "./workspace";
 
 /** Language and birthday for names like "Thursday" or "day 12,000 of life". */
-export const dailyNameContext = (): DailyNameContext => ({ lang: settings.language ?? "en", birthday: personal.state.birthday });
+export const dailyNameContext = (): DailyNameContext => ({ lang: settings.language ?? "en", birthday: personal.state.birthday, persianDigits: pref("dailyPersianDigits") });
+
+/** Daily note name from the settings, with the folders the pattern makes (no daily folder, no .md). */
+export const dailyName = (date: Date, pattern = pref("dailyFormat")): string => dailyNamePath(date, pattern, dailyNameContext(), pref("dailyFolders"));
 
 export function dailyPath(date: Date): string {
   const folder = pref("dailyFolder").replace(/^\/+|\/+$/g, "");
-  const name = `${formatDailyName(date, pref("dailyFormat"), dailyNameContext())}.md`;
+  const name = `${dailyName(date)}.md`;
   return folder ? `${folder}/${name}` : name;
 }
 
@@ -30,15 +33,18 @@ export async function openDailyNote(date: Date): Promise<void> {
   const folder = slash >= 0 ? path.slice(0, slash) : undefined;
   const title = path.slice(slash + 1, -3);
   let body = `# ${title}\n\n`;
+  let cursor = -1;
   const tpl = pref("dailyTemplate");
   if (tpl && existingPaths().has(tpl)) {
     // The template's questions are asked here too; cancelling makes no note.
     const { fillFromTemplate } = await import("./templates");
     const filled = await fillFromTemplate(tpl, title, folder ?? "", date);
     if (filled === null) return;
-    body = filled;
+    body = filled.text;
+    cursor = filled.at;
   }
   const made = await createNote(title, folder, body);
+  if (made && cursor >= 0) void import("./templates").then((m) => m.placeCursor(made, cursor));
   if (made && pref("dailyTasks")) void addDayTasks(date, made);
 }
 

@@ -261,7 +261,6 @@ export interface MessageArgs {
   "daily-format": undefined;
   "daily-format-custom": undefined;
   "daily-format-pattern": undefined;
-  "daily-format-tokens": undefined;
   "daily-format-need-birthday": undefined;
   "daily-template": undefined;
   "daily-template-none": undefined;
@@ -3225,7 +3224,6 @@ export interface MessageArgs {
   "tpl-syn-time": undefined;
   "tpl-syn-folder": undefined;
   "tpl-syn-ask": undefined;
-  "tpl-syn-ask-kind": undefined;
   "tpl-syn-ask-choice": undefined;
   "tpl-syn-ask-default": undefined;
   "srs-meta-inherit": { name: string | number };
@@ -3252,6 +3250,43 @@ export interface MessageArgs {
   "srs-lang-level": undefined;
   "srs-lang-level-help": undefined;
   "srs-levels": undefined;
+  "props-icon-title": undefined;
+  "props-icon-hint": { name: string | number };
+  "props-icon-change": undefined;
+  "props-icon-reset": undefined;
+  "entry-icons-info": undefined;
+  "daily-format-literal": undefined;
+  "daily-part-date": undefined;
+  "daily-part-persian": undefined;
+  "daily-part-week": undefined;
+  "daily-part-life": undefined;
+  "daily-part-text": undefined;
+  "daily-format-preview": undefined;
+  "daily-format-repeats": undefined;
+  "daily-format-week-year": undefined;
+  "daily-folders": undefined;
+  "daily-folders-hint": undefined;
+  "daily-persian-digits": undefined;
+  "daily-persian-digits-hint": undefined;
+  "tpl-yes": undefined;
+  "tpl-no": undefined;
+  "tpl-syn-group-note": undefined;
+  "tpl-syn-group-dates": undefined;
+  "tpl-syn-group-ask": undefined;
+  "tpl-syn-date-shift": undefined;
+  "tpl-syn-yesterday": undefined;
+  "tpl-syn-time-format": undefined;
+  "tpl-syn-id": undefined;
+  "tpl-syn-vault": undefined;
+  "tpl-syn-clipboard": undefined;
+  "tpl-syn-cursor": undefined;
+  "tpl-syn-ask-kinds": undefined;
+  "tpl-syn-ask-check": undefined;
+  "tpl-syn-copy": undefined;
+  "tpl-syn-copied": undefined;
+  "tpl-syn-example": undefined;
+  "tpl-syn-sample-title": undefined;
+  "tpl-syn-sample-folder": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -3517,7 +3552,6 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "daily-format",
   "daily-format-custom",
   "daily-format-pattern",
-  "daily-format-tokens",
   "daily-format-need-birthday",
   "daily-template",
   "daily-template-none",
@@ -6481,7 +6515,6 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "tpl-syn-time",
   "tpl-syn-folder",
   "tpl-syn-ask",
-  "tpl-syn-ask-kind",
   "tpl-syn-ask-choice",
   "tpl-syn-ask-default",
   "srs-meta-inherit",
@@ -6507,5 +6540,42 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "srs-deck-level",
   "srs-lang-level",
   "srs-lang-level-help",
-  "srs-levels"
+  "srs-levels",
+  "props-icon-title",
+  "props-icon-hint",
+  "props-icon-change",
+  "props-icon-reset",
+  "entry-icons-info",
+  "daily-format-literal",
+  "daily-part-date",
+  "daily-part-persian",
+  "daily-part-week",
+  "daily-part-life",
+  "daily-part-text",
+  "daily-format-preview",
+  "daily-format-repeats",
+  "daily-format-week-year",
+  "daily-folders",
+  "daily-folders-hint",
+  "daily-persian-digits",
+  "daily-persian-digits-hint",
+  "tpl-yes",
+  "tpl-no",
+  "tpl-syn-group-note",
+  "tpl-syn-group-dates",
+  "tpl-syn-group-ask",
+  "tpl-syn-date-shift",
+  "tpl-syn-yesterday",
+  "tpl-syn-time-format",
+  "tpl-syn-id",
+  "tpl-syn-vault",
+  "tpl-syn-clipboard",
+  "tpl-syn-cursor",
+  "tpl-syn-ask-kinds",
+  "tpl-syn-ask-check",
+  "tpl-syn-copy",
+  "tpl-syn-copied",
+  "tpl-syn-example",
+  "tpl-syn-sample-title",
+  "tpl-syn-sample-folder"
 ];

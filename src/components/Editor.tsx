@@ -319,13 +319,29 @@ export function editorGotoLine(line: number): boolean {
 }
 
 /** Line to reveal once the editor for `path` has its text (search results). */
-let pending: { path: string; line: number } | null = null;
+let pending: { path: string; line: number; offset?: number } | null = null;
 export function revealLine(path: string, line: number): void {
   pending = { path, line };
   if (activeView && activeViewPath === path && activeView.state.doc.length > 0) {
     pending = null;
     editorGotoLine(line);
   }
+}
+
+/** Put the cursor at a character offset once the editor for `path` has its text ({{cursor}} in templates). */
+export function revealOffset(path: string, offset: number): void {
+  pending = { path, line: 0, offset };
+  if (activeView && activeViewPath === path && activeView.state.doc.length > 0) {
+    pending = null;
+    editorGotoOffset(offset);
+  }
+}
+function editorGotoOffset(offset: number): void {
+  const view = activeView;
+  if (!view) return;
+  const pos = Math.max(0, Math.min(view.state.doc.length, offset));
+  view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: "center" }) });
+  view.focus();
 }
 let activeViewPath: string | null = null;
 
@@ -418,11 +434,11 @@ export function Editor(props: { path: string }) {
 
   const takePending = () => {
     if (!view || !pending || pending.path !== props.path || view.state.doc.length === 0) return;
-    const line = pending.line;
+    const { line, offset } = pending;
     pending = null;
     activeView = view;
     activeViewPath = props.path;
-    requestAnimationFrame(() => editorGotoLine(line));
+    requestAnimationFrame(() => (offset !== undefined ? editorGotoOffset(offset) : editorGotoLine(line)));
   };
 
   createEffect(() => {

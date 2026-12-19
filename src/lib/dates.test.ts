@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayOfLife, formatDailyName, isoWeek, fromJalali, jalaliMonthLength, monthGrid, shiftMonth, toJalali } from "./dates";
+import { ageOn, dailyNamePath, dailyNamesRepeat, dayOfLife, formatDailyName, isoWeekYear, DAILY_FORMATS, isoWeek, fromJalali, jalaliMonthLength, monthGrid, shiftMonth, toJalali } from "./dates";
 
 describe("jalali", () => {
   it("converts known dates both ways", () => {
@@ -73,4 +73,37 @@ describe("calendar setting", () => {
     expect(calendarFor("fa")).toBe("gregorian");
     setCalendarMode("auto");
   });
+
+  it("names months in the calendar the token asks for, whatever the language", () => {
+    const d = new Date(2026, 11, 19);
+    expect(formatDailyName(d, "D MMMM YYYY", { lang: "fa" })).toBe("19 دسامبر 2026");
+    expect(formatDailyName(d, "jD jMMMM jYYYY", { lang: "fa" })).toBe("28 آذر 1405");
+    expect(formatDailyName(d, "jMMMM", { lang: "en" })).toBe("Azar");
+  });
+
+  it("knows the new tokens", () => {
+    const d = new Date(2026, 11, 19);
+    expect(formatDailyName(d, "jYY-jMM [Q]Q")).toBe("05-09 Q4");
+    expect(formatDailyName(d, "jDDDD")).toBe("274");
+    expect(formatDailyName(new Date(2026, 2, 21), "jDDDD jWW")).toBe("1 01");
+    expect(formatDailyName(new Date(2027, 0, 1), "GGGG-[W]WW")).toBe("2026-W53");
+    expect(isoWeekYear(new Date(2024, 11, 30))).toBe(2025);
+    expect(formatDailyName(d, "AGE", { birthday: "2000-12-20" })).toBe("25");
+    expect(ageOn(d, "2000-12-19")).toBe(26);
+    expect(formatDailyName(d, "jYYYY-jMM-jDD", { persianDigits: true })).toBe("۱۴۰۵-۰۹-۲۸");
+  });
+
+  it("makes folders from slashes only when asked", () => {
+    const d = new Date(2026, 11, 19);
+    expect(dailyNamePath(d, "YYYY/MM/YYYY-MM-DD")).toBe("2026-12-2026-12-19");
+    expect(dailyNamePath(d, "YYYY/MM/YYYY-MM-DD", {}, true)).toBe("2026/12/2026-12-19");
+    expect(dailyNamePath(d, "YYYY/[a/b] DD", {}, true)).toBe("2026/a-b 19");
+  });
+
+  it("gives every ready-made format a different name each day", () => {
+    for (const f of DAILY_FORMATS) expect(dailyNamesRepeat(f, { birthday: "1990-01-01" }, false, new Date(2026, 11, 1)), f).toBe(false);
+    expect(dailyNamesRepeat("dddd")).toBe(true);
+    expect(dailyNamesRepeat("MM-DD")).toBe(true);
+  });
 });
+
