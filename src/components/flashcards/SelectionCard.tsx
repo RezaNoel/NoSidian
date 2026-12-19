@@ -1,9 +1,9 @@
-// Flashcards from selected text, anywhere in the app: a small button shows
-// next to a selection (notes in editing or reading view, PDFs, panels, text
-// fields), and Ctrl+Shift+L does the same. The dialog puts the selection on
-// the front and, when a translation service is set up in Settings › Editor,
-// fills the back with its translation. Without a service it still works:
-// the person types the back.
+// Flashcards from selected text in notes: a small button shows next to a
+// selection in a note's text (editing or reading view), and Ctrl+Shift+L does
+// the same. Other places (panels, text fields, PDFs, app pages) get no button.
+// Settings › Editor turns the whole thing off. The dialog puts the selection
+// on the front and, when a translation service is set up, fills the back with
+// its translation. Without a service the person types the back.
 import { For, Show, createMemo, createSignal, onCleanup, onMount } from "solid-js";
 import { Portal } from "solid-js/web";
 import { EditorView } from "@codemirror/view";
@@ -22,17 +22,19 @@ interface Picked { text: string; rect: DOMRect | null }
 
 const insideOwnUi = (n: Node | null) => !!(n && (n instanceof Element ? n : n.parentElement)?.closest(".sel-card-dialog, .sel-card-chip"));
 
-/** The selected text and where it is on screen, from a text field, a note editor or the page. */
+// Note text only: the editor of an open note and its reading view.
+const NOTE_EDITOR = "#note-view .editor-pane";
+const NOTE_READER = "#note-view .panes article.reader";
+const elOf = (n: Node | null) => (n ? (n instanceof Element ? n : n.parentElement) : null);
+const inNoteReader = (n: Node | null) => !!elOf(n)?.closest(NOTE_READER);
+
+/** The selected text in a note and where it is on screen; null for a selection anywhere else. */
 export function readSelection(): Picked | null {
   const el = document.activeElement as HTMLElement | null;
-  if (el && (el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && ["text", "search", "url", ""].includes(el.type)))) {
-    if (insideOwnUi(el)) return null;
-    const a = el.selectionStart ?? 0, b = el.selectionEnd ?? 0;
-    if (b > a) return { text: el.value.slice(a, b), rect: el.getBoundingClientRect() };
-    return null;
-  }
+  if (el && (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement)) return null;
   const cm = el?.closest?.(".cm-editor") as HTMLElement | null;
   if (cm) {
+    if (!cm.closest(NOTE_EDITOR)) return null;
     const view = EditorView.findFromDOM(cm);
     const r = view?.state.selection.main;
     if (view && r && !r.empty) {
@@ -40,9 +42,11 @@ export function readSelection(): Picked | null {
       const rect = a && b ? new DOMRect(Math.min(a.left, b.left), Math.min(a.top, b.top), Math.abs(b.right - a.left) || 1, Math.max(a.bottom, b.bottom) - Math.min(a.top, b.top)) : null;
       return { text: view.state.sliceDoc(r.from, r.to), rect };
     }
+    return null;
   }
   const sel = window.getSelection();
   if (!sel || sel.isCollapsed || !sel.rangeCount || insideOwnUi(sel.anchorNode)) return null;
+  if (!inNoteReader(sel.anchorNode) || !inNoteReader(sel.focusNode)) return null;
   const text = sel.toString();
   const range = sel.getRangeAt(0);
   const rects = range.getClientRects();
