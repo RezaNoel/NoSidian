@@ -8,7 +8,7 @@ import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMou
 import { createStore, produce, reconcile, unwrap } from "solid-js/store";
 import {
   ArrowRight, Circle, Diamond, Download, Eraser, FileText, Group, Hand, Link as LinkIcon, Maximize2, Minus, MousePointer2, MoreHorizontal,
-  PenLine, Plus, Redo2, Shapes, Square, StickyNote, Trash2, Type, Undo2, Copy, Slash,
+  PenLine, Plus, Redo2, Shapes, Share2, Square, StickyNote, Trash2, Type, Undo2, Copy, Slash,
 } from "lucide-solid";
 import { t, tPlain } from "../../i18n";
 import {
@@ -17,7 +17,8 @@ import {
 } from "../../core/canvasDoc";
 import { noteTitle, renderMarkdown, resolveLink } from "../../lib/markdown";
 import { blobUrl, fileKind } from "../../lib/attachments";
-import { saveSvgAs } from "../../lib/svgExport";
+import { paintAttrs, saveSvgAs, svgToPng, SVG_PROLOG } from "../../lib/svgExport";
+import { shareImage } from "../../backend/share";
 import { backend } from "../../backend";
 import { contents, createNote, ensureLoaded, markdownPaths, openNote, refresh, setContent, tree } from "../../state/vault";
 import { askText, isMobile, toast } from "../../state/ui";
@@ -590,10 +591,19 @@ export default function CanvasView(props: { path: string }) {
     const p = await createNote(tPlain("canvas-markdown-name", { name }), folder, boardToMarkdown(unwrap(board), name), true);
     if (p) toast(t("mindmap-saved-as", { name: noteTitle(p) }));
   };
-  const exportImage = async (kind: "svg" | "png") => {
+  const exportImage = async (kind: "svg" | "png" | "share") => {
     const svgText = boardSvg(unwrap(board), getComputedStyle(host));
     if (!svgText) { toast(t("canvas-empty-export")); return; }
-    if (await saveSvgAs(kind, noteTitle(props.path).replace(/\.canvas$/i, ""), svgText)) toast(t("export-done"));
+    const name = noteTitle(props.path).replace(/\.canvas$/i, "");
+    try {
+      if (kind === "share") {
+        // Straight to Telegram, WhatsApp and the like on a phone; saved as PNG elsewhere.
+        if ((await shareImage(`${name}.png`, await svgToPng(svgText))) === "saved") toast(t("export-done"));
+      } else if (await saveSvgAs(kind, name, svgText)) toast(t("export-done"));
+    } catch (err) {
+      console.warn("canvas export failed", err);
+      toast(t("menu-failed"), true);
+    }
   };
   const moreMenu = (e: MouseEvent) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -605,6 +615,7 @@ export default function CanvasView(props: { path: string }) {
       { label: t("canvas-export-markdown"), icon: <FileText />, sep: true, run: () => void exportMarkdown() },
       { label: t("mindmap-export-svg"), icon: <Download />, run: () => void exportImage("svg") },
       { label: t("mindmap-export-png"), icon: <Download />, run: () => void exportImage("png") },
+      { label: t("media-share"), icon: <Share2 />, run: () => void exportImage("share") },
     ]);
   };
   const shapeMenu = (e: MouseEvent) => {
@@ -922,7 +933,8 @@ function NotePicker(props: { onPick: (path: string) => void; onClose: () => void
   );
 }
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+// Control characters are not allowed in XML: one pasted into a card made the whole file unreadable.
+const esc = (s: string) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** The board as a standalone SVG (cards drawn as boxes with their text). */
 export function boardSvg(b: Board, cs: CSSStyleDeclaration): string {
@@ -932,10 +944,11 @@ export function boardSvg(b: Board, cs: CSSStyleDeclaration): string {
   const ink = v("--board-ink", "#c9ced6"), bg = v("--bg-primary", "#16181d"), card = v("--board-card", "#22252b"), border = v("--border-strong", "#3a3f48"), text = v("--text-primary", "#e8eaed");
   const font = `${cs.fontFamily || "system-ui"}, system-ui, sans-serif`;
   const col = (c: string | undefined, d: string) => colorValue(c, d);
+  const fillA = (c: string, o = 1) => paintAttrs("fill", c, o), strokeA = (c: string) => paintAttrs("stroke", c);
   const m = 32;
   const out: string[] = [];
-  out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${bounds.x - m} ${bounds.y - m} ${bounds.width + m * 2} ${bounds.height + m * 2}" width="${Math.ceil(bounds.width + m * 2)}" height="${Math.ceil(bounds.height + m * 2)}" font-family="${esc(font)}">`);
-  out.push(`<rect x="${bounds.x - m}" y="${bounds.y - m}" width="${bounds.width + m * 2}" height="${bounds.height + m * 2}" fill="${bg}"/>`);
+  out.push(`${SVG_PROLOG}<svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="${bounds.x - m} ${bounds.y - m} ${bounds.width + m * 2} ${bounds.height + m * 2}" width="${Math.ceil(bounds.width + m * 2)}" height="${Math.ceil(bounds.height + m * 2)}" font-family="${esc(font)}">`);
+  out.push(`<rect x="${bounds.x - m}" y="${bounds.y - m}" width="${bounds.width + m * 2}" height="${bounds.height + m * 2}" ${fillA(bg)}/>`);
   const byId = new Map(b.nodes.map((n) => [n.id, n]));
   const wrap = (s: string, width: number, size: number) => {
     const lines: string[] = [];
@@ -951,35 +964,35 @@ export function boardSvg(b: Board, cs: CSSStyleDeclaration): string {
   };
   for (const n of b.nodes.filter((x) => x.type === "group")) {
     const c = col(n.color, border);
-    out.push(`<rect x="${n.x}" y="${n.y}" width="${n.width}" height="${n.height}" rx="12" fill="${n.color ? c : "none"}" fill-opacity="${n.color ? 0.12 : 0}" stroke="${c}" stroke-width="2"/>`);
-    if (n.label) out.push(`<text x="${n.x + 12}" y="${n.y - 8}" font-size="15" font-weight="600" fill="${text}">${esc(n.label)}</text>`);
+    out.push(`<rect x="${n.x}" y="${n.y}" width="${n.width}" height="${n.height}" rx="12" ${n.color ? fillA(c, 0.12) : 'fill="none"'} ${strokeA(c)} stroke-width="2"/>`);
+    if (n.label) out.push(`<text x="${n.x + 12}" y="${n.y - 8}" font-size="15" font-weight="600" ${fillA(text)}>${esc(n.label)}</text>`);
   }
   for (const n of b.nodes.filter((x) => isCard(x) && x.type !== "group")) {
     const c = col(n.color, border);
-    out.push(`<rect x="${n.x}" y="${n.y}" width="${n.width}" height="${n.height}" rx="10" fill="${card}" stroke="${c}" stroke-width="${n.color ? 2 : 1}"/>`);
+    out.push(`<rect x="${n.x}" y="${n.y}" width="${n.width}" height="${n.height}" rx="10" ${fillA(card)} ${strokeA(c)} stroke-width="${n.color ? 2 : 1}"/>`);
     const label = n.type === "file" ? noteTitle(n.file ?? "") : n.type === "link" ? n.url ?? "" : n.text ?? "";
     const lines = wrap(label, n.width - 24, 14).slice(0, Math.max(1, Math.floor((n.height - 16) / 20)));
-    lines.forEach((l, i) => out.push(`<text x="${n.x + 12}" y="${n.y + 26 + i * 20}" font-size="14" fill="${text}"${n.type === "file" && i === 0 ? ' font-weight="600"' : ""}>${esc(l)}</text>`));
+    lines.forEach((l, i) => out.push(`<text x="${n.x + 12}" y="${n.y + 26 + i * 20}" font-size="14" ${fillA(text)}${n.type === "file" && i === 0 ? ' font-weight="600"' : ""}>${esc(l)}</text>`));
   }
   for (const n of b.nodes.filter((x) => !isCard(x))) {
-    const c = col(n.color, ink), w = n.stroke ?? 2, fill = n.fill ? `fill="${c}" fill-opacity="0.16"` : `fill="none"`;
-    if (n.type === "pen") out.push(`<path d="${penPath(n.points ?? [], n.x, n.y)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`);
-    else if (n.type === "rect") out.push(`<rect x="${n.x}" y="${n.y}" width="${n.width}" height="${n.height}" rx="8" ${fill} stroke="${c}" stroke-width="${w}"/>`);
-    else if (n.type === "ellipse") out.push(`<ellipse cx="${n.x + n.width / 2}" cy="${n.y + n.height / 2}" rx="${n.width / 2}" ry="${n.height / 2}" ${fill} stroke="${c}" stroke-width="${w}"/>`);
-    else if (n.type === "diamond") out.push(`<path d="M${n.x + n.width / 2},${n.y} L${n.x + n.width},${n.y + n.height / 2} L${n.x + n.width / 2},${n.y + n.height} L${n.x},${n.y + n.height / 2} Z" ${fill} stroke="${c}" stroke-width="${w}"/>`);
-    if (n.type === "label") (n.text ?? "").split("\n").forEach((l, i) => out.push(`<text x="${n.x + 4}" y="${n.y + (n.size ?? 20) * (1 + i * 1.25)}" font-size="${n.size ?? 20}" fill="${c}">${esc(l)}</text>`));
-    else if (n.text && n.type !== "pen") n.text.split("\n").forEach((l, i, all) => out.push(`<text x="${n.x + n.width / 2}" y="${n.y + n.height / 2 + (i - (all.length - 1) / 2) * 18 + 5}" font-size="14" text-anchor="middle" fill="${text}">${esc(l)}</text>`));
+    const c = col(n.color, ink), w = n.stroke ?? 2, fill = n.fill ? fillA(c, 0.16) : `fill="none"`;
+    if (n.type === "pen") out.push(`<path d="${penPath(n.points ?? [], n.x, n.y)}" fill="none" ${strokeA(c)} stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`);
+    else if (n.type === "rect") out.push(`<rect x="${n.x}" y="${n.y}" width="${n.width}" height="${n.height}" rx="8" ${fill} ${strokeA(c)} stroke-width="${w}"/>`);
+    else if (n.type === "ellipse") out.push(`<ellipse cx="${n.x + n.width / 2}" cy="${n.y + n.height / 2}" rx="${n.width / 2}" ry="${n.height / 2}" ${fill} ${strokeA(c)} stroke-width="${w}"/>`);
+    else if (n.type === "diamond") out.push(`<path d="M${n.x + n.width / 2},${n.y} L${n.x + n.width},${n.y + n.height / 2} L${n.x + n.width / 2},${n.y + n.height} L${n.x},${n.y + n.height / 2} Z" ${fill} ${strokeA(c)} stroke-width="${w}"/>`);
+    if (n.type === "label") (n.text ?? "").split("\n").forEach((l, i) => out.push(`<text x="${n.x + 4}" y="${n.y + (n.size ?? 20) * (1 + i * 1.25)}" font-size="${n.size ?? 20}" ${fillA(c)}>${esc(l)}</text>`));
+    else if (n.text && n.type !== "pen") n.text.split("\n").forEach((l, i, all) => out.push(`<text x="${n.x + n.width / 2}" y="${n.y + n.height / 2 + (i - (all.length - 1) / 2) * 18 + 5}" font-size="14" text-anchor="middle" ${fillA(text)}>${esc(l)}</text>`));
   }
   for (const e of b.edges) {
     const a = e.fromNode ? byId.get(e.fromNode) : undefined, z = e.toNode ? byId.get(e.toNode) : undefined;
     const pa = a ? center(a) : { x: e.x1 ?? 0, y: e.y1 ?? 0 }, pz = z ? center(z) : { x: e.x2 ?? 0, y: e.y2 ?? 0 };
     const f = a ? anchor(a, e.fromSide, pz) : pa, to = z ? anchor(z, e.toSide, f) : pz;
     const c = col(e.color, ink), w = e.stroke ?? 2;
-    out.push(`<path d="M${f.x},${f.y} L${to.x},${to.y}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`);
-    const head = (x: number, y: number, dir: number) => { const s = 8 + w * 2, a1 = dir + Math.PI * 0.82, a2 = dir - Math.PI * 0.82; return `<path d="M${x + Math.cos(a1) * s},${y + Math.sin(a1) * s} L${x},${y} L${x + Math.cos(a2) * s},${y + Math.sin(a2) * s}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`; };
+    out.push(`<path d="M${f.x},${f.y} L${to.x},${to.y}" ${strokeA(c)} stroke-width="${w}" fill="none" stroke-linecap="round"/>`);
+    const head = (x: number, y: number, dir: number) => { const s = 8 + w * 2, a1 = dir + Math.PI * 0.82, a2 = dir - Math.PI * 0.82; return `<path d="M${x + Math.cos(a1) * s},${y + Math.sin(a1) * s} L${x},${y} L${x + Math.cos(a2) * s},${y + Math.sin(a2) * s}" ${strokeA(c)} stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`; };
     if (e.toEnd !== "none") out.push(head(to.x, to.y, Math.atan2(to.y - f.y, to.x - f.x)));
     if (e.fromEnd === "arrow") out.push(head(f.x, f.y, Math.atan2(f.y - to.y, f.x - to.x)));
-    if (e.label) out.push(`<text x="${(f.x + to.x) / 2}" y="${(f.y + to.y) / 2 - 6}" font-size="13" text-anchor="middle" fill="${text}">${esc(e.label)}</text>`);
+    if (e.label) out.push(`<text x="${(f.x + to.x) / 2}" y="${(f.y + to.y) / 2 - 6}" font-size="13" text-anchor="middle" ${fillA(text)}>${esc(e.label)}</text>`);
   }
   out.push("</svg>");
   return out.join("");
