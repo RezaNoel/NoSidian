@@ -330,3 +330,4 @@ pt-BR:media-movies
 de:entry-icons-info
 es:tpl-no
 it:tpl-no
+fr:daily-part-date
