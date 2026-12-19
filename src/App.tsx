@@ -26,6 +26,7 @@ import { installHomeWidgets } from "./state/homeWidgets";
 import "./state/mediaSync";
 import { Dialogs } from "./components/Dialogs";
 import { TemplateDialog } from "./components/TemplateDialog";
+import { PropIconDialog } from "./components/Properties";
 import { installTemplates } from "./state/templates";
 import { Modal } from "./components/Modal";
 import { Onboarding } from "./components/Onboarding";
@@ -189,6 +190,7 @@ export function App() {
       <Lightbox />
       <Dialogs />
       <TemplateDialog />
+      <PropIconDialog />
       <ContextMenu />
       <div class="toasts" aria-hidden="true">
         <For each={toasts()}>{(x) => <div class="toast glass-modal" classList={{ error: x.error }}>{x.text}</div>}</For>

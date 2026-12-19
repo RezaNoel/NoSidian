@@ -47,6 +47,15 @@ function AskForm(props: { req: TemplateAsk }) {
                   <Match when={f.kind === "date"}>
                     <DatePicker id={id} value={answers[f.question]} clearable onChange={(v) => setAnswers(f.question, v)} />
                   </Match>
+                  <Match when={f.kind === "time"}>
+                    <input id={id} class="input" type="time" dir="ltr" value={answers[f.question]} onInput={(e) => setAnswers(f.question, e.currentTarget.value)} data-autofocus={first() || undefined} />
+                  </Match>
+                  <Match when={f.kind === "check"}>
+                    <label class="toggle tpl-check">
+                      <span class="toggle-text"><span>{answers[f.question] === "true" ? t("tpl-yes") : t("tpl-no")}</span></span>
+                      <input id={id} type="checkbox" role="switch" checked={answers[f.question] === "true"} onChange={(e) => setAnswers(f.question, e.currentTarget.checked ? "true" : "false")} />
+                    </label>
+                  </Match>
                   <Match when={f.kind === "choice"}>
                     <select id={id} class="select" value={answers[f.question]} onChange={(e) => setAnswers(f.question, e.currentTarget.value)}>
                       <For each={f.options}>{(o) => <option value={o}>{o}</option>}</For>

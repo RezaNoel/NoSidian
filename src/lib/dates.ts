@@ -171,13 +171,14 @@ export const sameDay = (a: Date, b: Date) =>
 
 const pad = (n: number, w = 2) => String(n).padStart(w, "0");
 
-/** Format a date with YYYY, YY, MM, M, DD, D tokens; anything else is literal. */
 /** Extra facts some daily-note name formats use. */
 export interface DailyNameContext {
   /** Language for weekday and month names (default English). */
   lang?: string;
-  /** Birthday "YYYY-MM-DD", for the day-of-life number. */
+  /** Birthday "YYYY-MM-DD", for the day-of-life number and the age. */
   birthday?: string;
+  /** Write the numbers with Persian digits (۱۴۰۵) instead of 1405. */
+  persianDigits?: boolean;
 }
 
 const DAY_MS = 86_400_000;
@@ -192,6 +193,22 @@ export function isoWeek(date: Date): number {
   return Math.ceil(((d.getTime() - start) / DAY_MS + 1) / 7);
 }
 
+/** The year an ISO week belongs to (the year of its Thursday): 2027-01-01 is in week 53 of 2026. */
+export function isoWeekYear(date: Date): number {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+  return d.getUTCFullYear();
+}
+
+/** Whole years since the birthday; null without one. */
+export function ageOn(date: Date, birthday?: string): number | null {
+  const m = birthday?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  let age = date.getFullYear() - +m[1];
+  if (date.getMonth() + 1 < +m[2] || (date.getMonth() + 1 === +m[2] && date.getDate() < +m[3])) age--;
+  return age >= 0 ? age : null;
+}
+
 /** Days since the birthday, counting the birthday itself as day 1; null without one. */
 export function dayOfLife(date: Date, birthday?: string): number | null {
   const m = birthday?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -200,33 +217,95 @@ export function dayOfLife(date: Date, birthday?: string): number | null {
   return n > 0 ? n : null;
 }
 
+/** Every token a daily-note name pattern understands, longest first so "MMMM" wins over "MM". */
+export const DAILY_TOKENS = [
+  "jYYYY", "jYY", "jMMMM", "jMMM", "jMM", "jM", "jDDDD", "jDD", "jD", "jWW", "jW",
+  "GGGG", "YYYY", "YY", "MMMM", "MMM", "MM", "M", "dddd", "ddd", "DDDD", "DD", "D", "WW", "W", "Q", "LIFE", "AGE",
+] as const;
+const TOKEN_RE = new RegExp(`\\[([^\\]]*)\\]|${DAILY_TOKENS.join("|")}`, "g");
+const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
+
 /**
  * Daily note name from a pattern. Tokens: YYYY YY MM M DD D (Gregorian),
- * jYYYY jMM jM jDD jD (Persian solar calendar), dddd ddd (weekday), MMMM MMM
- * (month name), WW W (ISO week), DDDD (day of the year), LIFE (day of life,
- * needs the birthday). Text in [brackets] is kept as it is.
+ * jYYYY jYY jMM jM jDD jD (Persian solar calendar), jMMMM jMMM (Persian month
+ * name), jDDDD (day of the Persian year), jWW jW (week of the Persian year,
+ * from Saturday), dddd ddd (weekday), MMMM MMM (month name), WW W (ISO week)
+ * with GGGG (the ISO week's year), Q (quarter), DDDD (day of the year), LIFE
+ * (day of life) and AGE (age in years), both needing the birthday. Text in
+ * [brackets] is kept as it is. Slashes and other characters a file name can't
+ * hold become dashes; see dailyNamePath for patterns that make folders.
  */
 export function formatDailyName(date: Date, pattern: string, ctx: DailyNameContext = {}): string {
   const y = date.getFullYear();
   const mo = date.getMonth() + 1;
   const d = date.getDate();
   const lang = ctx.lang || "en";
-  const name = (opts: Intl.DateTimeFormatOptions) => { try { return new Intl.DateTimeFormat(lang, opts).format(date); } catch { return new Intl.DateTimeFormat("en", opts).format(date); } };
+  const fmt = (opts: Intl.DateTimeFormatOptions, cal: "gregory" | "persian" = "gregory") => {
+    // Name the calendar: some languages (fa) would otherwise give Persian month names for MMMM.
+    try { return new Intl.DateTimeFormat(`${lang}-u-ca-${cal}`, opts).format(date); } catch { return new Intl.DateTimeFormat(`en-u-ca-${cal}`, opts).format(date); }
+  };
   const j = toJalali(y, mo, d);
   const doy = utcDay(y, mo, d) - utcDay(y, 1, 1) + 1;
+  const jStart = fromJalali(j.jy, 1, 1);
+  const jdoy = utcDay(y, mo, d) - utcDay(jStart.gy, jStart.gm, jStart.gd) + 1;
+  // Persian weeks start on Saturday; week 1 holds 1 Farvardin.
+  const jLead = (new Date(jStart.gy, jStart.gm - 1, jStart.gd).getDay() + 1) % 7;
+  const jWeek = Math.floor((jdoy - 1 + jLead) / 7) + 1;
   const life = dayOfLife(date, ctx.birthday);
+  const age = ageOn(date, ctx.birthday);
   const tokens: Record<string, () => string> = {
-    jYYYY: () => String(j.jy), jMM: () => pad(j.jm), jM: () => String(j.jm), jDD: () => pad(j.jd), jD: () => String(j.jd),
-    YYYY: () => String(y), YY: () => pad(y % 100),
-    MMMM: () => name({ month: "long" }), MMM: () => name({ month: "short" }), MM: () => pad(mo), M: () => String(mo),
-    dddd: () => name({ weekday: "long" }), ddd: () => name({ weekday: "short" }),
+    jYYYY: () => String(j.jy), jYY: () => pad(j.jy % 100), jMMMM: () => fmt({ month: "long" }, "persian"), jMMM: () => fmt({ month: "short" }, "persian"),
+    jMM: () => pad(j.jm), jM: () => String(j.jm), jDDDD: () => String(jdoy), jDD: () => pad(j.jd), jD: () => String(j.jd), jWW: () => pad(jWeek), jW: () => String(jWeek),
+    GGGG: () => String(isoWeekYear(date)), YYYY: () => String(y), YY: () => pad(y % 100),
+    MMMM: () => fmt({ month: "long" }), MMM: () => fmt({ month: "short" }), MM: () => pad(mo), M: () => String(mo),
+    dddd: () => fmt({ weekday: "long" }), ddd: () => fmt({ weekday: "short" }),
     DDDD: () => String(doy), DD: () => pad(d), D: () => String(d),
-    WW: () => pad(isoWeek(date)), W: () => String(isoWeek(date)),
-    LIFE: () => (life === null ? "" : String(life)),
+    WW: () => pad(isoWeek(date)), W: () => String(isoWeek(date)), Q: () => String(Math.ceil(mo / 3)),
+    LIFE: () => (life === null ? "" : String(life)), AGE: () => (age === null ? "" : String(age)),
   };
-  const out = (pattern || "YYYY-MM-DD").replace(/\[([^\]]*)\]|jYYYY|jMM|jM|jDD|jD|YYYY|YY|MMMM|MMM|MM|M|dddd|ddd|DDDD|DD|D|WW|W|LIFE/g, (tok, lit?: string) => (lit !== undefined ? lit : tokens[tok]()));
+  let emptied = false;
+  let out = (pattern || "YYYY-MM-DD").replace(TOKEN_RE, (tok, lit?: string) => {
+    if (lit !== undefined) return lit;
+    const v = tokens[tok]();
+    if (!v) emptied = true;
+    return v;
+  });
+  if (ctx.persianDigits) out = out.replace(/[0-9]/g, (c) => FA_DIGITS[+c]);
   // Never let a format produce path separators or reserved characters.
-  return out.replace(/[\\/:*?"<>|]/g, "-").replace(/\s+/g, " ").trim() || `${y}-${pad(mo)}-${pad(d)}`;
+  out = out.replace(/[\\/:*?"<>|]/g, "-").replace(/\s+/g, " ").trim();
+  // Separators left dangling by an empty part (LIFE without a birthday) are dropped.
+  if (emptied) out = out.replace(/^[\s\-_.,·]+|[\s\-_.,·]+$/g, "");
+  return out || `${y}-${pad(mo)}-${pad(d)}`;
+}
+
+/**
+ * Daily note path inside the daily folder. With `folders`, each slash in the
+ * pattern starts a folder ("YYYY/MM/YYYY-MM-DD" puts the note in 2026/12);
+ * without it the whole pattern is one file name. Brackets may hold slashes.
+ */
+export function dailyNamePath(date: Date, pattern: string, ctx: DailyNameContext = {}, folders = false): string {
+  if (!folders) return formatDailyName(date, pattern, ctx);
+  const parts: string[] = [];
+  let cur = "", inLit = false;
+  for (const ch of pattern || "YYYY-MM-DD") {
+    if (ch === "[") inLit = true;
+    else if (ch === "]") inLit = false;
+    if (ch === "/" && !inLit) { parts.push(cur); cur = ""; } else cur += ch;
+  }
+  parts.push(cur);
+  const names = parts.map((p) => p.trim()).filter(Boolean).map((p) => formatDailyName(date, p, ctx));
+  return names.length ? names.join("/") : formatDailyName(date, "", ctx);
+}
+
+/** True when the pattern gives two days of the next two years the same name. */
+export function dailyNamesRepeat(pattern: string, ctx: DailyNameContext = {}, folders = false, from = new Date()): boolean {
+  const seen = new Set<string>();
+  for (let i = 0; i < 731; i++) {
+    const name = dailyNamePath(new Date(from.getFullYear(), from.getMonth(), from.getDate() + i), pattern, ctx, folders);
+    if (seen.has(name)) return true;
+    seen.add(name);
+  }
+  return false;
 }
 
 /** Ready-made daily note name formats for Settings. */
@@ -234,10 +313,13 @@ export const DAILY_FORMATS = [
   "YYYY-MM-DD",
   "YYYY-MM-DD dddd",
   "dddd, D MMMM YYYY",
+  "D MMMM YYYY",
   "YYYY-MM-DD [·] LIFE",
-  "YYYY-[W]WW-ddd",
+  "GGGG-[W]WW-ddd",
   "jYYYY-jMM-jDD",
   "jYYYY-jMM-jDD dddd",
+  "dddd jD jMMMM jYYYY",
+  "YYYY-MM-DD [(]jYYYY-jMM-jDD[)]",
 ] as const;
 
 export function isoDate(date: Date): string {

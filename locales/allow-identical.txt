@@ -327,3 +327,6 @@ pt-BR:srs-tags
 pt-BR:srs-tags-count
 it:media-movies
 pt-BR:media-movies
+de:entry-icons-info
+es:tpl-no
+it:tpl-no

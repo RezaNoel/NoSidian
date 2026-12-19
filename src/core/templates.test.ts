@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fileNameFrom, fillTemplate, inFolder, nearestFolderSetting, parseField, parseRules, templateFields } from "./templates";
+import { fileNameFrom, fillTemplate, formatTime, shiftDate, takeCursor, inFolder, nearestFolderSetting, parseField, parseRules, templateFields } from "./templates";
 
 describe("templates", () => {
   it("reads questions with kinds, choices and ready answers", () => {
@@ -42,4 +42,25 @@ describe("templates", () => {
     expect(parseRules("not json")).toEqual({});
     expect(parseRules(JSON.stringify({ "T/a.md": { folders: ["A", 3], target: "B" } }))).toEqual({ "T/a.md": { folders: ["A"], target: "B", name: "" } });
   });
+
+  it("fills the newer placeholders", () => {
+    const date = new Date(2026, 11, 19);
+    const now = new Date(2026, 11, 19, 15, 4, 9);
+    const ctx = { title: "T", date, now, vault: "Notes", clipboard: "copied", dailyName: (d: Date) => `day ${d.getDate()}` };
+    expect(fillTemplate("{{date+7}} {{date-1w}} {{date+1m:YYYY-MM}} {{date-1y:YYYY}}", ctx)).toBe("2026-12-26 2026-12-12 2027-01 2025");
+    expect(fillTemplate("[[{{yesterday}}]] [[{{tomorrow}}]] {{yesterday:jDD}}", ctx)).toBe("[[day 18]] [[day 20]] 27");
+    expect(fillTemplate("{{time}} {{time:hh:mm A}} {{id}}", ctx)).toBe("15:04 03:04 PM 20261219150409");
+    expect(fillTemplate("{{vault}} {{clipboard}}", ctx)).toBe("Notes copied");
+    expect(shiftDate(new Date(2026, 0, 31), 1, "m").getDate()).toBe(28);
+    expect(formatTime(now, "H[h]mm")).toBe("15h04");
+  });
+
+  it("finds the cursor and reads the newer kinds", () => {
+    expect(takeCursor("a {{cursor}} b {{cursor}}")).toEqual({ text: "a  b ", at: 2 });
+    expect(takeCursor("none")).toEqual({ text: "none", at: -1 });
+    expect(parseField("Done | yes/no")).toMatchObject({ kind: "check", initial: "false" });
+    expect(parseField("Done | check | yes")).toMatchObject({ kind: "check", initial: "true" });
+    expect(parseField("At | time")).toMatchObject({ kind: "time" });
+  });
 });
+

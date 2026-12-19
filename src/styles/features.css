@@ -2725,19 +2725,92 @@ html:not([data-desktop]) .mus-keys { display: none; }
 .tpl-ask .tpl-field { display: flex; flex-direction: column; gap: 6px; min-inline-size: 0; }
 .tpl-ask .tpl-field > label, .tpl-ask .tpl-field > span { font-size: 0.9em; color: var(--text-secondary, var(--text-muted)); }
 .tpl-ask .tpl-field .input, .tpl-ask .tpl-field .select { inline-size: 100%; }
+/* Settings › Templates. Every block sizes to its own width (container
+   queries), so the same layout works in the desktop window and on a phone,
+   and long names end in "…" instead of pushing the page sideways. */
+.tpl-manager, .tpl-defaults-block, .tpl-syn, .daily-format { container-type: inline-size; min-inline-size: 0; }
+.tpl-list, .tpl-defaults { grid-template-columns: minmax(0, 1fr); }
+.tpl-list .tpl-item { min-inline-size: 0; }
 .tpl-list .tpl-item + .tpl-item { border-block-start: 1px solid var(--border); }
-.tpl-list .snippet-name { display: flex; flex-direction: column; gap: 2px; }
-.tpl-summary { font-size: 0.8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tpl-options { padding: 4px 12px 12px; background: rgb(var(--l2, 0 0 0) / 0.25); }
-.tpl-folders { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; min-inline-size: 0; }
-.tpl-folders .chip { display: inline-flex; align-items: center; gap: 5px; max-inline-size: 100%; }
+.tpl-list .snippet-item { gap: 8px; }
+.tpl-list .snippet-item > .icon-btn { flex: none; }
+.tpl-name { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
+.tpl-title, .tpl-summary { display: block; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tpl-summary { font-size: 0.8em; }
+.tpl-options { display: grid; gap: 4px; padding: 6px 12px 12px; background: rgb(var(--l2, 0 0 0) / 0.25); border-block-start: 1px solid var(--border); min-inline-size: 0; }
+.tpl-opt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding-block: 8px; min-inline-size: 0; }
+.tpl-opt + .tpl-opt { border-block-start: 1px dashed var(--border); }
+.tpl-opt-control { display: flex; align-items: center; gap: 6px; min-inline-size: 0; }
+.tpl-opt-control > .input, .tpl-opt-control > .select { inline-size: 100%; min-inline-size: 0; }
+.tpl-opt .field-error { margin: 0; }
+@container (min-width: 560px) {
+  .tpl-opt { grid-template-columns: minmax(0, 15em) minmax(0, 1fr); column-gap: 16px; align-items: center; }
+  .tpl-opt .field-error { grid-column: 2; }
+}
+.tpl-folders { flex-wrap: wrap; justify-content: flex-start; }
+.tpl-folders .chip { display: inline-flex; align-items: center; gap: 5px; max-inline-size: 100%; min-inline-size: 0; padding-inline-end: 4px; }
 .tpl-folders .chip > svg { inline-size: 14px; block-size: 14px; flex: none; }
-.tpl-folders .chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tpl-syntax { display: grid; gap: 8px; margin: 0; }
-.tpl-syntax > div { display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr); gap: 12px; align-items: baseline; }
-.tpl-syntax dt code { font-family: var(--font-mono); font-size: 0.85em; overflow-wrap: anywhere; }
-.tpl-syntax dd { margin: 0; color: var(--text-muted); font-size: 0.9em; }
-@media (max-width: 767px) { .tpl-syntax > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+.tpl-folders .chip > span { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tpl-folders .chip-x { flex: none; }
+
+/* Folder default templates: folder, then the template as a picker button. */
+.tpl-default { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 15em) auto; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; min-inline-size: 0; }
+.tpl-default + .tpl-default { border-block-start: 1px solid var(--border); }
+.tpl-default:hover { background: var(--hover); }
+.tpl-default-folder { display: flex; align-items: center; gap: 8px; min-inline-size: 0; }
+.tpl-default-folder > svg { inline-size: 16px; block-size: 16px; flex: none; color: var(--text-muted); }
+.tpl-default-names { display: flex; flex-direction: column; min-inline-size: 0; }
+.tpl-default-leaf, .tpl-default-parent { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tpl-default-parent { font-size: 0.78em; }
+.tpl-default-pick { display: flex; align-items: center; gap: 6px; min-inline-size: 0; inline-size: 100%; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: rgb(var(--l1, 0 0 0) / 0.4); color: var(--text-primary); font: inherit; font-size: 0.88em; cursor: pointer; text-align: start; }
+.tpl-default-pick:hover { border-color: var(--accent-border); }
+.tpl-default-pick > svg { inline-size: 14px; block-size: 14px; flex: none; color: var(--text-muted); }
+.tpl-default-pick > span { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 440px) {
+  .tpl-default { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
+  .tpl-default-pick { grid-column: 1; grid-row: 2; }
+  .tpl-default > .icon-btn { grid-column: 2; grid-row: 1 / span 2; }
+}
+
+/* What a template can hold: groups of copyable placeholders with today's values. */
+.tpl-syn-groups { display: grid; gap: 12px; }
+.tpl-syn-group { border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; min-inline-size: 0; }
+.tpl-syn-title { display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 12px; font-size: 0.86em; font-weight: 600; color: var(--text-secondary, var(--text-primary)); background: rgb(var(--l2, 0 0 0) / 0.35); border-block-end: 1px solid var(--border); }
+.tpl-syn-title > svg { inline-size: 15px; block-size: 15px; color: var(--accent); }
+.tpl-syn-list { list-style: none; margin: 0; padding: 0; }
+.tpl-syn-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 9px 12px; min-inline-size: 0; }
+.tpl-syn-row + .tpl-syn-row { border-block-start: 1px solid var(--border); }
+.tpl-syn-code { justify-self: start; display: inline-flex; align-items: center; gap: 8px; max-inline-size: 100%; min-inline-size: 0; padding: 3px 6px 3px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: rgb(var(--l1, 0 0 0) / 0.45); color: var(--text-primary); cursor: pointer; font: inherit; }
+.tpl-syn-code:hover { border-color: var(--accent-border); }
+.tpl-syn-code code { font-family: var(--font-mono); font-size: 0.82em; overflow-wrap: anywhere; text-align: start; }
+.tpl-syn-copy { display: grid; place-items: center; flex: none; color: var(--text-muted); }
+.tpl-syn-copy svg { inline-size: 13px; block-size: 13px; }
+.tpl-syn-code:hover .tpl-syn-copy { color: var(--accent); }
+.tpl-syn-text { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; font-size: 0.88em; color: var(--text-muted); }
+.tpl-syn-text > span:first-child { color: var(--text-secondary, var(--text-primary)); }
+.tpl-syn-example { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92em; }
+@container (min-width: 600px) {
+  .tpl-syn-row { grid-template-columns: minmax(0, 17em) minmax(0, 1fr); column-gap: 16px; align-items: center; }
+}
+
+/* Daily note name builder */
+.daily-builder { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: rgb(var(--l2, 0 0 0) / 0.25); min-inline-size: 0; }
+.daily-pattern { inline-size: 100%; font-family: var(--font-mono); }
+.daily-parts { display: grid; gap: 8px; }
+.daily-part-group { display: grid; gap: 4px; min-inline-size: 0; }
+.daily-part-title { font-size: 0.76em; font-weight: 600; color: var(--text-muted); }
+.daily-part-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.daily-part { display: inline-flex; align-items: baseline; gap: 6px; max-inline-size: 100%; min-inline-size: 0; padding: 3px 8px; border: 1px solid var(--border); border-radius: 999px; background: rgb(var(--l1, 0 0 0) / 0.4); color: var(--text-primary); font: inherit; font-size: 0.82em; cursor: pointer; }
+.daily-part:hover { border-color: var(--accent-border); background: var(--accent-soft); }
+.daily-part code { font-family: var(--font-mono); font-size: 0.95em; color: var(--accent); }
+.daily-part-value { color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.daily-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.86em; min-inline-size: 0; }
+.daily-preview-title { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); }
+.daily-preview-title svg { inline-size: 14px; block-size: 14px; }
+.daily-preview-name { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; border-radius: var(--radius-sm); background: rgb(var(--l2, 0 0 0) / 0.45); font-family: var(--font-mono); font-size: 0.92em; }
+.field-warn { display: flex; align-items: flex-start; gap: 6px; margin: 0; font-size: 0.85em; color: var(--warning, #e9a23b); }
+.field-warn svg { inline-size: 15px; block-size: 15px; flex: none; margin-block-start: 2px; }
+.tpl-check { padding: 6px 0; }
 /* Flashcards: quick filters (language, level, tags), pinned decks, drag to reorder. */
 .srs-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-block-end: 10px; }
 .srs-filters .chip-row { align-items: center; }
@@ -2766,3 +2839,18 @@ html:not([data-desktop]) .mus-keys { display: none; }
   .srs-filter-end { margin-inline-start: 0; }
   .card-row .srs-meta.lang { display: none; }
 }
+
+/* Property icons: the type's icon, or one chosen for the property name. */
+.prop-glyph { display: grid; place-items: center; }
+.prop-glyph svg { inline-size: 14px; block-size: 14px; }
+.tpl-opt .set-label { align-self: start; }
+@container (min-width: 560px) { .tpl-opt .set-label { padding-block-start: 4px; } }
+.tpl-opt .kbd-btn { font-family: var(--font-ui); }
+/* Narrow: the template's name gets its own line and the buttons sit under it. */
+@container (max-width: 440px) {
+  .tpl-list .snippet-item { flex-wrap: wrap; row-gap: 4px; }
+  .tpl-list .tpl-name { flex: 1 1 calc(100% - 44px); }
+  .tpl-list .snippet-item > .icon-btn:first-of-type { margin-inline-start: auto; }
+}
+.tpl-syn-row { padding-block: 8px; }
+@container (min-width: 600px) { .tpl-syn-row { grid-template-columns: minmax(0, 14em) minmax(0, 1fr); } }

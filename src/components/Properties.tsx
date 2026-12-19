@@ -1,9 +1,11 @@
 import { backend } from "../backend";
 // YAML front matter as an editable properties table above the note. Each
 // property has a type (text, number, checkbox, date, list, tags, link, URL,
-// image), picked from the icon beside its name and remembered per vault.
-import { For, Match, Show, Switch, createMemo, createResource, createSignal, type JSX } from "solid-js";
-import { Calendar, CheckSquare, ChevronDown, ChevronRight, FileSymlink, Files, Globe, Hash, Image as ImageIcon, List, Plus, Sigma, Tags, Type, X } from "lucide-solid";
+// image), picked from the icon beside its name and remembered per vault. The
+// same menu gives a property name its own icon and colour.
+import { For, Match, Show, Switch, createMemo, createResource, createRoot, createSignal, type JSX } from "solid-js";
+import { Dynamic } from "solid-js/web";
+import { Calendar, CheckSquare, ChevronDown, ChevronRight, FileSymlink, Files, Globe, Hash, Image as ImageIcon, List, Palette, Plus, RotateCcw, Sigma, Tags, Type, X } from "lucide-solid";
 import { t } from "../i18n";
 import { blobUrl } from "../lib/attachments";
 import { parseProps, withProps, type Prop } from "../lib/frontmatter";
@@ -12,6 +14,8 @@ import { vaultDoc } from "../state/persist";
 import { attachFolder, copyDroppedFiles } from "../state/dropFiles";
 import { contents, markdownPaths, openNote, setContent } from "../state/vault";
 import { openMenu } from "./ContextMenu";
+import { ColorRow, ENTRY_ICONS, IconPicker } from "./EntryStyle";
+import { Modal } from "./Modal";
 
 export type PropType = "text" | "number" | "checkbox" | "date" | "list" | "tags" | "link" | "links" | "url" | "image";
 const TYPES: PropType[] = ["text", "number", "checkbox", "date", "list", "tags", "link", "links", "url", "image"];
@@ -26,6 +30,71 @@ const NEW_KEY: Record<PropType, string> = {
 
 /** Property types chosen by the person, by property name, for the whole vault. */
 const propTypes = vaultDoc<Record<string, PropType>>("prop-types", () => ({}));
+
+/** Icon and colour chosen for a property name, for the whole vault; without one the type's icon shows. */
+type PropLook = { icon?: string; color?: string };
+const propLooks = vaultDoc<Record<string, PropLook>>("prop-icons", () => ({}));
+
+function setLook(key: string, patch: { icon?: string | null; color?: string | null }) {
+  propLooks.update((m) => {
+    const cur: PropLook = { ...(m[key] ?? {}) };
+    if (patch.icon !== undefined) { if (patch.icon) cur.icon = patch.icon; else delete cur.icon; }
+    if (patch.color !== undefined) { if (patch.color) cur.color = patch.color; else delete cur.color; }
+    if (!cur.icon && !cur.color) delete m[key];
+    else m[key] = cur;
+  });
+}
+
+/** The icon a property shows: the one chosen for its name, else its type's icon. */
+function PropIcon(props: { p: Prop }) {
+  const look = () => propLooks.state[props.p.key];
+  const custom = () => (look()?.icon ? ENTRY_ICONS[look()!.icon!] : undefined);
+  return (
+    <span class="prop-glyph" style={{ color: look()?.color }}>
+      <Show when={custom()} fallback={ICON[typeOf(props.p)]()}>{(I) => <Dynamic component={I()} />}</Show>
+    </span>
+  );
+}
+
+const lookDlg = createRoot(() => createSignal<{ key: string; type: PropType } | null>(null));
+
+/** Pick an icon and colour for every property with this name. */
+export function PropIconDialog() {
+  return (
+    <Show when={lookDlg[0]()}>
+      {(at) => {
+        const look = () => propLooks.state[at().key] ?? {};
+        const preview = () => (look().icon ? ENTRY_ICONS[look().icon!] : undefined);
+        return (
+          <Modal title={t("props-icon-title")} onClose={() => lookDlg[1](null)}>
+            <div class="entry-style">
+              <div class="entry-preview" aria-hidden="true">
+                <span class="entry-preview-row">
+                  <span class="entry-preview-icon" style={{ color: look().color ?? "var(--text-muted)" }}>
+                    <Show when={preview()} fallback={ICON[at().type]()}>{(I) => <Dynamic component={I()} />}</Show>
+                  </span>
+                  <span dir="auto">{at().key}</span>
+                </span>
+              </div>
+              <p class="hint">{t("props-icon-hint", { name: at().key })}</p>
+              <div class="entry-section">
+                <h3 class="section-title">{t("entry-style-color")}</h3>
+                <ColorRow value={look().color} onPick={(c) => setLook(at().key, { color: c })} />
+              </div>
+              <div class="entry-section">
+                <IconPicker value={look().icon} color={look().color} onPick={(id) => setLook(at().key, { icon: id })} />
+              </div>
+              <div class="dialog-actions">
+                <button class="btn" disabled={!look().icon && !look().color} onClick={() => setLook(at().key, { icon: null, color: null })}>{t("entry-style-reset")}</button>
+                <button class="btn primary" onClick={() => lookDlg[1](null)}>{t("action-done")}</button>
+              </div>
+            </div>
+          </Modal>
+        );
+      }}
+    </Show>
+  );
+}
 
 const IMG = /\.(png|jpe?g|gif|webp|svg|avif|bmp)$/i;
 const linkOf = (v: string) => v.replace(/^\[\[|\]\]$/g, "").split("|")[0].trim();
@@ -144,8 +213,14 @@ export function Properties(props: { path: string; readOnly?: boolean }) {
     } })), { anchorTop: r.top - 4 });
   };
   const typeMenu = (e: MouseEvent, i: number) => {
-    const cur = typeOf(list()[i]);
-    openMenu(e, TYPES.map((ty) => ({ label: t(`prop-type-${ty}`), icon: ICON[ty](), mark: ty === cur, run: () => setType(i, ty) })));
+    const p = list()[i];
+    const cur = typeOf(p);
+    const custom = !!propLooks.state[p.key];
+    openMenu(e, [
+      ...TYPES.map((ty) => ({ label: t(`prop-type-${ty}`), icon: ICON[ty](), mark: ty === cur, run: () => setType(i, ty) })),
+      { label: t("props-icon-change"), icon: <Palette />, sep: true, run: () => lookDlg[1]({ key: p.key, type: cur }) },
+      ...(custom ? [{ label: t("props-icon-reset"), icon: <RotateCcw />, run: () => setLook(p.key, { icon: null, color: null }) }] : []),
+    ]);
   };
 
   const editor = (p: Prop, i: number) => {
@@ -218,14 +293,16 @@ export function Properties(props: { path: string; readOnly?: boolean }) {
             <For each={list()}>
               {(p, i) => (
                 <div class="prop-row" role="listitem">
-                  <Show when={!props.readOnly} fallback={<span class="prop-icon" aria-hidden="true">{ICON[typeOf(p)]()}</span>}>
-                    <button class="prop-icon prop-type-btn" title={t("props-type", { type: t(`prop-type-${typeOf(p)}`) })} aria-label={t("props-type", { type: t(`prop-type-${typeOf(p)}`) })} onClick={(e) => typeMenu(e, i())}>{ICON[typeOf(p)]()}</button>
+                  <Show when={!props.readOnly} fallback={<span class="prop-icon" aria-hidden="true"><PropIcon p={p} /></span>}>
+                    <button class="prop-icon prop-type-btn" title={t("props-type", { type: t(`prop-type-${typeOf(p)}`) })} aria-label={t("props-type", { type: t(`prop-type-${typeOf(p)}`) })} onClick={(e) => typeMenu(e, i())}><PropIcon p={p} /></button>
                   </Show>
                   <Show when={!props.readOnly} fallback={<span class="prop-key">{p.key}</span>}>
                     <input class="prop-key input" value={p.key} aria-label={t("props-key")} dir="auto" onChange={(e) => {
                       const next = e.currentTarget.value.trim();
                       const was = propTypes.state[p.key];
                       if (was && next && !propTypes.state[next]) propTypes.update((m) => { m[next] = was; });
+                      const look = propLooks.state[p.key];
+                      if (look && next && !propLooks.state[next]) propLooks.update((m) => { m[next] = { ...look }; });
                       update(i(), { key: next });
                     }} />
                   </Show>

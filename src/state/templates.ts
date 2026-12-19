@@ -6,8 +6,8 @@ import { backend } from "../backend";
 import { t, tPlain } from "../i18n";
 import { noteTitle } from "../lib/markdown";
 import {
-  emptyRule, fileNameFrom, fillTemplate, inFolder, nearestFolderSetting, parseRules, templateFields,
-  type TemplateField, type TemplateRule,
+  emptyRule, fileNameFrom, fillTemplate, inFolder, nearestFolderSetting, parseRules, takeCursor, templateFields, usesClipboard,
+  type FillContext, type TemplateField, type TemplateRule,
 } from "../core/templates";
 import { setDynamicCommands, keyFor, setKey } from "./commands";
 import { pref, setPref } from "./prefs";
@@ -15,10 +15,25 @@ import { personal } from "./personal";
 import { settings } from "./settings";
 import { newNoteFolder } from "./pkm";
 import { isMobile, setDrawer, setOverlay, toast } from "./ui";
-import { activePath, contents, createFolder, createNote, onTrashed, tree } from "./vault";
+import { activePath, contents, createFolder, createNote, onTrashed, tree, vault } from "./vault";
 
 const folderOf = (path: string) => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
 const names = () => ({ lang: settings.language ?? "en", birthday: personal.state.birthday });
+
+/** What every fill gets besides the answers: names, daily note names, the vault and, when used, the clipboard. */
+async function fillExtras(...texts: string[]): Promise<Omit<FillContext, "title">> {
+  const { dailyName } = await import("./daily");
+  let clipboard = "";
+  if (usesClipboard(...texts)) clipboard = await navigator.clipboard?.readText().catch(() => "") ?? "";
+  return { names: names(), dailyName: (d) => dailyName(d).split("/").pop()!, vault: vault()?.meta.name ?? "", clipboard };
+}
+
+/** Open the note with the cursor where the template had {{cursor}}. */
+async function placeCursor(path: string | null, at: number): Promise<void> {
+  if (!path || at < 0) return;
+  const { revealOffset } = await import("../components/Editor");
+  revealOffset(path, at);
+}
 
 /** The templates folder without stray slashes ("" when unset). */
 export const templatesFolder = () => pref("templatesFolder").replace(/^\/+|\/+$/g, "");
@@ -103,12 +118,14 @@ export function askQuestions(template: string, folder: string, fields: TemplateF
 }
 
 /** Fill a template for a note whose name is already known (daily notes), asking its questions first. */
-export async function fillFromTemplate(template: string, title: string, folder: string, date: Date): Promise<string | null> {
+export async function fillFromTemplate(template: string, title: string, folder: string, date: Date): Promise<{ text: string; at: number } | null> {
   const src = await readTemplate(template);
   const r = await askQuestions(template, folder, templateFields(src), false);
   if (!r) return null;
-  return fillTemplate(src, { title, folder, date, answers: r.answers, names: names() });
+  return takeCursor(fillTemplate(src, { ...(await fillExtras(src)), title, folder, date, answers: r.answers }));
 }
+
+export { placeCursor };
 
 /**
  * Make a note from a template: ask its questions (and the name), fill them
@@ -124,12 +141,14 @@ export async function newFromTemplate(template: string, folder?: string): Promis
   const r = await askQuestions(template, where, fields, askName);
   if (!r) return null;
   const date = new Date();
-  const name = (askName ? r.name : fileNameFrom(rule.name, { folder: where, date, answers: r.answers, names: names() })).trim() || tPlain("untitled-note");
+  const extras = await fillExtras(rule.name, src);
+  const name = (askName ? r.name : fileNameFrom(rule.name, { ...extras, folder: where, date, answers: r.answers })).trim() || tPlain("untitled-note");
   const { freeName } = await import("./vault");
   const free = freeName(where || undefined, name.replace(/\.md$/i, ""), ".md");
-  const body = fillTemplate(src, { title: free, folder: where, date, answers: r.answers, names: names() });
-  const made = await createNote(free, where || undefined, body, true, true);
+  const body = takeCursor(fillTemplate(src, { ...extras, title: free, folder: where, date, answers: r.answers }));
+  const made = await createNote(free, where || undefined, body.text, true, true);
   if (made && isMobile()) setDrawer("none");
+  void placeCursor(made, body.at);
   return made;
 }
 
