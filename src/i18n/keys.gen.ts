@@ -424,6 +424,7 @@ export interface MessageArgs {
   "fmt-strike": undefined;
   "fmt-highlight": undefined;
   "fmt-code": undefined;
+  "fmt-footnote": undefined;
   "fmt-link": undefined;
   "fmt-wikilink": undefined;
   "fmt-h1": undefined;
@@ -3715,6 +3716,7 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "fmt-strike",
   "fmt-highlight",
   "fmt-code",
+  "fmt-footnote",
   "fmt-link",
   "fmt-wikilink",
   "fmt-h1",

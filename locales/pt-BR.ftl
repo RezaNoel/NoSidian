@@ -431,6 +431,7 @@ fmt-italic = Itálico
 fmt-strike = Tachado
 fmt-highlight = Destacar
 fmt-code = Código em linha
+fmt-footnote = Nota de rodapé
 fmt-link = Link externo
 fmt-wikilink = Link interno
 fmt-h1 = Título 1

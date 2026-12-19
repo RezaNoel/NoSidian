@@ -143,6 +143,7 @@ COMMANDS.push(
   fmt("highlight", "fmt-highlight", "Alt+H"),
   { id: "fmt-highlight-color", label: "hl-next", defaultKey: "Alt+Shift+H", scope: "editor", when: editorHasFocus, run: () => cycleHighlightColor() },
   fmt("code", "fmt-code", "Alt+C"),
+  fmt("footnote", "fmt-footnote", "Alt+F"),
   fmt("wikilink", "fmt-wikilink", "Alt+L"),
   fmt("h1", "fmt-h1", "Alt+1"),
   fmt("h2", "fmt-h2", "Alt+2"),

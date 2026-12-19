@@ -431,6 +431,7 @@ fmt-italic = इटैलिक
 fmt-strike = काट दें
 fmt-highlight = हाइलाइट करें
 fmt-code = इनलाइन कोड
+fmt-footnote = फ़ुटनोट
 fmt-link = लिंक
 fmt-wikilink = आंतरिक लिंक
 fmt-h1 = शीर्षक 1

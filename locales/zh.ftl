@@ -427,6 +427,7 @@ fmt-italic = 斜体
 fmt-strike = 删除线
 fmt-highlight = 高亮
 fmt-code = 行内代码
+fmt-footnote = 脚注
 fmt-link = 链接
 fmt-wikilink = 内部链接
 fmt-h1 = 一级标题

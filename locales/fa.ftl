@@ -431,6 +431,7 @@ fmt-italic = مورب
 fmt-strike = خط‌خورده
 fmt-highlight = برجسته‌سازی
 fmt-code = کد درون‌خطی
+fmt-footnote = پاورقی
 fmt-link = پیوند
 fmt-wikilink = پیوند داخلی
 fmt-h1 = عنوان ۱

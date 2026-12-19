@@ -427,6 +427,7 @@ fmt-italic = 기울임
 fmt-strike = 취소선
 fmt-highlight = 강조 표시
 fmt-code = 인라인 코드
+fmt-footnote = 각주
 fmt-link = 링크
 fmt-wikilink = 내부 링크
 fmt-h1 = 제목 1
