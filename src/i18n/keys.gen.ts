@@ -3289,6 +3289,124 @@ export interface MessageArgs {
   "tpl-syn-example": undefined;
   "tpl-syn-sample-title": undefined;
   "tpl-syn-sample-folder": undefined;
+  "cmd-srs-review-all": undefined;
+  "cmd-srs-cram-all": undefined;
+  "cmd-srs-review-note": undefined;
+  "cmd-srs-cram-note": undefined;
+  "cmd-srs-notes-queue": undefined;
+  "cmd-srs-next-note": undefined;
+  "cmd-srs-note-easy": undefined;
+  "cmd-srs-note-good": undefined;
+  "cmd-srs-note-hard": undefined;
+  "status-srs": { cards: string | number; notes: string | number };
+  "status-srs-title": undefined;
+  "srs-cram-note": undefined;
+  "srs-skip": undefined;
+  "srs-reset-progress": undefined;
+  "srs-edit-later": undefined;
+  "srs-edit-later-done": { tag: string | number };
+  "srs-edit-later-tag": undefined;
+  "srs-delete-card": undefined;
+  "srs-delete-card-body": undefined;
+  "srs-card-deleted": undefined;
+  "srs-tab-notes": undefined;
+  "srs-preset-obsidian-sr": undefined;
+  "srs-algo": undefined;
+  "srs-algo-title": undefined;
+  "srs-algo-preset": undefined;
+  "srs-algo-sm2": undefined;
+  "srs-algo-fsrs": undefined;
+  "srs-algo-osr": undefined;
+  "srs-algo-sm2-help": undefined;
+  "srs-algo-fsrs-help": undefined;
+  "srs-algo-osr-help": undefined;
+  "srs-retention": undefined;
+  "srs-retention-hint": undefined;
+  "srs-base-ease": undefined;
+  "srs-hard-factor": undefined;
+  "srs-easy-bonus": undefined;
+  "srs-max-interval": undefined;
+  "srs-new-per-day": undefined;
+  "srs-reviews-per-day": undefined;
+  "srs-zero-no-limit": undefined;
+  "srs-zero-off": undefined;
+  "srs-order": undefined;
+  "srs-order-due-first": undefined;
+  "srs-order-due-first-random": undefined;
+  "srs-order-new-first": undefined;
+  "srs-order-new-first-random": undefined;
+  "srs-order-random": undefined;
+  "srs-leech-after": undefined;
+  "srs-fuzz": undefined;
+  "srs-load-balance": undefined;
+  "srs-bury-siblings": undefined;
+  "srs-preset-reset": undefined;
+  "srs-habits-title": undefined;
+  "srs-day-start": undefined;
+  "srs-reminder": undefined;
+  "srs-reminder-off": undefined;
+  "srs-remind": undefined;
+  "srs-remind-count": { cards: string | number; notes: string | number };
+  "srs-show-context": undefined;
+  "srs-status-counts": undefined;
+  "srs-button-delay": undefined;
+  "srs-no-delay": undefined;
+  "srs-rating-label": { name: string | number };
+  "srs-notes-title": undefined;
+  "srs-notes-help": undefined;
+  "srs-notes-today": undefined;
+  "srs-notes-tomorrow": undefined;
+  "srs-notes-caught-up": undefined;
+  "srs-notes-summary": { due: string | number; fresh: string | number; total: string | number };
+  "srs-notes-next": undefined;
+  "srs-notes-empty": { tags: string | number };
+  "srs-notes-due": undefined;
+  "srs-notes-new": undefined;
+  "srs-notes-rated": { date: string | number };
+  "srs-notes-not-tagged": undefined;
+  "srs-notes-add-tag": { tag: string | number };
+  "srs-notes-next-on": { date: string | number };
+  "srs-notes-is-new": undefined;
+  "srs-notes-queue": undefined;
+  "srs-notes-tags": undefined;
+  "srs-notes-ignore-tags": undefined;
+  "srs-notes-ignore-folders": undefined;
+  "srs-notes-auto-next": undefined;
+  "srs-notes-random": undefined;
+  "srs-notes-max-days": undefined;
+  "srs-osr-title": undefined;
+  "srs-osr-help": undefined;
+  "srs-osr-found": undefined;
+  "srs-osr-found-body": undefined;
+  "srs-osr-import": undefined;
+  "srs-osr-pick": undefined;
+  "srs-osr-not-now": undefined;
+  "srs-osr-imported": { cards: string | number; history: string | number; notes: string | number };
+  "srs-osr-defaults": { cards: string | number; history: string | number };
+  "srs-osr-imported-on": { date: string | number };
+  "srs-osr-tags": undefined;
+  "srs-osr-ignore-tags": undefined;
+  "srs-osr-all-notes": undefined;
+  "srs-osr-all-notes-hint": undefined;
+  "srs-syntax": undefined;
+  "srs-syntax-nosidian": undefined;
+  "srs-syntax-obsidian": undefined;
+  "srs-syntax-obsidian-help": { tags: string | number };
+  "srs-sep-single": undefined;
+  "srs-sep-single-rev": undefined;
+  "srs-sep-multi": undefined;
+  "srs-sep-multi-rev": undefined;
+  "srs-sep-end": undefined;
+  "srs-sep-end-none": undefined;
+  "srs-cloze-highlight": undefined;
+  "srs-cloze-bold": undefined;
+  "srs-cloze-curly": undefined;
+  "srs-cloze-patterns": undefined;
+  "srs-cloze-patterns-help": undefined;
+  "srs-store-in-notes": undefined;
+  "srs-store-in-notes-hint": undefined;
+  "srs-sr-same-line": undefined;
+  "srs-sr-callouts": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -6581,5 +6699,123 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "tpl-syn-copied",
   "tpl-syn-example",
   "tpl-syn-sample-title",
-  "tpl-syn-sample-folder"
+  "tpl-syn-sample-folder",
+  "cmd-srs-review-all",
+  "cmd-srs-cram-all",
+  "cmd-srs-review-note",
+  "cmd-srs-cram-note",
+  "cmd-srs-notes-queue",
+  "cmd-srs-next-note",
+  "cmd-srs-note-easy",
+  "cmd-srs-note-good",
+  "cmd-srs-note-hard",
+  "status-srs",
+  "status-srs-title",
+  "srs-cram-note",
+  "srs-skip",
+  "srs-reset-progress",
+  "srs-edit-later",
+  "srs-edit-later-done",
+  "srs-edit-later-tag",
+  "srs-delete-card",
+  "srs-delete-card-body",
+  "srs-card-deleted",
+  "srs-tab-notes",
+  "srs-preset-obsidian-sr",
+  "srs-algo",
+  "srs-algo-title",
+  "srs-algo-preset",
+  "srs-algo-sm2",
+  "srs-algo-fsrs",
+  "srs-algo-osr",
+  "srs-algo-sm2-help",
+  "srs-algo-fsrs-help",
+  "srs-algo-osr-help",
+  "srs-retention",
+  "srs-retention-hint",
+  "srs-base-ease",
+  "srs-hard-factor",
+  "srs-easy-bonus",
+  "srs-max-interval",
+  "srs-new-per-day",
+  "srs-reviews-per-day",
+  "srs-zero-no-limit",
+  "srs-zero-off",
+  "srs-order",
+  "srs-order-due-first",
+  "srs-order-due-first-random",
+  "srs-order-new-first",
+  "srs-order-new-first-random",
+  "srs-order-random",
+  "srs-leech-after",
+  "srs-fuzz",
+  "srs-load-balance",
+  "srs-bury-siblings",
+  "srs-preset-reset",
+  "srs-habits-title",
+  "srs-day-start",
+  "srs-reminder",
+  "srs-reminder-off",
+  "srs-remind",
+  "srs-remind-count",
+  "srs-show-context",
+  "srs-status-counts",
+  "srs-button-delay",
+  "srs-no-delay",
+  "srs-rating-label",
+  "srs-notes-title",
+  "srs-notes-help",
+  "srs-notes-today",
+  "srs-notes-tomorrow",
+  "srs-notes-caught-up",
+  "srs-notes-summary",
+  "srs-notes-next",
+  "srs-notes-empty",
+  "srs-notes-due",
+  "srs-notes-new",
+  "srs-notes-rated",
+  "srs-notes-not-tagged",
+  "srs-notes-add-tag",
+  "srs-notes-next-on",
+  "srs-notes-is-new",
+  "srs-notes-queue",
+  "srs-notes-tags",
+  "srs-notes-ignore-tags",
+  "srs-notes-ignore-folders",
+  "srs-notes-auto-next",
+  "srs-notes-random",
+  "srs-notes-max-days",
+  "srs-osr-title",
+  "srs-osr-help",
+  "srs-osr-found",
+  "srs-osr-found-body",
+  "srs-osr-import",
+  "srs-osr-pick",
+  "srs-osr-not-now",
+  "srs-osr-imported",
+  "srs-osr-defaults",
+  "srs-osr-imported-on",
+  "srs-osr-tags",
+  "srs-osr-ignore-tags",
+  "srs-osr-all-notes",
+  "srs-osr-all-notes-hint",
+  "srs-syntax",
+  "srs-syntax-nosidian",
+  "srs-syntax-obsidian",
+  "srs-syntax-obsidian-help",
+  "srs-sep-single",
+  "srs-sep-single-rev",
+  "srs-sep-multi",
+  "srs-sep-multi-rev",
+  "srs-sep-end",
+  "srs-sep-end-none",
+  "srs-cloze-highlight",
+  "srs-cloze-bold",
+  "srs-cloze-curly",
+  "srs-cloze-patterns",
+  "srs-cloze-patterns-help",
+  "srs-store-in-notes",
+  "srs-store-in-notes-hint",
+  "srs-sr-same-line",
+  "srs-sr-callouts"
 ];

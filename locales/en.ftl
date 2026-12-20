@@ -3442,3 +3442,135 @@ tpl-syn-copied = Copied
 tpl-syn-example = Example
 tpl-syn-sample-title = Weekly review
 tpl-syn-sample-folder = Meetings
+
+## Obsidian Spaced Repetition compatibility, note review (v1.4.4)
+cmd-srs-review-all = Flashcards: review all due cards
+cmd-srs-cram-all = Flashcards: cram all cards
+cmd-srs-review-note = Flashcards: review cards in this note
+cmd-srs-cram-note = Flashcards: cram cards in this note
+cmd-srs-notes-queue = Note review: open the queue
+cmd-srs-next-note = Note review: open the next note
+cmd-srs-note-easy = Note review: rate this note easy
+cmd-srs-note-good = Note review: rate this note good
+cmd-srs-note-hard = Note review: rate this note hard
+status-srs = { $cards ->
+    [one] { $cards } card
+   *[other] { $cards } cards
+}, { $notes ->
+    [one] { $notes } note
+   *[other] { $notes } notes
+} due
+status-srs-title = Open flashcards
+srs-cram-note = Cram this note
+srs-skip = Skip for now
+srs-reset-progress = Reset progress
+srs-edit-later = Mark to edit later
+srs-edit-later-done = Tagged #{ $tag } in the note
+srs-edit-later-tag = Edit-later tag
+srs-delete-card = Delete card
+srs-delete-card-body = The card's lines are removed from its note. Its history stays in the log.
+srs-card-deleted = Card deleted
+srs-tab-notes = Notes
+srs-preset-obsidian-sr = Obsidian SR (SM-2)
+srs-algo = Algorithm
+srs-algo-title = Algorithm and limits
+srs-algo-preset = Preset
+srs-algo-sm2 = SM-2 (NoSidian)
+srs-algo-fsrs = FSRS
+srs-algo-osr = SM-2 like the Obsidian plugin
+srs-algo-sm2-help = The classic SuperMemo 2 with learning steps and ease changes per answer.
+srs-algo-fsrs-help = The FSRS memory model. You set how much you want to remember, and it picks each interval.
+srs-algo-osr-help = The same formulas as the Obsidian Spaced Repetition plugin, so your old intervals keep their pace.
+srs-retention = Desired retention
+srs-retention-hint = Share of cards you want to remember when they come due (0.70 to 0.99). Higher means more reviews.
+srs-base-ease = Base ease
+srs-hard-factor = Hard interval factor
+srs-easy-bonus = Easy bonus
+srs-max-interval = Maximum interval (days)
+srs-new-per-day = New cards per day
+srs-reviews-per-day = Reviews per day
+srs-zero-no-limit = 0 means no limit
+srs-zero-off = 0 turns it off
+srs-order = Order
+srs-order-due-first = Due cards first
+srs-order-due-first-random = Due first, shuffled
+srs-order-new-first = New cards first
+srs-order-new-first-random = New first, shuffled
+srs-order-random = Shuffled
+srs-leech-after = Mark as hard card after this many lapses
+srs-fuzz = Spread intervals a little (fuzz)
+srs-load-balance = Balance the daily load
+srs-bury-siblings = Bury sibling cards until tomorrow
+srs-preset-reset = Reset this preset
+srs-habits-title = Study habits
+srs-day-start = New day starts at
+srs-reminder = Daily reminder
+srs-reminder-off = No reminder
+srs-remind = Time to review your flashcards
+srs-remind-count = Waiting for review: { $cards ->
+    [one] { $cards } card
+   *[other] { $cards } cards
+} and { $notes ->
+    [one] { $notes } note
+   *[other] { $notes } notes
+}
+srs-show-context = Show where a card sits in its note
+srs-status-counts = Show due counts in the status bar
+srs-button-delay = Delay before rating buttons work
+srs-no-delay = No delay
+srs-rating-label = Text for "{ $name }"
+srs-notes-title = Note review
+srs-notes-help = Review whole notes on a schedule. Tag a note with a review tag, read it, then rate it.
+srs-notes-today = Today
+srs-notes-tomorrow = Tomorrow
+srs-notes-caught-up = No more notes to review today
+srs-notes-summary = { $due } due, { $fresh } new, { $total } in review
+srs-notes-next = Review next
+srs-notes-empty = No notes are in review yet. Add { $tags } to a note's tags to start.
+srs-notes-due = Due
+srs-notes-new = New
+srs-notes-rated = Next review: { $date }
+srs-notes-not-tagged = This note is not in review.
+srs-notes-add-tag = Add { $tag }
+srs-notes-next-on = Next review: { $date }
+srs-notes-is-new = Not reviewed yet
+srs-notes-queue = Note review queue
+srs-notes-tags = Review tags
+srs-notes-ignore-tags = Skip notes with tags
+srs-notes-ignore-folders = Skip folders
+srs-notes-auto-next = Open the next note after rating
+srs-notes-random = Pick notes in random order
+srs-notes-max-days = Days to show ahead
+srs-osr-title = Obsidian Spaced Repetition
+srs-osr-help = Bring in cards, history and settings from the Obsidian plugin. Your notes are only read, never cleared.
+srs-osr-found = Found Obsidian Spaced Repetition in this vault
+srs-osr-found-body = Import its settings so your cards, schedules and review notes work as before.
+srs-osr-import = Import from Obsidian
+srs-osr-pick = Choose data.json
+srs-osr-not-now = Not now
+srs-osr-imported = Imported. { $cards } cards, { $history } with history, { $notes } notes in review.
+srs-osr-defaults = Switched to the plugin's syntax. { $cards } cards, { $history } with history.
+srs-osr-imported-on = Imported on { $date }
+srs-osr-tags = Flashcard tags
+srs-osr-ignore-tags = Skip notes with tags
+srs-osr-all-notes = Read cards from every note
+srs-osr-all-notes-hint = When off, only notes with a flashcard tag are read, like the plugin.
+srs-syntax = Card syntax
+srs-syntax-nosidian = NoSidian
+srs-syntax-obsidian = Obsidian plugin
+srs-syntax-obsidian-help = Cards are read like the plugin reads them, from notes tagged { $tags }.
+srs-sep-single = One-line card
+srs-sep-single-rev = One-line reversed
+srs-sep-multi = Multi-line card
+srs-sep-multi-rev = Multi-line reversed
+srs-sep-end = Multi-line end marker
+srs-sep-end-none = None (blank line)
+srs-cloze-highlight = Highlights are clozes
+srs-cloze-bold = Bold text is a cloze
+srs-cloze-curly = Double braces are clozes
+srs-cloze-patterns = Custom cloze patterns
+srs-cloze-patterns-help = One pattern per line, for example [[answer]] or [[answer]][hint].
+srs-store-in-notes = Save schedules in the notes
+srs-store-in-notes-hint = Writes SR comments and sr-due front matter like the plugin, so Obsidian sees your reviews too.
+srs-sr-same-line = Put the SR comment on the card's line
+srs-sr-callouts = Wrap SR comments in a callout

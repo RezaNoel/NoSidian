@@ -2854,3 +2854,41 @@ html:not([data-desktop]) .mus-keys { display: none; }
 }
 .tpl-syn-row { padding-block: 8px; }
 @container (min-width: 600px) { .tpl-syn-row { grid-template-columns: minmax(0, 14em) minmax(0, 1fr); } }
+
+/* ---------- Obsidian SR compatibility and note review (v1.4.4) ---------- */
+.srs-osr-banner {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--accent) 8%, transparent); min-inline-size: 0;
+}
+.srs-osr-banner > svg { inline-size: 18px; block-size: 18px; color: var(--accent); flex: none; }
+.srs-osr-banner-text { flex: 1 1 220px; min-inline-size: 0; display: flex; flex-direction: column; gap: 2px; }
+.srs-osr-banner .row { flex-wrap: wrap; }
+.srs-sep-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 12px; min-inline-size: 0; }
+.srs-sep-grid .field { min-inline-size: 0; }
+.srs-sep-grid .input { inline-size: 100%; }
+.srs-sep-grid .input.mono { font-family: var(--font-mono, monospace); }
+.srs-osr textarea.input { inline-size: 100%; min-block-size: 70px; font-family: var(--font-mono, monospace); resize: vertical; }
+.srs-algo .field.inline, .srs-habits .field.inline, .srs-note-settings .field.inline, .srs-osr .field.inline { flex-wrap: wrap; }
+.input.sm.num { inline-size: 6.5em; }
+.study-context { margin: 0 0 6px; text-align: center; overflow-wrap: anywhere; opacity: 0.85; }
+.note-review { min-inline-size: 0; }
+.note-review-group { display: grid; gap: 6px; }
+.note-review-head {
+  display: flex; align-items: center; gap: 6px; padding: 4px 2px; border: 0; background: none;
+  color: var(--text-secondary); font: inherit; font-weight: 600; cursor: pointer; text-align: start;
+}
+.note-review-head svg { inline-size: 16px; block-size: 16px; }
+.note-review-row { cursor: pointer; }
+.note-review-row:hover, .note-review-row:focus-visible { background: rgb(var(--l2) / 0.6); outline: none; border-color: var(--border-strong); }
+.note-review-icon { inline-size: 16px; block-size: 16px; color: var(--text-muted); flex: none; }
+.note-review-next { flex: none; }
+.note-review-box { padding-block-start: 10px; border-block-start: 1px solid var(--border); }
+.note-review-box .section-title { display: flex; align-items: center; gap: 6px; margin: 0; }
+.note-review-box .section-title svg { inline-size: 16px; block-size: 16px; }
+.ratings.note-ratings { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ratings.note-ratings .btn { padding: 8px 4px; }
+.status-item.srs-state svg { color: var(--accent); }
+.note-review .goal-strip { flex-wrap: wrap; }
+.note-review .goal-strip > span { flex: 1 1 160px; min-inline-size: 0; }
+.goal-strip .btn svg { color: currentColor; inline-size: 14px; block-size: 14px; }

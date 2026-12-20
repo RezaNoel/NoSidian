@@ -1,4 +1,4 @@
-// Reminders for habits, the mood log and meditation.
+// Reminders for habits, the mood log, meditation and flashcard reviews.
 // On phones they are scheduled with the system (they fire even when the app
 // is closed). On the desktop the app checks every half minute while it runs
 // and sends a system notification; a habit already done today stays quiet.
@@ -9,6 +9,8 @@ import { habits, habitValue } from "./habits";
 import { meditation } from "./meditation";
 import { enabledModules } from "./modules";
 import { mood } from "./mood";
+import { dueCount, srs } from "./srs";
+import { dueNoteCount } from "./noteReview";
 import { settings } from "./settings";
 import { isDesktopApp, toast } from "./ui";
 
@@ -40,6 +42,14 @@ function specs(): Spec[] {
   }
   if (mods.has("meditation") && meditation.ready() && validTime(meditation.state.reminder)) {
     out.push({ key: "meditation", time: meditation.state.reminder, days: [], title: t("view-meditation"), body: t("med-remind") });
+  }
+  if (mods.has("flashcards") && srs.ready() && validTime(srs.state.reminder ?? "")) {
+    out.push({
+      key: "flashcards", time: srs.state.reminder!, days: [], title: t("view-flashcards"),
+      body: scheduled() ? t("srs-remind") : t("srs-remind-count", { cards: dueCount(), notes: dueNoteCount() }),
+      // Quiet when nothing is due (the desktop loop checks; phones always ring).
+      quiet: () => dueCount() + dueNoteCount() === 0,
+    });
   }
   return out;
 }

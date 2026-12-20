@@ -9,19 +9,23 @@ import { For, Match, Show, Switch, createEffect, createMemo, createSignal, on, o
 import {
   BarChart3, Brain, CircleCheck, CircleX, Clock, Download, Ellipsis, EyeOff, FileText, GraduationCap, Layers, LayoutGrid, List, ListChecks,
   Folder, FolderOpen, ChevronDown, ChevronRight, Hash, Library, Highlighter, Pause, Pencil, Play, Plus, Repeat, RotateCcw, Settings2, Sparkles, Undo2, Upload, Volume2, X, Zap,
-  ArrowDown, ArrowUp, Gauge, Languages, Pin, PinOff, Tags,
+  ArrowDown, ArrowUp, Gauge, Languages, Pin, PinOff, Tags, SkipForward, Trash2, Tag, NotebookText,
 } from "lucide-solid";
 import { locale, t, type MessageKey } from "../../i18n";
 import { backend } from "../../backend";
 import { renderMarkdown } from "../../lib/markdown";
-import { computeContributionHeatmap, computeStreakWithFreeze, computeTrueRetention, computeWorkloadForecast, diffTypedAnswer, previewRatingIntervals } from "../../core/srs";
+import { computeContributionHeatmap, computeStreakWithFreeze, computeTrueRetention, computeWorkloadForecast, diffTypedAnswer, previewRatingIntervals, startOfStudyDay } from "../../core/srs";
 import { exportCardsToApkgBlob, exportCardsToCsv, importApkgArrayBuffer, importCsvToMarkdownNote } from "../../core/flashcards";
 import type { Flashcard, SRSRating } from "../../core/types";
 import {
   addCard, allCards, anyLevel, buildQueue, cardLang, cardLanguages, cardLevel, cardLevels, cardSources, cardTags, cardView, cardsInDeck, cardsPath, countDeck, deckOrder, editCard, inSources,
-  isLeech, pinnedDecks, presetFor, presets, resetCard, review, setCardFlag, setCardSources, setCardView, setDeckOrder, setMeta, setPinned, shownCards, srs, stageOf,
-  stateOf, togglePin, undoReview, type CardStage, type NewCardKind, type ReviewUndo,
+  isLeech, pinnedDecks, presetOfCard, presets, resetCard, review, setCardFlag, setCardSources, setCardView, setDeckOrder, setMeta, setPinned, shownCards, srs, stageOf,
+  stateOf, togglePin, undoReview, deleteCard, markEditLater, noteEaseFor, type CardStage, type NewCardKind, type ReviewUndo,
 } from "../../state/srs";
+import { NoteReviewTab } from "./NoteReview";
+import { ObsidianBanner, SrsSettingsExtra } from "./SrsSettingsExtra";
+import { askConfirm } from "../../state/ui";
+import { presetName } from "./SrsSettingsExtra";
 import { loadAllNotes } from "../../state/corpus";
 import { createNote, openNote, tree } from "../../state/vault";
 import { corpus } from "../../state/corpus";
@@ -33,9 +37,9 @@ import { revealLine } from "../Editor";
 import { Modal } from "../Modal";
 import { Toggle } from "../controls";
 import { openMenu } from "../ContextMenu";
-import { clearPendingStudy, pendingStudy } from "./study-state";
+import { clearPendingStudy, clearPendingTab, pendingStudy, pendingTab } from "./study-state";
 
-type Tab = "decks" | "study" | "mark" | "browse" | "stats" | "settings";
+type Tab = "decks" | "study" | "notes" | "mark" | "browse" | "stats" | "settings";
 type Mode = "review" | "cram" | "reverse" | "quiz";
 const RATINGS: SRSRating[] = [1, 2, 3, 4];
 const num = (n: number) => n.toLocaleString(locale());
@@ -57,7 +61,7 @@ function decks(): string[] {
 const deckTree = (): DeckRow[] => orderDeckTree(withAncestors(decks()), deckOrder());
 const [deckOpen, setDeckOpen] = createSignal<Set<string>>(new Set());
 const deckLabel = (d: string | null) => (d === null ? t("srs-all-cards") : d === "Root" ? t("srs-root-deck") : d.replace(/\.md$/i, ""));
-const plain = (md: string) => md.replace(/\{\{c\d+::(.*?)(::.*?)?\}\}/g, "$1").replace(/[*_`#>[\]()!]/g, "").replace(/\s+/g, " ").trim();
+const plain = (md: string) => md.replace(/\{\{c\d+::(.*?)(::.*?)?\}\}/g, "$1").replace(/==(.*?)==/g, "$1").replace(/[*_`#>[\]()!]/g, "").replace(/\s+/g, " ").trim();
 
 function speak(text: string, card?: Flashcard) {
   if (!("speechSynthesis" in window)) return;
@@ -287,7 +291,24 @@ function Study(props: { deck: string | null; mode: Mode; onExit: () => void; onA
   const card = () => queue()[0];
   const scheduled = props.mode === "review";
   const flip = props.mode === "reverse";
-  const preview = createMemo(() => (card() && scheduled ? previewRatingIntervals(stateOf(card()!), card()!.id, presetFor(card()!.folder)) : null));
+  const preview = createMemo(() => {
+    const c = card();
+    if (!c || !scheduled) return null;
+    const preset = presetOfCard(c, props.deck);
+    const st = stateOf(c);
+    const noteEase = preset.algorithm === "osr" && (!st || !st.reps) ? noteEaseFor(c, preset.baseEase ?? 250) : null;
+    return previewRatingIntervals(st, c.id, preset, Date.now(), srs.state.states, { noteEase });
+  });
+  // The rating buttons can wait a moment after the answer shows (against rating by reflex).
+  const [ready, setReady] = createSignal(true);
+  let readyTimer: ReturnType<typeof setTimeout> | undefined;
+  createEffect(on(shown, (v) => {
+    clearTimeout(readyTimer);
+    const delay = srs.state.buttonDelayMs ?? 0;
+    if (v && delay > 0) { setReady(false); readyTimer = setTimeout(() => setReady(true), delay); } else setReady(true);
+  }));
+  onCleanup(() => clearTimeout(readyTimer));
+  const ratingLabel = (r: SRSRating) => srs.state.ratingLabels?.[r] || t(`srs-rating-${r}`);
   const diff = createMemo(() => (shown() && srs.state.typeAnswers && typed() ? diffTypedAnswer(typed(), (flip ? card()?.question : card()?.answer) ?? "", { ignoreCase: true, ignorePunctuation: true, ignoreDiacritics: false }) : null));
   const done = () => tally()[1] + tally()[2] + tally()[3] + tally()[4] + tally().right + tally().wrong;
   // The companion cheers at the end of a session, or notes that nothing is due.
@@ -303,9 +324,9 @@ function Study(props: { deck: string | null; mode: Mode; onExit: () => void; onA
   const showCard = () => { if (srs.state.readAloud && card()) speak(flip ? card()!.answer : card()!.question, card()); };
   onMount(showCard);
   const reveal = () => { setShown(true); announce(card()?.answer ?? ""); };
-  const advance = (requeue: boolean) => {
+  const advance = (requeue: boolean, at = 3) => {
     const c = card()!;
-    setQueue((q) => { const rest = q.slice(1); if (requeue) rest.splice(Math.min(3, rest.length), 0, c); return rest; });
+    setQueue((q) => { const rest = q.slice(1); if (requeue) rest.splice(Math.min(at, rest.length), 0, c); return rest; });
     setShown(false); setTyped(""); setHint(false); setPicked(null);
     started = performance.now();
     queueMicrotask(showCard);
@@ -315,13 +336,25 @@ function Study(props: { deck: string | null; mode: Mode; onExit: () => void; onA
     if (!c || !shown()) return;
     const ms = performance.now() - started;
     const before = { queue: queue(), tally: tally() };
-    const u = props.mode === "quiz" ? null : review(c, r, ms, !scheduled);
+    const u = props.mode === "quiz" ? null : review(c, r, ms, !scheduled, props.deck);
     setUndo({ u, card: c, ...before });
     window.dispatchEvent(new CustomEvent("nosidian:activity", { detail: "review-card" }));
     setTally((x) => ({ ...x, [r]: x[r] + 1, ms: x.ms + ms }));
     if (r === 4) petEvent("cards-easy");
     else if (r <= 2) petEvent("cards-hard");
-    advance(r === 1);
+    // A card still being learned (due again within the day) comes back later in this session.
+    const st = scheduled ? stateOf(c) : undefined;
+    const learning = !!st && st.dueAt < startOfStudyDay() + 86_400_000 && r > 1;
+    advance(r === 1 || learning, r === 1 ? 3 : 6);
+  };
+  /** Leave the card (and its siblings) for another session, without rating it. */
+  const skip = () => {
+    const c = card();
+    if (!c) return;
+    setQueue((q) => q.slice(1).filter((x) => x.siblingKey !== c.siblingKey));
+    setShown(false); setTyped(""); setHint(false); setPicked(null);
+    started = performance.now();
+    queueMicrotask(showCard);
   };
   const pick = (i: number) => {
     if (picked() !== null) return;
@@ -351,7 +384,8 @@ function Study(props: { deck: string | null; mode: Mode; onExit: () => void; onA
       if (picked() === null && ["1", "2", "3", "4"].includes(e.key)) { e.preventDefault(); pick(Number(e.key) - 1); }
       else if (picked() !== null && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); advance(false); }
     } else if ((e.key === " " || e.key === "Enter") && !shown()) { e.preventDefault(); reveal(); }
-    else if (shown() && ["1", "2", "3", "4"].includes(e.key)) { e.preventDefault(); rate(Number(e.key) as SRSRating); }
+    else if (shown() && ready() && ["1", "2", "3", "4"].includes(e.key)) { e.preventDefault(); rate(Number(e.key) as SRSRating); }
+    else if (e.key.toLowerCase() === "s" && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); skip(); }
     if (e.key === "Escape") props.onExit();
   };
   onMount(() => window.addEventListener("keydown", key));
@@ -370,8 +404,16 @@ function Study(props: { deck: string | null; mode: Mode; onExit: () => void; onA
     { label: t("srs-read-aloud"), icon: <Volume2 />, run: () => speak(shown() ? (flip ? c.question : c.answer) : (flip ? c.answer : c.question), c) },
     { label: t("srs-edit-card"), icon: <Pencil />, run: () => openCardEditor(c) },
     { label: t("srs-open-source"), icon: <FileText />, run: () => { props.onExit(); openNote(c.sourcePath); revealLine(c.sourcePath, Math.max(0, c.lineNumber - 1)); } },
-    { label: t("srs-bury"), icon: <EyeOff />, sep: true, run: () => { setCardFlag(c, "buried", true); advance(false); } },
+    { label: t("srs-skip"), icon: <SkipForward />, sep: true, run: skip },
+    { label: t("srs-bury"), icon: <EyeOff />, run: () => { setCardFlag(c, "buried", true); advance(false); } },
     { label: t("srs-suspend"), icon: <Pause />, run: () => { setCardFlag(c, "suspended", true); advance(false); } },
+    ...(scheduled ? [{ label: t("srs-reset-progress"), icon: <RotateCcw />, run: () => { resetCard(c); advance(true, queue().length); } }] : []),
+    { label: t("srs-edit-later"), icon: <Tag />, run: () => void markEditLater(c).then((ok) => { if (ok) toast(t("srs-edit-later-done", { tag: srs.state.editLaterTag || "edit-later" })); }) },
+    { label: t("srs-delete-card"), icon: <Trash2 />, sep: true, run: () => void askConfirm(t("srs-delete-card"), t("srs-delete-card-body"), t("srs-delete-card")).then(async (ok) => {
+      if (!ok) return;
+      if (await deleteCard(c)) { setQueue((q) => q.slice(1).filter((x) => x.siblingKey !== c.siblingKey)); setShown(false); toast(t("srs-card-deleted")); }
+      else toast(t("srs-card-edit-source"), true);
+    }) },
   ]);
 
   // A focused, full-screen review (like zen mode): a thin top line with close,
@@ -454,6 +496,7 @@ function Study(props: { deck: string | null; mode: Mode; onExit: () => void; onA
                   >
                     <div class="study-face front" aria-hidden={shown()}>
                       <div class="study-face-scroll">
+                        <Show when={srs.state.showContext && c.context}><p class="study-context muted sm" dir="auto">{c.context}</p></Show>
                         <CardFace card={c} side="q" flip={flip} />
                         <Show when={c.hint && !shown()}>
                           <Show when={hint()} fallback={<button class="study-hint-btn" onClick={() => setHint(true)}>{t("srs-hint")}</button>}>
@@ -497,9 +540,9 @@ function Study(props: { deck: string | null; mode: Mode; onExit: () => void; onA
                   <div class="ratings" role="group" aria-label={t("srs-rate")}>
                     <For each={RATINGS}>
                       {(r) => (
-                        <button class={`btn rate-${r}`} onClick={() => rate(r)} aria-keyshortcuts={String(r)}>
+                        <button class={`btn rate-${r}`} disabled={!ready()} onClick={() => rate(r)} aria-keyshortcuts={String(r)}>
                           <small>{scheduled ? preview()?.[r] : num(r)}</small>
-                          <span>{t(`srs-rating-${r}`)}</span>
+                          <span>{ratingLabel(r)}</span>
                         </button>
                       )}
                     </For>
@@ -715,7 +758,7 @@ function Settings() {
     <div class="stack settings-form">
       <label class="field"><span>{t("srs-default-preset")}</span>
         <select class="select" value={srs.state.defaultPreset} onChange={(e) => { const v = e.currentTarget.value; srs.update((s) => { s.defaultPreset = v; }); }}>
-          <For each={presets()}>{(p) => <option value={p.id}>{t(`srs-preset-${p.id}` as "srs-preset-default")} · {p.algorithm.toUpperCase()}</option>}</For>
+          <For each={presets()}>{(p) => <option value={p.id}>{presetName(p.id)} · {t(`srs-algo-${p.algorithm}`)}</option>}</For>
         </select>
       </label>
       <Show when={decks().filter((d) => !d.startsWith("#")).length > 1}>
@@ -725,7 +768,7 @@ function Settings() {
             <label class="field inline"><span dir="auto">{deckLabel(d)}</span>
               <select class="select sm" value={srs.state.deckPresets[d] ?? ""} onChange={(e) => { const v = e.currentTarget.value; srs.update((s) => { if (v) s.deckPresets[d] = v; else delete s.deckPresets[d]; }); }}>
                 <option value="">{t("srs-use-default")}</option>
-                <For each={presets()}>{(p) => <option value={p.id}>{t(`srs-preset-${p.id}` as "srs-preset-default")}</option>}</For>
+                <For each={presets()}>{(p) => <option value={p.id}>{presetName(p.id)}</option>}</For>
               </select>
             </label>
           )}
@@ -758,6 +801,7 @@ function Settings() {
       <Toggle label={t("srs-extract-tables")} checked={srs.state.extraction.tables} onChange={(v) => srs.update((s) => { s.extraction.tables = v; })} />
       <Toggle label={t("srs-extract-highlights")} checked={!!srs.state.extraction.highlights} onChange={(v) => srs.update((s) => { s.extraction.highlights = v; })} />
       <p class="muted sm">{t("srs-syntax-help")}</p>
+      <SrsSettingsExtra />
       <h3 class="section-title">{t("srs-import-export")}</h3>
       <div class="row wrap">
         <button class="btn sm" onClick={() => void exportCsv()}><Download />CSV</button>
@@ -779,8 +823,11 @@ export default function Flashcards() {
   onMount(async () => {
     await loadAllNotes();
     const p = pendingStudy();
-    if (p !== undefined) { study(p, "review"); clearPendingStudy(); }
+    if (p !== undefined) { study(p.deck, p.mode); clearPendingStudy(); }
   });
+  // Other panels (the note review box, commands) can open a tab or a study session here.
+  createEffect(on(pendingTab, (name) => { if (name) { setTab(name as Tab); clearPendingTab(); } }));
+  createEffect(on(pendingStudy, (p) => { if (p !== undefined && allCards().length) { study(p.deck, p.mode); clearPendingStudy(); } }, { defer: true }));
   const deckRows = createMemo(deckTree);
   // A deck shows when every folder above it is open.
   const visibleDecks = createMemo(() => deckRows().filter((r) => {
@@ -869,9 +916,9 @@ export default function Flashcards() {
   };
   const study = (d: string | null, m: Mode = "review") => { setDeck(d); setMode(m); setSession((n) => n + 1); setTab("study"); };
   const TABS: { id: Tab; icon: typeof Brain }[] = [
-    { id: "decks", icon: LayoutGrid }, { id: "study", icon: GraduationCap }, { id: "mark", icon: Highlighter }, { id: "browse", icon: List }, { id: "stats", icon: BarChart3 }, { id: "settings", icon: Settings2 },
+    { id: "decks", icon: LayoutGrid }, { id: "study", icon: GraduationCap }, { id: "notes", icon: NotebookText }, { id: "mark", icon: Highlighter }, { id: "browse", icon: List }, { id: "stats", icon: BarChart3 }, { id: "settings", icon: Settings2 },
   ];
-  const reviewedToday = createMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return srs.state.logs.filter((l) => l.timestamp >= d.getTime() && !l.cram).length; });
+  const reviewedToday = createMemo(() => { const from = startOfStudyDay(); return srs.state.logs.filter((l) => l.timestamp >= from && !l.cram).length; });
   return (
     <div class="flashcards page">
       <header class="page-head">
@@ -883,7 +930,8 @@ export default function Flashcards() {
       </header>
       <Switch>
         <Match when={tab() === "decks"}>
-          <Show when={allCards().length} fallback={<div class="empty-state"><Brain /><p>{t("srs-no-cards")}</p><p class="muted">{t("srs-syntax-help")}</p><button class="btn primary" onClick={() => openCardEditor()}><Plus />{t("srs-new-card")}</button></div>}>
+          <Show when={allCards().length} fallback={<div class="empty-state"><ObsidianBanner /><Brain /><p>{t("srs-no-cards")}</p><p class="muted">{t("srs-syntax-help")}</p><button class="btn primary" onClick={() => openCardEditor()}><Plus />{t("srs-new-card")}</button></div>}>
+            <ObsidianBanner />
             <div class="goal-strip">
               <Clock aria-hidden="true" />
               <span>{t("srs-goal-today", { done: reviewedToday(), goal: srs.state.dailyGoal })}</span>
@@ -909,6 +957,7 @@ export default function Flashcards() {
             <div class="empty-state"><GraduationCap /><p>{t("srs-pick-deck")}</p><button class="btn primary" onClick={() => study(null)}><Play />{t("srs-study-all")}</button></div>
           </Show>
         </Match>
+        <Match when={tab() === "notes"}><NoteReviewTab /></Match>
         <Match when={tab() === "mark"}><FindMark /></Match>
         <Match when={tab() === "browse"}><Browse /></Match>
         <Match when={tab() === "stats"}><Stats /></Match>

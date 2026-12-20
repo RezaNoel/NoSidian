@@ -1,5 +1,8 @@
+import { createEmptyCard, fsrs, generatorParameters, Rating, State, type Card, type FSRS, type Grade } from 'ts-fsrs';
+import { dateKey, dateMs, osrSchedule, type SrSchedule } from './osr';
 import type {
   DeckPreset,
+  SRSAlgorithm,
   Flashcard,
   FlashcardReviewLog,
   Note,
@@ -10,6 +13,32 @@ import type {
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const MINUTE_MS = 60 * 1000;
+
+// ---------- Day boundary ----------
+
+let dayStartHour = 0;
+/** The hour a new study day starts (0–23), like the plugin's "start of day". */
+export function setDayStartHour(h: number): void {
+  dayStartHour = Math.min(23, Math.max(0, Math.floor(h) || 0));
+}
+export const getDayStartHour = () => dayStartHour;
+
+/** When the current study day began. */
+export function startOfStudyDay(now = Date.now()): number {
+  const d = new Date(now);
+  if (d.getHours() < dayStartHour) d.setDate(d.getDate() - 1);
+  d.setHours(dayStartHour, 0, 0, 0);
+  return d.getTime();
+}
+
+/** The last moment of the current study day. */
+export function getEndOfDayTs(now = Date.now()): number {
+  const d = new Date(startOfStudyDay(now));
+  d.setDate(d.getDate() + 1);
+  return d.getTime() - 1;
+}
+
+// ---------- Presets ----------
 
 export const DEFAULT_DECK_PRESET: DeckPreset = {
   id: 'default',
@@ -22,8 +51,13 @@ export const DEFAULT_DECK_PRESET: DeckPreset = {
   leechThreshold: 5,
   fuzzEnabled: true,
   loadBalanceEnabled: true,
-  burySiblings: true
+  burySiblings: true,
+  desiredRetention: 0.9,
+  maxIntervalDays: 36500
 };
+
+/** "No limit" for the cards per day. */
+export const NO_LIMIT = 9999;
 
 export const BUILTIN_PRESETS: DeckPreset[] = [
   DEFAULT_DECK_PRESET,
@@ -38,7 +72,9 @@ export const BUILTIN_PRESETS: DeckPreset[] = [
     leechThreshold: 6,
     fuzzEnabled: true,
     loadBalanceEnabled: true,
-    burySiblings: true
+    burySiblings: true,
+    desiredRetention: 0.92,
+    maxIntervalDays: 36500
   },
   {
     id: 'language-classic',
@@ -51,13 +87,34 @@ export const BUILTIN_PRESETS: DeckPreset[] = [
     leechThreshold: 4,
     fuzzEnabled: true,
     loadBalanceEnabled: true,
-    burySiblings: true
+    burySiblings: true,
+    maxIntervalDays: 36500
+  },
+  {
+    // Works like the Obsidian Spaced Repetition plugin: its SM-2, no daily
+    // limits, no leeches, load balancing instead of random fuzz.
+    id: 'obsidian-sr',
+    name: 'Obsidian Spaced Repetition',
+    algorithm: 'osr',
+    newPerDay: NO_LIMIT,
+    reviewsPerDay: NO_LIMIT,
+    difficultyMultiplier: 1.0,
+    order: 'due-first-random',
+    leechThreshold: 0,
+    fuzzEnabled: false,
+    loadBalanceEnabled: true,
+    burySiblings: false,
+    desiredRetention: 0.9,
+    maxIntervalDays: 36525,
+    baseEase: 250,
+    hardFactor: 0.5,
+    easyBonus: 1.3
   }
 ];
 
 export function createInitialSRSState(
   cardId: string,
-  algorithm: 'sm2' | 'fsrs' = 'fsrs',
+  algorithm: SRSAlgorithm = 'fsrs',
   now = Date.now(),
   partial?: Partial<SRSCardState>
 ): SRSCardState {
@@ -90,35 +147,81 @@ function deterministicFuzz(cardId: string, reps: number, intervalDays: number): 
   return Math.max(1, intervalDays * (1 + pct));
 }
 
-function loadBalanceDays(
-  targetDays: number,
-  allStates: Record<string, SRSCardState>,
-  now: number
-): number {
-  if (targetDays < 3) return targetDays;
-  const baseDay = Math.floor((now + targetDays * DAY_MS) / DAY_MS);
-  const window = targetDays >= 14 ? [-2, -1, 0, 1, 2] : [-1, 0, 1];
+/** Cards due on each study day (counted from today), for load balancing. */
+function dueCounter(allStates: Record<string, SRSCardState>, now: number): (day: number) => number {
+  const today = startOfStudyDay(now);
   const counts = new Map<number, number>();
-  window.forEach(d => counts.set(baseDay + d, 0));
+  for (const st of Object.values(allStates)) {
+    if (st.suspended || !st.reps) continue;
+    const d = Math.floor((st.dueAt - today) / DAY_MS);
+    counts.set(d, (counts.get(d) || 0) + 1);
+  }
+  return (day) => counts.get(day) || 0;
+}
 
-  Object.values(allStates).forEach(st => {
-    if (st.suspended) return;
-    const dueDay = Math.floor(st.dueAt / DAY_MS);
-    if (counts.has(dueDay)) {
-      counts.set(dueDay, (counts.get(dueDay) || 0) + 1);
-    }
-  });
-
+function loadBalanceDays(targetDays: number, allStates: Record<string, SRSCardState>, now: number): number {
+  if (targetDays < 3) return targetDays;
+  const dueOn = dueCounter(allStates, now);
+  const window = targetDays >= 14 ? [-2, -1, 0, 1, 2] : [-1, 0, 1];
   let bestOffset = 0;
-  let bestCount = counts.get(baseDay) || 0;
+  let bestCount = dueOn(targetDays);
   for (const off of window) {
-    const c = counts.get(baseDay + off) || 0;
+    const c = dueOn(targetDays + off);
     if (c < bestCount) {
       bestCount = c;
       bestOffset = off;
     }
   }
   return Math.max(1, targetDays + bestOffset);
+}
+
+// ---------- FSRS (ts-fsrs, the same library the Obsidian plugin uses) ----------
+
+const fsrsCache = new Map<string, FSRS>();
+function fsrsFor(preset: DeckPreset): FSRS {
+  const retention = Math.min(0.99, Math.max(0.7, preset.desiredRetention ?? 0.9));
+  const max = Math.max(1, preset.maxIntervalDays ?? 36500);
+  const key = `${retention}:${max}`;
+  let f = fsrsCache.get(key);
+  if (!f) {
+    f = fsrs(generatorParameters({ request_retention: retention, maximum_interval: max, enable_fuzz: false, enable_short_term: true }));
+    fsrsCache.set(key, f);
+  }
+  return f;
+}
+
+/** A plugin-style ease (130–370 %) as an FSRS difficulty (1–10), and back. */
+export const easeToDifficulty = (ease: number) => Math.min(10, Math.max(1, 10 - ((Math.min(370, Math.max(130, ease)) - 130) / 240) * 9));
+export const difficultyToEase = (d: number) => Math.round(130 + ((10 - Math.min(10, Math.max(1, d))) / 9) * 240);
+
+function toFsrsCard(st: SRSCardState | undefined, now: number): Card {
+  if (!st || (st.reps === 0 && !st.fsrsState)) return createEmptyCard(new Date(now));
+  const interval = Math.max(0, st.intervalDays);
+  const last = st.lastReviewedAt > 0 ? st.lastReviewedAt : st.dueAt - interval * DAY_MS;
+  // States from SM-2 (or the old built-in FSRS) carry on as review cards.
+  const fromEase = st.algorithm !== 'fsrs' || !st.stability;
+  const state = st.fsrsState ?? (interval < 1 ? State.Relearning : State.Review);
+  return {
+    due: new Date(st.dueAt),
+    stability: fromEase ? Math.max(0.1, interval) : Math.max(0.01, st.stability),
+    difficulty: fromEase ? easeToDifficulty(st.ease * 100) : Math.min(10, Math.max(1, st.difficulty)),
+    elapsed_days: Math.max(0, Math.floor((now - last) / DAY_MS)),
+    scheduled_days: Math.round(interval),
+    learning_steps: st.learningSteps ?? 0,
+    reps: Math.max(1, st.reps),
+    lapses: st.lapses,
+    state,
+    last_review: new Date(last)
+  };
+}
+
+const FSRS_GRADE: Record<SRSRating, Grade> = { 1: Rating.Again, 2: Rating.Hard, 3: Rating.Good, 4: Rating.Easy };
+
+// ---------- The scheduler ----------
+
+export interface ScheduleOptions {
+  /** Plugin SM-2: a new card's ease from the other cards of its note (percent). */
+  noteEase?: number | null;
 }
 
 export function scheduleCardReview(
@@ -128,13 +231,18 @@ export function scheduleCardReview(
   preset: DeckPreset,
   now = Date.now(),
   allStates: Record<string, SRSCardState> = {},
-  durationMs = 4000
+  durationMs = 4000,
+  opts: ScheduleOptions = {}
 ): SRSCardState {
   const algo = preset.algorithm;
   const st = prevState ? { ...prevState } : createInitialSRSState(cardId, algo, now);
+  const wasNew = !prevState || prevState.reps === 0;
   st.algorithm = algo;
+  const maxDays = Math.max(1, preset.maxIntervalDays ?? 36500);
 
   let nextIntervalDays = 0;
+  /** Set when the algorithm fixes the due time itself (FSRS learning steps, plugin dates). */
+  let dueAt: number | null = null;
 
   if (algo === 'sm2') {
     const qMap: Record<SRSRating, number> = { 1: 1, 2: 3, 3: 4, 4: 5 };
@@ -156,65 +264,70 @@ export function scheduleCardReview(
       st.reps += 1;
       st.ease = Math.max(1.3, st.ease + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)));
     }
+    st.stability = nextIntervalDays;
+    st.difficulty = easeToDifficulty(st.ease * 100);
+  } else if (algo === 'osr') {
+    const params = {
+      baseEase: preset.baseEase ?? 250,
+      hardFactor: preset.hardFactor ?? 0.5,
+      easyBonus: preset.easyBonus ?? 1.3,
+      maxInterval: maxDays,
+      loadBalance: preset.loadBalanceEnabled
+    };
+    const response = rating === 4 ? 'easy' : rating === 3 ? 'good' : rating === 2 ? 'hard' : 'again';
+    const today = startOfStudyDay(now);
+    const startEase = wasNew ? Math.round(opts.noteEase || params.baseEase) : Math.round(st.ease * 100);
+    const interval = wasNew ? 1 : st.intervalDays;
+    const late = wasNew ? 0 : Math.max(0, Math.floor((today - startOfStudyDay(st.dueAt)) / DAY_MS));
+    const res = osrSchedule(response, interval, startEase, late, params, dueCounter(allStates, now));
+    st.ease = res.ease / 100;
+    nextIntervalDays = res.interval;
+    if (rating === 1) {
+      st.lapses += 1;
+      st.reps = Math.max(1, st.reps);
+    } else st.reps += 1;
+    st.stability = Math.max(0.1, res.interval);
+    st.difficulty = easeToDifficulty(res.ease);
+    // The plugin schedules by date: today plus the interval (whole days).
+    const d = new Date(today);
+    d.setDate(d.getDate() + Math.round(res.interval));
+    dueAt = d.getTime();
   } else {
-    // FSRS-inspired stability & difficulty scheduler
-    const elapsedDays = st.lastReviewedAt > 0 ? Math.max(0.01, (now - st.lastReviewedAt) / DAY_MS) : 0;
-    const initStability: Record<SRSRating, number> = { 1: 0.4, 2: 1.2, 3: 3.5, 4: 7.5 };
-    const initDiff: Record<SRSRating, number> = { 1: 7.5, 2: 6.2, 3: 4.8, 4: 3.2 };
-
-    if (st.reps === 0) {
-      st.stability = initStability[rating];
-      st.difficulty = initDiff[rating];
-      if (rating === 1) {
-        st.lapses += 1;
-        nextIntervalDays = 10 / (24 * 60);
-      } else {
-        st.reps = 1;
-        nextIntervalDays = st.stability;
-      }
-    } else {
-      const retrievability = Math.pow(1 + elapsedDays / (9 * Math.max(0.4, st.stability)), -1);
-      // Mean-reversion difficulty update
-      const deltaD = -0.6 * (rating - 3);
-      st.difficulty = Math.min(10, Math.max(1, 0.9 * (st.difficulty + deltaD) + 0.1 * 5));
-
-      if (rating === 1) {
-        st.lapses += 1;
-        st.reps = 1;
-        st.stability = Math.max(0.4, st.stability * 0.28);
-        nextIntervalDays = 10 / (24 * 60);
-      } else {
-        const hardPenalty = rating === 2 ? 0.72 : 1;
-        const easyBonus = rating === 4 ? 1.38 : 1;
-        const gain =
-          1 +
-          Math.exp(1.1) *
-            (11 - st.difficulty) *
-            Math.pow(Math.max(0.5, st.stability), -0.25) *
-            (Math.exp((1 - retrievability) * 1.4) - 1) *
-            hardPenalty *
-            easyBonus;
-        st.stability = Math.min(3650, Math.max(1, st.stability * Math.max(1.15, gain)));
-        st.reps += 1;
-        nextIntervalDays = st.stability;
-      }
+    const f = fsrsFor(preset);
+    const rec = f.next(toFsrsCard(prevState, now), new Date(now), FSRS_GRADE[rating]);
+    const c = rec.card;
+    st.stability = c.stability;
+    st.difficulty = c.difficulty;
+    st.reps = c.reps;
+    st.lapses = c.lapses;
+    st.fsrsState = c.state;
+    st.learningSteps = c.learning_steps;
+    st.ease = difficultyToEase(c.difficulty) / 100;
+    dueAt = c.due.getTime();
+    nextIntervalDays = Math.max(0, (dueAt - now) / DAY_MS);
+    if (c.state === State.Review && nextIntervalDays >= 1) {
+      // Long intervals take the preset's multiplier, fuzz and load balancing below.
+      nextIntervalDays = c.scheduled_days;
+      dueAt = null;
     }
   }
 
-  // Apply deck preset difficulty multiplier for intervals >= 0.5 day
-  if (nextIntervalDays >= 0.4) {
-    nextIntervalDays = Math.max(0.5, nextIntervalDays * preset.difficultyMultiplier);
+  if (dueAt === null) {
+    // Apply deck preset difficulty multiplier for intervals >= 0.5 day
+    if (nextIntervalDays >= 0.4) {
+      nextIntervalDays = Math.max(0.5, nextIntervalDays * preset.difficultyMultiplier);
+    }
+    if (preset.fuzzEnabled && nextIntervalDays >= 4) {
+      nextIntervalDays = deterministicFuzz(cardId, st.reps, nextIntervalDays);
+    }
+    if (preset.loadBalanceEnabled && nextIntervalDays >= 3) {
+      nextIntervalDays = loadBalanceDays(Math.round(nextIntervalDays), allStates, now);
+    }
+    nextIntervalDays = Math.min(nextIntervalDays, maxDays);
+    dueAt = now + nextIntervalDays * DAY_MS;
   }
 
-  if (preset.fuzzEnabled && nextIntervalDays >= 4) {
-    nextIntervalDays = deterministicFuzz(cardId, st.reps, nextIntervalDays);
-  }
-
-  if (preset.loadBalanceEnabled && nextIntervalDays >= 3) {
-    nextIntervalDays = loadBalanceDays(Math.round(nextIntervalDays), allStates, now);
-  }
-
-  const isLeech = st.lapses >= preset.leechThreshold;
+  const isLeech = preset.leechThreshold > 0 && st.lapses >= preset.leechThreshold;
   st.leech = isLeech;
   if (isLeech && rating === 1) {
     st.suspended = true;
@@ -222,7 +335,7 @@ export function scheduleCardReview(
 
   st.intervalDays = nextIntervalDays;
   st.lastReviewedAt = now;
-  st.dueAt = now + nextIntervalDays * DAY_MS;
+  st.dueAt = dueAt;
   st.reviewCount += 1;
   st.avgTimeMs =
     st.reviewCount === 1
@@ -231,6 +344,65 @@ export function scheduleCardReview(
   st.updatedAt = now;
 
   return st;
+}
+
+// ---------- Obsidian `<!--SR:-->` schedules ----------
+
+/** A state from a schedule the Obsidian plugin wrote in a note. */
+export function stateFromSr(s: SrSchedule, cardId: string, now = Date.now()): SRSCardState {
+  if (s.kind === 'sm2') {
+    const due = dateMs(s.due) + dayStartHour * 3_600_000;
+    const interval = Math.max(0, s.interval);
+    return createInitialSRSState(cardId, 'osr', now, {
+      reps: Math.max(1, Math.round(Math.log2(interval + 1))),
+      intervalDays: interval,
+      ease: s.ease / 100,
+      stability: Math.max(0.1, interval),
+      difficulty: easeToDifficulty(s.ease),
+      dueAt: due,
+      lastReviewedAt: due - interval * DAY_MS,
+      updatedAt: due - interval * DAY_MS
+    });
+  }
+  const last = s.lastReview ?? s.due - s.interval * DAY_MS;
+  return createInitialSRSState(cardId, 'fsrs', now, {
+    reps: s.reps,
+    lapses: s.lapses,
+    intervalDays: s.interval,
+    ease: difficultyToEase(s.difficulty) / 100,
+    stability: s.stability,
+    difficulty: s.difficulty,
+    dueAt: s.due,
+    lastReviewedAt: last,
+    updatedAt: last,
+    fsrsState: s.state,
+    learningSteps: s.learningSteps
+  });
+}
+
+/** The schedule to write in a note for a state, in the plugin's format for its algorithm. */
+export function srFromState(st: SRSCardState | undefined): SrSchedule | null {
+  if (!st || st.reps === 0 && !st.fsrsState) return null;
+  if (st.algorithm === 'fsrs') {
+    return {
+      kind: 'fsrs',
+      due: st.dueAt,
+      interval: Math.round(st.intervalDays * 1000) / 1000,
+      stability: Math.round(st.stability * 10000) / 10000,
+      difficulty: Math.round(st.difficulty * 10000) / 10000,
+      state: st.fsrsState ?? (st.intervalDays < 1 ? State.Relearning : State.Review),
+      reps: st.reps,
+      lapses: st.lapses,
+      learningSteps: st.learningSteps ?? 0,
+      lastReview: st.lastReviewedAt || null
+    };
+  }
+  return {
+    kind: 'sm2',
+    due: dateKey(st.dueAt - dayStartHour * 3_600_000),
+    interval: Math.round(st.intervalDays * 10) / 10,
+    ease: Math.round(st.ease * 100)
+  };
 }
 
 export function formatIntervalShort(days: number): string {
@@ -250,21 +422,16 @@ export function previewRatingIntervals(
   cardId: string,
   preset: DeckPreset,
   now = Date.now(),
-  allStates: Record<string, SRSCardState> = {}
+  allStates: Record<string, SRSCardState> = {},
+  opts: ScheduleOptions = {}
 ): Record<SRSRating, string> {
   const noLoadPreset = { ...preset, loadBalanceEnabled: false, fuzzEnabled: false };
-  return {
-    1: formatIntervalShort(scheduleCardReview(prevState, cardId, 1, noLoadPreset, now, allStates).intervalDays),
-    2: formatIntervalShort(scheduleCardReview(prevState, cardId, 2, noLoadPreset, now, allStates).intervalDays),
-    3: formatIntervalShort(scheduleCardReview(prevState, cardId, 3, noLoadPreset, now, allStates).intervalDays),
-    4: formatIntervalShort(scheduleCardReview(prevState, cardId, 4, noLoadPreset, now, allStates).intervalDays)
+  const show = (r: SRSRating) => {
+    const st = scheduleCardReview(prevState, cardId, r, noLoadPreset, now, allStates, 4000, opts);
+    // Date-based schedules (the plugin's SM-2) show the days until they come due.
+    return formatIntervalShort(preset.algorithm === 'osr' ? Math.max(0, st.intervalDays) : Math.max(0, (st.dueAt - now) / DAY_MS));
   };
-}
-
-export function getEndOfDayTs(now = Date.now()): number {
-  const d = new Date(now);
-  d.setHours(23, 59, 59, 999);
-  return d.getTime();
+  return { 1: show(1), 2: show(2), 3: show(3), 4: show(4) };
 }
 
 export function isCardDue(state: SRSCardState | undefined, now = Date.now()): boolean {

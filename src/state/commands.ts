@@ -38,6 +38,22 @@ export interface Command {
 export const commandLabel = (c: Command): string => (c.text ? c.text() : t(c.label));
 
 const moduleOn = (id: ModuleId) => enabledModules(settings.experienceLevel, settings.moduleOverrides).has(id);
+
+/** Open the flashcards view on a study session (deck null = every card). */
+function studyFrom(deck: string | null, mode: "review" | "cram") {
+  void import("../components/flashcards/study-state").then((m) => { m.startStudy(deck, mode); void openView("flashcards"); });
+}
+
+/** Rate the open note for note review, then maybe open the next one. */
+function rateNote(r: "easy" | "good" | "hard") {
+  const path = activePath();
+  if (!path) return;
+  void import("./noteReview").then(async (m) => {
+    const next = await m.reviewNote(path, r);
+    toast(t("srs-notes-rated", { date: next.due }));
+    if (m.noteReviewSettings().autoNext && !m.openNextReviewNote(path)) toast(t("srs-notes-caught-up"));
+  });
+}
 const boardsMod = () => { const m = enabledModules(settings.experienceLevel, settings.moduleOverrides); return { mindmap: m.has("mindmap"), canvas: m.has("canvas") }; };
 const hasNote = () => !!activePath() && !activePath()!.startsWith("app:");
 
@@ -100,6 +116,15 @@ export const COMMANDS: Command[] = [
   { id: "open-dashboard", label: "view-dashboard", defaultKey: "Mod+Shift+H", run: () => void openView("dashboard") },
   { id: "open-graph", label: "view-graph", defaultKey: "Mod+G", run: () => void openView("graph") },
   { id: "open-flashcards", label: "view-flashcards", defaultKey: "Mod+Shift+R", run: () => void openView("flashcards") },
+  { id: "srs-review-all", label: "cmd-srs-review-all", when: () => moduleOn("flashcards"), run: () => studyFrom(null, "review") },
+  { id: "srs-cram-all", label: "cmd-srs-cram-all", when: () => moduleOn("flashcards"), run: () => studyFrom(null, "cram") },
+  { id: "srs-review-note", label: "cmd-srs-review-note", when: () => moduleOn("flashcards") && hasNote(), run: () => studyFrom(activePath()!, "review") },
+  { id: "srs-cram-note", label: "cmd-srs-cram-note", when: () => moduleOn("flashcards") && hasNote(), run: () => studyFrom(activePath()!, "cram") },
+  { id: "srs-notes-queue", label: "cmd-srs-notes-queue", when: () => moduleOn("flashcards"), run: () => void import("../components/flashcards/study-state").then((m) => { m.openFlashcardsTab("notes"); void openView("flashcards"); }) },
+  { id: "srs-next-note", label: "cmd-srs-next-note", when: () => moduleOn("flashcards"), run: () => void import("./noteReview").then((m) => { if (!m.openNextReviewNote(activePath() ?? undefined)) toast(t("srs-notes-caught-up")); }) },
+  { id: "srs-note-easy", label: "cmd-srs-note-easy", when: () => moduleOn("flashcards") && hasNote(), run: () => rateNote("easy") },
+  { id: "srs-note-good", label: "cmd-srs-note-good", when: () => moduleOn("flashcards") && hasNote(), run: () => rateNote("good") },
+  { id: "srs-note-hard", label: "cmd-srs-note-hard", when: () => moduleOn("flashcards") && hasNote(), run: () => rateNote("hard") },
   { id: "card-from-selection", label: "selcard-command", defaultKey: "Mod+Shift+L", when: () => moduleOn("flashcards") && pref("selectionCardButton"), run: () => void import("../components/flashcards/SelectionCard").then((m) => m.openSelectionCard()) },
   { id: "open-projects", label: "view-projects", defaultKey: "Mod+Shift+P", run: () => void openView("projects") },
   { id: "open-media", label: "view-media", run: () => void openView("media") },

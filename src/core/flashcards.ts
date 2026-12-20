@@ -1,4 +1,5 @@
 import { extractTags, noteBaseName, parseFrontmatter } from './markdown';
+import { DEFAULT_OSR_SYNTAX, osrExpand, osrParse, osrQuestionParts, parseSrComment, stripSr, tagIn, SR_CALLOUT, type SrSchedule } from './osr';
 import type {
   CardKind,
   ExtractionOptions,
@@ -40,9 +41,13 @@ function parseBlockAndSrsMetadata(text: string): {
   hint?: string;
   extra?: string;
   dependencies: string[];
+  /** Schedules from an Obsidian `<!--SR:-->` comment. */
+  sr?: { raw: string; schedules: (SrSchedule | null)[] };
 } {
   let clean = text;
   let blockId: string | undefined;
+  const sr = parseSrComment(text) ?? undefined;
+  if (sr) clean = stripSr(clean);
   let inlineSrs: Partial<SRSCardState> | undefined;
   let hint: string | undefined;
   let extra: string | undefined;
@@ -91,8 +96,16 @@ function parseBlockAndSrsMetadata(text: string): {
     inlineSrs,
     hint,
     extra,
-    dependencies
+    dependencies,
+    sr
   };
+}
+
+/** A card's schedule from an Obsidian `<!--SR:-->` comment (its `idx`th of `count`). */
+function srOf(meta: { sr?: { raw: string; schedules: (SrSchedule | null)[] } }, idx: number, count: number): Flashcard['osr'] {
+  if (!meta.sr) return undefined;
+  const schedule = meta.sr.schedules[idx] ?? null;
+  return { idx, count, first: -1, last: -1, schedule, sig: schedule ? JSON.stringify(schedule) : undefined };
 }
 
 function mergeFollowingMetaLines(
@@ -105,11 +118,17 @@ function mergeFollowingMetaLines(
   let idx = currentIndex + 1;
   while (idx < lines.length) {
     const nxt = lines[idx].trim();
+    if (nxt === SR_CALLOUT.trim()) {
+      consumed++;
+      idx++;
+      continue;
+    }
     if (
       /^(?:depends|prereq):/i.test(nxt) ||
-      /^<!--\s*(?:hint|extra|an-srs)\b/i.test(nxt)
+      /^>?\s*<!--\s*(?:hint|extra|an-srs|SR:)/i.test(nxt)
     ) {
-      const nxtMeta = parseBlockAndSrsMetadata(nxt);
+      const nxtMeta = parseBlockAndSrsMetadata(nxt.replace(/^>\s*/, ''));
+      if (nxtMeta.sr && !merged.sr) merged.sr = nxtMeta.sr;
       if (nxtMeta.blockId && !merged.blockId) merged.blockId = nxtMeta.blockId;
       if (nxtMeta.inlineSrs && !merged.inlineSrs) merged.inlineSrs = nxtMeta.inlineSrs;
       if (nxtMeta.hint && !merged.hint) merged.hint = nxtMeta.hint;
@@ -412,10 +431,73 @@ export function extractFlashcardsAdvanced(
       cards.push(c);
     };
 
+    // The Obsidian Spaced Repetition plugin's syntax: cards come only from
+    // notes with a flashcard tag (or from every note when folders are decks,
+    // and always from the cards note), found by the plugin's own rules.
+    const obsidian = options.profile === 'obsidian';
+    const covered = new Set<number>();
+    if (obsidian) {
+      const syn = options.osr ?? DEFAULT_OSR_SYNTAX;
+      const ignored = noteTags.some(tg => tagIn(tg, syn.ignoreTags));
+      const tagged = syn.allNotes || n.path === options.cardsNote || noteTags.some(tg => tagIn(tg, syn.flashcardTags));
+      if (!tagged || ignored) continue;
+      const crumbsAt = (line: number) => {
+        const stack: Array<{ level: number; text: string }> = [];
+        for (let k = 0; k < line; k++) {
+          const h = lines[k].match(/^(#{1,6})\s+(.+)/);
+          if (!h) continue;
+          while (stack.length && stack[stack.length - 1].level >= h[1].length) stack.pop();
+          stack.push({ level: h[1].length, text: h[2].replace(/\s\^[a-zA-Z0-9_-]+$/, '').trim() });
+        }
+        const heads = stack.map(h => h.text);
+        // A title heading that repeats the note's name adds nothing.
+        if (heads[0]?.toLowerCase() === noteName.toLowerCase()) heads.shift();
+        return [noteName, ...heads].join(' > ');
+      };
+      for (const q of osrParse(body, syn)) {
+        for (let k = q.first; k <= q.last; k++) covered.add(k);
+        const parts = osrQuestionParts(q.text);
+        const sides = osrExpand(q.type, parts.body, syn).filter(x => x.front.trim() || x.back.trim());
+        if (!sides.length) continue;
+        const kind: CardKind = q.type === 'single' ? 'basic' : q.type === 'multi' ? 'multiline' : q.type === 'cloze' ? 'cloze' : 'reversible';
+        const base = kind === 'cloze' ? null : makeCardId(parts.blockId, n.path, kind, sides[0].front.trim());
+        const tags = parts.tag && !noteTags.includes(parts.tag) ? [...noteTags, parts.tag] : [...noteTags];
+        sides.forEach((side, idx) => {
+          const ids = base
+            ? { id: idx === 0 ? base.id : `${base.id}:rev`, siblingKey: base.siblingKey }
+            : makeCardId(parts.blockId, n.path, 'cloze', parts.body, `o${idx}`);
+          const schedule = parts.schedules[idx] ?? null;
+          pushCard({
+            id: ids.id,
+            siblingKey: ids.siblingKey,
+            blockId: parts.blockId,
+            kind,
+            question: side.front.trim(),
+            answer: side.back.trim(),
+            context: crumbsAt(q.first),
+            sourcePath: n.path,
+            sourceName: noteName,
+            lineNumber: q.first + 1 + yamlOffset,
+            endLineNumber: q.last + 1 + yamlOffset,
+            tags,
+            folder,
+            dependencies: [],
+            clozeIndex: kind === 'cloze' ? idx + 1 : undefined,
+            clozeTotal: kind === 'cloze' ? sides.length : undefined,
+            osr: { idx, count: sides.length, first: q.first + yamlOffset, last: q.last + yamlOffset, schedule, sig: schedule ? JSON.stringify(schedule) : undefined }
+          });
+        });
+      }
+    }
+
     let i = 0;
     let afterPlusSeparator = false;
 
     while (i < lines.length) {
+      if (covered.has(i)) {
+        i++;
+        continue;
+      }
       const rawLine = lines[i];
       const lineNum = i + 1 + yamlOffset;
       const trimmed = rawLine.trim();
@@ -432,7 +514,7 @@ export function extractFlashcardsAdvanced(
       }
 
       // 0. Multi-line `Front ... \n??\nBack ... \n+++` card block
-      const multiBlock = findDelimitedBlockAhead(lines, i, afterPlusSeparator);
+      const multiBlock = obsidian ? null : findDelimitedBlockAhead(lines, i, afterPlusSeparator);
       if (multiBlock) {
         const frontRaw = lines.slice(i, multiBlock.delimIdx).join('\n').trim();
         const backRaw = lines.slice(multiBlock.delimIdx + 1, multiBlock.endIdx).join('\n').trim();
@@ -458,7 +540,8 @@ export function extractFlashcardsAdvanced(
             tags: [...noteTags],
             folder,
             dependencies: [...qMeta.dependencies, ...aMeta.dependencies],
-            inlineSrs: aMeta.inlineSrs || qMeta.inlineSrs
+            inlineSrs: aMeta.inlineSrs || qMeta.inlineSrs,
+            osr: srOf(aMeta.sr ? aMeta : qMeta, 0, 1)
           });
         }
         if (multiBlock.hasPlusEnd) {
@@ -561,7 +644,7 @@ export function extractFlashcardsAdvanced(
         }
         headingStack.push({ level, text: hText });
 
-        const enableHeaderCards = options.headers || /#flashcards\b/i.test(hMatch[2]);
+        const enableHeaderCards = options.headers || (!obsidian && /#flashcards\b/i.test(hMatch[2]));
         if (enableHeaderCards) {
           const answerLines: string[] = [];
           let j = i + 1;
@@ -604,7 +687,7 @@ export function extractFlashcardsAdvanced(
 
       // 3. Single `?` multi-line block card (legacy ? syntax)
       const nxtTrimmed = lines[i + 1]?.trim();
-      if (trimmed && nxtTrimmed === '?' && !trimmed.startsWith('|')) {
+      if (!obsidian && trimmed && nxtTrimmed === '?' && !trimmed.startsWith('|')) {
         const qMeta = parseBlockAndSrsMetadata(rawLine);
         const ansLines: string[] = [];
         let j = i + 2;
@@ -651,7 +734,8 @@ export function extractFlashcardsAdvanced(
             tags: [...noteTags],
             folder,
             dependencies: [...qMeta.dependencies, ...aMeta.dependencies],
-            inlineSrs: aMeta.inlineSrs || qMeta.inlineSrs
+            inlineSrs: aMeta.inlineSrs || qMeta.inlineSrs,
+            osr: srOf(aMeta.sr ? aMeta : qMeta, 0, 1)
           });
         }
         i = j + 1;
@@ -738,7 +822,8 @@ export function extractFlashcardsAdvanced(
             dependencies: meta.dependencies,
             clozeIndex: cIdx,
             clozeTotal: clozeIndices.length,
-            inlineSrs: meta.inlineSrs
+            inlineSrs: meta.inlineSrs,
+            osr: srOf(meta, clozeIndices.indexOf(cIdx), clozeIndices.length)
           });
         });
         i += 1 + consumedLines;
@@ -746,7 +831,7 @@ export function extractFlashcardsAdvanced(
       }
 
       // 5b. Highlighted words or phrases (==mark==) hide in their sentence.
-      if (options.highlights && !/^\s*\|/.test(rawLine)) {
+      if (!obsidian && options.highlights && !/^\s*\|/.test(rawLine)) {
         const marks = highlightCards(rawLine);
         if (marks.length) {
           marks.forEach((h, k) => {
@@ -778,10 +863,10 @@ export function extractFlashcardsAdvanced(
       // 6. Reversible Inline (::: or <>) and Single-Sided Inline (::)
       const baseMeta = parseBlockAndSrsMetadata(rawLine);
       const noCodeClean = baseMeta.clean.replace(/`[^`]*`/g, '');
-      const revColonMatch = noCodeClean.match(/^(.+?)\s+:::\s+(.+)$/);
-      const revDiamondMatch = !revColonMatch ? noCodeClean.match(/^(.+?)\s+<>\s+(.+)$/) : null;
+      const revColonMatch = obsidian ? null : noCodeClean.match(/^(.+?)\s+:::\s+(.+)$/);
+      const revDiamondMatch = !obsidian && !revColonMatch ? noCodeClean.match(/^(.+?)\s+<>\s+(.+)$/) : null;
       const singleMatch =
-        !revColonMatch && !revDiamondMatch ? noCodeClean.match(/^(.+?)\s+::\s+(.+)$/) : null;
+        !obsidian && !revColonMatch && !revDiamondMatch ? noCodeClean.match(/^(.+?)\s+::\s+(.+)$/) : null;
 
       if (revColonMatch || revDiamondMatch) {
         const { meta, consumedLines } = mergeFollowingMetaLines(lines, i, baseMeta);
@@ -808,7 +893,8 @@ export function extractFlashcardsAdvanced(
             tags: [...noteTags],
             folder,
             dependencies: meta.dependencies,
-            inlineSrs: meta.inlineSrs
+            inlineSrs: meta.inlineSrs,
+            osr: srOf(meta, 0, 2)
           });
           pushCard({
             id: `${id}:rev`,
@@ -827,7 +913,8 @@ export function extractFlashcardsAdvanced(
             tags: [...noteTags],
             folder,
             dependencies: meta.dependencies,
-            inlineSrs: meta.inlineSrs
+            inlineSrs: meta.inlineSrs,
+            osr: srOf(meta, 1, 2)
           });
         }
         i += 1 + consumedLines;
@@ -859,7 +946,8 @@ export function extractFlashcardsAdvanced(
               tags: [...noteTags],
               folder,
               dependencies: meta.dependencies,
-              inlineSrs: meta.inlineSrs
+              inlineSrs: meta.inlineSrs,
+              osr: srOf(meta, 0, 1)
             });
           }
         }

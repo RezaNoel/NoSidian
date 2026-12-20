@@ -61,7 +61,15 @@ export function buildFrontmatter(
 export function extractTags(note: Pick<Note, 'content'> | string): string[] {
   const tags = new Set<string>();
   const raw = typeof note === 'string' ? note : note?.content ?? '';
-  const { props, body } = parseFrontmatter(raw);
+  const { props, body, rawYaml } = parseFrontmatter(raw);
+  // Block lists (`tags:` then `  - review` lines), as Obsidian writes them.
+  const block = rawYaml.match(/^(?:tags|tag):[ \t]*\r?\n((?:[ \t]*-[^\n]*(?:\r?\n|$))+)/m);
+  if (block) {
+    block[1].split(/\r?\n/).forEach(l => {
+      const v = l.replace(/^[ \t]*-[ \t]*/, '').trim().replace(/^["']|["']$/g, '').replace(/^#/, '');
+      if (v) tags.add(v);
+    });
+  }
   if (Array.isArray(props.tags)) {
     props.tags.forEach(tg => tg && tags.add(tg.replace(/^#/, '')));
   } else if (typeof props.tags === 'string' && props.tags) {

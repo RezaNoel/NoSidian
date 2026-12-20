@@ -528,7 +528,8 @@ export interface MindmapNode {
   h?: number;
 }
 
-export type SRSAlgorithm = 'sm2' | 'fsrs';
+/** `fsrs`: FSRS (ts-fsrs); `sm2`: NoSidian's SM-2; `osr`: the Obsidian Spaced Repetition plugin's SM-2. */
+export type SRSAlgorithm = 'sm2' | 'fsrs' | 'osr';
 export type SRSRating = 1 | 2 | 3 | 4;
 export type StorageMode = 'sidecar' | 'inline-comment';
 
@@ -578,6 +579,15 @@ export interface SRSCardState {
   avgTimeMs: number;
   reviewCount: number;
   updatedAt: number;
+  /** FSRS card state (0 new, 1 learning, 2 review, 3 relearning) and learning step. */
+  fsrsState?: number;
+  learningSteps?: number;
+  /** The `<!--SR:-->` schedule this state last matched; a different one in the note is newer. */
+  srSig?: string;
+  /** Where the card was (note, line, start of its question), to find it again after its text changes. */
+  path?: string;
+  line?: number;
+  q?: string;
 }
 
 export interface Flashcard {
@@ -609,6 +619,12 @@ export interface Flashcard {
   lang?: string;
   /** Level the note names (front matter `level`, or a `#level/xx` tag), e.g. A1. */
   level?: string;
+  /**
+   * A card written in the Obsidian Spaced Repetition plugin's syntax: its place
+   * among the question's cards, the question's lines (0-based) and the
+   * schedule written for it in the note's `<!--SR:-->` comment.
+   */
+  osr?: { idx: number; count: number; first: number; last: number; schedule: import('./osr').SrSchedule | null; sig?: string };
 }
 
 export interface FlashcardReviewStat {
@@ -638,11 +654,20 @@ export interface DeckPreset {
   newPerDay: number;
   reviewsPerDay: number;
   difficultyMultiplier: number;
-  order: 'due-first' | 'random' | 'new-first';
+  order: 'due-first' | 'random' | 'new-first' | 'due-first-random' | 'new-first-random';
+  /** Lapses that make a card a leech (suspended); 0: never. */
   leechThreshold: number;
   fuzzEnabled: boolean;
   loadBalanceEnabled: boolean;
   burySiblings: boolean;
+  /** FSRS: share of cards to remember when they come due (0.7–0.99). */
+  desiredRetention?: number;
+  /** Longest interval in days. */
+  maxIntervalDays?: number;
+  /** The plugin's SM-2: starting ease (percent), Hard's interval factor and Easy's bonus. */
+  baseEase?: number;
+  hardFactor?: number;
+  easyBonus?: number;
 }
 
 export interface ExtractionOptions {
@@ -651,6 +676,15 @@ export interface ExtractionOptions {
   tables: boolean;
   /** Each ==highlighted== word or phrase becomes a card that hides it in its sentence. */
   highlights?: boolean;
+  /**
+   * `obsidian`: cards follow the Obsidian Spaced Repetition plugin's syntax
+   * (`osr` below) and come only from notes with a flashcard tag. NoSidian's
+   * own extra card types (tables, image occlusion, `{{c1::}}`) still work.
+   */
+  profile?: 'nosidian' | 'obsidian';
+  osr?: import('./osr').OsrSyntax;
+  /** The note new cards go to: it always gives cards. */
+  cardsNote?: string;
 }
 
 export interface StreakFreezeConfig {

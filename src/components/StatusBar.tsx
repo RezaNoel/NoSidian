@@ -1,6 +1,6 @@
 // Status bar: language, theme, backlinks, counts and save state.
 import { Show, createMemo, createResource } from "solid-js";
-import { Check, Cloud, CloudOff, GitMerge, Globe, LoaderCircle, Palette, RefreshCw } from "lucide-solid";
+import { Brain, Check, Cloud, CloudOff, GitMerge, Globe, LoaderCircle, Palette, RefreshCw } from "lucide-solid";
 import { groupConflicts } from "../core/merge";
 import { openView } from "../state/views";
 import { t } from "../i18n";
@@ -12,9 +12,20 @@ import { settings } from "../state/settings";
 import { openSettings } from "./settings/SettingsWindow";
 import { SyncProgressBar } from "./SyncProgress";
 import { syncNow, syncMessage, syncPhase, syncReady } from "../state/sync";
+import { enabledModules } from "../state/modules";
+import { srs, dueCount } from "../state/srs";
+import { dueNoteCount } from "../state/noteReview";
 
 export function StatusBar() {
   const conflictCount = createMemo(() => groupConflicts(tree.notes.map((n) => n.path)).length);
+  // Due cards and notes, like the plugin's status bar (only once something is due).
+  const srsCounts = createMemo(() => {
+    if (!srs.ready() || srs.state.statusCounts === false) return null;
+    if (!enabledModules(settings.experienceLevel, settings.moduleOverrides).has("flashcards")) return null;
+    const cards = dueCount();
+    const notes = dueNoteCount();
+    return cards || notes ? { cards, notes } : null;
+  });
   const s = createMemo(() => (activePath() ? stats(contents[activePath()!] ?? "") : null));
   const [back] = createResource(
     () => (activePath() ? { path: activePath()!, rev: indexRev() } : false),
@@ -38,6 +49,13 @@ export function StatusBar() {
             <span class="status-item hide-sm">{t("status-chars", { count: st().chars })}</span>
             <span class="status-item hide-sm">{t("status-read-time", { minutes: st().minutes })}</span>
           </>
+        )}
+      </Show>
+      <Show when={srsCounts()}>
+        {(c) => (
+          <button class="status-item srs-state" onClick={() => void openView("flashcards")} title={t("status-srs-title")}>
+            <Brain aria-hidden="true" /><span>{t("status-srs", { cards: c().cards, notes: c().notes })}</span>
+          </button>
         )}
       </Show>
       <Show when={conflictCount()}>
