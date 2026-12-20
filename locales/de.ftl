@@ -1101,6 +1101,7 @@ srs-read-aloud-auto = Jede Karte vorlesen
 srs-leech = Schwere Karte
 srs-leech-hint = Du hast diese Karte oft vergessen. Formuliere sie neu oder teile sie in zwei.
 srs-nothing-due = Gerade gibt es nichts zu lernen
+srs-all-studied-today = Du hast heute alle Karten hier gelernt
 srs-sum-cards = Karten
 srs-sum-accuracy = Gewusst
 srs-sum-time = Zeit

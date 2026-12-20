@@ -1107,6 +1107,7 @@ srs-read-aloud-auto = قراءة كل بطاقة بصوت عالٍ
 srs-leech = بطاقة صعبة
 srs-leech-hint = نسيت هذه البطاقة مرات كثيرة. جرّب إعادة صياغتها أو تقسيمها إلى بطاقتين.
 srs-nothing-due = لا شيء للمراجعة الآن
+srs-all-studied-today = لقد درست كل البطاقات هنا اليوم
 srs-sum-cards = البطاقات
 srs-sum-accuracy = تذكّرتها
 srs-sum-time = الوقت

@@ -1101,6 +1101,7 @@ srs-read-aloud-auto = هر کارت با صدا خوانده شود
 srs-leech = کارت سخت
 srs-leech-hint = این کارت را بارها فراموش کرده‌اید. آن را بازنویسی کنید یا به دو کارت تقسیم کنید.
 srs-nothing-due = الان چیزی برای مطالعه نیست
+srs-all-studied-today = امروز همه کارت‌های اینجا را مطالعه کرده‌اید
 srs-sum-cards = کارت‌ها
 srs-sum-accuracy = به یاد ماند
 srs-sum-time = زمان

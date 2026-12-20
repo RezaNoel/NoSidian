@@ -1097,6 +1097,7 @@ srs-read-aloud-auto = 朗读每张卡片
 srs-leech = 难卡
 srs-leech-hint = 这张卡片你已忘记多次。试着重写，或拆成两张。
 srs-nothing-due = 现在没有要学习的内容
+srs-all-studied-today = 今天这里的卡片你都已学习过
 srs-sum-cards = 卡片
 srs-sum-accuracy = 记住了
 srs-sum-time = 用时

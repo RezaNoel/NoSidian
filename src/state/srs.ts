@@ -279,7 +279,7 @@ export function countDeck(deck: DeckKey | null, cards = shownCards()): DeckCount
   return out;
 }
 
-/** Today's study queue for a deck: due reviews first (per preset order), then new cards up to the daily limit. */
+/** Study queue for a deck: due reviews and new cards within the daily limits first (per preset order), then every other card not yet studied today. */
 export function buildQueue(deck: DeckKey | null, opts: { cram?: boolean } = {}): Flashcard[] {
   const preset = presetFor(deck ?? "");
   const cards = cardsInDeck(deck);
@@ -306,9 +306,18 @@ export function buildQueue(deck: DeckKey | null, opts: { cram?: boolean } = {}):
   due.sort((a, b) => (stateOf(a)!.dueAt - stateOf(b)!.dueAt));
   const reviews = due.slice(0, Math.max(0, preset.reviewsPerDay - (reviewedToday.length - newDone)));
   const news = fresh.slice(0, Math.max(0, preset.newPerDay - newDone));
-  if (preset.order === "random") return [...reviews, ...news].sort(() => Math.random() - 0.5);
-  if (preset.order === "new-first") return [...news, ...reviews];
-  return [...reviews, ...news];
+  const queue = preset.order === "random" ? [...reviews, ...news].sort(() => Math.random() - 0.5)
+    : preset.order === "new-first" ? [...news, ...reviews] : [...reviews, ...news];
+  // Any card can be studied anytime: after today's scheduled cards come the rest of the deck
+  // (over the daily limit, or not due yet), skipping only cards already studied today.
+  const studiedToday = new Set(srs.state.logs.filter((l) => l.timestamp >= today).map((l) => l.cardId));
+  const taken = new Set(queue.map((c) => c.id));
+  const left = (list: Flashcard[]) => list.filter((c) => !taken.has(c.id) && !studiedToday.has(c.id));
+  const ahead = cards.filter((c) => {
+    const st = stateOf(c);
+    return st && st.reps > 0 && !st.suspended && !((st.buriedUntil ?? 0) > now) && !due.includes(c) && !isCardLockedByDependency(c, all, srs.state.states).locked;
+  }).sort((a, b) => stateOf(a)!.dueAt - stateOf(b)!.dueAt);
+  return [...queue, ...left(due), ...left(fresh), ...left(ahead)];
 }
 
 export interface ReviewUndo { cardId: string; prev: SRSCardState | undefined; logId: string }

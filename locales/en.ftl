@@ -1117,6 +1117,7 @@ srs-read-aloud-auto = Read each card aloud
 srs-leech = Hard card
 srs-leech-hint = You have forgotten this card many times. Try rewriting it or splitting it in two.
 srs-nothing-due = Nothing to study right now
+srs-all-studied-today = You've studied every card here today
 srs-sum-cards = Cards
 srs-sum-accuracy = Remembered
 srs-sum-time = Time

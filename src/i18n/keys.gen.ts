@@ -1081,6 +1081,7 @@ export interface MessageArgs {
   "srs-leech": undefined;
   "srs-leech-hint": undefined;
   "srs-nothing-due": undefined;
+  "srs-all-studied-today": undefined;
   "srs-sum-cards": undefined;
   "srs-sum-accuracy": undefined;
   "srs-sum-time": undefined;
@@ -4373,6 +4374,7 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "srs-leech",
   "srs-leech-hint",
   "srs-nothing-due",
+  "srs-all-studied-today",
   "srs-sum-cards",
   "srs-sum-accuracy",
   "srs-sum-time",

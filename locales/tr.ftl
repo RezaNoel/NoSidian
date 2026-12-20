@@ -1101,6 +1101,7 @@ srs-read-aloud-auto = Her kartı sesli oku
 srs-leech = Zor kart
 srs-leech-hint = Bu kartı birçok kez unuttunuz. Yeniden yazmayı ya da ikiye bölmeyi deneyin.
 srs-nothing-due = Şu an çalışılacak bir şey yok
+srs-all-studied-today = Bugün buradaki tüm kartları çalıştınız
 srs-sum-cards = Kartlar
 srs-sum-accuracy = Hatırlanan
 srs-sum-time = Süre

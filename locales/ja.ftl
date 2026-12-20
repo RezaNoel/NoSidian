@@ -1097,6 +1097,7 @@ srs-read-aloud-auto = 各カードを読み上げる
 srs-leech = 苦手カード
 srs-leech-hint = このカードを何度も忘れています。書き直すか、2 枚に分けてみてください。
 srs-nothing-due = 今は学習するものがありません
+srs-all-studied-today = 今日はここのカードをすべて学習しました
 srs-sum-cards = カード
 srs-sum-accuracy = 覚えていた
 srs-sum-time = 時間
