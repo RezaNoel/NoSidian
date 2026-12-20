@@ -235,3 +235,68 @@ export function bookmarkToNote(b: Bookmark, sourceLabel: string): string {
   const body = lines.join("\n\n");
   return props.length ? `---\n${serializeProps(props)}\n---\n\n${body}\n` : `${body}\n`;
 }
+
+const TRACKING_RX = /^(utm_[a-z]+|fbclid|gclid|mc_cid|mc_eid|igshid|si)$/i;
+
+/**
+ * One key for every way of writing the same address: "http://www.Site.com/a/"
+ * and "https://site.com/a?utm_source=x" are the same page. Not a web address: the text itself.
+ */
+export function urlKey(url: string): string {
+  const raw = url.trim();
+  try {
+    const u = new URL(raw);
+    const host = u.hostname.toLowerCase().replace(/^www\./, "");
+    const port = u.port && !["80", "443"].includes(u.port) ? `:${u.port}` : "";
+    const params = [...u.searchParams.entries()].filter(([k]) => !TRACKING_RX.test(k));
+    const query = params.length ? `?${new URLSearchParams(params).toString()}` : "";
+    const path = u.pathname.replace(/\/+$/, "");
+    return `${host}${port}${path}${query}${u.hash.length > 1 ? u.hash : ""}`;
+  } catch {
+    return raw.toLowerCase();
+  }
+}
+
+/** What makes two bookmarks the same thing: the page they point at, or the file they keep. */
+const sameKey = (b: Bookmark) => (b.url ? `url:${urlKey(b.url)}` : b.file ? `file:${b.file.toLowerCase()}` : null);
+
+/** Bookmarks saved more than once, in groups; the copy to keep comes first in each. */
+export function duplicateGroups(list: Bookmark[]): Bookmark[][] {
+  const by = new Map<string, Bookmark[]>();
+  for (const b of list) {
+    const k = sameKey(b);
+    if (k) by.set(k, [...(by.get(k) ?? []), b]);
+  }
+  const named = (b: Bookmark) => (b.title && b.title !== b.url ? 1 : 0);
+  return [...by.values()].filter((g) => g.length > 1).map((g) => [...g].sort((a, b) =>
+    named(b) - named(a)
+    || (b.notes.length + b.pageText.length) - (a.notes.length + a.pageText.length)
+    || (a.saved || "9").localeCompare(b.saved || "9")
+    || a.path.length - b.path.length
+    || a.path.localeCompare(b.path)));
+}
+
+/** One bookmark from all its copies: nothing the person added to any copy is lost. */
+export function mergeCopies(group: Bookmark[]): Omit<Bookmark, "path" | "kind"> {
+  const [keep, ...rest] = group;
+  const all = [keep, ...rest];
+  const uniq = (xs: string[]) => [...new Set(xs)];
+  const notes = uniq(all.map((b) => b.notes.trim()).filter(Boolean));
+  const saved = all.map((b) => b.saved).filter(Boolean).sort()[0] ?? keep.saved;
+  const { path: _p, kind: _k, ...base } = keep;
+  return {
+    ...base,
+    title: keep.title,
+    description: keep.description ?? rest.find((b) => b.description)?.description,
+    image: keep.image ?? rest.find((b) => b.image)?.image,
+    site: keep.site ?? rest.find((b) => b.site)?.site,
+    tags: uniq(all.flatMap((b) => b.tags)),
+    lists: uniq(all.flatMap((b) => b.lists)),
+    favorite: all.some((b) => b.favorite),
+    archived: all.every((b) => b.archived),
+    unread: all.every((b) => b.unread),
+    saved,
+    notes: notes.filter((n) => !notes.some((m) => m !== n && m.includes(n))).join("\n\n"),
+    pageText: all.map((b) => b.pageText).sort((a, b) => b.length - a.length)[0] ?? "",
+  };
+}

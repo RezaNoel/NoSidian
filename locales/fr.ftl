@@ -2214,6 +2214,15 @@ bm-add-tag = Ajouter un tag
 bm-remove-tag = Retirer { $name }
 bm-empty = Rien d'enregistré. Collez un lien ci-dessus pour le garder pour plus tard.
 bm-none-here = Rien ici.
+bm-dupes = { $count ->
+    [one] Un signet a été enregistré deux fois.
+   *[other] { $count } signets ont été enregistrés plusieurs fois.
+}
+bm-dupes-merge = Fusionner les copies
+bm-dupes-merged = { $count ->
+    [one] Une copie en trop a été mise à la corbeille.
+   *[other] { $count } copies en trop ont été mises à la corbeille.
+}
 bm-folder-hint = Les signets sont des notes du dossier { $name } : ils se synchronisent et restent à vous.
 bm-inbox-empty = Votre boîte est vide.
 bm-details = Détails et notes

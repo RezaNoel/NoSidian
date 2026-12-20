@@ -2170,6 +2170,15 @@ bm-add-tag = 태그 추가
 bm-remove-tag = { $name } 빼기
 bm-empty = 아직 저장한 것이 없습니다. 나중에 보려면 위에 링크를 붙여 넣으세요.
 bm-none-here = 여기에는 없습니다.
+bm-dupes = { $count ->
+    [one] 북마크 하나가 두 번 저장되었습니다.
+   *[other] 북마크 { $count }개가 여러 번 저장되었습니다.
+}
+bm-dupes-merge = 사본 합치기
+bm-dupes-merged = { $count ->
+    [one] 여분 사본 1개를 휴지통으로 옮겼습니다.
+   *[other] 여분 사본 { $count }개를 휴지통으로 옮겼습니다.
+}
 bm-folder-hint = 북마크는 { $name } 폴더의 노트라서 동기화되고 내 것으로 남습니다.
 bm-inbox-empty = 받은 편지함이 비어 있습니다.
 bm-details = 자세히 보기와 메모

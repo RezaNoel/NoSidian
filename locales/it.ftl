@@ -2214,6 +2214,15 @@ bm-add-tag = Aggiungi tag
 bm-remove-tag = Rimuovi { $name }
 bm-empty = Ancora niente. Incolla un link qui sopra per tenerlo per dopo.
 bm-none-here = Niente qui.
+bm-dupes = { $count ->
+    [one] Un segnalibro è stato salvato due volte.
+   *[other] { $count } segnalibri sono stati salvati più volte.
+}
+bm-dupes-merge = Unisci copie
+bm-dupes-merged = { $count ->
+    [one] Una copia in più spostata nel cestino.
+   *[other] { $count } copie in più spostate nel cestino.
+}
 bm-folder-hint = I segnalibri sono note nella cartella { $name }: si sincronizzano e restano tuoi.
 bm-inbox-empty = Niente in arrivo.
 bm-details = Dettagli e note

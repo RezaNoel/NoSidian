@@ -2214,6 +2214,15 @@ bm-add-tag = Añadir etiqueta
 bm-remove-tag = Quitar { $name }
 bm-empty = Aún no hay nada guardado. Pega un enlace arriba para guardarlo para después.
 bm-none-here = No hay nada aquí.
+bm-dupes = { $count ->
+    [one] Un marcador se guardó dos veces.
+   *[other] { $count } marcadores se guardaron más de una vez.
+}
+bm-dupes-merge = Unir copias
+bm-dupes-merged = { $count ->
+    [one] Una copia de más se movió a la papelera.
+   *[other] { $count } copias de más se movieron a la papelera.
+}
 bm-folder-hint = Los marcadores son notas en la carpeta { $name }, así que se sincronizan y siguen siendo tuyos.
 bm-inbox-empty = Tu bandeja está vacía.
 bm-details = Detalles y notas

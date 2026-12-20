@@ -2170,6 +2170,15 @@ bm-add-tag = タグを追加
 bm-remove-tag = { $name } を外す
 bm-empty = まだ何も保存していません。上にリンクを貼って後で読めるようにしましょう。
 bm-none-here = ここには何もありません。
+bm-dupes = { $count ->
+    [one] ブックマークが2回保存されています。
+   *[other] { $count } 件のブックマークが重複して保存されています。
+}
+bm-dupes-merge = 重複をまとめる
+bm-dupes-merged = { $count ->
+    [one] 余分なコピー1件をゴミ箱に移動しました。
+   *[other] 余分なコピー{ $count }件をゴミ箱に移動しました。
+}
 bm-folder-hint = ブックマークは { $name } フォルダーのノートなので、同期され、あなたの手元に残ります。
 bm-inbox-empty = 受信箱は空です。
 bm-details = 詳細とメモ

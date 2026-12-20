@@ -6,7 +6,7 @@
 import { For, Show, createMemo, createResource, createSignal, onCleanup, onMount, type JSX } from "solid-js";
 import {
   Archive, ArchiveRestore, Bookmark as BookmarkIcon, BookOpen, Check, CheckCheck, Ellipsis, ExternalLink, File as FileIcon, FilePlus2, Hash, Image as ImageIcon,
-  LayoutGrid, Link2, List, ListPlus, MailOpen, Paperclip, RefreshCw, Search, Star, StickyNote, Trash2, Upload, X,
+  Copy, LayoutGrid, Link2, List, ListPlus, MailOpen, Paperclip, RefreshCw, Search, Star, StickyNote, Trash2, Upload, X,
 } from "lucide-solid";
 import { locale, t, type MessageKey } from "../i18n";
 import { backend } from "../backend";
@@ -14,8 +14,8 @@ import { renderMarkdown } from "../lib/markdown";
 import { blobUrl } from "../lib/attachments";
 import { savedDate, type Bookmark, type BookmarkKind } from "../core/bookmarks";
 import {
-  bookmarkAt, bookmarkIntoNote, bookmarkLists, bookmarkTags, bookmarks, bookmarksFolder, deleteBookmark, deleteBookmarks, keepPageText, loadBookmarks,
-  noteDestinations, refreshPreview, updateBookmark, updateBookmarks,
+  bookmarkAt, bookmarkIntoNote, bookmarkLists, bookmarkTags, bookmarks, bookmarksFolder, deleteBookmark, deleteBookmarks, duplicates, keepPageText, loadBookmarks,
+  mergeDuplicates, noteDestinations, refreshPreview, updateBookmark, updateBookmarks,
 } from "../state/bookmarks";
 import { appDoc } from "../state/persist";
 import { hasOsFiles } from "../state/dropFiles";
@@ -353,6 +353,13 @@ export default function Bookmarks() {
       return [b.title, b.url, b.file, b.description, b.site, b.notes, b.tags.join(" "), b.lists.join(" "), b.pageText.slice(0, 20000)].some((x) => x?.toLocaleLowerCase().includes(q));
     });
   });
+  const [merging, setMerging] = createSignal(false);
+  const merge = async () => {
+    setMerging(true);
+    clearSelection();
+    const n = await mergeDuplicates().finally(() => setMerging(false));
+    if (n) toast(t("bm-dupes-merged", { count: n }));
+  };
   const visiblePaths = () => shown().map((b) => b.path);
   // Paste a picture or a file anywhere on the page (outside a text box) to keep it.
   const onPaste = (e: ClipboardEvent) => {
@@ -382,6 +389,13 @@ export default function Bookmarks() {
       </header>
       <CaptureBar />
       <p class="muted sm bm-capture-hint"><Paperclip class="inline-ic" aria-hidden="true" />{t("bm-drop-hint")}</p>
+      <Show when={duplicates().length}>
+        <div class="bm-dupes" role="status">
+          <Copy aria-hidden="true" />
+          <span>{t("bm-dupes", { count: duplicates().length })}</span>
+          <button class="btn sm" disabled={merging()} onClick={() => void merge()}>{t("bm-dupes-merge")}</button>
+        </div>
+      </Show>
 
       <div class="bm-toolbar">
         <div class="segmented bm-filter" role="tablist" aria-label={t("bm-show")}>

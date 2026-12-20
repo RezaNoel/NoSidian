@@ -2232,6 +2232,15 @@ bm-add-tag = Add a tag
 bm-remove-tag = Remove { $name }
 bm-empty = Nothing saved yet. Paste a link above to keep it for later.
 bm-none-here = Nothing here.
+bm-dupes = { $count ->
+    [one] One bookmark was saved twice.
+   *[other] { $count } bookmarks were saved more than once.
+}
+bm-dupes-merge = Merge copies
+bm-dupes-merged = { $count ->
+    [one] One extra copy moved to the trash.
+   *[other] { $count } extra copies moved to the trash.
+}
 bm-folder-hint = Bookmarks are notes in the { $name } folder, so they sync and stay yours.
 bm-inbox-empty = Your inbox is empty.
 bm-details = Details and notes

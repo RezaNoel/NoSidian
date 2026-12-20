@@ -2214,6 +2214,15 @@ bm-add-tag = Tag hinzufügen
 bm-remove-tag = { $name } entfernen
 bm-empty = Noch nichts gespeichert. Füge oben einen Link ein, um ihn für später aufzuheben.
 bm-none-here = Hier ist nichts.
+bm-dupes = { $count ->
+    [one] Ein Lesezeichen wurde doppelt gespeichert.
+   *[other] { $count } Lesezeichen wurden mehrfach gespeichert.
+}
+bm-dupes-merge = Kopien zusammenführen
+bm-dupes-merged = { $count ->
+    [one] Eine überzählige Kopie in den Papierkorb verschoben.
+   *[other] { $count } überzählige Kopien in den Papierkorb verschoben.
+}
 bm-folder-hint = Lesezeichen sind Notizen im Ordner { $name }, sie werden also synchronisiert und bleiben deine.
 bm-inbox-empty = Dein Eingang ist leer.
 bm-details = Details und Notizen
