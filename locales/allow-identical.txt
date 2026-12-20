@@ -331,3 +331,10 @@ de:entry-icons-info
 es:tpl-no
 it:tpl-no
 fr:daily-part-date
+# Flashcards: algorithm, plugin and product names
+*:srs-algo-fsrs
+*:srs-algo-sm2
+*:srs-osr-title
+*:srs-preset-obsidian-sr
+*:srs-syntax-nosidian
+fr:srs-tab-notes
