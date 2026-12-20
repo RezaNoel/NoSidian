@@ -109,6 +109,9 @@ function wordScore(q: string, words: string[], text: string): number {
 interface Hay { entry: Entry; text: string; words: string[] }
 
 export function SettingsWindow() {
+  // On phones, focusing the search box would pop the keyboard up over the list,
+  // so settings open with nothing focused there.
+  const phone = matchMedia("(max-width: 767px)").matches && !document.documentElement.hasAttribute("data-desktop");
   const [query, setQuery] = createSignal("");
   const hay = createMemo<Hay[]>(() => {
     void locale();
@@ -155,12 +158,12 @@ export function SettingsWindow() {
   );
 
   return (
-    <Modal title={t("footer-settings")} hideTitle onClose={close} closeButton={false} class="settings-window">
-      <div class="settings-layout" classList={{ detail: mobileDetail() || !!query().trim() }}>
+    <Modal title={t("footer-settings")} hideTitle onClose={close} closeButton={false} class="settings-window" focusBox={phone}>
+      <div class="settings-layout" classList={{ detail: mobileDetail() || !!query().trim(), searching: !!query().trim() }}>
         <nav class="settings-nav" aria-label={t("settings-tabs-label")}>
           <div class="settings-search">
             <Search aria-hidden="true" />
-            <input class="input" type="search" placeholder={t("settings-search")} aria-label={t("settings-search")} value={query()} onInput={(e) => setQuery(e.currentTarget.value)} dir="auto" autofocus />
+            <input class="input" type="search" placeholder={t("settings-search")} aria-label={t("settings-search")} value={query()} onInput={(e) => setQuery(e.currentTarget.value)} dir="auto" autofocus={!phone} />
           </div>
           <div class="settings-tabs" role="tablist" aria-orientation="vertical" aria-label={t("settings-tabs-label")} onKeyDown={rovingKeydown("[role=tab]", "vertical")}>
             <For each={CATEGORIES}>

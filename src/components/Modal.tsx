@@ -16,12 +16,15 @@ export function Modal(props: {
   dismissable?: boolean;
   /** Phones have no Escape key: show a close button there too (default on). */
   closeButton?: boolean;
+  /** Focus the dialog itself instead of its first field (keeps phone keyboards down). */
+  focusBox?: boolean;
 }) {
   const id = createUniqueId();
   let box!: HTMLDivElement;
   const opener = document.activeElement as HTMLElement | null;
 
   onMount(() => {
+    if (props.focusBox) { box.focus(); return; }
     const first = box.querySelector<HTMLElement>("[autofocus], [data-autofocus]") ?? box.querySelector<HTMLElement>(FOCUSABLE);
     (first ?? box).focus();
   });

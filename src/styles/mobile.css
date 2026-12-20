@@ -17,6 +17,11 @@
   html:not([data-desktop]) .settings-tab { flex: none; min-block-size: 52px; font-size: 1em; justify-content: flex-start; }
   html:not([data-desktop]) .settings-nav { min-block-size: 0; overflow-y: auto; }
   html:not([data-desktop]) .settings-panel-head { padding-inline: 8px; }
+  /* While searching, keep the search box on screen above the results so the
+     keyboard stays up and typing can go on. */
+  html:not([data-desktop]) .settings-layout.searching { grid-template-rows: auto minmax(0, 1fr); }
+  html:not([data-desktop]) .settings-layout.detail.searching .settings-nav { display: flex; overflow: visible; padding-block-end: 8px; }
+  html:not([data-desktop]) .settings-layout.searching .settings-tabs { display: none; }
 }
 
 /* Onboarding theme picker: three per row instead of six squeezed into one line. */
