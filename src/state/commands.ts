@@ -18,7 +18,7 @@ import { setSlidesFor } from "./ui";
 import { setZenOpen } from "./focus";
 import { exportBackup, exportStandalone, importIntoVault } from "./export";
 import { openSettings } from "../components/settings/SettingsWindow";
-import { applyCallout, applyFormat, cycleHighlightColor, editorHasFocus, type FormatKind } from "../components/Editor";
+import { alignImage, applyCallout, applyFormat, cycleHighlightColor, editorHasFocus, type FormatKind } from "../components/Editor";
 import { goBack, goForward } from "./history";
 
 export interface Command {
@@ -169,6 +169,9 @@ COMMANDS.push(
   { id: "fmt-highlight-color", label: "hl-next", defaultKey: "Alt+Shift+H", scope: "editor", when: editorHasFocus, run: () => cycleHighlightColor() },
   fmt("code", "fmt-code", "Alt+C"),
   fmt("footnote", "fmt-footnote", "Alt+F"),
+  { id: "fmt-img-left", label: "fmt-img-left", scope: "editor", when: editorHasFocus, run: () => alignImage("left") },
+  { id: "fmt-img-center", label: "fmt-img-center", scope: "editor", when: editorHasFocus, run: () => alignImage("center") },
+  { id: "fmt-img-right", label: "fmt-img-right", scope: "editor", when: editorHasFocus, run: () => alignImage("right") },
   fmt("wikilink", "fmt-wikilink", "Alt+L"),
   fmt("h1", "fmt-h1", "Alt+1"),
   fmt("h2", "fmt-h2", "Alt+2"),
