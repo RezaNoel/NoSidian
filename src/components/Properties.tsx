@@ -5,19 +5,20 @@ import { backend } from "../backend";
 // same menu gives a property name its own icon and colour.
 import { For, Match, Show, Switch, createMemo, createResource, createRoot, createSignal, type JSX } from "solid-js";
 import { Dynamic } from "solid-js/web";
-import { Calendar, CheckSquare, ChevronDown, ChevronRight, FileSymlink, Files, Globe, Hash, Image as ImageIcon, List, Palette, Plus, RotateCcw, Sigma, Tags, Type, X } from "lucide-solid";
+import { Calendar, CheckSquare, ChevronDown, ChevronRight, FileSymlink, Files, Globe, Hash, Image as ImageIcon, List, Palette, Plus, RotateCcw, Settings2, Sigma, Tags, Type, X } from "lucide-solid";
 import { t } from "../i18n";
 import { blobUrl } from "../lib/attachments";
 import { parseProps, withProps, type Prop } from "../lib/frontmatter";
 import { resolveLink } from "../lib/markdown";
 import { vaultDoc } from "../state/persist";
+import { guessType, isPickType, linkOf, optionsFor, propOptions, propTypes, setOptions, typeOf, type PropType } from "../state/propOptions";
 import { attachFolder, copyDroppedFiles } from "../state/dropFiles";
 import { contents, markdownPaths, openNote, setContent } from "../state/vault";
-import { openMenu } from "./ContextMenu";
+import { openMenu, type MenuItem } from "./ContextMenu";
 import { ColorRow, ENTRY_ICONS, IconPicker } from "./EntryStyle";
 import { Modal } from "./Modal";
 
-export type PropType = "text" | "number" | "checkbox" | "date" | "list" | "tags" | "link" | "links" | "url" | "image";
+export type { PropType };
 const TYPES: PropType[] = ["text", "number", "checkbox", "date", "list", "tags", "link", "links", "url", "image"];
 const ICON: Record<PropType, () => JSX.Element> = {
   text: () => <Type />, number: () => <Sigma />, checkbox: () => <CheckSquare />, date: () => <Calendar />, list: () => <List />,
@@ -27,9 +28,6 @@ const ICON: Record<PropType, () => JSX.Element> = {
 const NEW_KEY: Record<PropType, string> = {
   text: "property", number: "number", checkbox: "done", date: "date", list: "list", tags: "tags", link: "parent", links: "related", url: "source", image: "cover",
 };
-
-/** Property types chosen by the person, by property name, for the whole vault. */
-const propTypes = vaultDoc<Record<string, PropType>>("prop-types", () => ({}));
 
 /** Icon and colour chosen for a property name, for the whole vault; without one the type's icon shows. */
 type PropLook = { icon?: string; color?: string };
@@ -61,6 +59,8 @@ const lookDlg = createRoot(() => createSignal<{ key: string; type: PropType } | 
 /** Pick an icon and colour for every property with this name. */
 export function PropIconDialog() {
   return (
+    <>
+    <OptionsDialog />
     <Show when={lookDlg[0]()}>
       {(at) => {
         const look = () => propLooks.state[at().key] ?? {};
@@ -93,24 +93,11 @@ export function PropIconDialog() {
         );
       }}
     </Show>
+    </>
   );
 }
 
-const IMG = /\.(png|jpe?g|gif|webp|svg|avif|bmp)$/i;
-const linkOf = (v: string) => v.replace(/^\[\[|\]\]$/g, "").split("|")[0].trim();
-
-/** The type a value most likely has, when none was chosen. */
-function guessType(p: Prop): PropType {
-  if (Array.isArray(p.value)) return p.key === "tags" || p.key === "tag" ? "tags" : p.value.length && p.value.every((x) => /^\[\[.+\]\]$/.test(x.trim())) ? "links" : "list";
-  const v = p.value.trim();
-  if (/^(true|false)$/i.test(v)) return "checkbox";
-  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return "date";
-  if (/^-?\d+(\.\d+)?$/.test(v)) return "number";
-  if (/^\[\[.+\]\]$/.test(v)) return IMG.test(linkOf(v)) ? "image" : "link";
-  if (/^https?:\/\//i.test(v)) return IMG.test(v) ? "image" : "url";
-  return "text";
-}
-export const typeOf = (p: Prop): PropType => propTypes.state[p.key] ?? guessType(p);
+export { typeOf };
 
 /** Convert a value when its type changes, so nothing is lost. */
 function convert(value: Prop["value"], to: PropType): Prop["value"] {
@@ -189,6 +176,89 @@ function LinksValue(props: { values: string[]; readOnly?: boolean; label: string
   );
 }
 
+/**
+ * Values of a list or tags property: chips, a field to type a new value, and a
+ * button that lists the property's options (set ones, or values other notes
+ * use) to tick. Also used by the template questions.
+ */
+export function ListValue(props: { name: string; values: string[]; tags?: boolean; label: string; onChange: (v: string[]) => void; editOptions?: boolean }) {
+  const show = (v: string) => (props.tags ? `#${v.replace(/^#/, "")}` : v);
+  const norm = (v: string) => (props.tags ? v.trim().replace(/^#/, "") : v.trim());
+  const add = (raw: string) => {
+    const v = norm(raw);
+    if (!v || props.values.some((x) => norm(x).toLocaleLowerCase() === v.toLocaleLowerCase())) return;
+    props.onChange([...props.values, v]);
+    // The row is drawn again with the new value; keep typing in its field.
+    requestAnimationFrame(() => document.querySelector<HTMLInputElement>(`[data-pick-for="${CSS.escape(props.name)}"]`)?.focus());
+  };
+  const pick = async (e: MouseEvent) => {
+    const btn = e.currentTarget as HTMLElement;
+    const r = btn.closest(".prop-pick")?.getBoundingClientRect() ?? btn.getBoundingClientRect();
+    const options = await optionsFor(props.name, props.tags);
+    // Values ticked while the list stays open.
+    let cur = [...props.values];
+    const has = (o: string) => cur.some((x) => norm(x).toLocaleLowerCase() === o.toLocaleLowerCase());
+    const extra = cur.map(norm).filter((v) => v && !options.some((o) => o.toLocaleLowerCase() === v.toLocaleLowerCase()));
+    const items: MenuItem[] = [...options, ...extra].map((o) => ({
+      label: show(o),
+      checked: has(o),
+      run: () => {
+        cur = has(o) ? cur.filter((x) => norm(x).toLocaleLowerCase() !== o.toLocaleLowerCase()) : [...cur, o];
+        props.onChange(cur);
+      },
+    }));
+    if (!items.length) items.push({ label: t("props-options-none"), disabled: true, run: () => undefined });
+    if (props.editOptions !== false) items.push({ label: t("props-options-edit"), icon: <Settings2 />, sep: true, run: () => void editOptions(props.name, !!props.tags) });
+    openMenu({ clientX: r.left, clientY: r.bottom + 4 }, items, { listbox: true, search: items.length > 7, anchorTop: r.top - 4, minWidth: Math.max(220, Math.min(r.width, 320)) });
+  };
+  return (
+    <span class="prop-value prop-tags prop-pick" onClick={(e) => { if (e.target === e.currentTarget) (e.currentTarget.querySelector(".prop-pick-btn") as HTMLElement | null)?.click(); }}>
+      <For each={props.values}>{(v, j) => (
+        <span class="prop-chip" dir="auto">{show(v)}<button type="button" class="icon-btn xs" aria-label={`${t("action-delete")}: ${v}`} onClick={() => props.onChange(props.values.filter((_, k) => k !== j()))}><X /></button></span>
+      )}</For>
+      <input class="input prop-tag-add" dir="auto" placeholder="+" aria-label={props.label} data-pick-for={props.name} onKeyDown={(e) => {
+        if (e.key !== "Enter" && e.key !== ",") return;
+        e.preventDefault();
+        const v = e.currentTarget.value;
+        e.currentTarget.value = "";
+        add(v);
+      }} onBlur={(e) => { const v = e.currentTarget.value; if (v.trim()) { e.currentTarget.value = ""; add(v); } }} />
+      <button type="button" class="icon-btn xs prop-pick-btn" aria-haspopup="menu" title={t("props-options-pick")} aria-label={`${t("props-options-pick")}: ${props.name}`} onClick={(e) => void pick(e)}><ChevronDown /></button>
+    </span>
+  );
+}
+
+const optDlg = createRoot(() => createSignal<{ key: string; tags: boolean; text: string } | null>(null));
+
+/** Set the options of a list or tags property, one per line; it starts with the values notes use now. */
+async function editOptions(key: string, tags: boolean) {
+  const list = await optionsFor(key, tags);
+  optDlg[1]({ key, tags, text: list.join("\n") });
+}
+
+function OptionsDialog() {
+  return (
+    <Show when={optDlg[0]()} keyed>
+      {(at) => {
+        let area!: HTMLTextAreaElement;
+        const save = () => { setOptions(at.key, area.value.split(/\r?\n/).map((v) => (at.tags ? v.trim().replace(/^#/, "") : v.trim()))); optDlg[1](null); };
+        return (
+          <Modal title={t("props-options-title", { name: at.key })} onClose={() => optDlg[1](null)} class="modal-sm">
+            <div class="dialog-form">
+              <p class="hint">{t("props-options-hint")}</p>
+              <textarea ref={area} class="input prop-options-area" dir="auto" rows={8} value={at.text} aria-label={t("props-options-title", { name: at.key })} data-autofocus />
+              <div class="dialog-actions">
+                <button class="btn" disabled={!propOptions.state[at.key]} onClick={() => { setOptions(at.key, []); optDlg[1](null); }}>{t("entry-style-reset")}</button>
+                <button class="btn primary" onClick={save}>{t("action-done")}</button>
+              </div>
+            </div>
+          </Modal>
+        );
+      }}
+    </Show>
+  );
+}
+
 const [collapsed, setCollapsed] = createSignal(false);
 
 export function Properties(props: { path: string; readOnly?: boolean }) {
@@ -218,7 +288,8 @@ export function Properties(props: { path: string; readOnly?: boolean }) {
     const custom = !!propLooks.state[p.key];
     openMenu(e, [
       ...TYPES.map((ty) => ({ label: t(`prop-type-${ty}`), icon: ICON[ty](), mark: ty === cur, run: () => setType(i, ty) })),
-      { label: t("props-icon-change"), icon: <Palette />, sep: true, run: () => lookDlg[1]({ key: p.key, type: cur }) },
+      ...(isPickType(cur) ? [{ label: t("props-options-edit"), icon: <Settings2 />, sep: true, run: () => void editOptions(p.key, cur === "tags") }] : []),
+      { label: t("props-icon-change"), icon: <Palette />, sep: !isPickType(cur), run: () => lookDlg[1]({ key: p.key, type: cur }) },
       ...(custom ? [{ label: t("props-icon-reset"), icon: <RotateCcw />, run: () => setLook(p.key, { icon: null, color: null }) }] : []),
     ]);
   };
@@ -233,21 +304,7 @@ export function Properties(props: { path: string; readOnly?: boolean }) {
         <Match when={ty === "checkbox"}><label class="prop-value prop-check"><input type="checkbox" checked={/^true$/i.test(flat)} aria-label={label} onChange={(e) => setRaw(e.currentTarget.checked ? "true" : "false")} /></label></Match>
         <Match when={ty === "number"}><input class="prop-value input" type="number" value={flat} aria-label={label} onChange={(e) => setRaw(e.currentTarget.value)} /></Match>
         <Match when={ty === "date"}><input class="prop-value input" type="date" value={flat.slice(0, 10)} aria-label={label} onChange={(e) => setRaw(e.currentTarget.value)} /></Match>
-        <Match when={ty === "list"}><input class="prop-value input" value={flat} aria-label={label} title={t("props-list-hint")} dir="auto" onChange={(e) => setRaw(e.currentTarget.value.split(",").map((s) => s.trim()).filter(Boolean))} /></Match>
-        <Match when={ty === "tags"}>
-          <span class="prop-value prop-tags">
-            <For each={Array.isArray(p.value) ? p.value : flat.split(",").filter(Boolean)}>{(v, j) => (
-              <span class="prop-chip">#{v.replace(/^#/, "")}<button class="icon-btn xs" aria-label={t("action-delete")} onClick={() => setRaw((Array.isArray(p.value) ? p.value : []).filter((_, k) => k !== j()))}><X /></button></span>
-            )}</For>
-            <input class="input prop-tag-add" dir="auto" placeholder="+" aria-label={label} onKeyDown={(e) => {
-              if (e.key !== "Enter" && e.key !== ",") return;
-              e.preventDefault();
-              const v = e.currentTarget.value.trim().replace(/^#/, "");
-              if (v) setRaw([...(Array.isArray(p.value) ? p.value : []), v]);
-              e.currentTarget.value = "";
-            }} />
-          </span>
-        </Match>
+        <Match when={isPickType(ty)}><ListValue name={p.key} tags={ty === "tags"} values={Array.isArray(p.value) ? p.value : flat.split(",").map((s) => s.trim()).filter(Boolean)} label={label} onChange={setRaw} /></Match>
         <Match when={ty === "link"}>
           <span class="prop-value prop-links">
             <Show when={linkOf(flat)} fallback={<button class="prop-add-link" onClick={(e) => pickNote(e.currentTarget, (v) => setRaw(`[[${v}]]`))}><Plus aria-hidden="true" />{t("props-link-note")}</button>}>

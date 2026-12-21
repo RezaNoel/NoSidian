@@ -1023,6 +1023,8 @@ label.btn:focus-within { box-shadow: var(--focus-ring); }
 .cm-lp-fence { font-size: 0.78em; color: var(--text-muted); }
 .cm-lp-code { font-family: var(--font-mono); font-size: 0.9em; padding: 0.1em 0.3em; border-radius: 5px; background: rgb(var(--l2) / 0.8); color: var(--code-fg); }
 .cm-lp-link, .cm-lp-url { color: var(--accent); cursor: pointer; }
+/* YAML front matter reads as plain text: no links, headings or emphasis in it. */
+.cm-line.cm-lp-fm, .cm-line.cm-lp-fm span { color: var(--text-muted); text-decoration: none; font-weight: normal; font-style: normal; cursor: text; }
 .cm-lp-link { background: var(--accent-soft); border-radius: 4px; padding: 0 2px; }
 .cm-lp-url { border-block-end: 1px solid var(--accent-border); }
 .cm-activeLine .cm-lp-link, .cm-activeLine .cm-lp-url { cursor: text; }

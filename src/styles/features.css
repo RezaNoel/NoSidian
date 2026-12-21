@@ -1271,6 +1271,12 @@ svg.star.on { color: #f5b83d; fill: #f5b83d; }
 .prop-tags .prop-chip { display: inline-flex; align-items: center; gap: 2px; }
 .prop-tag-add { inline-size: 70px; padding: 2px 6px; font-size: 0.85em; background: transparent; border-color: transparent; }
 .prop-tag-add:focus { border-color: var(--border); }
+.prop-pick { flex-wrap: wrap; gap: 4px; min-inline-size: 0; }
+.prop-pick .prop-tag-add { flex: 1 1 60px; min-inline-size: 50px; }
+.prop-pick-btn { flex: none; color: var(--text-muted); }
+.prop-pick-btn:hover { color: var(--text-primary); }
+.prop-options-area { inline-size: 100%; resize: vertical; min-block-size: 140px; }
+.tpl-prop .prop-pick { display: flex; align-items: center; padding: 4px 6px; border: 1px solid var(--border); border-radius: var(--radius-sm, 8px); background: var(--input-bg, transparent); }
 button.prop-chip { border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; color: var(--text-primary); }
 button.prop-chip svg { inline-size: 11px; block-size: 11px; }
 .prop-image { align-items: center; gap: 8px; }
@@ -2892,3 +2898,4 @@ html:not([data-desktop]) .mus-keys { display: none; }
 .note-review .goal-strip { flex-wrap: wrap; }
 .note-review .goal-strip > span { flex: 1 1 160px; min-inline-size: 0; }
 .goal-strip .btn svg { color: currentColor; inline-size: 14px; block-size: 14px; }
+.tpl-ask .tpl-prop .prop-tag-add { inline-size: auto; }

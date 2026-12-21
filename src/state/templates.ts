@@ -15,6 +15,8 @@ import { personal } from "./personal";
 import { settings } from "./settings";
 import { newNoteFolder } from "./pkm";
 import { isMobile, setDrawer, setOverlay, toast } from "./ui";
+import { parseProps, setProp, withProps } from "../lib/frontmatter";
+import { isPickType, typeOf } from "./propOptions";
 import { activePath, contents, createFolder, createNote, onTrashed, tree, vault } from "./vault";
 
 const folderOf = (path: string) => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
@@ -90,21 +92,60 @@ export function setFolderTemplate(folder: string, path: string): void {
 
 // ---------- Questions dialog ----------
 
+/** A list or tags property of the template, picked in the questions dialog. */
+export interface PropField {
+  key: string;
+  tags: boolean;
+  /** The template's own values. */
+  initial: string[];
+  /** The template has this property; a new tags field is added only when it gets values. */
+  inTemplate: boolean;
+}
+
+export interface TemplateAnswers { name: string; answers: Record<string, string>; props: Record<string, string[]> }
+
 export interface TemplateAsk {
   template: string;
   folder: string;
   fields: TemplateField[];
+  /** List and tags properties to pick values for. */
+  props: PropField[];
   /** Ask for the file name too (no name pattern set). */
   askName: boolean;
   name: string;
-  resolve: (r: { name: string; answers: Record<string, string> } | null) => void;
+  resolve: (r: TemplateAnswers | null) => void;
 }
 const ask = createRoot(() => createSignal<TemplateAsk | null>(null));
 export const templateAsk = ask[0];
-export function closeTemplateAsk(r: { name: string; answers: Record<string, string> } | null): void {
+export function closeTemplateAsk(r: TemplateAnswers | null): void {
   const cur = ask[0]();
   ask[1](null);
   cur?.resolve(r);
+}
+
+/** The template's list and tags properties (values with placeholders are left to the questions), and a tags field. */
+export function propFields(src: string): PropField[] {
+  const out: PropField[] = [];
+  for (const p of parseProps(src)) {
+    if (!isPickType(typeOf(p))) continue;
+    const vals = (Array.isArray(p.value) ? p.value : p.value.split(",")).map((v) => v.trim()).filter(Boolean);
+    if (vals.some((v) => v.includes("{{"))) continue;
+    out.push({ key: p.key, tags: typeOf(p) === "tags", initial: vals, inTemplate: true });
+  }
+  if (!out.some((f) => f.tags)) out.push({ key: "tags", tags: true, initial: [], inTemplate: false });
+  return out;
+}
+
+/** Put the picked list and tags values into the new note's front matter. */
+export function applyPropAnswers(text: string, fields: PropField[], picked: Record<string, string[]>): string {
+  let out = text;
+  for (const f of fields) {
+    const v = picked[f.key];
+    if (!v) continue;
+    if (v.length) out = setProp(out, f.key, v);
+    else if (f.inTemplate) out = withProps(out, parseProps(out).map((p) => (p.key === f.key ? { key: p.key, value: [] } : p)));
+  }
+  return out;
 }
 
 export async function readTemplate(path: string): Promise<string> {
@@ -112,17 +153,19 @@ export async function readTemplate(path: string): Promise<string> {
 }
 
 /** Show the questions (skipped when there is nothing to ask). Null when cancelled. */
-export function askQuestions(template: string, folder: string, fields: TemplateField[], askName: boolean): Promise<{ name: string; answers: Record<string, string> } | null> {
-  if (!fields.length && !askName) return Promise.resolve({ name: "", answers: {} });
-  return new Promise((resolve) => ask[1]({ template, folder, fields, askName, name: tPlain("untitled-note"), resolve }));
+export function askQuestions(template: string, folder: string, fields: TemplateField[], askName: boolean, props: PropField[] = []): Promise<TemplateAnswers | null> {
+  // Tags alone are no reason to stop and ask; any template list property is.
+  if (!fields.length && !askName && !props.some((p) => p.inTemplate)) return Promise.resolve({ name: "", answers: {}, props: {} });
+  return new Promise((resolve) => ask[1]({ template, folder, fields, props, askName, name: tPlain("untitled-note"), resolve }));
 }
 
 /** Fill a template for a note whose name is already known (daily notes), asking its questions first. */
 export async function fillFromTemplate(template: string, title: string, folder: string, date: Date): Promise<{ text: string; at: number } | null> {
   const src = await readTemplate(template);
-  const r = await askQuestions(template, folder, templateFields(src), false);
+  const props = propFields(src);
+  const r = await askQuestions(template, folder, templateFields(src), false, props);
   if (!r) return null;
-  return takeCursor(fillTemplate(src, { ...(await fillExtras(src)), title, folder, date, answers: r.answers }));
+  return takeCursor(applyPropAnswers(fillTemplate(src, { ...(await fillExtras(src)), title, folder, date, answers: r.answers }), props, r.props));
 }
 
 export { placeCursor };
@@ -138,14 +181,15 @@ export async function newFromTemplate(template: string, folder?: string): Promis
   const src = await readTemplate(template);
   const fields = templateFields(rule.name, src);
   const askName = !rule.name.trim();
-  const r = await askQuestions(template, where, fields, askName);
+  const props = propFields(src);
+  const r = await askQuestions(template, where, fields, askName, props);
   if (!r) return null;
   const date = new Date();
   const extras = await fillExtras(rule.name, src);
   const name = (askName ? r.name : fileNameFrom(rule.name, { ...extras, folder: where, date, answers: r.answers })).trim() || tPlain("untitled-note");
   const { freeName } = await import("./vault");
   const free = freeName(where || undefined, name.replace(/\.md$/i, ""), ".md");
-  const body = takeCursor(fillTemplate(src, { ...extras, title: free, folder: where, date, answers: r.answers }));
+  const body = takeCursor(applyPropAnswers(fillTemplate(src, { ...extras, title: free, folder: where, date, answers: r.answers }), props, r.props));
   const made = await createNote(free, where || undefined, body.text, true, true);
   if (made && isMobile()) setDrawer("none");
   void placeCursor(made, body.at);

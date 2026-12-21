@@ -3407,6 +3407,12 @@ export interface MessageArgs {
   "srs-store-in-notes-hint": undefined;
   "srs-sr-same-line": undefined;
   "srs-sr-callouts": undefined;
+  "props-options-pick": undefined;
+  "props-options-edit": undefined;
+  "props-options-title": { name: string | number };
+  "props-options-hint": undefined;
+  "props-options-none": undefined;
+  "tpl-ask-tags": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -6817,5 +6823,11 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "srs-store-in-notes",
   "srs-store-in-notes-hint",
   "srs-sr-same-line",
-  "srs-sr-callouts"
+  "srs-sr-callouts",
+  "props-options-pick",
+  "props-options-edit",
+  "props-options-title",
+  "props-options-hint",
+  "props-options-none",
+  "tpl-ask-tags"
 ];
