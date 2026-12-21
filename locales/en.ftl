@@ -3574,3 +3574,25 @@ srs-store-in-notes = Save schedules in the notes
 srs-store-in-notes-hint = Writes SR comments and sr-due front matter like the plugin, so Obsidian sees your reviews too.
 srs-sr-same-line = Put the SR comment on the card's line
 srs-sr-callouts = Wrap SR comments in a callout
+
+# What's new after an update
+whats-new-title = What's new
+whats-new-headline = NoSidian { $version } is here
+whats-new-intro-fallback = Here is what changed in this version.
+whats-new-new = New
+whats-new-fixed = Fixed
+whats-new-none-new = Nothing new was added in this version.
+whats-new-none-fixed = No fixes in this version.
+whats-new-version = Version { $version }
+whats-new-pages = Pages
+whats-new-page = Page { $current } of { $total }
+whats-new-back = Back
+whats-new-next = Next
+whats-new-never = Don't show again
+whats-new-ok = Got it
+whats-new-open = Show
+whats-new-open-hint = Release notes for version { $version }
+whats-new-auto = Show what's new after each update
+update-kicker = New version
+update-keeps-data = Your notes and settings stay as they are.
+update-installing-short = Installing…

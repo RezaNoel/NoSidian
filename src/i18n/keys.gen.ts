@@ -3407,6 +3407,26 @@ export interface MessageArgs {
   "srs-store-in-notes-hint": undefined;
   "srs-sr-same-line": undefined;
   "srs-sr-callouts": undefined;
+  "whats-new-title": undefined;
+  "whats-new-headline": { version: string | number };
+  "whats-new-intro-fallback": undefined;
+  "whats-new-new": undefined;
+  "whats-new-fixed": undefined;
+  "whats-new-none-new": undefined;
+  "whats-new-none-fixed": undefined;
+  "whats-new-version": { version: string | number };
+  "whats-new-pages": undefined;
+  "whats-new-page": { current: string | number; total: string | number };
+  "whats-new-back": undefined;
+  "whats-new-next": undefined;
+  "whats-new-never": undefined;
+  "whats-new-ok": undefined;
+  "whats-new-open": undefined;
+  "whats-new-open-hint": { version: string | number };
+  "whats-new-auto": undefined;
+  "update-kicker": undefined;
+  "update-keeps-data": undefined;
+  "update-installing-short": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -6817,5 +6837,25 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "srs-store-in-notes",
   "srs-store-in-notes-hint",
   "srs-sr-same-line",
-  "srs-sr-callouts"
+  "srs-sr-callouts",
+  "whats-new-title",
+  "whats-new-headline",
+  "whats-new-intro-fallback",
+  "whats-new-new",
+  "whats-new-fixed",
+  "whats-new-none-new",
+  "whats-new-none-fixed",
+  "whats-new-version",
+  "whats-new-pages",
+  "whats-new-page",
+  "whats-new-back",
+  "whats-new-next",
+  "whats-new-never",
+  "whats-new-ok",
+  "whats-new-open",
+  "whats-new-open-hint",
+  "whats-new-auto",
+  "update-kicker",
+  "update-keeps-data",
+  "update-installing-short"
 ];

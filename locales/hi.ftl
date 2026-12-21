@@ -3487,3 +3487,25 @@ srs-store-in-notes = समय-सारिणी नोटों में स�
 srs-store-in-notes-hint = प्लगइन की तरह SR टिप्पणियाँ और sr-due लिखता है, ताकि Obsidian भी आपके दोहराव देखे।
 srs-sr-same-line = SR टिप्पणी कार्ड की पंक्ति में
 srs-sr-callouts = SR टिप्पणियाँ callout में रखें
+
+# What's new after an update
+whats-new-title = नया क्या है
+whats-new-headline = NoSidian { $version } आ गया है
+whats-new-intro-fallback = इस संस्करण में ये बदलाव हुए हैं।
+whats-new-new = नया
+whats-new-fixed = ठीक किया गया
+whats-new-none-new = इस संस्करण में कुछ नया नहीं जोड़ा गया।
+whats-new-none-fixed = इस संस्करण में कोई सुधार नहीं है।
+whats-new-version = संस्करण { $version }
+whats-new-pages = पृष्ठ
+whats-new-page = पृष्ठ { $current } / { $total }
+whats-new-back = पीछे
+whats-new-next = आगे
+whats-new-never = फिर न दिखाएँ
+whats-new-ok = समझ गया
+whats-new-open = दिखाएँ
+whats-new-open-hint = संस्करण { $version } के नोट्स
+whats-new-auto = हर अपडेट के बाद नया क्या है दिखाएँ
+update-kicker = नया संस्करण
+update-keeps-data = आपके नोट्स और सेटिंग्स वैसे ही रहेंगे।
+update-installing-short = इंस्टॉल हो रहा है…

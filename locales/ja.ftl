@@ -3473,3 +3473,25 @@ srs-store-in-notes = スケジュールをノートに保存
 srs-store-in-notes-hint = プラグインと同じく SR コメントと sr-due を書くので、Obsidian でも復習が見えます。
 srs-sr-same-line = SR コメントをカードと同じ行に
 srs-sr-callouts = SR コメントを callout に入れる
+
+# What's new after an update
+whats-new-title = 新機能
+whats-new-headline = NoSidian { $version } が登場
+whats-new-intro-fallback = このバージョンの変更点です。
+whats-new-new = 新機能
+whats-new-fixed = 修正
+whats-new-none-new = このバージョンに新機能はありません。
+whats-new-none-fixed = このバージョンに修正はありません。
+whats-new-version = バージョン { $version }
+whats-new-pages = ページ
+whats-new-page = { $current } / { $total } ページ
+whats-new-back = 戻る
+whats-new-next = 次へ
+whats-new-never = 今後表示しない
+whats-new-ok = 了解
+whats-new-open = 表示
+whats-new-open-hint = バージョン { $version } のリリースノート
+whats-new-auto = アップデートのたびに新機能を表示
+update-kicker = 新しいバージョン
+update-keeps-data = ノートと設定はそのまま残ります。
+update-installing-short = インストール中…

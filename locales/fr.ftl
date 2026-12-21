@@ -3532,3 +3532,25 @@ srs-store-in-notes = Enregistrer les calendriers dans les notes
 srs-store-in-notes-hint = Écrit les commentaires SR et sr-due comme le plugin, pour qu'Obsidian voie aussi vos révisions.
 srs-sr-same-line = Commentaire SR sur la ligne de la carte
 srs-sr-callouts = Placer les commentaires SR dans un callout
+
+# What's new after an update
+whats-new-title = Nouveautés
+whats-new-headline = NoSidian { $version } est arrivé
+whats-new-intro-fallback = Voici ce qui change dans cette version.
+whats-new-new = Nouveau
+whats-new-fixed = Corrigé
+whats-new-none-new = Rien de nouveau dans cette version.
+whats-new-none-fixed = Aucune correction dans cette version.
+whats-new-version = Version { $version }
+whats-new-pages = Pages
+whats-new-page = Page { $current } sur { $total }
+whats-new-back = Retour
+whats-new-next = Suivant
+whats-new-never = Ne plus afficher
+whats-new-ok = Compris
+whats-new-open = Afficher
+whats-new-open-hint = Notes de la version { $version }
+whats-new-auto = Afficher les nouveautés après chaque mise à jour
+update-kicker = Nouvelle version
+update-keeps-data = Vos notes et réglages restent intacts.
+update-installing-short = Installation…

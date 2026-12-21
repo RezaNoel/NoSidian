@@ -3473,3 +3473,25 @@ srs-store-in-notes = 将计划保存在笔记中
 srs-store-in-notes-hint = 像插件一样写入 SR 注释和 sr-due，Obsidian 也能看到你的复习。
 srs-sr-same-line = SR 注释写在卡片同一行
 srs-sr-callouts = 把 SR 注释放进 callout
+
+# What's new after an update
+whats-new-title = 新功能
+whats-new-headline = NoSidian { $version } 来了
+whats-new-intro-fallback = 以下是此版本的变化。
+whats-new-new = 新增
+whats-new-fixed = 已修复
+whats-new-none-new = 此版本没有新增内容。
+whats-new-none-fixed = 此版本没有修复。
+whats-new-version = 版本 { $version }
+whats-new-pages = 页面
+whats-new-page = 第 { $current } 页，共 { $total } 页
+whats-new-back = 上一页
+whats-new-next = 下一页
+whats-new-never = 不再显示
+whats-new-ok = 知道了
+whats-new-open = 查看
+whats-new-open-hint = { $version } 版本说明
+whats-new-auto = 每次更新后显示新功能
+update-kicker = 新版本
+update-keeps-data = 你的笔记和设置保持不变。
+update-installing-short = 正在安装…

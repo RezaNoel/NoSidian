@@ -3508,3 +3508,25 @@ srs-store-in-notes = Хранить расписание в заметках
 srs-store-in-notes-hint = Пишет комментарии SR и sr-due как плагин, чтобы Obsidian тоже видел ваши повторения.
 srs-sr-same-line = Комментарий SR в строке карточки
 srs-sr-callouts = Помещать комментарии SR в выноску
+
+# What's new after an update
+whats-new-title = Что нового
+whats-new-headline = Вышел NoSidian { $version }
+whats-new-intro-fallback = Вот что изменилось в этой версии.
+whats-new-new = Новое
+whats-new-fixed = Исправлено
+whats-new-none-new = В этой версии ничего нового не добавлено.
+whats-new-none-fixed = В этой версии нет исправлений.
+whats-new-version = Версия { $version }
+whats-new-pages = Страницы
+whats-new-page = Страница { $current } из { $total }
+whats-new-back = Назад
+whats-new-next = Далее
+whats-new-never = Больше не показывать
+whats-new-ok = Понятно
+whats-new-open = Показать
+whats-new-open-hint = Заметки к версии { $version }
+whats-new-auto = Показывать новое после каждого обновления
+update-kicker = Новая версия
+update-keeps-data = Ваши заметки и настройки сохранятся.
+update-installing-short = Установка…

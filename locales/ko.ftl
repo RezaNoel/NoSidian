@@ -3473,3 +3473,25 @@ srs-store-in-notes = 일정을 노트에 저장
 srs-store-in-notes-hint = 플러그인처럼 SR 주석과 sr-due를 써서 Obsidian에서도 복습이 보입니다.
 srs-sr-same-line = SR 주석을 카드 줄에
 srs-sr-callouts = SR 주석을 callout 안에 넣기
+
+# What's new after an update
+whats-new-title = 새로운 기능
+whats-new-headline = NoSidian { $version } 출시
+whats-new-intro-fallback = 이번 버전에서 바뀐 점입니다.
+whats-new-new = 새 기능
+whats-new-fixed = 수정됨
+whats-new-none-new = 이번 버전에 새로 추가된 기능이 없습니다.
+whats-new-none-fixed = 이번 버전에 수정 사항이 없습니다.
+whats-new-version = 버전 { $version }
+whats-new-pages = 페이지
+whats-new-page = { $current } / { $total } 페이지
+whats-new-back = 이전
+whats-new-next = 다음
+whats-new-never = 다시 보지 않기
+whats-new-ok = 확인
+whats-new-open = 보기
+whats-new-open-hint = 버전 { $version } 릴리스 노트
+whats-new-auto = 업데이트할 때마다 새로운 기능 보기
+update-kicker = 새 버전
+update-keeps-data = 노트와 설정은 그대로 유지됩니다.
+update-installing-short = 설치 중…

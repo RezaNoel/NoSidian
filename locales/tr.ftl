@@ -3487,3 +3487,25 @@ srs-store-in-notes = Takvimleri notlara kaydet
 srs-store-in-notes-hint = Eklenti gibi SR yorumları ve sr-due yazar, böylece Obsidian da tekrarlarınızı görür.
 srs-sr-same-line = SR yorumu kartın satırında
 srs-sr-callouts = SR yorumlarını bir callout içine koy
+
+# What's new after an update
+whats-new-title = Yenilikler
+whats-new-headline = NoSidian { $version } geldi
+whats-new-intro-fallback = Bu sürümde değişenler.
+whats-new-new = Yeni
+whats-new-fixed = Düzeltildi
+whats-new-none-new = Bu sürümde yeni bir şey eklenmedi.
+whats-new-none-fixed = Bu sürümde düzeltme yok.
+whats-new-version = Sürüm { $version }
+whats-new-pages = Sayfalar
+whats-new-page = Sayfa { $current } / { $total }
+whats-new-back = Geri
+whats-new-next = İleri
+whats-new-never = Bir daha gösterme
+whats-new-ok = Anladım
+whats-new-open = Göster
+whats-new-open-hint = { $version } sürüm notları
+whats-new-auto = Her güncellemeden sonra yenilikleri göster
+update-kicker = Yeni sürüm
+update-keeps-data = Notların ve ayarların olduğu gibi kalır.
+update-installing-short = Yükleniyor…
