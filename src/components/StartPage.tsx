@@ -20,7 +20,7 @@ import { greeting } from "../state/personal";
 import { promptNewNote } from "./FileTree";
 import { Logo } from "./Logo";
 import { XmasFriends } from "./Christmas";
-import { AcademiaQuote } from "./Academia";
+import { AcademiaDesk } from "./Academia";
 // The 3D companion (three.js, 2.4 MB) loads only when it is shown.
 const PetViewport = lazy(() => import("./pet/PetViewport").then((m) => ({ default: m.PetViewport })));
 import type { ModuleId } from "../state/types";
@@ -87,7 +87,7 @@ export function StartPage() {
         </div>
         <p class="start-greeting" dir="auto">{greeting(now())}</p>
         <XmasFriends />
-        <AcademiaQuote />
+        <AcademiaDesk />
       </div>
 
       <nav class="start-actions" aria-label={t("start-shortcuts")}>

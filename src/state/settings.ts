@@ -18,7 +18,7 @@ darkQuery?.addEventListener?.("change", (e) => setSystemDark(e.matches));
 
 /** True when the theme shows its night look (Christmas night, Dark Academia night). */
 export function themeIsNight(a: Appearance): boolean {
-  if (a.theme === "christmas") return !!a.themeNight;
+  if (a.theme === "christmas") return a.themeSystem ? systemDark() : !!a.themeNight;
   if (a.theme === "dark-academia") {
     const mode = academiaPrefs(a).mode;
     return mode === "system" ? systemDark() : mode !== "day";
@@ -110,7 +110,7 @@ export function applyToDocument(cfg: AppConfig, root: HTMLElement = document.doc
 
 /** Dark Academia: one data attribute per option, plus the texture and gold strength as CSS variables. */
 function applyAcademia(a: Appearance, root: HTMLElement): void {
-  const keys = ["daOrnaments", "daPaper", "daCandle", "daDust", "daFonts", "daEditorFont", "daLite", "daScene"] as const;
+  const keys = ["daOrnaments", "daPaper", "daCandle", "daFonts", "daEditorFont", "daLite", "daScene"] as const;
   if (a.theme !== "dark-academia") {
     for (const k of keys) delete root.dataset[k];
     root.style.removeProperty("--da-texture");
@@ -118,11 +118,10 @@ function applyAcademia(a: Appearance, root: HTMLElement): void {
     return;
   }
   const p = academiaPrefs(a);
-  const lite = p.lowPerf || a.lowPowerMode;
+  const lite = a.lowPowerMode;
   root.dataset.daOrnaments = String(p.ornaments);
   root.dataset.daPaper = String(p.paper && !lite);
   root.dataset.daCandle = String(p.candle && !lite);
-  root.dataset.daDust = String(p.dust && !lite);
   root.dataset.daFonts = String(p.classicFonts);
   root.dataset.daEditorFont = String(p.editorFont);
   root.dataset.daLite = String(lite);

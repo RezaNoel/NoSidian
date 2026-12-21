@@ -13,8 +13,10 @@ import {
   MessageSquareText, Monitor, Music2, Palette, PanelTop, PartyPopper, Play, Plus, Rocket, RotateCcw, Ruler, ScanEye,
   Sparkles, SpellCheck, SquareRadical, Trash2, User, Library as VaultIcon, Volume2, VolumeX, RefreshCw, Brackets, Type, Cake,
   ListChecks, Paperclip, Film, Link2, Superscript, Users, Network,
-  LayoutGrid, Bookmark, Heading, Sun, Moon,
+  LayoutGrid, Bookmark, Heading, Sun, Moon, Shapes, Flower2, ScrollText, Flame, Ban, ImagePlus, Pencil,
 } from "lucide-solid";
+import { pickAndCropImage } from "../ImageCropper";
+import { academiaCustomUrl, setAcademiaCustomImage } from "../Academia";
 import { t, type MessageKey } from "../../i18n";
 import { LANGUAGES, type LanguageCode } from "../../i18n/languages";
 import { readOpenNote } from "../../a11y/voice";
@@ -32,7 +34,7 @@ import { profile, updateProfile } from "../../state/workspace";
 import { setOverlay } from "../../state/ui";
 import { tree } from "../../state/vault";
 import { personal } from "../../state/personal";
-import { ACADEMIA_DEFAULTS, academiaPrefs, type AcademiaPrefs, type AcademiaScene, type AcademiaSound, type AcademiaMode, THEMES, themeIsNew, type Density, type FocusProfile, type ModuleId, type RadiusScale, type ThemeId } from "../../state/types";
+import { academiaPrefs, type AcademiaPrefs, type AcademiaScene, type AcademiaSound, type AcademiaMode, THEMES, themeIsNew, type Density, type FocusProfile, type ModuleId, type RadiusScale, type ThemeId } from "../../state/types";
 import { Toggle, changeLanguage, changeTheme } from "../controls";
 import { CssSettings, SnippetSettings, McpSettings, PetSettings, PluginSettings, PrefToggle, ShellSettings, VaultTools } from "./advanced";
 import { Hotkeys } from "./hotkeys";
@@ -242,37 +244,51 @@ function ThemePicker() {
   );
 }
 
-/** Christmas, Matrix and Dark Academia: themed icons, extra touches and day or night. */
+/** One small on/off button in a theme's options. */
+function PackChip(props: { icon: Icon; label: string; hint?: string; on: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button class="pack-chip" aria-pressed={props.on} title={props.hint ?? props.label} onClick={() => props.onChange(!props.on)}>
+      <Dynamic component={props.icon} aria-hidden="true" /><span>{props.label}</span>
+    </button>
+  );
+}
+
+/** Christmas, Matrix and Dark Academia: day or night, themed icons, decorations; all in a few small buttons. */
 function ThemePackOptions() {
   const th = () => settings.appearance.theme;
   const extrasHint = () => t(th() === "christmas" ? "theme-pack-extras-xmas" : th() === "matrix" ? "theme-pack-extras-matrix" : "theme-pack-extras-academia");
+  const mode = (): AcademiaMode => th() === "christmas"
+    ? (settings.appearance.themeSystem ? "system" : settings.appearance.themeNight ? "night" : "day")
+    : academiaPrefs(settings.appearance).mode;
+  const setMode = (m: AcademiaMode) => {
+    if (th() === "christmas") updateSettings((c) => { c.appearance.themeSystem = m === "system"; if (m !== "system") c.appearance.themeNight = m === "night"; });
+    else setAcademia({ mode: m });
+  };
   return (
     <Show when={th() === "christmas" || th() === "matrix" || th() === "dark-academia"}>
       <div class="theme-pack">
         <div class="theme-pack-head">
           <Sparkles aria-hidden="true" />
           <span>{t("theme-pack-title", { theme: t(`theme-${th()}`) })}</span>
+          <Show when={th() !== "matrix"}>
+            <div class="segmented theme-daynight" role="radiogroup" aria-label={t("theme-night-label")}>
+              <For each={[{ v: "day", icon: Sun, key: "theme-day" }, { v: "night", icon: Moon, key: "theme-night" }, { v: "system", icon: Monitor, key: "da-system" }] as const}>
+                {(o) => (
+                  <button role="radio" aria-checked={mode() === o.v} title={t(o.key)} onClick={() => setMode(o.v as AcademiaMode)}>
+                    <Dynamic component={o.icon} aria-hidden="true" /><span class="seg-label">{t(o.key)}</span>
+                  </button>
+                )}
+              </For>
+            </div>
+          </Show>
         </div>
-        <Show when={th() === "christmas"}>
-          <div class="segmented theme-daynight" role="radiogroup" aria-label={t("theme-night-label")}>
-            <button role="radio" aria-checked={!settings.appearance.themeNight} onClick={() => updateSettings((c) => { c.appearance.themeNight = false; })}><Sun aria-hidden="true" /><span class="seg-label">{t("theme-day")}</span></button>
-            <button role="radio" aria-checked={!!settings.appearance.themeNight} onClick={() => updateSettings((c) => { c.appearance.themeNight = true; })}><Moon aria-hidden="true" /><span class="seg-label">{t("theme-night")}</span></button>
-          </div>
-        </Show>
-        <Show when={th() === "dark-academia"}>
-          <div class="segmented theme-daynight" role="radiogroup" aria-label={t("theme-night-label")}>
-            <For each={[{ v: "day", icon: Sun, key: "theme-day" }, { v: "night", icon: Moon, key: "theme-night" }, { v: "system", icon: Monitor, key: "da-system" }] as const}>
-              {(o) => (
-                <button role="radio" aria-checked={academiaPrefs(settings.appearance).mode === o.v} onClick={() => setAcademia({ mode: o.v as AcademiaMode })}>
-                  <Dynamic component={o.icon} aria-hidden="true" /><span class="seg-label">{t(o.key)}</span>
-                </button>
-              )}
-            </For>
-          </div>
-        </Show>
-        <Toggle label={t("theme-pack-icons")} hint={t("theme-pack-icons-hint")} checked={settings.appearance.themeIcons !== false} onChange={(v) => updateSettings((c) => { c.appearance.themeIcons = v; })} />
-        <Toggle label={t("theme-pack-extras")} hint={extrasHint()} checked={settings.appearance.themeExtras !== false} onChange={(v) => updateSettings((c) => { c.appearance.themeExtras = v; })} />
-        <Show when={th() === "dark-academia"}><AcademiaOptions /></Show>
+        <div class="pack-chips">
+          <PackChip icon={Shapes} label={t("theme-pack-icons")} hint={t("theme-pack-icons-hint")} on={settings.appearance.themeIcons !== false} onChange={(v) => updateSettings((c) => { c.appearance.themeIcons = v; })} />
+          <PackChip icon={Sparkles} label={t("theme-pack-extras")} hint={extrasHint()} on={settings.appearance.themeExtras !== false} onChange={(v) => updateSettings((c) => { c.appearance.themeExtras = v; })} />
+          <Show when={th() === "dark-academia" && settings.appearance.themeExtras !== false}><AcademiaChips /></Show>
+        </div>
+        <Show when={th() === "dark-academia" && settings.appearance.themeExtras !== false}><AcademiaScenes /></Show>
+        <Show when={th() === "dark-academia" && academiaPrefs(settings.appearance).sounds}><AcademiaSounds /></Show>
       </div>
     </Show>
   );
@@ -282,62 +298,75 @@ function setAcademia(patch: Partial<AcademiaPrefs>) {
   updateSettings((c) => { c.appearance.academia = { ...(c.appearance.academia ?? {}), ...patch }; });
 }
 
-const ACADEMIA_SCENES: AcademiaScene[] = ["", "library", "scholar", "candlelight", "archive", "rainy", "autumn", "observatory"];
-const SCENE_FILES = import.meta.glob("../../assets/academia/*.svg", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
-const sceneUrl = (id: AcademiaScene) => (id ? SCENE_FILES[`../../assets/academia/${id}.svg`] : "");
-const ACADEMIA_SOUNDS: AcademiaSound[] = ["library", "pages", "fireplace", "rain", "clock", "quill"];
-
-/** Dark Academia's own options: each decoration on its own switch, gold, pictures and sounds. */
-function AcademiaOptions() {
+/** Dark Academia's own decorations, each one button. */
+function AcademiaChips() {
   const p = () => academiaPrefs(settings.appearance);
-  const extras = () => settings.appearance.themeExtras !== false;
-  const toggleSound = (id: AcademiaSound) => {
+  return (
+    <>
+      <PackChip icon={Flower2} label={t("da-ornaments")} hint={t("da-ornaments-hint")} on={p().ornaments} onChange={(v) => setAcademia({ ornaments: v })} />
+      <PackChip icon={ScrollText} label={t("da-paper")} hint={t("da-paper-hint")} on={p().paper} onChange={(v) => setAcademia({ paper: v })} />
+      <PackChip icon={Flame} label={t("da-candle")} hint={t("da-candle-hint")} on={p().candle} onChange={(v) => setAcademia({ candle: v })} />
+      <PackChip icon={Heading} label={t("da-fonts")} hint={t("da-fonts-hint")} on={p().classicFonts} onChange={(v) => setAcademia({ classicFonts: v })} />
+      <PackChip icon={Type} label={t("da-editor-font")} hint={t("da-editor-font-hint")} on={p().editorFont} onChange={(v) => setAcademia({ editorFont: v })} />
+      <PackChip icon={Volume2} label={t("da-sounds")} hint={t("da-sounds-hint")} on={p().sounds} onChange={(v) => setAcademia({ sounds: v })} />
+    </>
+  );
+}
+
+const ACADEMIA_SCENES: AcademiaScene[] = ["", "study", "astrolabe", "library"];
+const SCENE_FILES = import.meta.glob("../../assets/academia/*.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const sceneUrl = (id: AcademiaScene) => (id ? SCENE_FILES[`../../assets/academia/${id}.webp`] ?? "" : "");
+
+/** Background: none, three pictures or your own photo, as small thumbnails in one row. */
+function AcademiaScenes() {
+  const p = () => academiaPrefs(settings.appearance);
+  const own = () => academiaCustomUrl();
+  const upload = async () => {
+    const f = await pickAndCropImage({ aspect: 16 / 9, width: 1920, title: t("da-scene-custom"), name: "dark-academia-background" });
+    if (!f) return;
+    await setAcademiaCustomImage(f);
+    setAcademia({ scene: "custom" });
+  };
+  return (
+    <div class="da-scenes" role="radiogroup" aria-label={t("da-scene")}>
+      <For each={ACADEMIA_SCENES}>
+        {(id) => (
+          <button class="da-scene" role="radio" aria-checked={p().scene === id} title={t(`da-scene-${id || "none"}`)} onClick={() => setAcademia({ scene: id })}>
+            <span style={id ? { "background-image": `url("${sceneUrl(id)}")` } : undefined} aria-hidden="true"><Show when={!id}><Ban /></Show></span>
+            <span>{t(`da-scene-${id || "none"}`)}</span>
+          </button>
+        )}
+      </For>
+      <button class="da-scene" role="radio" aria-checked={p().scene === "custom"} title={t("da-scene-custom")} onClick={() => (own() ? setAcademia({ scene: "custom" }) : void upload())}>
+        <span style={own() ? { "background-image": `url("${own()}")` } : undefined} aria-hidden="true"><Show when={!own()}><ImagePlus /></Show></span>
+        <span>{t("da-scene-custom")}</span>
+        <Show when={own()}>
+          <i class="da-scene-edit" role="button" tabindex="0" title={t("da-scene-change")} aria-label={t("da-scene-change")}
+            onClick={(e) => { e.stopPropagation(); void upload(); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); void upload(); } }}><Pencil /></i>
+        </Show>
+      </button>
+    </div>
+  );
+}
+
+const ACADEMIA_SOUNDS: AcademiaSound[] = ["library", "pages", "fireplace", "rain", "clock", "quill"];
+/** Which library sounds play, and how loud, in one row. */
+function AcademiaSounds() {
+  const p = () => academiaPrefs(settings.appearance);
+  const toggle = (id: AcademiaSound) => {
     const cur = p().soundList;
     setAcademia({ soundList: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] });
   };
   return (
-    <>
-      <Range label={t("da-gold")} value={p().gold} min={0} max={100} step={5} show={(v) => `${v}%`} onChange={(v) => setAcademia({ gold: v })} />
-      <Show when={extras()}>
-        <Toggle label={t("da-ornaments")} hint={t("da-ornaments-hint")} checked={p().ornaments} onChange={(v) => setAcademia({ ornaments: v })} />
-        <Toggle label={t("da-paper")} hint={t("da-paper-hint")} checked={p().paper} onChange={(v) => setAcademia({ paper: v })} />
-        <Show when={p().paper}>
-          <Range label={t("da-texture")} value={p().texture} min={0} max={100} step={5} show={(v) => `${v}%`} onChange={(v) => setAcademia({ texture: v })} />
-        </Show>
-        <Toggle label={t("da-candle")} hint={t("da-candle-hint")} checked={p().candle} onChange={(v) => setAcademia({ candle: v })} />
-        <Toggle label={t("da-dust")} checked={p().dust} onChange={(v) => setAcademia({ dust: v })} />
-        <Toggle label={t("da-fonts")} hint={t("da-fonts-hint")} checked={p().classicFonts} onChange={(v) => setAcademia({ classicFonts: v })} />
-        <Toggle label={t("da-editor-font")} hint={t("da-editor-font-hint")} checked={p().editorFont} onChange={(v) => setAcademia({ editorFont: v })} />
-        <div class="set-block">
-          <div class="set-block-head"><span>{t("da-scene")}</span></div>
-          <div class="da-scenes" role="radiogroup" aria-label={t("da-scene")}>
-            <For each={ACADEMIA_SCENES}>
-              {(id) => (
-                <button class="da-scene" role="radio" aria-checked={p().scene === id} onClick={() => setAcademia({ scene: id })}>
-                  <span style={id ? { "background-image": `url("${sceneUrl(id)}")` } : undefined} aria-hidden="true">{id ? "" : "—"}</span>
-                  <span>{t(`da-scene-${id || "none"}`)}</span>
-                </button>
-              )}
-            </For>
-          </div>
-        </div>
-        <Toggle label={t("da-lite")} hint={t("da-lite-hint")} checked={p().lowPerf} onChange={(v) => setAcademia({ lowPerf: v })} />
-      </Show>
-      <Toggle label={t("da-sounds")} hint={t("da-sounds-hint")} checked={p().sounds} onChange={(v) => setAcademia({ sounds: v })} />
-      <Show when={p().sounds}>
-        <div class="da-sounds">
-          <For each={ACADEMIA_SOUNDS}>
-            {(id) => (
-              <button class="chip" classList={{ on: p().soundList.includes(id) }} aria-pressed={p().soundList.includes(id)} onClick={() => toggleSound(id)}>{t(`da-sound-${id}`)}</button>
-            )}
-          </For>
-        </div>
-        <Range label={t("da-volume")} value={p().volume} min={0} max={100} step={5} show={(v) => `${v}%`} onChange={(v) => setAcademia({ volume: v })} />
-      </Show>
-      <Show when={JSON.stringify(p()) !== JSON.stringify(ACADEMIA_DEFAULTS)}>
-        <button class="btn sm" onClick={() => updateSettings((c) => { c.appearance.academia = undefined; })}><RotateCcw aria-hidden="true" />{t("da-reset")}</button>
-      </Show>
-    </>
+    <div class="da-sounds">
+      <For each={ACADEMIA_SOUNDS}>
+        {(id) => <button class="chip sm" classList={{ on: p().soundList.includes(id) }} aria-pressed={p().soundList.includes(id)} onClick={() => toggle(id)}>{t(`da-sound-${id}`)}</button>}
+      </For>
+      <label class="da-volume" title={t("da-volume")}>
+        <Volume2 aria-hidden="true" />
+        <input type="range" min={0} max={100} step={5} value={p().volume} aria-label={t("da-volume")} onInput={(ev) => setAcademia({ volume: Number(ev.currentTarget.value) })} />
+      </label>
+    </div>
   );
 }
 
@@ -438,7 +467,7 @@ export const ENTRIES: Entry[] = [
   e("you", RefreshCw, ["update-check-title", "update-check"], () => <UpdateSettings />, { tags: "update upgrade new version latest release download install apk" }),
 
   // Appearance
-  e("appearance", undefined, ["field-theme", "theme-pack-icons", "theme-pack-extras", "theme-night", "da-candle", "da-paper", "da-sounds", "da-scene", "da-gold", ...THEMES.map((x) => `theme-${x}` as MessageKey)], () => <><ThemePicker /><ThemePackOptions /></>, { tags: "dark light color colour mode night", wide: true }),
+  e("appearance", undefined, ["field-theme", "theme-pack-icons", "theme-pack-extras", "theme-night", "da-candle", "da-paper", "da-sounds", "da-scene", "da-scene-custom", ...THEMES.map((x) => `theme-${x}` as MessageKey)], () => <><ThemePicker /><ThemePackOptions /></>, { tags: "dark light color colour mode night", wide: true }),
   e("appearance", Palette, ["field-accent", "accent-custom"], () => <AccentPicker />, { tags: "color colour highlight tint brand" }),
   e("appearance", Type, ["field-ui-font", "font-search", "font-load-system"], () => (
     <Row label={t("field-ui-font")}>{() => <FontPicker label={t("field-ui-font")} value={settings.appearance.uiFont} onChange={(v) => updateSettings((c) => { c.appearance.uiFont = v; })} />}</Row>

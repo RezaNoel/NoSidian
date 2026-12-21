@@ -53,13 +53,16 @@ export interface Appearance {
   themeExtras?: boolean;
   /** Christmas: the night look of the same theme. */
   themeNight?: boolean;
+  /** Christmas: follow the system's light or dark setting instead of `themeNight`. */
+  themeSystem?: boolean;
   /** Dark Academia: its own options (day or night, textures, candle light, sounds...). */
   academia?: AcademiaPrefs;
 }
 
 export type AcademiaMode = "day" | "night" | "system";
 export type AcademiaSound = "library" | "pages" | "fireplace" | "rain" | "clock" | "quill";
-export type AcademiaScene = "" | "library" | "scholar" | "candlelight" | "archive" | "rainy" | "autumn" | "observatory";
+/** "custom" is your own picture, kept on this device (core/utils/themeImageStore.ts). */
+export type AcademiaScene = "" | "study" | "astrolabe" | "library" | "custom";
 /** Dark Academia options. Every field is optional; `academiaPrefs()` fills the defaults. */
 export interface AcademiaPrefs {
   mode?: AcademiaMode;
@@ -67,12 +70,10 @@ export interface AcademiaPrefs {
   ornaments?: boolean;
   /** Old paper grain on the editor and walnut grain on the side bar. */
   paper?: boolean;
-  /** Strength of the paper and wood grain, 0 to 100. */
+  /** Strength of the paper and wood grain, 0 to 100 (no control yet; kept at the default). */
   texture?: number;
   /** Soft candle light in a corner (night only). */
   candle?: boolean;
-  /** A few dust specks floating in the candle light. */
-  dust?: boolean;
   /** Serif headings (Cormorant Garamond, Estedad). */
   classicFonts?: boolean;
   /** EB Garamond and Vazirmatn for note text. Off keeps your own editor font. */
@@ -82,17 +83,15 @@ export interface AcademiaPrefs {
   soundList?: AcademiaSound[];
   /** Sound volume, 0 to 100. */
   volume?: number;
-  /** How strong the gold is, 0 (muted bronze) to 100 (bright gold). */
+  /** How strong the gold is, 0 (muted bronze) to 100 (bright gold) (no control yet). */
   gold?: number;
   /** A picture behind the panels; "" shows none. */
   scene?: AcademiaScene;
-  /** No animation, blur or textures, for slower computers. */
-  lowPerf?: boolean;
 }
 export const ACADEMIA_DEFAULTS: Required<AcademiaPrefs> = {
-  mode: "night", ornaments: true, paper: true, texture: 50, candle: true, dust: true,
+  mode: "night", ornaments: true, paper: true, texture: 60, candle: true,
   classicFonts: true, editorFont: false, sounds: false, soundList: ["library", "fireplace"], volume: 40,
-  gold: 60, scene: "", lowPerf: false,
+  gold: 70, scene: "",
 };
 export function academiaPrefs(a: { academia?: AcademiaPrefs }): Required<AcademiaPrefs> {
   const out: Required<AcademiaPrefs> = { ...ACADEMIA_DEFAULTS };

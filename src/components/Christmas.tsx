@@ -295,8 +295,8 @@ function MatrixRain() {
   return <canvas class="mx-rain" ref={canvas} aria-hidden="true" />;
 }
 
-/** Little pieces that burst out of a ticked task: snowflakes for Christmas, binary for Matrix. */
-function TaskBurst() {
+/** Little pieces that burst out of a ticked task: snowflakes for Christmas, binary for Matrix, `chars` for others. */
+export function TaskBurst(props: { chars?: string[] } = {}) {
   const [bits, setBits] = createSignal<{ id: number; x: number; y: number; dx: number; dy: number; ch: string }[]>([]);
   let n = 0;
   const onClick = (e: MouseEvent) => {
@@ -305,7 +305,7 @@ function TaskBurst() {
     if (!el || ("checked" in el && !el.checked)) return;
     const r = el.getBoundingClientRect();
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
-    const chars = isXmas() ? ["❄", "❅", "❆", "✦"] : ["0", "1", "{", "}", ";"];
+    const chars = props.chars ?? (isXmas() ? ["❄", "❅", "❆", "✦"] : ["0", "1", "{", "}", ";"]);
     const made = Array.from({ length: 8 }, (_, i) => {
       const a = (i / 8) * Math.PI * 2 + Math.random() * 0.5;
       const d = 22 + Math.random() * 18;
