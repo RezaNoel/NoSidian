@@ -6,7 +6,7 @@ import { createEffect, createRoot } from "solid-js";
 import { t, type MessageKey } from "../i18n";
 import { isAndroid } from "../lib/platformLinks";
 import { ambient } from "./focus";
-import { currentEmbed, currentItem, musicLibrary, next, stopMusic, togglePlay } from "./music";
+import { currentEmbed, currentItem, musicItems, next, stopMusic, togglePlay } from "./music";
 
 const PLUGIN = "nosidian-device";
 let installed = false;
@@ -44,7 +44,7 @@ export function installNativeMedia(): void {
       if (!hasSomething) { open = false; void call("media_stop").catch(() => undefined); return; }
       const title = item?.name ?? t(`music-${track}` as MessageKey);
       const artist = item?.source && item.kind === "stream" ? item.source : item ? t(`music-kind-${item.kind}` as MessageKey) : "NoSidian";
-      const canNext = item?.kind === "file" && musicLibrary.state.items.filter((x) => x.kind === "file").length > 1;
+      const canNext = item?.kind === "file" && musicItems().filter((x) => x.kind === "file").length > 1;
       void call("media_update", { title, artist, playing, canNext }).catch(() => undefined);
     });
     window.addEventListener("nosidian:music-stopped", () => {

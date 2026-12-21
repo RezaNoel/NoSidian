@@ -4,7 +4,7 @@ import { For, Show, createEffect, createMemo, createSignal, on, onMount } from "
 import { Portal } from "solid-js/web";
 import { Bell, BellOff, Flower2, Music, Pause, Play, Plus, Radio, Settings2, Square, Trash2, Volume2, Waves } from "lucide-solid";
 import { AMBIENT_MUSIC_TRACKS } from "../../core/utils/ambientMusic";
-import { RADIO, musicLibrary } from "../../state/music";
+import { RADIO, musicItems } from "../../state/music";
 import { SOUND_CHANNELS } from "../../core/utils/audio";
 import type { SoundChannel } from "../../core/types";
 import { currentStreak, dayKey, longestStreak } from "../../core/wellbeing";
@@ -64,7 +64,7 @@ function MusicPicker() {
         <For each={RADIO}>{(r) => (
           <button class="chip" role="radio" aria-checked={cur() === r.id} onClick={() => setMeditationMusic(r.id)}><Radio aria-hidden="true" /><span dir="auto">{r.name}</span></button>
         )}</For>
-        <For each={musicLibrary.state.items}>{(it) => (
+        <For each={musicItems()}>{(it) => (
           <button class="chip" role="radio" aria-checked={cur() === it.id} onClick={() => setMeditationMusic(it.id)}><Music aria-hidden="true" /><span dir="auto">{it.name}</span></button>
         )}</For>
       </div>
