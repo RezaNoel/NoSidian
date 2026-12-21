@@ -17,6 +17,7 @@ import { newNoteFolder } from "./pkm";
 import { isMobile, setDrawer, setOverlay, toast } from "./ui";
 import { activePath, contents, createFolder, createNote, markdownPaths, moveEntry, onTrashed, renameEntry, tree, vault } from "./vault";
 import type { TemplaterResult } from "../core/templater";
+import { datedText } from "../core/dayNotes";
 
 const folderOf = (path: string) => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
 const names = () => ({ lang: settings.language ?? "en", birthday: personal.state.birthday });
@@ -113,9 +114,9 @@ export async function readTemplate(path: string): Promise<string> {
 }
 
 /** Show the questions (skipped when there is nothing to ask). Null when cancelled. */
-export function askQuestions(template: string, folder: string, fields: TemplateField[], askName: boolean): Promise<{ name: string; answers: Record<string, string> } | null> {
+export function askQuestions(template: string, folder: string, fields: TemplateField[], askName: boolean, name = tPlain("untitled-note")): Promise<{ name: string; answers: Record<string, string> } | null> {
   if (!fields.length && !askName) return Promise.resolve({ name: "", answers: {} });
-  return new Promise((resolve) => ask[1]({ template, folder, fields, askName, name: tPlain("untitled-note"), resolve }));
+  return new Promise((resolve) => ask[1]({ template, folder, fields, askName, name, resolve }));
 }
 
 /**
@@ -123,13 +124,13 @@ export function askQuestions(template: string, folder: string, fields: TemplateF
  * turned on. Null when the person cancelled a question or the code failed
  * (the error is shown).
  */
-async function runCode(src: string, template: string, title: string, folder: string): Promise<TemplaterResult | null | undefined> {
+async function runCode(src: string, template: string, title: string, folder: string, date?: Date): Promise<TemplaterResult | null | undefined> {
   if (!pref("templaterCode")) return undefined;
   const { hasTemplater, runTemplater, TemplaterCancel } = await import("../core/templater");
   if (!hasTemplater(src)) return undefined;
   try {
     return await runTemplater(src, {
-      title, folder, templatePath: template, content: "",
+      title, folder, templatePath: template, content: "", date,
       prompt: async (question, initial, multiline) => {
         const r = await askQuestions(template, folder, [{ question, kind: multiline ? "long" : "text", options: [], initial }], false);
         return r ? (r.answers[question] ?? initial) : null;
@@ -189,7 +190,7 @@ export async function fillFromTemplate(template: string, title: string, folder: 
   const src = await readTemplate(template);
   const r = await askQuestions(template, folder, templateFields(src), false);
   if (!r) return null;
-  const code = await runCode(src, template, title, folder);
+  const code = await runCode(src, template, title, folder, date);
   if (code === null) return null;
   const text = code?.text ?? src;
   const body = takeCursor(fillTemplate(text, { ...(await fillExtras(text)), title: code?.title ?? title, folder, date, answers: r.answers }));
@@ -198,35 +199,49 @@ export async function fillFromTemplate(template: string, title: string, folder: 
 
 export { placeCursor };
 
+/** Options for a note made for a given day (from the calendar). */
+export interface ForDay {
+  /** The day: {{date}}, tp.date and moment() use it, with the time now. */
+  date: Date;
+  /** File name pattern to use instead of the template's own ("" = the template's, or ask). */
+  name?: string;
+  /** Name shown in the name field when the name is asked. */
+  initialName?: string;
+}
+
 /**
  * Make a note from a template: ask its questions (and the name), fill them
  * in and open the note. `folder` is where it goes; without it, the template's
- * output folder or the usual new-note folder.
+ * output folder or the usual new-note folder. `day` makes the note for that
+ * day (dates in the template become that day, and the note gets a `created`
+ * property with it when the template gives it no date of its own).
  */
-export async function newFromTemplate(template: string, folder?: string): Promise<string | null> {
+export async function newFromTemplate(template: string, folder?: string, day?: ForDay): Promise<string | null> {
   const rule = ruleFor(template);
   const where = (folder ?? (rule.target || newNoteFolder() || "")).replace(/^\/+|\/+$/g, "");
   const src = await readTemplate(template);
-  const fields = templateFields(rule.name, src);
-  const askName = !rule.name.trim();
-  const r = await askQuestions(template, where, fields, askName);
+  const pattern = day?.name?.trim() || rule.name;
+  const fields = templateFields(pattern, src);
+  const askName = !pattern.trim();
+  const r = await askQuestions(template, where, fields, askName, day?.initialName);
   if (!r) return null;
-  const date = new Date();
+  const date = day?.date ?? new Date();
   const extras = await fillExtras(rule.name, src);
-  const name = (askName ? r.name : fileNameFrom(rule.name, { ...extras, folder: where, date, answers: r.answers })).trim() || tPlain("untitled-note");
+  const name = (askName ? r.name : fileNameFrom(pattern, { ...extras, folder: where, date, answers: r.answers })).trim() || tPlain("untitled-note");
   const { freeName } = await import("./vault");
   let free = freeName(where || undefined, name.replace(/\.md$/i, ""), ".md");
   let dest = where;
-  const code = await runCode(src, template, free, where);
+  const code = await runCode(src, template, free, where, day?.date);
   if (code === null) return null;
   if (code?.folder !== undefined) dest = code.folder.replace(/^\/+|\/+$/g, "");
   if (code?.title) free = freeName(dest || undefined, code.title, ".md");
   const text = code?.text ?? src;
   const body = takeCursor(fillTemplate(text, { ...(code ? await fillExtras(text) : extras), title: free, folder: dest, date, answers: r.answers }));
-  const made = await createNote(free, dest || undefined, body.text, true, true);
+  const out = day ? datedText(body.text, day.date, body.at) : body;
+  const made = await createNote(free, dest || undefined, out.text, true, true);
   code?.created(made);
   if (made && isMobile()) setDrawer("none");
-  void placeCursor(made, body.at);
+  void placeCursor(made, out.at);
   return made;
 }
 

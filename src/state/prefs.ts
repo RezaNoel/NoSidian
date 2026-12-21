@@ -118,6 +118,10 @@ export interface Prefs {
   folderTemplates: Record<string, string>;
   /** Run Templater code (<% %>, <%* %>) in templates. */
   templaterCode: boolean;
+  /** Templates the calendar offers for a day, each with its folder and file name (JSON, see state/dayNotes.ts). */
+  calendarTemplates: string;
+  /** The calendar day lists notes whose files were made that day, too. */
+  calendarMadeNotes: boolean;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -191,6 +195,8 @@ export const DEFAULT_PREFS: Prefs = {
   templateRules: "",
   folderTemplates: {},
   templaterCode: true,
+  calendarTemplates: "",
+  calendarMadeNotes: true,
 };
 
 const LIMITS: Partial<Record<keyof Prefs, [number, number]>> = {

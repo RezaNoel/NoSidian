@@ -3,9 +3,11 @@
 // review and focus days, daily notes) and the focused day's agenda below.
 // Uses the calendar picked in Settings (Jalali, Gregorian or both side by
 // side; by default Jalali when the UI language is Persian). Arrow
-// keys move between days; Enter opens or creates that day's note.
-import { For, Show, createMemo, createSignal } from "solid-js";
-import { Brain, CalendarDays, Cake, ChevronLeft, ChevronRight, Clock, FileText, Flag, ListChecks, ListPlus, Plus, Star, Timer } from "lucide-solid";
+// keys move between days; Enter opens or creates that day's note. Below the
+// agenda: the day's notes (daily, dated by their properties, or made that
+// day), and a button to make a note for the day from any template.
+import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
+import { Brain, CalendarDays, Cake, ChevronLeft, ChevronRight, Clock, FilePlus, FileText, Flag, ListChecks, ListPlus, Plus, Star, Timer } from "lucide-solid";
 import { marksOn, ymd, type Mark, type MarkKind } from "../state/calendarMarks";
 import { addEventToTasks, addGoogleEvent, googleStatus } from "../state/google";
 import { projectState } from "../state/projects";
@@ -13,8 +15,51 @@ import { askText, toast } from "../state/ui";
 import { locale, t } from "../i18n";
 import { calendarFor, daysOf, dualDate, intlLocale, monthGrid, monthOf, sameDay, secondDayLabel, secondMonthTitle, shiftMonth, weekStartFor, type MonthRef } from "../lib/dates";
 import { openDailyNote } from "../state/daily";
-import { dayMenu } from "./itemMenus";
+import { dayMenu, dayNewMenu, noteItemMenu } from "./itemMenus";
 import { isMobile, setDrawer } from "../state/ui";
+import { loadDayNotes, notesOn } from "../state/dayNotes";
+import { pref } from "../state/prefs";
+import { noteTitle } from "../lib/markdown";
+import { activePath, openNote, tree } from "../state/vault";
+
+/** How many notes made that day show before "Show all". */
+const MADE_SHOWN = 5;
+
+/** The notes of the focused day: its own notes, then other notes made that day. */
+function DayNoteList(props: { day: Date }) {
+  const notes = createMemo(() => notesOn(props.day));
+  const [all, setAll] = createSignal(false);
+  createEffect(() => { void props.day; setAll(false); });
+  const go = (p: string) => { openNote(p); if (isMobile()) setDrawer("none"); };
+  const folder = (p: string) => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "");
+  const Item = (p: { path: string; daily?: boolean }) => (
+    <li>
+      <button class="cal-note" classList={{ active: activePath() === p.path }} title={p.path} onClick={() => go(p.path)} onContextMenu={(e) => noteItemMenu(e, p.path)}>
+        <FileText class="cal-note-icon" classList={{ daily: !!p.daily }} aria-hidden="true" />
+        <span class="cal-note-name" dir="auto">{noteTitle(p.path)}</span>
+        <Show when={folder(p.path)}><small class="cal-note-folder" dir="auto">{folder(p.path)}</small></Show>
+      </button>
+    </li>
+  );
+  const made = () => (all() ? notes().made : notes().made.slice(0, MADE_SHOWN));
+  return (
+    <Show when={notes().dated.length || notes().made.length}>
+      <div class="cal-notes">
+        <Show when={notes().dated.length}>
+          <h3 class="cal-notes-head">{t("cal-notes-day")}</h3>
+          <ul><For each={notes().dated}>{(p) => <Item path={p} daily={p === notes().daily} />}</For></ul>
+        </Show>
+        <Show when={notes().made.length}>
+          <h3 class="cal-notes-head">{t("cal-notes-made", { count: notes().made.length })}</h3>
+          <ul><For each={made()}>{(p) => <Item path={p} />}</For></ul>
+          <Show when={notes().made.length > MADE_SHOWN}>
+            <button class="btn sm ghost cal-notes-more" onClick={() => setAll(!all())}>{all() ? t("cal-notes-less") : t("cal-notes-all", { count: notes().made.length })}</button>
+          </Show>
+        </Show>
+      </div>
+    </Show>
+  );
+}
 
 const ICONS: Record<MarkKind, typeof Star> = { birthday: Cake, date: Star, deadline: Flag, task: Clock, google: CalendarDays, cards: Brain, focus: Timer, daily: FileText };
 
@@ -40,6 +85,8 @@ export function CalendarPanel() {
   const weekStart = () => weekStartFor(locale());
   const weeks = createMemo(() => monthGrid(month(), weekStart()));
   const agenda = createMemo(() => marksOn(focus()));
+  // Read the daily folder and the calendar templates' folders for their dates.
+  createEffect(() => { void pref("calendarTemplates"); void pref("dailyFolder"); void tree.notes.length; void loadDayNotes(); });
   const addEvent = async () => {
     const v = await askText(t("cal-add-event"), "", t("action-add"));
     if (v?.trim()) await addGoogleEvent(ymd(focus()), v.trim());
@@ -156,6 +203,7 @@ export function CalendarPanel() {
         <div class="cal-agenda-head">
           <span class="cal-agenda-date">{fullDate().format(focus())}</span>
           <button class="icon-btn sm" title={t("calendar-open-note")} aria-label={t("calendar-open-note")} onClick={() => open(focus())}><FileText /></button>
+          <button class="icon-btn sm" title={t("cal-new-for-day")} aria-label={t("cal-new-for-day")} aria-haspopup="menu" onClick={(e) => dayNewMenu(e, focus())}><FilePlus /></button>
           <Show when={googleStatus().connected}>
             <button class="icon-btn sm" title={t("cal-add-event")} aria-label={t("cal-add-event")} onClick={() => void addEvent()}><Plus /></button>
           </Show>
@@ -182,6 +230,7 @@ export function CalendarPanel() {
             </For>
           </ul>
         </Show>
+        <DayNoteList day={focus()} />
       </section>
     </div>
   );

@@ -1,6 +1,6 @@
 // Right-click menus shared by the lists that show notes, tags and days:
 // recent, starred, search results, links, the start page and the calendar.
-import { CalendarHeart, CalendarPlus, Copy, ExternalLink, FileText, FolderSearch, Hash, Link, Search, Star, Trash2, X } from "lucide-solid";
+import { CalendarCog, CalendarHeart, CalendarPlus, Copy, ExternalLink, FilePlus, FileText, Files, FolderSearch, Hash, Link, Search, Star, Trash2, X } from "lucide-solid";
 import { openMenu, type MenuItem } from "./ContextMenu";
 import { revealInFiles } from "./FileTree";
 import { siteMenuItems } from "./siteMenu";
@@ -12,6 +12,9 @@ import { openDailyNote } from "../state/daily";
 import { personal } from "../state/personal";
 import { addGoogleEvent, googleStatus } from "../state/google";
 import { ymd } from "../state/calendarMarks";
+import { newForDay, usableDayTemplates } from "../state/dayNotes";
+import { noteTitle } from "../lib/markdown";
+import { isMobile, setDrawer } from "../state/ui";
 
 const copy = (text: string) => void navigator.clipboard?.writeText(text).then(() => toast(t("copied")), () => toast(t("menu-failed")));
 
@@ -42,6 +45,43 @@ export function tagMenu(e: MouseEvent, tag: string): void {
   ]);
 }
 
+const closeDrawer = () => { if (isMobile()) setDrawer("none"); };
+
+/** Every template, to make a note for `day` with one the calendar doesn't list. */
+async function allTemplatesFor(at: { clientX: number; clientY: number }, day: Date): Promise<void> {
+  const { templateList } = await import("../state/templates");
+  const list = templateList();
+  if (!list.length) {
+    toast(t("tpl-none-yet"));
+    void import("./settings/SettingsWindow").then((m) => m.openSettings("templates"));
+    return;
+  }
+  openMenu(at, list.map((p) => ({ label: noteTitle(p), icon: <FileText />, run: () => { closeDrawer(); void newForDay({ template: p, folder: "", name: "" }, day); } })), { search: true, minWidth: 260 });
+}
+
+/** The calendar's templates for a day, then "Another template" and the setting. */
+export function dayTemplateItems(at: { clientX: number; clientY: number }, day: Date): MenuItem[] {
+  const mine = usableDayTemplates();
+  return [
+    ...mine.map((d) => ({ label: d.folder ? `${noteTitle(d.template)} · ${d.folder}` : noteTitle(d.template), icon: <FilePlus />, run: () => { closeDrawer(); void newForDay(d, day); } })),
+    { label: mine.length ? t("cal-tpl-other") : t("cal-tpl-any"), icon: <Files />, run: () => queueMicrotask(() => void allTemplatesFor(at, day)) },
+    { label: t("cal-tpl-setup"), icon: <CalendarCog />, run: () => void import("./settings/SettingsWindow").then((m) => {
+      m.openSettings("calendar");
+      // The templates block is low in the calendar section: bring it into view.
+      setTimeout(() => document.querySelector(".cal-tpls")?.scrollIntoView({ block: "center" }), 200);
+    }) },
+  ];
+}
+
+/** "New note for this day": the daily note and the calendar's templates. */
+export function dayNewMenu(e: MouseEvent, day: Date): void {
+  const at = { clientX: e.clientX, clientY: e.clientY };
+  openMenu(e, [
+    { label: t("calendar-open-note"), icon: <FileText />, run: () => { closeDrawer(); void openDailyNote(day); } },
+    ...dayTemplateItems(at, day).map((x, i) => (i === 0 ? { ...x, sep: true } : x)),
+  ], { minWidth: 240 });
+}
+
 /** Menu for a day in the calendar. */
 export function dayMenu(e: MouseEvent, day: Date): void {
   const key = ymd(day);
@@ -54,6 +94,7 @@ export function dayMenu(e: MouseEvent, day: Date): void {
   };
   openMenu(e, [
     { label: t("calendar-open-note"), icon: <FileText />, run: () => void openDailyNote(day) },
+    ...dayTemplateItems({ clientX: e.clientX, clientY: e.clientY }, day),
     { label: t("cal-add-yearly"), icon: <CalendarHeart />, sep: true, run: () => void addDate(true) },
     { label: t("cal-add-once"), icon: <CalendarPlus />, run: () => void addDate(false) },
     ...(googleStatus().connected ? [{ label: t("cal-add-event"), icon: <CalendarPlus />, run: async () => {
