@@ -122,6 +122,42 @@
 }
 /* Terminal green for buttons and links while the Matrix theme is on. */
 :root[data-theme="matrix"] { --accent: #00c83a !important; --accent-ink: #021405 !important; }
+/* Dark Academia: walnut, leather, old paper and antique gold. Night is the
+   base look; day is the same theme on old paper (root only, from settings). */
+[data-theme="dark-academia"] {
+  color-scheme: dark;
+  --bg-primary: #191410; --l1: 33 26 21; --l2: 45 35 28; --l3: 38 30 24;
+  --text-primary: #ede0ca; --text-secondary: #ac9a85; --text-muted: #9c8a75;
+  --border: rgb(89 67 47 / 0.85); --border-strong: #6e5439;
+  --hover: #3b2e24; --specular: rgb(237 224 202 / 0.05);
+  --shadow: 0 14px 34px rgb(8 5 2 / 0.6);
+  --mesh-1: #5a3d22; --mesh-2: #2d231c; --mesh-3: #6b4a28;
+  --da-bg: 25 20 16; --da-gold: #c49a5c; --da-gold-mute: #a08767; --da-bronze: #8b6442; --da-link: #c8955f;
+  --da-active: #453421; --da-ink: #ede0ca; --da-paper: #2d231c; --da-wax: #b96560;
+  --success: #84956c; --warning: #d2a35c; --danger: #c7736d;
+  --da-hl-amber: #d4ad63; --da-hl-olive: #8d9971; --da-hl-wine: #9e555b; --da-hl-ink: #647c95; --da-hl-plum: #897387;
+}
+:root[data-theme="dark-academia"][data-theme-night="false"] {
+  color-scheme: light;
+  --bg-primary: #f4ecd9; --l1: 233 223 201; --l2: 250 244 232; --l3: 250 244 232;
+  --text-primary: #382a20; --text-secondary: #5e4f3e; --text-muted: #6e5e4b;
+  --border: rgb(197 179 148 / 0.95); --border-strong: #a99372;
+  --hover: #dfd0b5; --specular: rgb(255 255 255 / 0.5);
+  --shadow: 0 12px 30px rgb(80 55 30 / 0.16);
+  --mesh-1: #e2c99a; --mesh-2: #efe3c8; --mesh-3: #d8bf94;
+  --da-bg: 244 236 217; --da-gold: #896034; --da-gold-mute: #7d6a55; --da-bronze: #795548; --da-link: #7a5530;
+  --da-active: #dfcca5; --da-ink: #382a20; --da-paper: #faf4e8; --da-wax: #943f3d;
+  --success: #526c43; --warning: #95601f; --danger: #943f3d;
+  --da-hl-amber: #e3c98f; --da-hl-olive: #c3c9a8; --da-hl-wine: #ddb0b0; --da-hl-ink: #b4c2d1; --da-hl-plum: #cdbccb;
+}
+/* Gold for buttons and links, at the strength picked in the theme options. */
+:root[data-theme="dark-academia"] {
+  --accent: color-mix(in srgb, var(--da-gold) var(--da-gold-k, 60%), var(--da-gold-mute)) !important;
+  --accent-ink: #191410 !important;
+  --accent-soft: color-mix(in srgb, var(--da-gold) 18%, transparent);
+  --selection: color-mix(in srgb, var(--da-gold) 32%, transparent);
+}
+:root[data-theme="dark-academia"][data-theme-night="false"] { --accent-ink: #faf4e8 !important; --accent-soft: color-mix(in srgb, var(--da-gold) 16%, transparent); }
 :root, [data-theme] {
   --bg-secondary: rgb(var(--l1) / var(--glass-opacity));
   --bg-tertiary: rgb(var(--l2) / var(--glass-surface));

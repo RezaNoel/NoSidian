@@ -3407,6 +3407,44 @@ export interface MessageArgs {
   "srs-store-in-notes-hint": undefined;
   "srs-sr-same-line": undefined;
   "srs-sr-callouts": undefined;
+  "theme-dark-academia": undefined;
+  "theme-pack-extras-academia": undefined;
+  "accent-theme-fixed-academia": undefined;
+  "da-system": undefined;
+  "da-gold": undefined;
+  "da-ornaments": undefined;
+  "da-ornaments-hint": undefined;
+  "da-paper": undefined;
+  "da-paper-hint": undefined;
+  "da-texture": undefined;
+  "da-candle": undefined;
+  "da-candle-hint": undefined;
+  "da-dust": undefined;
+  "da-fonts": undefined;
+  "da-fonts-hint": undefined;
+  "da-editor-font": undefined;
+  "da-editor-font-hint": undefined;
+  "da-scene": undefined;
+  "da-scene-none": undefined;
+  "da-scene-library": undefined;
+  "da-scene-scholar": undefined;
+  "da-scene-candlelight": undefined;
+  "da-scene-archive": undefined;
+  "da-scene-rainy": undefined;
+  "da-scene-autumn": undefined;
+  "da-scene-observatory": undefined;
+  "da-lite": undefined;
+  "da-lite-hint": undefined;
+  "da-sounds": undefined;
+  "da-sounds-hint": undefined;
+  "da-volume": undefined;
+  "da-sound-library": undefined;
+  "da-sound-pages": undefined;
+  "da-sound-fireplace": undefined;
+  "da-sound-rain": undefined;
+  "da-sound-clock": undefined;
+  "da-sound-quill": undefined;
+  "da-reset": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -6817,5 +6855,43 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "srs-store-in-notes",
   "srs-store-in-notes-hint",
   "srs-sr-same-line",
-  "srs-sr-callouts"
+  "srs-sr-callouts",
+  "theme-dark-academia",
+  "theme-pack-extras-academia",
+  "accent-theme-fixed-academia",
+  "da-system",
+  "da-gold",
+  "da-ornaments",
+  "da-ornaments-hint",
+  "da-paper",
+  "da-paper-hint",
+  "da-texture",
+  "da-candle",
+  "da-candle-hint",
+  "da-dust",
+  "da-fonts",
+  "da-fonts-hint",
+  "da-editor-font",
+  "da-editor-font-hint",
+  "da-scene",
+  "da-scene-none",
+  "da-scene-library",
+  "da-scene-scholar",
+  "da-scene-candlelight",
+  "da-scene-archive",
+  "da-scene-rainy",
+  "da-scene-autumn",
+  "da-scene-observatory",
+  "da-lite",
+  "da-lite-hint",
+  "da-sounds",
+  "da-sounds-hint",
+  "da-volume",
+  "da-sound-library",
+  "da-sound-pages",
+  "da-sound-fireplace",
+  "da-sound-rain",
+  "da-sound-clock",
+  "da-sound-quill",
+  "da-reset"
 ];

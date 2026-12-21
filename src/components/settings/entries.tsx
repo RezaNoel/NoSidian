@@ -32,7 +32,7 @@ import { profile, updateProfile } from "../../state/workspace";
 import { setOverlay } from "../../state/ui";
 import { tree } from "../../state/vault";
 import { personal } from "../../state/personal";
-import { THEMES, themeIsNew, type Density, type FocusProfile, type ModuleId, type RadiusScale, type ThemeId } from "../../state/types";
+import { ACADEMIA_DEFAULTS, academiaPrefs, type AcademiaPrefs, type AcademiaScene, type AcademiaSound, type AcademiaMode, THEMES, themeIsNew, type Density, type FocusProfile, type ModuleId, type RadiusScale, type ThemeId } from "../../state/types";
 import { Toggle, changeLanguage, changeTheme } from "../controls";
 import { CssSettings, SnippetSettings, McpSettings, PetSettings, PluginSettings, PrefToggle, ShellSettings, VaultTools } from "./advanced";
 import { Hotkeys } from "./hotkeys";
@@ -189,7 +189,10 @@ const THEME_SWATCH: Record<ThemeId, [string, string, string]> = {
   "warm-parchment": ["#f2ead8", "#fcf7ec", "#31261b"],
   christmas: ["#f6f1ea", "#b11e31", "#ffffff"],
   matrix: ["#020803", "#0b3a14", "#00ff41"],
+  "dark-academia": ["#191410", "#2d231c", "#ede0ca"],
 };
+/** Themes that bring their own accent color (shown on the swatch instead of yours). */
+const THEME_ACCENT: Partial<Record<ThemeId, string>> = { christmas: "#b11e31", matrix: "#00c83a", "dark-academia": "#c49a5c" };
 
 /** Which buttons the start page shows, in the order they were turned on. */
 function StartButtonsPicker() {
@@ -227,7 +230,7 @@ function ThemePicker() {
           <button role="radio" aria-checked={settings.appearance.theme === id} class="theme-tile" onClick={() => changeTheme(id)}>
             <span class="theme-swatch" style={{ background: THEME_SWATCH[id][0] }} aria-hidden="true">
               <span style={{ background: THEME_SWATCH[id][1] }} />
-              <span style={{ background: id === "christmas" ? "#b11e31" : id === "matrix" ? "#00c83a" : settings.appearance.accent }} />
+              <span style={{ background: THEME_ACCENT[id] ?? settings.appearance.accent }} />
               <i style={{ background: THEME_SWATCH[id][2] }} />
             </span>
             <span class="theme-name">{t(`theme-${id}`)}</span>
@@ -239,11 +242,12 @@ function ThemePicker() {
   );
 }
 
-/** Christmas and Matrix: themed icons, extra touches and (Christmas) day or night. */
+/** Christmas, Matrix and Dark Academia: themed icons, extra touches and day or night. */
 function ThemePackOptions() {
   const th = () => settings.appearance.theme;
+  const extrasHint = () => t(th() === "christmas" ? "theme-pack-extras-xmas" : th() === "matrix" ? "theme-pack-extras-matrix" : "theme-pack-extras-academia");
   return (
-    <Show when={th() === "christmas" || th() === "matrix"}>
+    <Show when={th() === "christmas" || th() === "matrix" || th() === "dark-academia"}>
       <div class="theme-pack">
         <div class="theme-pack-head">
           <Sparkles aria-hidden="true" />
@@ -255,18 +259,93 @@ function ThemePackOptions() {
             <button role="radio" aria-checked={!!settings.appearance.themeNight} onClick={() => updateSettings((c) => { c.appearance.themeNight = true; })}><Moon aria-hidden="true" /><span class="seg-label">{t("theme-night")}</span></button>
           </div>
         </Show>
+        <Show when={th() === "dark-academia"}>
+          <div class="segmented theme-daynight" role="radiogroup" aria-label={t("theme-night-label")}>
+            <For each={[{ v: "day", icon: Sun, key: "theme-day" }, { v: "night", icon: Moon, key: "theme-night" }, { v: "system", icon: Monitor, key: "da-system" }] as const}>
+              {(o) => (
+                <button role="radio" aria-checked={academiaPrefs(settings.appearance).mode === o.v} onClick={() => setAcademia({ mode: o.v as AcademiaMode })}>
+                  <Dynamic component={o.icon} aria-hidden="true" /><span class="seg-label">{t(o.key)}</span>
+                </button>
+              )}
+            </For>
+          </div>
+        </Show>
         <Toggle label={t("theme-pack-icons")} hint={t("theme-pack-icons-hint")} checked={settings.appearance.themeIcons !== false} onChange={(v) => updateSettings((c) => { c.appearance.themeIcons = v; })} />
-        <Toggle label={t("theme-pack-extras")} hint={t(th() === "christmas" ? "theme-pack-extras-xmas" : "theme-pack-extras-matrix")} checked={settings.appearance.themeExtras !== false} onChange={(v) => updateSettings((c) => { c.appearance.themeExtras = v; })} />
+        <Toggle label={t("theme-pack-extras")} hint={extrasHint()} checked={settings.appearance.themeExtras !== false} onChange={(v) => updateSettings((c) => { c.appearance.themeExtras = v; })} />
+        <Show when={th() === "dark-academia"}><AcademiaOptions /></Show>
       </div>
     </Show>
   );
 }
 
+function setAcademia(patch: Partial<AcademiaPrefs>) {
+  updateSettings((c) => { c.appearance.academia = { ...(c.appearance.academia ?? {}), ...patch }; });
+}
+
+const ACADEMIA_SCENES: AcademiaScene[] = ["", "library", "scholar", "candlelight", "archive", "rainy", "autumn", "observatory"];
+const SCENE_FILES = import.meta.glob("../../assets/academia/*.svg", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const sceneUrl = (id: AcademiaScene) => (id ? SCENE_FILES[`../../assets/academia/${id}.svg`] : "");
+const ACADEMIA_SOUNDS: AcademiaSound[] = ["library", "pages", "fireplace", "rain", "clock", "quill"];
+
+/** Dark Academia's own options: each decoration on its own switch, gold, pictures and sounds. */
+function AcademiaOptions() {
+  const p = () => academiaPrefs(settings.appearance);
+  const extras = () => settings.appearance.themeExtras !== false;
+  const toggleSound = (id: AcademiaSound) => {
+    const cur = p().soundList;
+    setAcademia({ soundList: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] });
+  };
+  return (
+    <>
+      <Range label={t("da-gold")} value={p().gold} min={0} max={100} step={5} show={(v) => `${v}%`} onChange={(v) => setAcademia({ gold: v })} />
+      <Show when={extras()}>
+        <Toggle label={t("da-ornaments")} hint={t("da-ornaments-hint")} checked={p().ornaments} onChange={(v) => setAcademia({ ornaments: v })} />
+        <Toggle label={t("da-paper")} hint={t("da-paper-hint")} checked={p().paper} onChange={(v) => setAcademia({ paper: v })} />
+        <Show when={p().paper}>
+          <Range label={t("da-texture")} value={p().texture} min={0} max={100} step={5} show={(v) => `${v}%`} onChange={(v) => setAcademia({ texture: v })} />
+        </Show>
+        <Toggle label={t("da-candle")} hint={t("da-candle-hint")} checked={p().candle} onChange={(v) => setAcademia({ candle: v })} />
+        <Toggle label={t("da-dust")} checked={p().dust} onChange={(v) => setAcademia({ dust: v })} />
+        <Toggle label={t("da-fonts")} hint={t("da-fonts-hint")} checked={p().classicFonts} onChange={(v) => setAcademia({ classicFonts: v })} />
+        <Toggle label={t("da-editor-font")} hint={t("da-editor-font-hint")} checked={p().editorFont} onChange={(v) => setAcademia({ editorFont: v })} />
+        <div class="set-block">
+          <div class="set-block-head"><span>{t("da-scene")}</span></div>
+          <div class="da-scenes" role="radiogroup" aria-label={t("da-scene")}>
+            <For each={ACADEMIA_SCENES}>
+              {(id) => (
+                <button class="da-scene" role="radio" aria-checked={p().scene === id} onClick={() => setAcademia({ scene: id })}>
+                  <span style={id ? { "background-image": `url("${sceneUrl(id)}")` } : undefined} aria-hidden="true">{id ? "" : "—"}</span>
+                  <span>{t(`da-scene-${id || "none"}`)}</span>
+                </button>
+              )}
+            </For>
+          </div>
+        </div>
+        <Toggle label={t("da-lite")} hint={t("da-lite-hint")} checked={p().lowPerf} onChange={(v) => setAcademia({ lowPerf: v })} />
+      </Show>
+      <Toggle label={t("da-sounds")} hint={t("da-sounds-hint")} checked={p().sounds} onChange={(v) => setAcademia({ sounds: v })} />
+      <Show when={p().sounds}>
+        <div class="da-sounds">
+          <For each={ACADEMIA_SOUNDS}>
+            {(id) => (
+              <button class="chip" classList={{ on: p().soundList.includes(id) }} aria-pressed={p().soundList.includes(id)} onClick={() => toggleSound(id)}>{t(`da-sound-${id}`)}</button>
+            )}
+          </For>
+        </div>
+        <Range label={t("da-volume")} value={p().volume} min={0} max={100} step={5} show={(v) => `${v}%`} onChange={(v) => setAcademia({ volume: v })} />
+      </Show>
+      <Show when={JSON.stringify(p()) !== JSON.stringify(ACADEMIA_DEFAULTS)}>
+        <button class="btn sm" onClick={() => updateSettings((c) => { c.appearance.academia = undefined; })}><RotateCcw aria-hidden="true" />{t("da-reset")}</button>
+      </Show>
+    </>
+  );
+}
+
 function AccentPicker() {
-  const fixed = () => settings.appearance.theme === "christmas" || settings.appearance.theme === "matrix";
+  const fixed = () => !!THEME_ACCENT[settings.appearance.theme];
   return (
     <div class="set-row">
-      <span class="set-label"><span>{t("field-accent")}</span><Show when={fixed()}><small class="muted">{t(settings.appearance.theme === "matrix" ? "accent-theme-fixed-matrix" : "accent-theme-fixed")}</small></Show></span>
+      <span class="set-label"><span>{t("field-accent")}</span><Show when={fixed()}><small class="muted">{t(settings.appearance.theme === "matrix" ? "accent-theme-fixed-matrix" : settings.appearance.theme === "dark-academia" ? "accent-theme-fixed-academia" : "accent-theme-fixed")}</small></Show></span>
       <div class="set-control accent-row" classList={{ "is-off": fixed() }} role="radiogroup" aria-label={t("field-accent")}>
         <For each={ACCENTS}>
           {(c) => (
@@ -359,7 +438,7 @@ export const ENTRIES: Entry[] = [
   e("you", RefreshCw, ["update-check-title", "update-check"], () => <UpdateSettings />, { tags: "update upgrade new version latest release download install apk" }),
 
   // Appearance
-  e("appearance", undefined, ["field-theme", "theme-pack-icons", "theme-pack-extras", "theme-night", ...THEMES.map((x) => `theme-${x}` as MessageKey)], () => <><ThemePicker /><ThemePackOptions /></>, { tags: "dark light color colour mode night", wide: true }),
+  e("appearance", undefined, ["field-theme", "theme-pack-icons", "theme-pack-extras", "theme-night", "da-candle", "da-paper", "da-sounds", "da-scene", "da-gold", ...THEMES.map((x) => `theme-${x}` as MessageKey)], () => <><ThemePicker /><ThemePackOptions /></>, { tags: "dark light color colour mode night", wide: true }),
   e("appearance", Palette, ["field-accent", "accent-custom"], () => <AccentPicker />, { tags: "color colour highlight tint brand" }),
   e("appearance", Type, ["field-ui-font", "font-search", "font-load-system"], () => (
     <Row label={t("field-ui-font")}>{() => <FontPicker label={t("field-ui-font")} value={settings.appearance.uiFont} onChange={(v) => updateSettings((c) => { c.appearance.uiFont = v; })} />}</Row>

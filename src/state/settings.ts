@@ -1,15 +1,30 @@
 import { syncAppearanceFont } from "../core/fonts";
 // Global reactive settings store. Every change is applied to the document
 // immediately and saved (debounced) through the backend.
-import { createRoot, createEffect } from "solid-js";
+import { createRoot, createEffect, createSignal } from "solid-js";
 import { createStore, produce, reconcile } from "solid-js/store";
 import { setLocale } from "../i18n";
 import { detectLanguage } from "../i18n/languages";
 import { loadConfig, saveConfig } from "./backend";
 import { onFlush } from "./flush";
-import { defaultConfig, type AppConfig } from "./types";
+import { academiaPrefs, defaultConfig, type AppConfig, type Appearance } from "./types";
 
 const SAVE_DELAY_MS = 300;
+
+// The system's light or dark preference, for themes that can follow it.
+const darkQuery = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : null;
+const [systemDark, setSystemDark] = createSignal(darkQuery?.matches ?? true);
+darkQuery?.addEventListener?.("change", (e) => setSystemDark(e.matches));
+
+/** True when the theme shows its night look (Christmas night, Dark Academia night). */
+export function themeIsNight(a: Appearance): boolean {
+  if (a.theme === "christmas") return !!a.themeNight;
+  if (a.theme === "dark-academia") {
+    const mode = academiaPrefs(a).mode;
+    return mode === "system" ? systemDark() : mode !== "day";
+  }
+  return false;
+}
 
 const store = createRoot(() => {
   const [config, setConfig] = createStore<AppConfig>(defaultConfig());
@@ -78,7 +93,8 @@ export function applyToDocument(cfg: AppConfig, root: HTMLElement = document.doc
   root.dataset.lowPower = String(!!a.lowPowerMode);
   root.dataset.theme = a.theme;
   root.dataset.themePack = a.lowPowerMode || a.themeExtras === false ? "off" : "on";
-  root.dataset.themeNight = String(!!a.themeNight && a.theme === "christmas");
+  root.dataset.themeNight = String(themeIsNight(a));
+  applyAcademia(a, root);
   root.dataset.radius = a.radius;
   root.dataset.density = a.density;
   root.dataset.mesh = a.lowPowerMode || !a.ambientMesh ? "false" : acc.reduceMotion ? "static" : "true";
@@ -90,4 +106,27 @@ export function applyToDocument(cfg: AppConfig, root: HTMLElement = document.doc
   root.style.setProperty("--glass-opacity", String(a.glassOpacity));
   root.style.setProperty("--ui-font-size", `${a.uiFontSize ?? 16}px`);
   root.style.setProperty("--font-ui", syncAppearanceFont(a.uiFont || "google:Plus Jakarta Sans", a.customFonts));
+}
+
+/** Dark Academia: one data attribute per option, plus the texture and gold strength as CSS variables. */
+function applyAcademia(a: Appearance, root: HTMLElement): void {
+  const keys = ["daOrnaments", "daPaper", "daCandle", "daDust", "daFonts", "daEditorFont", "daLite", "daScene"] as const;
+  if (a.theme !== "dark-academia") {
+    for (const k of keys) delete root.dataset[k];
+    root.style.removeProperty("--da-texture");
+    root.style.removeProperty("--da-gold-k");
+    return;
+  }
+  const p = academiaPrefs(a);
+  const lite = p.lowPerf || a.lowPowerMode;
+  root.dataset.daOrnaments = String(p.ornaments);
+  root.dataset.daPaper = String(p.paper && !lite);
+  root.dataset.daCandle = String(p.candle && !lite);
+  root.dataset.daDust = String(p.dust && !lite);
+  root.dataset.daFonts = String(p.classicFonts);
+  root.dataset.daEditorFont = String(p.editorFont);
+  root.dataset.daLite = String(lite);
+  root.dataset.daScene = p.scene || "none";
+  root.style.setProperty("--da-texture", String(Math.max(0, Math.min(100, p.texture)) / 100));
+  root.style.setProperty("--da-gold-k", `${Math.max(0, Math.min(100, p.gold))}%`);
 }
