@@ -3412,7 +3412,7 @@ tpl-code = Code in Vorlagen ausführen
 tpl-code-hint = Vorlagen für Obsidians Templater (<% %> und <%* %>) führen ihr JavaScript aus, wenn eine Notiz erstellt wird. Für Vorlagen von Personen, denen du nicht vertraust, ausschalten.
 tpl-code-pick = Eins auswählen
 tpl-code-error = Der Code der Vorlage wurde angehalten: { $detail }
-tpl-syn-group-code = Code (Templater)
+tpl-syn-group-code = Code mit Templater
 tpl-syn-code-out = Setzt den Wert in die Notiz: tp.date, tp.file, moment()
 tpl-syn-code-run = Führt JavaScript aus; tR += fügt der Notiz Text hinzu
 tpl-syn-code-prompt = Stellt beim Erstellen der Notiz eine Frage

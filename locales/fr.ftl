@@ -3412,7 +3412,7 @@ tpl-code = Exécuter le code des modèles
 tpl-code-hint = Les modèles écrits pour Templater d’Obsidian (<% %> et <%* %>) exécutent leur JavaScript à la création d’une note. Désactivez-le pour les modèles de personnes en qui vous n’avez pas confiance.
 tpl-code-pick = Choisissez
 tpl-code-error = Le code du modèle s’est arrêté : { $detail }
-tpl-syn-group-code = Code (Templater)
+tpl-syn-group-code = Code avec Templater
 tpl-syn-code-out = Met la valeur dans la note : tp.date, tp.file, moment()
 tpl-syn-code-run = Exécute du JavaScript ; tR += ajoute du texte à la note
 tpl-syn-code-prompt = Pose une question à la création de la note
