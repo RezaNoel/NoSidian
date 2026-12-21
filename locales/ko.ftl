@@ -3473,3 +3473,19 @@ srs-store-in-notes = 일정을 노트에 저장
 srs-store-in-notes-hint = 플러그인처럼 SR 주석과 sr-due를 써서 Obsidian에서도 복습이 보입니다.
 srs-sr-same-line = SR 주석을 카드 줄에
 srs-sr-callouts = SR 주석을 callout 안에 넣기
+
+# Per-vault settings
+vset-per-vault = 볼트마다 자체 설정 사용
+vset-per-vault-hint = 테마, 모양, 편집기, 기능 설정은 볼트마다 따로 저장됩니다. 언어와 접근성은 어디서나 같습니다.
+vset-copy-title = 다른 볼트의 설정 사용
+vset-none = 다른 볼트를 한 번 열면 그 설정을 여기로 복사할 수 있습니다.
+vset-from = 복사할 볼트
+vset-part-look = 테마와 모양
+vset-part-look-hint = 테마, 색상, 글꼴, 노트 스타일, 효과
+vset-part-writing = 쓰기와 파일
+vset-part-writing-hint = 편집기, 데일리 노트, 템플릿, 폴더, 단축키
+vset-part-features = 기능
+vset-part-features-hint = 켜진 도구, 동반자, 경험 수준
+vset-copy-hint = 선택한 부분이 이 볼트의 설정을 대신합니다.
+vset-copy = 여기로 복사
+vset-copied = { $name }의 설정을 이제 여기서도 사용합니다

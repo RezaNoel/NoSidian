@@ -3532,3 +3532,19 @@ srs-store-in-notes = Guardar calendarios en las notas
 srs-store-in-notes-hint = Escribe comentarios SR y sr-due como el plugin, para que Obsidian también vea tus repasos.
 srs-sr-same-line = Comentario SR en la línea de la tarjeta
 srs-sr-callouts = Poner los comentarios SR en un callout
+
+# Per-vault settings
+vset-per-vault = Cada bóveda tiene su propia configuración
+vset-per-vault-hint = El tema, el aspecto, el editor y las funciones se guardan por bóveda. El idioma y la accesibilidad son iguales en todas.
+vset-copy-title = Usar la configuración de otra bóveda
+vset-none = Abre otra bóveda una vez y podrás copiar aquí su configuración.
+vset-from = Copiar de
+vset-part-look = Tema y aspecto
+vset-part-look-hint = Tema, colores, fuentes, estilo de nota y efectos
+vset-part-writing = Escritura y archivos
+vset-part-writing-hint = Editor, notas diarias, plantillas, carpetas y atajos
+vset-part-features = Funciones
+vset-part-features-hint = Herramientas activas, compañero y nivel de experiencia
+vset-copy-hint = Las partes elegidas reemplazan la configuración de esta bóveda.
+vset-copy = Copiar aquí
+vset-copied = La configuración de { $name } ya se usa aquí

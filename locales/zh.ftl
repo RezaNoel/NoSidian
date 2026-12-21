@@ -3473,3 +3473,19 @@ srs-store-in-notes = 将计划保存在笔记中
 srs-store-in-notes-hint = 像插件一样写入 SR 注释和 sr-due，Obsidian 也能看到你的复习。
 srs-sr-same-line = SR 注释写在卡片同一行
 srs-sr-callouts = 把 SR 注释放进 callout
+
+# Per-vault settings
+vset-per-vault = 每个仓库使用自己的设置
+vset-per-vault-hint = 主题、外观、编辑器和功能设置按仓库分别保存。语言和无障碍设置在所有仓库中相同。
+vset-copy-title = 使用另一个仓库的设置
+vset-none = 打开另一个仓库一次后，就可以把它的设置复制到这里。
+vset-from = 复制自
+vset-part-look = 主题和外观
+vset-part-look-hint = 主题、颜色、字体、笔记样式和效果
+vset-part-writing = 写作和文件
+vset-part-writing-hint = 编辑器、日记、模板、文件夹和快捷键
+vset-part-features = 功能
+vset-part-features-hint = 已开启的工具、伙伴和经验等级
+vset-copy-hint = 所选部分会替换这个仓库的设置。
+vset-copy = 复制到这里
+vset-copied = { $name } 的设置现在也在这里使用

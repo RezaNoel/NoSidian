@@ -3574,3 +3574,19 @@ srs-store-in-notes = Save schedules in the notes
 srs-store-in-notes-hint = Writes SR comments and sr-due front matter like the plugin, so Obsidian sees your reviews too.
 srs-sr-same-line = Put the SR comment on the card's line
 srs-sr-callouts = Wrap SR comments in a callout
+
+# Per-vault settings
+vset-per-vault = Each vault has its own settings
+vset-per-vault-hint = Theme, look, editor and feature settings are kept for each vault. Language and accessibility stay the same everywhere.
+vset-copy-title = Use settings from another vault
+vset-none = Open another vault once and its settings can be copied here.
+vset-from = Copy from
+vset-part-look = Theme and look
+vset-part-look-hint = Theme, colors, fonts, note style and effects
+vset-part-writing = Writing and files
+vset-part-writing-hint = Editor, daily notes, templates, folders and shortcuts
+vset-part-features = Features
+vset-part-features-hint = Which tools are on, the companion and the experience level
+vset-copy-hint = The chosen parts replace this vault's settings.
+vset-copy = Copy here
+vset-copied = Settings from { $name } are now in use here

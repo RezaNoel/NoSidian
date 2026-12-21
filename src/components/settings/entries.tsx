@@ -43,6 +43,7 @@ import { SyncSettings } from "./sync";
 import { GUIDE } from "../../core/guide";
 import { FolderDefaults, TemplateManager, TemplateSyntax, TemplatesFolderSetting } from "./templates";
 import { GuideBrowser, GuideCard, VideoCard, guideSearchText } from "./learn";
+import { VaultSettingsPanel } from "./vaultSettings";
 
 export type TabId =
   | "you" | "appearance" | "editor" | "files" | "daily" | "organize" | "features" | "calendar" | "companion"
@@ -576,6 +577,7 @@ export const ENTRIES: Entry[] = [
   e("vault", VaultIcon, ["vault-switcher-title"], () => (
     <div class="set-row"><span class="set-label"><span>{t("vault-switcher-title")}</span></span><button class="btn sm" onClick={() => setOverlay("vaults")}><FolderOpen />{t("vault-switch-open")}</button></div>
   ), { tags: "vault folder switch open change" }),
+  e("vault", undefined, ["vset-per-vault", "vset-per-vault-hint", "vset-copy-title"], () => <VaultSettingsPanel />, { tags: "vault settings theme own separate each copy another same share per-vault تم تنظیمات گنجینه", wide: true }),
   e("vault", undefined, ["import-files", "export-backup", "export-standalone"], () => <VaultTools />, { tags: "backup export import zip html", wide: true }),
   e("vault", RefreshCw, ["cmd-rebuild-index"], () => (
     <div class="set-row"><span class="set-label"><span>{t("cmd-rebuild-index")}</span></span><button class="icon-btn" title={t("cmd-rebuild-index")} aria-label={t("cmd-rebuild-index")} onClick={() => void commandById("rebuild-index")?.run()}><RefreshCw /></button></div>

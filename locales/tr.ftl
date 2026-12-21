@@ -3487,3 +3487,19 @@ srs-store-in-notes = Takvimleri notlara kaydet
 srs-store-in-notes-hint = Eklenti gibi SR yorumları ve sr-due yazar, böylece Obsidian da tekrarlarınızı görür.
 srs-sr-same-line = SR yorumu kartın satırında
 srs-sr-callouts = SR yorumlarını bir callout içine koy
+
+# Per-vault settings
+vset-per-vault = Her kasanın kendi ayarları olsun
+vset-per-vault-hint = Tema, görünüm, düzenleyici ve özellik ayarları her kasa için ayrı tutulur. Dil ve erişilebilirlik her yerde aynıdır.
+vset-copy-title = Başka bir kasanın ayarlarını kullan
+vset-none = Başka bir kasayı bir kez açtığınızda ayarlarını buraya kopyalayabilirsiniz.
+vset-from = Şuradan kopyala
+vset-part-look = Tema ve görünüm
+vset-part-look-hint = Tema, renkler, yazı tipleri, not stili ve efektler
+vset-part-writing = Yazma ve dosyalar
+vset-part-writing-hint = Düzenleyici, günlük notlar, şablonlar, klasörler ve kısayollar
+vset-part-features = Özellikler
+vset-part-features-hint = Açık araçlar, arkadaş ve deneyim düzeyi
+vset-copy-hint = Seçilen bölümler bu kasanın ayarlarının yerini alır.
+vset-copy = Buraya kopyala
+vset-copied = { $name } ayarları artık burada da kullanılıyor

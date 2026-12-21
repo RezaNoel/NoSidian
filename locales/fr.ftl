@@ -3532,3 +3532,19 @@ srs-store-in-notes = Enregistrer les calendriers dans les notes
 srs-store-in-notes-hint = Écrit les commentaires SR et sr-due comme le plugin, pour qu'Obsidian voie aussi vos révisions.
 srs-sr-same-line = Commentaire SR sur la ligne de la carte
 srs-sr-callouts = Placer les commentaires SR dans un callout
+
+# Per-vault settings
+vset-per-vault = Chaque coffre a ses propres réglages
+vset-per-vault-hint = Thème, apparence, éditeur et fonctions sont gardés par coffre. La langue et l'accessibilité restent les mêmes partout.
+vset-copy-title = Utiliser les réglages d'un autre coffre
+vset-none = Ouvrez un autre coffre une fois pour pouvoir copier ses réglages ici.
+vset-from = Copier depuis
+vset-part-look = Thème et apparence
+vset-part-look-hint = Thème, couleurs, polices, style de note et effets
+vset-part-writing = Écriture et fichiers
+vset-part-writing-hint = Éditeur, notes quotidiennes, modèles, dossiers et raccourcis
+vset-part-features = Fonctions
+vset-part-features-hint = Outils actifs, compagnon et niveau d'expérience
+vset-copy-hint = Les parties choisies remplacent les réglages de ce coffre.
+vset-copy = Copier ici
+vset-copied = Les réglages de { $name } sont maintenant utilisés ici

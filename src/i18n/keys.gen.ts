@@ -3407,6 +3407,20 @@ export interface MessageArgs {
   "srs-store-in-notes-hint": undefined;
   "srs-sr-same-line": undefined;
   "srs-sr-callouts": undefined;
+  "vset-per-vault": undefined;
+  "vset-per-vault-hint": undefined;
+  "vset-copy-title": undefined;
+  "vset-none": undefined;
+  "vset-from": undefined;
+  "vset-part-look": undefined;
+  "vset-part-look-hint": undefined;
+  "vset-part-writing": undefined;
+  "vset-part-writing-hint": undefined;
+  "vset-part-features": undefined;
+  "vset-part-features-hint": undefined;
+  "vset-copy-hint": undefined;
+  "vset-copy": undefined;
+  "vset-copied": { name: string | number };
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -6817,5 +6831,19 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "srs-store-in-notes",
   "srs-store-in-notes-hint",
   "srs-sr-same-line",
-  "srs-sr-callouts"
+  "srs-sr-callouts",
+  "vset-per-vault",
+  "vset-per-vault-hint",
+  "vset-copy-title",
+  "vset-none",
+  "vset-from",
+  "vset-part-look",
+  "vset-part-look-hint",
+  "vset-part-writing",
+  "vset-part-writing-hint",
+  "vset-part-features",
+  "vset-part-features-hint",
+  "vset-copy-hint",
+  "vset-copy",
+  "vset-copied"
 ];

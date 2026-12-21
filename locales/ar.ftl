@@ -3504,3 +3504,19 @@ srs-store-in-notes = حفظ الجداول داخل الملاحظات
 srs-store-in-notes-hint = يكتب تعليقات SR وsr-due مثل الإضافة، فيرى أوبسيديان مراجعاتك أيضًا.
 srs-sr-same-line = تعليق SR في سطر البطاقة
 srs-sr-callouts = وضع تعليقات SR داخل callout
+
+# Per-vault settings
+vset-per-vault = لكل خزنة إعداداتها الخاصة
+vset-per-vault-hint = تُحفظ إعدادات السمة والمظهر والمحرر والأدوات لكل خزنة. تبقى اللغة وإمكانية الوصول كما هي في كل مكان.
+vset-copy-title = استخدام إعدادات خزنة أخرى
+vset-none = افتح خزنة أخرى مرة واحدة ليمكن نسخ إعداداتها هنا.
+vset-from = النسخ من
+vset-part-look = السمة والمظهر
+vset-part-look-hint = السمة والألوان والخطوط ونمط الملاحظة والتأثيرات
+vset-part-writing = الكتابة والملفات
+vset-part-writing-hint = المحرر والملاحظات اليومية والقوالب والمجلدات والاختصارات
+vset-part-features = الأدوات
+vset-part-features-hint = الأدوات المفعّلة والرفيق ومستوى الخبرة
+vset-copy-hint = تحل الأجزاء المختارة محل إعدادات هذه الخزنة.
+vset-copy = انسخ هنا
+vset-copied = إعدادات { $name } مستخدمة هنا الآن
