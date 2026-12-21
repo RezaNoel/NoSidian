@@ -5,7 +5,7 @@
 import { createMemo, createRoot } from "solid-js";
 import { t } from "../i18n";
 import { calShows, type CalSource } from "./calendarPrefs";
-import { dailyPath, existingPaths } from "./daily";
+import { hasDayNote } from "./dayNotes";
 import { datesOn } from "./personal";
 import { allProjects, allTasks } from "./projects";
 import { srs } from "./srs";
@@ -36,7 +36,6 @@ const index = createRoot(() => ({
     for (const l of srs.state.logs) { const k = ymd(new Date(l.timestamp)); m.set(k, (m.get(k) ?? 0) + 1); }
     return m;
   }),
-  notes: createMemo(() => existingPaths()),
 }));
 
 /** Marks for one day, most important first. */
@@ -60,6 +59,6 @@ export function marksOn(day: Date): Mark[] {
     const m = focusLog.state.days[key];
     if (m) out.push({ kind: "focus", source: "focus", label: t("cal-mark-focus", { minutes: m }) });
   }
-  if (calShows("daily") && index.notes().has(dailyPath(day))) out.push({ kind: "daily", source: "daily", label: t("calendar-has-note") });
+  if (calShows("daily") && hasDayNote(day)) out.push({ kind: "daily", source: "daily", label: t("calendar-has-note") });
   return out;
 }

@@ -3416,6 +3416,25 @@ export interface MessageArgs {
   "srs-store-in-notes-hint": undefined;
   "srs-sr-same-line": undefined;
   "srs-sr-callouts": undefined;
+  "cal-new-for-day": undefined;
+  "cal-tpl-other": undefined;
+  "cal-tpl-any": undefined;
+  "cal-tpl-setup": undefined;
+  "cal-notes-day": undefined;
+  "cal-notes-made": { count: string | number };
+  "cal-notes-all": { count: string | number };
+  "cal-notes-less": undefined;
+  "cal-made-notes": undefined;
+  "cal-made-notes-hint": undefined;
+  "cal-tpl-title": undefined;
+  "cal-tpl-hint": undefined;
+  "cal-tpl-template": undefined;
+  "cal-tpl-folder": undefined;
+  "cal-tpl-folder-own": undefined;
+  "cal-tpl-name": undefined;
+  "cal-tpl-name-placeholder": undefined;
+  "cal-tpl-missing": undefined;
+  "cal-tpl-add": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -6835,5 +6854,24 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "srs-store-in-notes",
   "srs-store-in-notes-hint",
   "srs-sr-same-line",
-  "srs-sr-callouts"
+  "srs-sr-callouts",
+  "cal-new-for-day",
+  "cal-tpl-other",
+  "cal-tpl-any",
+  "cal-tpl-setup",
+  "cal-notes-day",
+  "cal-notes-made",
+  "cal-notes-all",
+  "cal-notes-less",
+  "cal-made-notes",
+  "cal-made-notes-hint",
+  "cal-tpl-title",
+  "cal-tpl-hint",
+  "cal-tpl-template",
+  "cal-tpl-folder",
+  "cal-tpl-folder-own",
+  "cal-tpl-name",
+  "cal-tpl-name-placeholder",
+  "cal-tpl-missing",
+  "cal-tpl-add"
 ];

@@ -636,6 +636,18 @@ label.btn:focus-within { box-shadow: var(--focus-ring); }
 .cal-agenda li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-agenda li .cal-mark { inline-size: 14px; block-size: 14px; flex: none; }
 .cal-agenda-empty { margin: 6px 0 0; font-size: 0.8em; color: var(--text-muted); }
+.cal-notes { margin-block-start: 8px; padding-block-start: 6px; border-block-start: 1px solid var(--border); }
+.cal-notes-head { margin: 4px 0 0; font-size: 0.74em; font-weight: 600; color: var(--text-muted); }
+.cal-agenda .cal-notes ul { gap: 1px; margin-block-start: 2px; }
+.cal-agenda .cal-notes li { display: block; }
+.cal-note { display: flex; align-items: center; gap: 6px; inline-size: 100%; min-inline-size: 0; padding: 4px 6px; margin-inline: -6px; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.cal-note:hover, .cal-note:focus-visible { background: var(--hover); }
+.cal-note.active { background: var(--active, var(--hover)); }
+.cal-note-icon { inline-size: 14px; block-size: 14px; flex: none; color: var(--text-muted); }
+.cal-note-icon.daily { color: var(--accent); }
+.cal-agenda .cal-note-name { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-note-folder { flex: none; max-inline-size: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: 0.9em; }
+.cal-notes-more { margin-block-start: 2px; font-size: 0.78em; }
 .cal-day:hover { background: var(--hover); color: var(--text-primary); }
 .cal-day.today { border-color: var(--accent-border); color: var(--text-primary); font-weight: 700; }
 .cal-day.focus:focus-visible { box-shadow: var(--focus-ring); }
@@ -1175,3 +1187,16 @@ label.btn:focus-within { box-shadow: var(--focus-ring); }
 .vault-more .vault-card { padding: 12px; }
 .vault-more .vault-cards { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 @media (hover: none) { .vault-recent-forget { opacity: 1; } }
+
+/* Settings › Calendar › templates for a day: one row each, stacking on narrow widths. */
+.cal-tpls { container-type: inline-size; }
+.cal-tpl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cal-tpl-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.cal-tpl-row .field { margin: 0; min-inline-size: 0; }
+.cal-tpl-row .select, .cal-tpl-row .input { inline-size: 100%; min-inline-size: 0; }
+.cal-tpl-remove { margin-block-end: 4px; }
+@container (max-width: 560px) {
+  .cal-tpl-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .cal-tpl-row .field { grid-column: 1; }
+  .cal-tpl-remove { grid-column: 2; grid-row: 1; align-self: start; }
+}

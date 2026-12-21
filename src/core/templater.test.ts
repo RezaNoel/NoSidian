@@ -88,6 +88,14 @@ describe("templater", () => {
     expect(m).toMatchObject({ title: "Moved", folder: "Inbox", text: "Inbox" });
   });
 
+  it("uses the note's day for today's date when one is given", async () => {
+    const r = await runTemplater(
+      `<% tp.date.now() %> <% tp.date.tomorrow() %> <% moment().format("YYYY-MM-DD") %> <% window.moment().format("YYYY-MM-DD") %> <% tp.file.creation_date("YYYY-MM-DD") %> <% moment("2020-01-02").format("YYYY") %> <% moment.duration(1, "day").asHours() %>`,
+      host({ date: new Date(2025, 2, 4) }),
+    );
+    expect(r.text).toBe("2025-03-04 2025-03-05 2025-03-04 2025-03-04 2025-03-04 2020 24");
+  });
+
   it("reports errors with the code's message", async () => {
     await expect(runTemplater("<% nope.x %>", host())).rejects.toThrow(/nope/);
   });

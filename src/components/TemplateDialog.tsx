@@ -11,11 +11,11 @@ import { Modal } from "./Modal";
 function AskForm(props: { req: TemplateAsk }) {
   const uid = createUniqueId();
   const [answers, setAnswers] = createStore<Record<string, string>>(Object.fromEntries(props.req.fields.map((f) => [f.question, f.initial])));
-  // Empty means "Untitled" (the placeholder); no pre-selected text, so the add-to-flashcards button stays away.
+  // Empty means the placeholder ("Untitled", or a calendar note's template name and date); no pre-selected text, so the add-to-flashcards button stays away.
   const [name, setName] = createStore({ v: "" });
   const submit = (e: Event) => {
     e.preventDefault();
-    closeTemplateAsk({ name: name.v.trim(), answers: { ...answers } });
+    closeTemplateAsk({ name: name.v.trim() || props.req.name, answers: { ...answers } });
   };
   const where = () => props.req.folder || `/ ${t("files-root")}`;
   return (
