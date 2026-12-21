@@ -225,6 +225,18 @@ details.callout[open] > summary::after { transform: rotate(90deg); }
 .slides-bar { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 10px; border-block-start: 1px solid var(--border); }
 .slides-count { font-variant-numeric: tabular-nums; color: var(--text-muted); min-inline-size: 70px; text-align: center; }
 
+/* ---------- Other files (images, music, CSS...) ---------- */
+.file-view { flex: 1; min-block-size: 0; display: flex; flex-direction: column; }
+.file-view > :first-child { flex: 1; min-block-size: 0; }
+.file-view-media { display: block; max-inline-size: 100%; max-block-size: 100%; margin: auto; padding: 16px; object-fit: contain; box-sizing: border-box; }
+.file-view-audio { align-self: center; inline-size: min(520px, 100% - 32px); margin: auto; flex: none !important; }
+.file-view-text { margin: 0; padding: 16px 20px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 0.85em; line-height: 1.6; }
+.file-view-info { color: var(--text-muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.file-view-icon { inline-size: 56px; block-size: 56px; color: var(--text-muted); }
+.file-view-bar { color: var(--text-muted); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 12px; border-block-start: 1px solid var(--border); font-size: 0.85em; }
+.file-view-bar .btn { display: inline-flex; align-items: center; gap: 6px; }
+.file-view-bar .btn svg { inline-size: 14px; block-size: 14px; }
+
 /* ---------- PDF viewer ---------- */
 .pdf-view { flex: 1; min-block-size: 0; display: flex; flex-direction: column; }
 .pdf-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 6px 10px; border-block-end: 1px solid var(--border); }

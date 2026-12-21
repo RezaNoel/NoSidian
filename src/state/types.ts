@@ -120,7 +120,9 @@ export function defaultConfig(): AppConfig {
 // ---------- Vault contents (mirrors crates/nosidian-core/src/notes.rs) ----------
 export type EntryKind = "markdown" | "pdf" | "canvas";
 export interface NoteMeta { path: string; kind: EntryKind; size: number; modified: number; created: number }
-export interface VaultTree { notes: NoteMeta[]; folders: string[] }
+/** Any other file in the vault (images, music, CSS...): shown in Files when "Show all files" is on. */
+export interface FileMeta { path: string; size: number; modified: number; created: number }
+export interface VaultTree { notes: NoteMeta[]; folders: string[]; files?: FileMeta[] }
 
 export type ViewMode = "editor" | "split" | "reader" | "mindmap" | "kanban";
 export type LeftTab = "files" | "recent" | "search" | "tags" | "starred" | "calendar";

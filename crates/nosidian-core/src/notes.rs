@@ -49,12 +49,26 @@ pub struct NoteMeta {
     pub created: u64,
 }
 
+/// Any other file in the vault (images, music, CSS, ...), listed in the
+/// explorer when "Show all files" is on.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileMeta {
+    pub path: String,
+    pub size: u64,
+    pub modified: u64,
+    pub created: u64,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct VaultTree {
     pub notes: Vec<NoteMeta>,
     /// Every folder, including empty ones, as vault-relative paths.
     pub folders: Vec<String>,
+    /// Files that are not notes, PDFs or boards. Hidden files (`.name`) are left out.
+    #[serde(default)]
+    pub files: Vec<FileMeta>,
 }
 
 /// Validate a vault-relative path and return its absolute location.
@@ -99,7 +113,7 @@ fn ms(t: std::io::Result<std::time::SystemTime>) -> Option<u64> {
     t.ok()?.duration_since(UNIX_EPOCH).ok().map(|d| d.as_millis() as u64)
 }
 
-/// List every Markdown/PDF file and folder in the vault.
+/// List every note, PDF, board and folder in the vault, plus the other files.
 pub fn scan(root: &Path) -> CoreResult<VaultTree> {
     let mut tree = VaultTree::default();
     let mut stack = vec![root.to_path_buf()];
@@ -118,22 +132,23 @@ pub fn scan(root: &Path) -> CoreResult<VaultTree> {
                 }
                 stack.push(path);
             } else if ft.is_file() {
-                let Some(kind) = EntryKind::from_path(&path) else { continue };
+                let kind = EntryKind::from_path(&path);
+                if kind.is_none() && name.starts_with('.') {
+                    continue;
+                }
                 let Ok(md) = entry.metadata() else { continue };
                 let modified = ms(md.modified()).unwrap_or(0);
-                if let Some(rel) = to_rel(root, &path) {
-                    tree.notes.push(NoteMeta {
-                        path: rel,
-                        kind,
-                        size: md.len(),
-                        modified,
-                        created: ms(md.created()).unwrap_or(modified),
-                    });
-                }
+                let Some(rel) = to_rel(root, &path) else { continue };
+                let Some(kind) = kind else {
+                    tree.files.push(FileMeta { path: rel, size: md.len(), modified, created: ms(md.created()).unwrap_or(modified) });
+                    continue;
+                };
+                tree.notes.push(NoteMeta { path: rel, kind, size: md.len(), modified, created: ms(md.created()).unwrap_or(modified) });
             }
         }
     }
     tree.notes.sort_by(|a, b| a.path.cmp(&b.path));
+    tree.files.sort_by(|a, b| a.path.cmp(&b.path));
     tree.folders.sort();
     Ok(tree)
 }
@@ -329,6 +344,8 @@ mod tests {
         assert_eq!(paths, ["Projects/Plan.md", "doc.pdf"]);
         assert_eq!(t.folders, ["Empty", "Projects"]);
         assert_eq!(t.notes[1].kind, EntryKind::Pdf);
+        let files: Vec<_> = t.files.iter().map(|f| f.path.as_str()).collect();
+        assert_eq!(files, ["ignore.txt"]);
 
         write_text(r, "Projects/Plan.md", "# Plan v2").unwrap();
         assert_eq!(read_text(r, "Projects/Plan.md").unwrap(), "# Plan v2");

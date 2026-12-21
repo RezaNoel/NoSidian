@@ -304,6 +304,10 @@ export interface MessageArgs {
   "files-new-note-folder": undefined;
   "files-root": undefined;
   "files-confirm-delete": undefined;
+  "files-show-all": undefined;
+  "files-show-all-hint": undefined;
+  "file-open-default": undefined;
+  "file-no-preview": undefined;
   "hotkeys-filter": undefined;
   "hotkeys-record": undefined;
   "hotkeys-reset": undefined;
@@ -3715,6 +3719,10 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "files-new-note-folder",
   "files-root",
   "files-confirm-delete",
+  "files-show-all",
+  "files-show-all-hint",
+  "file-open-default",
+  "file-no-preview",
   "hotkeys-filter",
   "hotkeys-record",
   "hotkeys-reset",
