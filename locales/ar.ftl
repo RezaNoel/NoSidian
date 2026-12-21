@@ -3380,6 +3380,15 @@ tpl-syn-cursor = مكان المؤشر عند فتح الملاحظة
 tpl-syn-ask-kinds = نوع الإجابة: text أو long أو date أو time أو number أو yes/no أو choice
 tpl-syn-ask-check = مفتاح نعم/لا؛ يكتب true أو false
 tpl-syn-copy = نسخ
+tpl-code = تشغيل الشيفرة في القوالب
+tpl-code-hint = القوالب المكتوبة لإضافة Templater في Obsidian (<% %> و<%* %>) تشغّل شيفرة JavaScript عند إنشاء الملاحظة. أوقفه للقوالب من أشخاص لا تثق بهم.
+tpl-code-pick = اختر واحدًا
+tpl-code-error = توقفت شيفرة القالب: { $detail }
+tpl-syn-group-code = شيفرة (Templater)
+tpl-syn-code-out = يضع القيمة في الملاحظة: tp.date وtp.file وmoment()
+tpl-syn-code-run = يشغّل JavaScript؛ tR += يضيف نصًا إلى الملاحظة
+tpl-syn-code-prompt = يطرح سؤالًا أثناء إنشاء الملاحظة
+tpl-syn-code-rename = يعيد تسمية الملاحظة الجديدة؛ -%> يحذف فاصل السطر بعده
 tpl-syn-copied = تم النسخ
 tpl-syn-example = مثال
 tpl-syn-sample-title = مراجعة أسبوعية

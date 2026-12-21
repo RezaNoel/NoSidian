@@ -3285,6 +3285,15 @@ export interface MessageArgs {
   "tpl-syn-ask-kinds": undefined;
   "tpl-syn-ask-check": undefined;
   "tpl-syn-copy": undefined;
+  "tpl-code": undefined;
+  "tpl-code-hint": undefined;
+  "tpl-code-pick": undefined;
+  "tpl-code-error": { detail: string | number };
+  "tpl-syn-group-code": undefined;
+  "tpl-syn-code-out": undefined;
+  "tpl-syn-code-run": undefined;
+  "tpl-syn-code-prompt": undefined;
+  "tpl-syn-code-rename": undefined;
   "tpl-syn-copied": undefined;
   "tpl-syn-example": undefined;
   "tpl-syn-sample-title": undefined;
@@ -6696,6 +6705,15 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "tpl-syn-ask-kinds",
   "tpl-syn-ask-check",
   "tpl-syn-copy",
+  "tpl-code",
+  "tpl-code-hint",
+  "tpl-code-pick",
+  "tpl-code-error",
+  "tpl-syn-group-code",
+  "tpl-syn-code-out",
+  "tpl-syn-code-run",
+  "tpl-syn-code-prompt",
+  "tpl-syn-code-rename",
   "tpl-syn-copied",
   "tpl-syn-example",
   "tpl-syn-sample-title",

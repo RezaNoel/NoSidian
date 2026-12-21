@@ -3363,6 +3363,15 @@ tpl-syn-cursor = جایی که مکان‌نما هنگام باز شدن یاد
 tpl-syn-ask-kinds = نوع جواب: text (متن)، long (متن بلند)، date (تاریخ)، time (ساعت)، number (عدد)، yes/no (بله/خیر) یا choice (انتخاب)
 tpl-syn-ask-check = یک کلید بله/خیر؛ true یا false می‌نویسد
 tpl-syn-copy = کپی
+tpl-code = اجرای کد در قالب‌ها
+tpl-code-hint = قالب‌هایی که برای Templater در Obsidian نوشته شده‌اند (<% %> و <%* %>) هنگام ساخت یادداشت کد جاوااسکریپتشان اجرا می‌شود. برای قالب‌هایی که از دیگران گرفته‌اید و به آن‌ها اطمینان ندارید خاموشش کنید.
+tpl-code-pick = یکی را انتخاب کنید
+tpl-code-error = کد قالب متوقف شد: { $detail }
+tpl-syn-group-code = کد (Templater)
+tpl-syn-code-out = مقدار را در یادداشت می‌گذارد: tp.date، tp.file، moment()
+tpl-syn-code-run = جاوااسکریپت اجرا می‌کند؛ با tR += متن به یادداشت اضافه می‌شود
+tpl-syn-code-prompt = هنگام ساخت یادداشت سؤالی می‌پرسد
+tpl-syn-code-rename = نام یادداشت تازه را عوض می‌کند؛ -%> شکست خط بعدش را حذف می‌کند
 tpl-syn-copied = کپی شد
 tpl-syn-example = نمونه
 tpl-syn-sample-title = مرور هفتگی

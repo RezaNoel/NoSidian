@@ -3349,6 +3349,15 @@ tpl-syn-cursor = ノートを開いたときのカーソル位置
 tpl-syn-ask-kinds = 答えの種類: text, long, date, time, number, yes/no, choice
 tpl-syn-ask-check = はい/いいえのスイッチ。true か false を書きます
 tpl-syn-copy = コピー
+tpl-code = テンプレートのコードを実行
+tpl-code-hint = Obsidian の Templater 用に書かれたテンプレート（<% %> と <%* %>）は、ノート作成時に JavaScript を実行します。信頼できない人のテンプレートではオフにしてください。
+tpl-code-pick = 1つ選択
+tpl-code-error = テンプレートのコードが停止しました: { $detail }
+tpl-syn-group-code = コード（Templater）
+tpl-syn-code-out = 値をノートに入れます: tp.date、tp.file、moment()
+tpl-syn-code-run = JavaScript を実行します。tR += でノートに文字を追加
+tpl-syn-code-prompt = ノート作成時に質問します
+tpl-syn-code-rename = 新しいノートの名前を変えます。-%> は後ろの改行を取り除きます
 tpl-syn-copied = コピーしました
 tpl-syn-example = 例
 tpl-syn-sample-title = 週次レビュー

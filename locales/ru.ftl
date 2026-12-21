@@ -3384,6 +3384,15 @@ tpl-syn-cursor = Здесь будет курсор при открытии
 tpl-syn-ask-kinds = Тип ответа: text, long, date, time, number, yes/no или choice
 tpl-syn-ask-check = Переключатель да/нет; пишет true или false
 tpl-syn-copy = Копировать
+tpl-code = Выполнять код в шаблонах
+tpl-code-hint = Шаблоны для Templater из Obsidian (<% %> и <%* %>) выполняют свой JavaScript при создании заметки. Выключите для шаблонов от людей, которым не доверяете.
+tpl-code-pick = Выберите
+tpl-code-error = Код шаблона остановился: { $detail }
+tpl-syn-group-code = Код (Templater)
+tpl-syn-code-out = Вставляет значение в заметку: tp.date, tp.file, moment()
+tpl-syn-code-run = Выполняет JavaScript; tR += добавляет текст в заметку
+tpl-syn-code-prompt = Задаёт вопрос при создании заметки
+tpl-syn-code-rename = Переименовывает новую заметку; -%> убирает перевод строки после
 tpl-syn-copied = Скопировано
 tpl-syn-example = Пример
 tpl-syn-sample-title = Обзор недели
