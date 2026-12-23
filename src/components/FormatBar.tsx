@@ -1,9 +1,9 @@
 // Formatting toolbar above the editor. Buttons act on the focused editor.
 import { For, Show } from "solid-js";
-import { ChevronDown, Paperclip, Bold, Code, Heading1, Heading2, Heading3, Highlighter, Italic, Link, List, ListChecks, ListOrdered, Minus, MessageSquareQuote, Quote, Sigma, SquareCode, Strikethrough, Superscript, Table, Brackets } from "lucide-solid";
+import { AlignCenterVertical, AlignEndVertical, AlignStartVertical, ChevronDown, Paperclip, Bold, Code, Heading1, Heading2, Heading3, Highlighter, Italic, Link, List, ListChecks, ListOrdered, Minus, MessageSquareQuote, Quote, Sigma, SquareCode, Strikethrough, Superscript, Table, Brackets } from "lucide-solid";
 import { t } from "../i18n";
 import { rovingKeydown } from "../a11y/roving";
-import { HIGHLIGHT_COLORS, applyCallout, applyFormat, applyHighlight, currentHighlight, insertBlockAtCursor, type FormatKind } from "./Editor";
+import { HIGHLIGHT_COLORS, alignImage, applyCallout, applyFormat, applyHighlight, currentHighlight, insertBlockAtCursor, type FormatKind } from "./Editor";
 import { setPref } from "../state/prefs";
 import { keyFor, formatCombo } from "../state/commands";
 import { CALLOUTS } from "../lib/markdown";
@@ -39,8 +39,15 @@ export function withKey(label: string, command: string): string {
   return k ? `${label} (${k})` : label;
 }
 
-const ITEMS: [FormatKind, typeof Bold][] = [
+/** Toolbar-only actions next to the formatting ones: aligning the image at the cursor. */
+type BarKind = FormatKind | "img-left" | "img-center" | "img-right";
+const IMG_ALIGN = { "img-left": "left", "img-center": "center", "img-right": "right" } as const;
+const isImg = (k: BarKind): k is keyof typeof IMG_ALIGN => k in IMG_ALIGN;
+const run = (k: BarKind) => (isImg(k) ? alignImage(IMG_ALIGN[k]) : applyFormat(k));
+
+const ITEMS: [BarKind, typeof Bold][] = [
   ["bold", Bold], ["italic", Italic], ["strike", Strikethrough], ["highlight", Highlighter], ["code", Code], ["footnote", Superscript],
+  ["img-left", AlignStartVertical], ["img-center", AlignCenterVertical], ["img-right", AlignEndVertical],
   ["h1", Heading1], ["h2", Heading2], ["h3", Heading3],
   ["list", List], ["numbered", ListOrdered], ["task", ListChecks], ["quote", Quote], ["callout", MessageSquareQuote],
   ["link", Link], ["wikilink", Brackets], ["codeblock", SquareCode], ["math", Sigma], ["table", Table], ["divider", Minus],
@@ -52,7 +59,7 @@ export function FormatBar() {
       <For each={ITEMS}>
         {([kind, Icon], i) => (
           <Show when={kind === "highlight"} fallback={
-            <button class="icon-btn sm" tabIndex={i() === 0 ? 0 : -1} title={withKey(t(`fmt-${kind}`), `fmt-${kind}`)} aria-label={t(`fmt-${kind}`)} onMouseDown={(e) => e.preventDefault()} onClick={(e) => (kind === "callout" ? calloutMenu(e) : applyFormat(kind))} aria-haspopup={kind === "callout" ? "menu" : undefined}>
+            <button class="icon-btn sm" tabIndex={i() === 0 ? 0 : -1} title={withKey(t(`fmt-${kind}`), `fmt-${kind}`)} aria-label={t(`fmt-${kind}`)} onMouseDown={(e) => e.preventDefault()} onClick={(e) => (kind === "callout" ? calloutMenu(e) : run(kind))} aria-haspopup={kind === "callout" ? "menu" : undefined}>
               <Icon />
             </button>
           }>

@@ -429,6 +429,10 @@ export interface MessageArgs {
   "fmt-highlight": undefined;
   "fmt-code": undefined;
   "fmt-footnote": undefined;
+  "fmt-img-left": undefined;
+  "fmt-img-center": undefined;
+  "fmt-img-right": undefined;
+  "img-align-no-image": undefined;
   "fmt-link": undefined;
   "fmt-wikilink": undefined;
   "fmt-h1": undefined;
@@ -3942,6 +3946,10 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "fmt-highlight",
   "fmt-code",
   "fmt-footnote",
+  "fmt-img-left",
+  "fmt-img-center",
+  "fmt-img-right",
+  "img-align-no-image",
   "fmt-link",
   "fmt-wikilink",
   "fmt-h1",

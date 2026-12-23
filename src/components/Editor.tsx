@@ -22,6 +22,7 @@ import { toast } from "../state/ui";
 import { bindTableTarget, openTableDialog } from "./TableDialog";
 import { embedDroppedFiles, hasOsFiles } from "../state/dropFiles";
 import { livePreview, sourceLines } from "./livePreview";
+import { rewriteImage, type ImgAlign } from "../lib/images";
 import { followLink } from "./Reader";
 
 const highlight = HighlightStyle.define([
@@ -225,6 +226,48 @@ function insertFootnote(view: EditorView): boolean {
   // Cursor at the end of the definition, which the reference before it pushes along.
   const end = tail.length + ref.length + def.length;
   view.dispatch({ changes, selection: EditorSelection.cursor(end), scrollIntoView: true, userEvent: "input.format" });
+  view.focus();
+  return true;
+}
+
+// ---------- Image alignment from the toolbar ----------
+const IMG_EXT = /\.(png|jpe?g|gif|webp|svg|avif|bmp)(#.*)?$/i;
+/** `![[pic.png|...]]` or `![alt](pic.png "title")`; group 1 is a wiki target, group 2 a Markdown one. */
+const IMG_EMBED = /!\[\[([^\]\n|]+)(?:\|[^\]\n]*)?\]\]|!\[[^\]\n]*\]\((<[^>\n]+>|[^)\s]+)(?:\s+"[^"]*")?\)/g;
+
+interface FoundImage { from: number; to: number; raw: string; target: string }
+
+/** Images in a piece of text that starts at `offset`. */
+function imagesIn(text: string, offset: number): FoundImage[] {
+  const out: FoundImage[] = [];
+  for (const m of text.matchAll(IMG_EMBED)) {
+    const target = m[1] ?? m[2].replace(/^<|>$/g, "");
+    if (m[1] !== undefined && !IMG_EXT.test(target)) continue; // ![[note]] is an embedded note, not a picture
+    out.push({ from: offset + m.index!, to: offset + m.index! + m[0].length, raw: m[0], target });
+  }
+  return out;
+}
+
+/** The images the toolbar acts on: the one the cursor is in, else every image on the selected lines. */
+function targetImages(view: EditorView): FoundImage[] {
+  const onLines = selectedLines(view).flatMap((n) => { const l = view.state.doc.line(n); return imagesIn(l.text, l.from); });
+  const ranges = view.state.selection.ranges;
+  const touched = onLines.filter((im) => ranges.some((r) => r.from <= im.to && r.to >= im.from));
+  return touched.length ? touched : onLines;
+}
+
+/** Align the image at the cursor (left, center or right) by writing it in the embed text, like the image menu.
+ *  Choosing the alignment it already has takes it off again. */
+export function alignImage(align: ImgAlign): boolean {
+  const view = activeView;
+  if (!view) return false;
+  const found = targetImages(view);
+  if (!found.length) { toast(t("img-align-no-image")); view.focus(); return false; }
+  const allSet = found.every((im) => rewriteImage(im.raw, im.target, (s) => s) === rewriteImage(im.raw, im.target, (s) => ({ ...s, align })));
+  const next = allSet ? undefined : align;
+  const changes = found.map((im) => ({ from: im.from, to: im.to, insert: rewriteImage(im.raw, im.target, (s) => ({ ...s, align: next })) }))
+    .filter((c, i) => c.insert !== found[i].raw);
+  if (changes.length) view.dispatch({ changes, userEvent: "input.format" });
   view.focus();
   return true;
 }
