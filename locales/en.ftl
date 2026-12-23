@@ -3589,6 +3589,7 @@ srs-sr-same-line = Put the SR comment on the card's line
 srs-sr-callouts = Wrap SR comments in a callout
 
 
+
 # Dark Academia theme
 theme-dark-academia = Dark Academia
 theme-pack-extras-academia = Candle light, paper and walnut grain, engraved corners, bookmark tabs, classic headings and pictures. Off: only the colors stay.
@@ -3639,4 +3640,27 @@ vset-part-features-hint = Which tools are on, the companion and the experience l
 vset-copy-hint = The chosen parts replace this vault's settings.
 vset-copy = Copy here
 vset-copied = Settings from { $name } are now in use here
+
+
+# What's new after an update
+whats-new-title = What's new
+whats-new-headline = NoSidian { $version } is here
+whats-new-intro-fallback = Here is what changed in this version.
+whats-new-new = New
+whats-new-fixed = Fixed
+whats-new-none-new = Nothing new was added in this version.
+whats-new-none-fixed = No fixes in this version.
+whats-new-version = Version { $version }
+whats-new-pages = Pages
+whats-new-page = Page { $current } of { $total }
+whats-new-back = Back
+whats-new-next = Next
+whats-new-never = Don't show again
+whats-new-ok = Got it
+whats-new-open = Show
+whats-new-open-hint = Release notes for version { $version }
+whats-new-auto = Show what's new after each update
+update-kicker = New version
+update-keeps-data = Your notes and settings stay as they are.
+update-installing-short = Installing…
 

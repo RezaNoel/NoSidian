@@ -3488,6 +3488,7 @@ srs-sr-same-line = SR コメントをカードと同じ行に
 srs-sr-callouts = SR コメントを callout に入れる
 
 
+
 # Dark Academia theme
 theme-dark-academia = ダークアカデミア
 theme-pack-extras-academia = ろうそくの灯り、紙とクルミ材の質感、彫刻の飾り、しおり風タブ、クラシックな見出しと背景画。オフ: 色だけが残ります。
@@ -3538,4 +3539,27 @@ vset-part-features-hint = 有効なツール、コンパニオン、経験レベ
 vset-copy-hint = 選んだ部分がこの保管庫の設定に置き換わります。
 vset-copy = ここにコピー
 vset-copied = { $name } の設定をここでも使っています
+
+
+# What's new after an update
+whats-new-title = 新機能
+whats-new-headline = NoSidian { $version } が登場
+whats-new-intro-fallback = このバージョンの変更点です。
+whats-new-new = 新機能
+whats-new-fixed = 修正
+whats-new-none-new = このバージョンに新機能はありません。
+whats-new-none-fixed = このバージョンに修正はありません。
+whats-new-version = バージョン { $version }
+whats-new-pages = ページ
+whats-new-page = { $current } / { $total } ページ
+whats-new-back = 戻る
+whats-new-next = 次へ
+whats-new-never = 今後表示しない
+whats-new-ok = 了解
+whats-new-open = 表示
+whats-new-open-hint = バージョン { $version } のリリースノート
+whats-new-auto = アップデートのたびに新機能を表示
+update-kicker = 新しいバージョン
+update-keeps-data = ノートと設定はそのまま残ります。
+update-installing-short = インストール中…
 

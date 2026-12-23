@@ -40,7 +40,7 @@ import { CssSettings, SnippetSettings, McpSettings, PetSettings, PluginSettings,
 import { Hotkeys } from "./hotkeys";
 import { CalendarSettings } from "./calendar";
 import { SelectionCardSettings } from "./translate";
-import { UpdateSettings } from "../UpdateBanner";
+import { UpdateSettings, WhatsNewSettings } from "../UpdateBanner";
 import { SyncSettings } from "./sync";
 import { GUIDE } from "../../core/guide";
 import { FolderDefaults, TemplateManager, TemplateSyntax, TemplatesFolderSetting } from "./templates";
@@ -507,6 +507,7 @@ export const ENTRIES: Entry[] = [
   ), { tags: "welcome hello greeting message" }),
   e("you", Volume2, ["pref-ui-sounds"], () => <PrefToggle k="uiSounds" label={t("pref-ui-sounds")} />, { tags: "sound click effect button audio feedback" }),
   e("you", RefreshCw, ["update-check-title", "update-check"], () => <UpdateSettings />, { tags: "update upgrade new version latest release download install apk" }),
+  e("you", Sparkles, ["whats-new-title", "whats-new-open", "whats-new-auto"], () => <WhatsNewSettings />, { tags: "what's new changelog release notes changes fixed version update" }),
 
   // Appearance
   e("appearance", undefined, ["field-theme", "theme-pack-icons", "theme-pack-extras", "theme-night", "da-candle", "da-paper", "da-sounds", "da-scene", "da-scene-custom", ...THEMES.map((x) => `theme-${x}` as MessageKey)], () => <><ThemePicker /><ThemePackOptions /></>, { tags: "dark light color colour mode night", wide: true }),

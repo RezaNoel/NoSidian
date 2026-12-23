@@ -3502,6 +3502,7 @@ srs-sr-same-line = SR yorumu kartın satırında
 srs-sr-callouts = SR yorumlarını bir callout içine koy
 
 
+
 # Dark Academia theme
 theme-dark-academia = Karanlık Akademi
 theme-pack-extras-academia = Mum ışığı, kâğıt ve ceviz dokusu, oymalı köşeler, kitap ayracı sekmeler, klasik başlıklar ve resimler. Kapalı: yalnızca renkler kalır.
@@ -3552,4 +3553,27 @@ vset-part-features-hint = Açık araçlar, arkadaş ve deneyim düzeyi
 vset-copy-hint = Seçilen bölümler bu kasanın ayarlarının yerini alır.
 vset-copy = Buraya kopyala
 vset-copied = { $name } ayarları artık burada da kullanılıyor
+
+
+# What's new after an update
+whats-new-title = Yenilikler
+whats-new-headline = NoSidian { $version } geldi
+whats-new-intro-fallback = Bu sürümde değişenler.
+whats-new-new = Yeni
+whats-new-fixed = Düzeltildi
+whats-new-none-new = Bu sürümde yeni bir şey eklenmedi.
+whats-new-none-fixed = Bu sürümde düzeltme yok.
+whats-new-version = Sürüm { $version }
+whats-new-pages = Sayfalar
+whats-new-page = Sayfa { $current } / { $total }
+whats-new-back = Geri
+whats-new-next = İleri
+whats-new-never = Bir daha gösterme
+whats-new-ok = Anladım
+whats-new-open = Göster
+whats-new-open-hint = { $version } sürüm notları
+whats-new-auto = Her güncellemeden sonra yenilikleri göster
+update-kicker = Yeni sürüm
+update-keeps-data = Notların ve ayarların olduğu gibi kalır.
+update-installing-short = Yükleniyor…
 

@@ -42,6 +42,8 @@ import { installHistoryButtons } from "./state/history";
 import { applyPrefsToDocument, pref } from "./state/prefs";
 import { setCalendarMode } from "./lib/dates";
 import { SelectionCards } from "./components/flashcards/SelectionCard";
+const WhatsNew = lazy(() => import("./components/WhatsNew").then((m) => ({ default: m.WhatsNew })));
+import { markWhatsNewSeen, showWhatsNewIfDue, whatsNewOpen } from "./state/whatsNew";
 const TutorialWelcome = lazy(() => import("./components/settings/learn").then((m) => ({ default: m.TutorialWelcome })));
 import { enabledModules } from "./state/modules";
 import { Lightbox, SlidesOverlay } from "./components/Overlays";
@@ -123,6 +125,13 @@ export function App() {
     onCleanup(() => clearTimeout(id));
   });
 
+  // "What's new": once after an update, when nothing else is open (the tutorial goes first).
+  createEffect(() => {
+    if (!inWorkspace() || !pref("tutorialSeen") || tutorial() || whatsNewOpen()) return;
+    const id = setTimeout(() => { if (overlay() === "none") showWhatsNewIfDue(); }, 1500);
+    onCleanup(() => clearTimeout(id));
+  });
+
   const onClosed = () => { setOverlay("none"); setPhase("pick-vault"); };
   window.addEventListener("nosidian:vault-closed", onClosed);
   onCleanup(() => window.removeEventListener("nosidian:vault-closed", onClosed));
@@ -142,7 +151,7 @@ export function App() {
       <UpdateBanner />
       <Show when={hasTitleBar()}><TitleBar /></Show>
       <Switch>
-        <Match when={phase() === "onboarding"}><Onboarding onFinish={() => setPhase("workspace")} /></Match>
+        <Match when={phase() === "onboarding"}><Onboarding onFinish={() => { markWhatsNewSeen(); setPhase("workspace"); }} /></Match>
         <Match when={phase() === "pick-vault"}>
           <main class="onboarding" id="main">
             <div class="onboarding-card glass-modal">
@@ -166,6 +175,7 @@ export function App() {
         </Modal>
       </Show>
       <Show when={tutorial() && inWorkspace()}><Suspense><TutorialWelcome onClose={() => setTutorial(false)} /></Suspense></Show>
+      <Show when={whatsNewOpen()}><Suspense><WhatsNew /></Suspense></Show>
       <Show when={overlay() === "banner"}><BannerSettings onClose={() => setOverlay("none")} /></Show>
       <Show when={inWorkspace()}>
         <Show when={mods().has("ambient-effects")}><AmbientOverlay /></Show>

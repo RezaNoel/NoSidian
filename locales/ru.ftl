@@ -3523,6 +3523,7 @@ srs-sr-same-line = Комментарий SR в строке карточки
 srs-sr-callouts = Помещать комментарии SR в выноску
 
 
+
 # Dark Academia theme
 theme-dark-academia = Тёмная академия
 theme-pack-extras-academia = Свет свечи, фактура бумаги и ореха, гравированные уголки, вкладки-закладки, классические заголовки и картины. Выкл.: остаются только цвета.
@@ -3573,4 +3574,27 @@ vset-part-features-hint = Включённые инструменты, комп�
 vset-copy-hint = Выбранные части заменят настройки этого хранилища.
 vset-copy = Скопировать сюда
 vset-copied = Настройки { $name } теперь используются здесь
+
+
+# What's new after an update
+whats-new-title = Что нового
+whats-new-headline = Вышел NoSidian { $version }
+whats-new-intro-fallback = Вот что изменилось в этой версии.
+whats-new-new = Новое
+whats-new-fixed = Исправлено
+whats-new-none-new = В этой версии ничего нового не добавлено.
+whats-new-none-fixed = В этой версии нет исправлений.
+whats-new-version = Версия { $version }
+whats-new-pages = Страницы
+whats-new-page = Страница { $current } из { $total }
+whats-new-back = Назад
+whats-new-next = Далее
+whats-new-never = Больше не показывать
+whats-new-ok = Понятно
+whats-new-open = Показать
+whats-new-open-hint = Заметки к версии { $version }
+whats-new-auto = Показывать новое после каждого обновления
+update-kicker = Новая версия
+update-keeps-data = Ваши заметки и настройки сохранятся.
+update-installing-short = Установка…
 

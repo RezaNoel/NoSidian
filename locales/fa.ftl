@@ -3502,6 +3502,7 @@ srs-sr-same-line = کامنت SR در همان خط کارت
 srs-sr-callouts = کامنت‌های SR داخل کال‌اوت
 
 
+
 # Dark Academia theme
 theme-dark-academia = دارک آکادمیا
 theme-pack-extras-academia = نور شمع، بافت کاغذ و چوب گردو، گوشه‌های حکاکی‌شده، زبانه‌های نشانک‌دار، عنوان‌های کلاسیک و تصاویر. خاموش: فقط رنگ‌ها می‌مانند.
@@ -3552,4 +3553,27 @@ vset-part-features-hint = ابزارهای روشن، همراه و سطح تج�
 vset-copy-hint = بخش‌های انتخاب‌شده جای تنظیمات این گنجینه را می‌گیرند.
 vset-copy = بیاور اینجا
 vset-copied = تنظیمات { $name } حالا اینجا هم فعال است
+
+
+# What's new after an update
+whats-new-title = تازه‌ها
+whats-new-headline = نوسیدین { $version } رسید
+whats-new-intro-fallback = این‌ها تغییرات این نسخه است.
+whats-new-new = تازه‌ها
+whats-new-fixed = رفع‌شده‌ها
+whats-new-none-new = در این نسخه چیز تازه‌ای اضافه نشده.
+whats-new-none-fixed = در این نسخه رفع باگی نبوده.
+whats-new-version = نسخهٔ { $version }
+whats-new-pages = صفحه‌ها
+whats-new-page = صفحهٔ { $current } از { $total }
+whats-new-back = قبلی
+whats-new-next = بعدی
+whats-new-never = دیگر نشان نده
+whats-new-ok = خواندم
+whats-new-open = نمایش
+whats-new-open-hint = یادداشت‌های انتشار نسخهٔ { $version }
+whats-new-auto = بعد از هر به‌روزرسانی تازه‌ها را نشان بده
+update-kicker = نسخهٔ جدید
+update-keeps-data = یادداشت‌ها و تنظیمات شما همان‌طور می‌مانند.
+update-installing-short = در حال نصب…
 

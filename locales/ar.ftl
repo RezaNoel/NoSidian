@@ -3519,6 +3519,7 @@ srs-sr-same-line = تعليق SR في سطر البطاقة
 srs-sr-callouts = وضع تعليقات SR داخل callout
 
 
+
 # Dark Academia theme
 theme-dark-academia = الأكاديمية المظلمة
 theme-pack-extras-academia = ضوء الشموع، ملمس الورق وخشب الجوز، زوايا محفورة، ألسنة كالعلامات، عناوين كلاسيكية وصور. عند الإيقاف: تبقى الألوان فقط.
@@ -3569,4 +3570,27 @@ vset-part-features-hint = الأدوات المفعّلة والرفيق ومس�
 vset-copy-hint = تحل الأجزاء المختارة محل إعدادات هذه الخزنة.
 vset-copy = انسخ هنا
 vset-copied = إعدادات { $name } مستخدمة هنا الآن
+
+
+# What's new after an update
+whats-new-title = ما الجديد
+whats-new-headline = وصل NoSidian { $version }
+whats-new-intro-fallback = هذا ما تغيّر في هذا الإصدار.
+whats-new-new = الجديد
+whats-new-fixed = الإصلاحات
+whats-new-none-new = لم تُضف ميزات جديدة في هذا الإصدار.
+whats-new-none-fixed = لا توجد إصلاحات في هذا الإصدار.
+whats-new-version = الإصدار { $version }
+whats-new-pages = الصفحات
+whats-new-page = الصفحة { $current } من { $total }
+whats-new-back = السابق
+whats-new-next = التالي
+whats-new-never = لا تعرض مرة أخرى
+whats-new-ok = فهمت
+whats-new-open = عرض
+whats-new-open-hint = ملاحظات الإصدار { $version }
+whats-new-auto = اعرض ما الجديد بعد كل تحديث
+update-kicker = إصدار جديد
+update-keeps-data = تبقى ملاحظاتك وإعداداتك كما هي.
+update-installing-short = جارٍ التثبيت…
 

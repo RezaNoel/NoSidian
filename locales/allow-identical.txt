@@ -338,8 +338,15 @@ fr:daily-part-date
 *:srs-preset-obsidian-sr
 *:srs-syntax-nosidian
 fr:srs-tab-notes
+
 *:theme-dark-academia
 de:da-system
 fr:da-volume
 it:da-volume
 pt-BR:da-volume
+
+# What's new panel: same word in these languages
+fr:whats-new-version
+de:whats-new-version
+fr:whats-new-pages
+

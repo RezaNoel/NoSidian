@@ -98,6 +98,10 @@ export interface Prefs {
   mediaShelfView: Record<string, string>;
   /** The first-run tutorial popup has been shown (or dismissed). */
   tutorialSeen: boolean;
+  /** The last version whose "What's new" panel was shown ("" = none yet). */
+  whatsNewSeen: string;
+  /** "Don't show again" was pressed: the panel no longer opens after updates. */
+  whatsNewOff: boolean;
   /** Buttons on the start page, in order (comma-separated ids). */
   startButtons: string;
   /** Calendar shown in calendars and date pickers, apart from the app language (see lib/dates.ts CalendarMode). */
@@ -181,6 +185,8 @@ export const DEFAULT_PREFS: Prefs = {
   mediaShelfKind: "books",
   mediaShelfView: {},
   tutorialSeen: false,
+  whatsNewSeen: "",
+  whatsNewOff: false,
   startButtons: "new-note,daily,switcher,palette,flashcards,focus",
   calendarMode: "auto",
   selectionCardButton: true,

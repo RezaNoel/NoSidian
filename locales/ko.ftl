@@ -3488,6 +3488,7 @@ srs-sr-same-line = SR 주석을 카드 줄에
 srs-sr-callouts = SR 주석을 callout 안에 넣기
 
 
+
 # Dark Academia theme
 theme-dark-academia = 다크 아카데미아
 theme-pack-extras-academia = 촛불, 종이와 호두나무 질감, 조각된 모서리, 책갈피 탭, 고전적인 제목과 배경 그림. 끄면 색만 남습니다.
@@ -3538,4 +3539,27 @@ vset-part-features-hint = 켜진 도구, 동반자, 경험 수준
 vset-copy-hint = 선택한 부분이 이 볼트의 설정을 대신합니다.
 vset-copy = 여기로 복사
 vset-copied = { $name }의 설정을 이제 여기서도 사용합니다
+
+
+# What's new after an update
+whats-new-title = 새로운 기능
+whats-new-headline = NoSidian { $version } 출시
+whats-new-intro-fallback = 이번 버전에서 바뀐 점입니다.
+whats-new-new = 새 기능
+whats-new-fixed = 수정됨
+whats-new-none-new = 이번 버전에 새로 추가된 기능이 없습니다.
+whats-new-none-fixed = 이번 버전에 수정 사항이 없습니다.
+whats-new-version = 버전 { $version }
+whats-new-pages = 페이지
+whats-new-page = { $current } / { $total } 페이지
+whats-new-back = 이전
+whats-new-next = 다음
+whats-new-never = 다시 보지 않기
+whats-new-ok = 확인
+whats-new-open = 보기
+whats-new-open-hint = 버전 { $version } 릴리스 노트
+whats-new-auto = 업데이트할 때마다 새로운 기능 보기
+update-kicker = 새 버전
+update-keeps-data = 노트와 설정은 그대로 유지됩니다.
+update-installing-short = 설치 중…
 
