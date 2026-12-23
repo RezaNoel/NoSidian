@@ -4,7 +4,7 @@
 import { createMemo, createRoot } from "solid-js";
 import { backend } from "../backend";
 import {
-  IMAGE_RX, bookmarkFileName, bookmarkToNote, sizeText, pageToMarkdown, parseMeta, readBookmark, siteOf, textTitle, writeBookmark, type Bookmark,
+  IMAGE_RX, bookmarkFileName, duplicateGroups, mergeCopies, urlKey, bookmarkToNote, sizeText, pageToMarkdown, parseMeta, readBookmark, siteOf, textTitle, writeBookmark, type Bookmark,
 } from "../core/bookmarks";
 import { locale, t } from "../i18n";
 import { copyDroppedFiles } from "./dropFiles";
@@ -47,7 +47,7 @@ function freeName(folder: string, base: string): string {
   return name;
 }
 
-function write(path: string, b: Bookmark) {
+function write(path: string, b: Omit<Bookmark, "path" | "kind">) {
   setContent(path, writeBookmark(b));
 }
 
@@ -62,10 +62,25 @@ const fresh = (patch: Partial<Bookmark>): Omit<Bookmark, "path" | "kind"> => ({
   title: "", tags: [], lists: [], favorite: false, archived: false, unread: true, saved: stamp(), notes: "", pageText: "", ...patch,
 });
 
+/** Links being saved right now, by address, so a double paste or click saves once. */
+const saving = new Map<string, Promise<string | null>>();
+
 /** Save a link now, then fill in its preview from the page. Returns the note path. */
-export async function saveLink(url: string, extra: { tags?: string[]; notes?: string } = {}): Promise<string | null> {
+export function saveLink(url: string, extra: { tags?: string[]; notes?: string } = {}): Promise<string | null> {
+  const key = urlKey(url);
+  const busy = saving.get(key);
+  if (busy) return busy;
+  const job = saveLinkOnce(url, extra).finally(() => saving.delete(key));
+  saving.set(key, job);
+  return job;
+}
+
+async function saveLinkOnce(url: string, extra: { tags?: string[]; notes?: string }): Promise<string | null> {
   const folder = bookmarksFolder();
-  const existing = bookmarks().find((b) => b.url === url);
+  // Bookmarks not read yet (the page was never opened) count too.
+  await loadBookmarks();
+  const key = urlKey(url);
+  const existing = bookmarks().find((b) => b.url && urlKey(b.url) === key);
   if (existing) return existing.path;
   const site = siteOf(url);
   const path = await createNote(freeName(folder, bookmarkFileName(site || url)), folder, writeBookmark(fresh({ url, title: url, site, tags: extra.tags ?? [], notes: extra.notes ?? "" })), false);
@@ -150,6 +165,23 @@ export async function bookmarkIntoNote(path: string, folder: string): Promise<st
   updateBookmark(path, { archived: true, unread: false, notes: b.notes.includes(link) ? b.notes : `${b.notes ? `${b.notes}\n\n` : ""}→ ${link}` });
   void openNote(note);
   return note;
+}
+
+/** Bookmarks saved more than once (same page or same file); the copy that stays comes first. */
+export const duplicates = createRoot(() => createMemo(() => duplicateGroups(bookmarks())));
+
+/** Fold every copy into one bookmark (tags, lists and notes from all of them) and move the extra copies to the trash. */
+export async function mergeDuplicates(): Promise<number> {
+  let n = 0;
+  for (const group of duplicates()) {
+    const [keep, ...extra] = group;
+    write(keep.path, mergeCopies(group));
+    for (const b of extra) {
+      await trashEntry(b.path);
+      n++;
+    }
+  }
+  return n;
 }
 
 /** Every tag used on a bookmark, most used first. */

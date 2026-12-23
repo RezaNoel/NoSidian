@@ -2214,6 +2214,15 @@ bm-add-tag = Adicionar tag
 bm-remove-tag = Remover { $name }
 bm-empty = Nada salvo ainda. Cole um link acima para guardar para depois.
 bm-none-here = Nada aqui.
+bm-dupes = { $count ->
+    [one] Um favorito foi salvo duas vezes.
+   *[other] { $count } favoritos foram salvos mais de uma vez.
+}
+bm-dupes-merge = Juntar cópias
+bm-dupes-merged = { $count ->
+    [one] Uma cópia a mais foi para a lixeira.
+   *[other] { $count } cópias a mais foram para a lixeira.
+}
 bm-folder-hint = Favoritos são notas na pasta { $name }, então sincronizam e continuam sendo seus.
 bm-inbox-empty = Sua caixa está vazia.
 bm-details = Detalhes e notas

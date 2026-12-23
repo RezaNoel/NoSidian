@@ -1878,6 +1878,9 @@ button.prop-chip svg { inline-size: 11px; block-size: 11px; }
 .bm-head h1 { display: inline-flex; align-items: baseline; gap: 8px; }
 .bm-total { font-size: 0.5em; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .bm-capture-hint { margin: -4px 2px 0; display: flex; align-items: center; gap: 6px; }
+.bm-dupes { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; padding: 8px 12px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--accent-soft); font-size: 0.9em; }
+.bm-dupes > svg { inline-size: 16px; block-size: 16px; flex: none; color: var(--accent); }
+.bm-dupes > span { flex: 1 1 12em; min-inline-size: 0; }
 .bm-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .bm-toolbar .bm-filter { flex: none; max-inline-size: 100%; overflow-x: auto; scrollbar-width: none; }
 .bm-search { flex: 1 1 220px; min-inline-size: 0; }

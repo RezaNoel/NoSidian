@@ -184,6 +184,8 @@ export function closeTab(path: string): void {
 }
 
 const pendingText = new Map<string, string>();
+/** Saves already sent to the disk and not finished yet. */
+const writing = new Map<string, Promise<unknown>>();
 
 async function writeNow(path: string): Promise<void> {
   clearTimeout(v.timers.get(path));
@@ -191,8 +193,11 @@ async function writeNow(path: string): Promise<void> {
   const text = pendingText.get(path);
   if (text === undefined) return;
   pendingText.delete(path);
+  const done = backend.write(path, text);
+  const mine = done.catch(() => undefined);
+  writing.set(path, mine);
   try {
-    await backend.write(path, text);
+    await done;
     const now = Date.now();
     v.setTree("notes", (n) => n.path === path, "modified", now);
     bumpIndex(400);
@@ -200,10 +205,20 @@ async function writeNow(path: string): Promise<void> {
   } catch (e) {
     reportError(e);
   } finally {
+    if (writing.get(path) === mine) writing.delete(path);
     if (v.timers.size === 0) v.setSaving(false);
   }
 }
 onFlush(() => Promise.all([...pendingText.keys()].map(writeNow)).then(() => undefined));
+
+/** Write now any edits still waiting for `path` (or for notes inside it, when it is a folder).
+ * A rename or a trash must do this first: a save that fires later would write the
+ * old path again and bring the note back as a second copy. */
+async function flushUnder(path: string): Promise<void> {
+  const under = (p: string) => p === path || p.startsWith(path + "/");
+  await Promise.all([...pendingText.keys()].filter(under).map(writeNow));
+  await Promise.all([...writing.entries()].filter(([p]) => under(p)).map(([, w]) => w));
+}
 
 export function setContent(path: string, text: string): void {
   v.setContents(path, text);
@@ -282,8 +297,18 @@ export async function createFolder(name: string, parent?: string): Promise<void>
 async function relocate(from: string, to: string): Promise<boolean> {
   if (to === from) return false;
   try {
+    await flushUnder(from);
     await backend.rename(from, to);
     const move = (p: string) => (p === from ? to : p.startsWith(from + "/") ? to + p.slice(from.length) : p);
+    // An edit made while the rename ran belongs to the new path.
+    const late: [string, string][] = [];
+    for (const p of [...pendingText.keys()]) {
+      if (move(p) === p) continue;
+      late.push([move(p), pendingText.get(p)!]);
+      clearTimeout(v.timers.get(p));
+      v.timers.delete(p);
+      pendingText.delete(p);
+    }
     batch(() => {
       v.setContents(produce((c) => {
         for (const k of Object.keys(c)) if (move(k) !== k) { c[move(k)] = c[k]; delete c[k]; }
@@ -300,6 +325,7 @@ async function relocate(from: string, to: string): Promise<boolean> {
         p.fileStyles = Object.fromEntries(Object.entries(p.fileStyles ?? {}).map(([k, m]) => [move(k), m]));
       });
     });
+    for (const [p, text] of late) setContent(p, text);
     await refresh();
     window.dispatchEvent(new CustomEvent("nosidian:moved", { detail: { from, to } }));
     return true;
@@ -348,6 +374,7 @@ export function onTrashed(fn: TrashListener): void { trashListeners.push(fn); }
 
 export async function trashEntry(path: string): Promise<void> {
   try {
+    await flushUnder(path);
     await backend.trash(path);
     const gone = (p: string) => p === path || p.startsWith(path + "/");
     updateProfile((p) => {

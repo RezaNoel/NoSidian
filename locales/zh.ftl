@@ -2170,6 +2170,15 @@ bm-add-tag = 添加标签
 bm-remove-tag = 移除 { $name }
 bm-empty = 还没有保存任何内容。在上方粘贴链接，留着以后看。
 bm-none-here = 这里没有内容。
+bm-dupes = { $count ->
+    [one] 有一个书签被保存了两次。
+   *[other] 有 { $count } 个书签被重复保存。
+}
+bm-dupes-merge = 合并副本
+bm-dupes-merged = { $count ->
+    [one] 已将 1 个多余副本移到回收站。
+   *[other] 已将 { $count } 个多余副本移到回收站。
+}
 bm-folder-hint = 书签是 { $name } 文件夹中的笔记，因此会同步，并始终归你所有。
 bm-inbox-empty = 收件箱是空的。
 bm-details = 详情与笔记

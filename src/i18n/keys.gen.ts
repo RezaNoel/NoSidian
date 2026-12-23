@@ -2127,6 +2127,9 @@ export interface MessageArgs {
   "bm-remove-tag": { name: string | number };
   "bm-empty": undefined;
   "bm-none-here": undefined;
+  "bm-dupes": { count: string | number };
+  "bm-dupes-merge": undefined;
+  "bm-dupes-merged": { count: string | number };
   "bm-folder-hint": { name: string | number };
   "bm-inbox-empty": undefined;
   "bm-details": undefined;
@@ -5571,6 +5574,9 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "bm-remove-tag",
   "bm-empty",
   "bm-none-here",
+  "bm-dupes",
+  "bm-dupes-merge",
+  "bm-dupes-merged",
   "bm-folder-hint",
   "bm-inbox-empty",
   "bm-details",

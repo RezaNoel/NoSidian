@@ -2178,6 +2178,15 @@ bm-add-tag = Etiket ekle
 bm-remove-tag = { $name } kaldır
 bm-empty = Henüz bir şey kaydedilmedi. Sonra okumak için yukarıya bir bağlantı yapıştır.
 bm-none-here = Burada bir şey yok.
+bm-dupes = { $count ->
+    [one] Bir yer imi iki kez kaydedilmiş.
+   *[other] { $count } yer imi birden fazla kez kaydedilmiş.
+}
+bm-dupes-merge = Kopyaları birleştir
+bm-dupes-merged = { $count ->
+    [one] Fazla bir kopya çöp kutusuna taşındı.
+   *[other] { $count } fazla kopya çöp kutusuna taşındı.
+}
 bm-folder-hint = Yer imleri { $name } klasöründeki notlardır; eşitlenir ve senin kalır.
 bm-inbox-empty = Gelen kutun boş.
 bm-details = Ayrıntılar ve notlar

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookmarkFileName, bookmarkToNote, pageToMarkdown, parseMeta, readBookmark, savedDate, sizeText, urlsIn, writeBookmark } from "./bookmarks";
+import { bookmarkFileName, bookmarkToNote, duplicateGroups, mergeCopies, pageToMarkdown, parseMeta, readBookmark, savedDate, sizeText, urlKey, urlsIn, writeBookmark } from "./bookmarks";
 
 const html = `<html><head><title>Plain title</title>
 <meta property="og:title" content="Good title"><meta name="description" content="About  the page">
@@ -39,5 +39,26 @@ describe("bookmarks", () => {
     expect(savedDate("2026-12-09 08:30")?.getHours()).toBe(8);
     expect(savedDate("")).toBeNull();
     expect(sizeText(2.5 * 1024 * 1024)).toBe("2.5 MB");
+  });
+});
+
+describe("bookmark copies", () => {
+  const mk = (path: string, over: Record<string, unknown> = {}) => readBookmark(path, writeBookmark({
+    url: "https://www.example.com/a/", title: "https://www.example.com/a/", tags: [], favorite: false, archived: false, unread: true,
+    saved: "2026-12-20 10:00", notes: "", pageText: "", site: "example.com", ...over,
+  }))!;
+
+  it("treats the same page written differently as one address", () => {
+    expect(urlKey("https://www.Example.com/a/")).toBe(urlKey("http://example.com/a?utm_source=x"));
+    expect(urlKey("https://example.com/a?id=1")).not.toBe(urlKey("https://example.com/a?id=2"));
+  });
+
+  it("groups copies and keeps the named one with everything from the others", () => {
+    const a = mk("Bookmarks/example.com.md", { tags: ["x"], notes: "mine" });
+    const b = mk("Bookmarks/Page title.md", { title: "Page title", tags: ["y"], favorite: true, unread: false, saved: "2026-12-20 10:01" });
+    const other = mk("Bookmarks/Other.md", { url: "https://other.io" });
+    const groups = duplicateGroups([a, b, other]);
+    expect(groups.map((g) => g.map((x) => x.path))).toEqual([["Bookmarks/Page title.md", "Bookmarks/example.com.md"]]);
+    expect(mergeCopies(groups[0])).toMatchObject({ title: "Page title", tags: ["y", "x"], favorite: true, unread: false, notes: "mine", saved: "2026-12-20 10:00" });
   });
 });
