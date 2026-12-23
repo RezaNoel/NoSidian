@@ -12,3 +12,9 @@ The ambience recordings come from the [Blanket](https://github.com/rafaelmardoja
 | wind.ogg | [freesound 217506](https://freesound.org/people/felix.blume/sounds/217506/) | felix.blume, edited by Porrumentzio | CC0 |
 
 `startup.wav` was supplied by the project owner.
+
+## Dark Academia
+
+The NoSidian Dark Academia loops in `src/assets/academia/sounds/` were generated with OpenAI Sound,
+leveled and faded for looping. The rain mix also includes the existing
+`rain.ogg` recording by alex36917, edited by Porrumentzio (CC BY 4.0, linked above).

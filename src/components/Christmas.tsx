@@ -17,6 +17,7 @@ import {
 import { settings } from "../state/settings";
 import { t } from "../i18n";
 import { windowShown } from "../state/activity";
+import { academiaIcon } from "./Academia";
 
 export const isXmas = () => settings.appearance.theme === "christmas" && settings.appearance.themeExtras !== false;
 export const isMatrix = () => settings.appearance.theme === "matrix" && settings.appearance.themeExtras !== false;
@@ -86,7 +87,9 @@ const MATRIX_ICONS: Record<string, IconC> = {
 /** The icon to show for `key`: its themed version while a theme pack is on. */
 export function themedIcon<T>(key: string, normal: T): T {
   const th = settings.appearance.theme;
-  const map = !iconsOn() ? null : th === "christmas" ? XMAS_ICONS : th === "matrix" ? MATRIX_ICONS : null;
+  if (!iconsOn()) return normal;
+  if (th === "dark-academia") return (academiaIcon(key) ?? normal) as T;
+  const map = th === "christmas" ? XMAS_ICONS : th === "matrix" ? MATRIX_ICONS : null;
   return (map?.[key] ?? normal) as T;
 }
 
@@ -292,8 +295,8 @@ function MatrixRain() {
   return <canvas class="mx-rain" ref={canvas} aria-hidden="true" />;
 }
 
-/** Little pieces that burst out of a ticked task: snowflakes for Christmas, binary for Matrix. */
-function TaskBurst() {
+/** Little pieces that burst out of a ticked task: snowflakes for Christmas, binary for Matrix, `chars` for others. */
+export function TaskBurst(props: { chars?: string[] } = {}) {
   const [bits, setBits] = createSignal<{ id: number; x: number; y: number; dx: number; dy: number; ch: string }[]>([]);
   let n = 0;
   const onClick = (e: MouseEvent) => {
@@ -302,7 +305,7 @@ function TaskBurst() {
     if (!el || ("checked" in el && !el.checked)) return;
     const r = el.getBoundingClientRect();
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
-    const chars = isXmas() ? ["❄", "❅", "❆", "✦"] : ["0", "1", "{", "}", ";"];
+    const chars = props.chars ?? (isXmas() ? ["❄", "❅", "❆", "✦"] : ["0", "1", "{", "}", ";"]);
     const made = Array.from({ length: 8 }, (_, i) => {
       const a = (i / 8) * Math.PI * 2 + Math.random() * 0.5;
       const d = 22 + Math.random() * 18;

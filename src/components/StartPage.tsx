@@ -20,6 +20,7 @@ import { greeting } from "../state/personal";
 import { promptNewNote } from "./FileTree";
 import { Logo } from "./Logo";
 import { XmasFriends } from "./Christmas";
+import { AcademiaDesk, AcademiaSeal, showAcademiaOrnaments } from "./Academia";
 // The 3D companion (three.js, 2.4 MB) loads only when it is shown.
 const PetViewport = lazy(() => import("./pet/PetViewport").then((m) => ({ default: m.PetViewport })));
 import type { ModuleId } from "../state/types";
@@ -73,7 +74,9 @@ export function StartPage() {
     <div class="start-page">
       <div class="start-hero">
         <div class="start-orbit" classList={{ "with-pet": showPet() }}>
-          <Logo size={88} class="start-logo" />
+          <Show when={showAcademiaOrnaments()} fallback={<Logo size={88} class="start-logo" />}>
+            <AcademiaSeal />
+          </Show>
           <Show when={showPet()}>
             <div class="start-pet" aria-hidden="true">
               <PetViewport species={pet.state.species} activity="idle" accessories={pet.state.equippedAccessories} customModelId={pet.state.customModelId} variant="mini" label={pet.state.name} />
@@ -86,6 +89,7 @@ export function StartPage() {
         </div>
         <p class="start-greeting" dir="auto">{greeting(now())}</p>
         <XmasFriends />
+        <AcademiaDesk />
       </div>
 
       <nav class="start-actions" aria-label={t("start-shortcuts")}>

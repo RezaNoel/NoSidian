@@ -107,6 +107,7 @@ function advance() {
     const coins = rewardPet("zen-complete");
     toast(t("focus-session-done", { coins }));
     petEvent("focus-done");
+    window.dispatchEvent(new CustomEvent("nosidian:focus-done"));
     return;
   }
   timer.setIndex(next);

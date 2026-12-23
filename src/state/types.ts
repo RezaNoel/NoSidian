@@ -5,14 +5,14 @@ import type { LanguageCode } from "../i18n/languages";
 export type ThemeId =
   | "obsidian-slate" | "midnight-carbon" | "nord-arctic"
   | "catppuccin-mocha" | "paper-daylight" | "warm-parchment"
-  | "christmas" | "matrix";
+  | "christmas" | "matrix" | "dark-academia";
 export const THEMES: ThemeId[] = [
   "obsidian-slate", "midnight-carbon", "nord-arctic",
   "catppuccin-mocha", "paper-daylight", "warm-parchment",
-  "christmas", "matrix",
+  "christmas", "matrix", "dark-academia",
 ];
 /** Themes that show a "new" badge, and the last day (inclusive) they show it. */
-export const NEW_THEMES: Partial<Record<ThemeId, string>> = { christmas: "2026-12-31", matrix: "2026-12-31" };
+export const NEW_THEMES: Partial<Record<ThemeId, string>> = { "dark-academia": "2027-01-21" };
 export function themeIsNew(id: ThemeId, now = new Date()): boolean {
   const until = NEW_THEMES[id];
   if (!until) return false;
@@ -53,6 +53,53 @@ export interface Appearance {
   themeExtras?: boolean;
   /** Christmas: the night look of the same theme. */
   themeNight?: boolean;
+  /** Christmas: follow the system's light or dark setting instead of `themeNight`. */
+  themeSystem?: boolean;
+  /** Dark Academia: its own options (day or night, textures, candle light, sounds...). */
+  academia?: AcademiaPrefs;
+}
+
+export type AcademiaMode = "day" | "night" | "system";
+export type AcademiaSound = "library" | "pages" | "fireplace" | "rain" | "clock" | "quill" | "music";
+/** "custom" is your own picture, kept on this device (core/utils/themeImageStore.ts). */
+export type AcademiaScene = "" | "study" | "astrolabe" | "library" | "custom";
+/** Dark Academia options. Every field is optional; `academiaPrefs()` fills the defaults. */
+export interface AcademiaPrefs {
+  mode?: AcademiaMode;
+  /** Engraved corners on the side bar, widgets and dividers. */
+  ornaments?: boolean;
+  /** Old paper grain on the editor and walnut grain on the side bar. */
+  paper?: boolean;
+  /** Strength of the paper and wood grain, 0 to 100 (no control yet; kept at the default). */
+  texture?: number;
+  /** Soft candle light in a corner (night only). */
+  candle?: boolean;
+  /** Serif headings (Cormorant Garamond, Estedad). */
+  classicFonts?: boolean;
+  /** EB Garamond and Vazirmatn for note text. Off keeps your own editor font. */
+  editorFont?: boolean;
+  /** Ambient sounds, off by default. */
+  sounds?: boolean;
+  soundList?: AcademiaSound[];
+  soundLevels?: Partial<Record<AcademiaSound, number>>;
+  stopAt?: number;
+  /** Sound volume, 0 to 100. */
+  volume?: number;
+  /** How strong the gold is, 0 (muted bronze) to 100 (bright gold) (no control yet). */
+  gold?: number;
+  /** A picture behind the panels; "" shows none. */
+  scene?: AcademiaScene;
+}
+export const ACADEMIA_DEFAULTS: Required<AcademiaPrefs> = {
+  mode: "night", ornaments: true, paper: true, texture: 60, candle: true,
+  classicFonts: true, editorFont: false, sounds: false, soundList: ["library", "fireplace"], volume: 40,
+  soundLevels: {}, stopAt: 0,
+  gold: 70, scene: "study",
+};
+export function academiaPrefs(a: { academia?: AcademiaPrefs }): Required<AcademiaPrefs> {
+  const out: Required<AcademiaPrefs> = { ...ACADEMIA_DEFAULTS };
+  for (const [k, v] of Object.entries(a.academia ?? {})) if (v !== undefined && v !== null) (out as unknown as Record<string, unknown>)[k] = v;
+  return out;
 }
 
 export interface Accessibility {

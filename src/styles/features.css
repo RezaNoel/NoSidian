@@ -2061,10 +2061,44 @@ button.prop-chip svg { inline-size: 11px; block-size: 11px; }
 [data-theme="matrix"]:not([data-theme-pack="off"]) .tree-conflict { background: #000; color: var(--mx-bright); box-shadow: 0 0 0 1px var(--mx-green); }
 
 /* Flashcard decks as a tree: subfolders open under their folder. */
-.deck-tree { display: flex; flex-direction: column; gap: 2px; }
+.deck-tree { container: decks / inline-size; display: flex; flex-direction: column; gap: 4px; }
 .deck-row {
-  display: flex; align-items: center; gap: 8px; min-inline-size: 0; padding: 6px 8px; padding-inline-start: calc(6px + var(--depth) * 22px);
-  border-radius: var(--radius-md); border: 1px solid transparent;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto auto;
+  grid-template-areas: "caret name study more" ". details study more";
+  align-items: center;
+  gap: 2px 8px;
+  padding: 8px;
+  padding-inline-start: calc(4px + min(var(--depth) * 18px, 16cqi));
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  border-block-end-color: var(--border);
+}
+.deck-row .deck-caret { grid-area: caret; width: 100%; height: 100%; min-block-size: 30px; }
+.deck-row .deck-name { grid-area: name; line-height: 1.55; }
+.deck-name span, .deck-details .srs-meta { white-space: normal; overflow-wrap: anywhere; min-inline-size: 0; }
+.deck-details { grid-area: details; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding-inline-start: 26px; }
+.deck-details .srs-meta { flex: 0 1 auto; }
+.deck-row .deck-counts { flex-wrap: wrap; gap: 4px 12px; font-size: .92em; }
+.deck-row .deck-study { grid-area: study; }
+.deck-row > .icon-btn { grid-area: more; }
+.deck-row .dc.due { color: var(--accent); }
+@container decks (max-width: 560px) {
+  .deck-row {
+    grid-template-columns: 32px minmax(0, 1fr) auto 40px;
+    grid-template-areas: "caret name name more" "details details study study";
+    gap: 6px 4px;
+    padding-inline-start: calc(2px + min(var(--depth) * 10px, 10cqi));
+  }
+  .deck-row:has(.deck-caret:disabled) .deck-name { grid-column: 1 / 4; padding-inline-start: 6px; }
+  .deck-caret:disabled { visibility: hidden; }
+  .deck-details { padding-inline-start: 6px; }
+  .deck-row .deck-study { justify-self: end; max-inline-size: 100%; }
+  .deck-row .deck-study, .deck-row > .icon-btn { min-block-size: 40px; min-inline-size: 40px; }
+}
+@container decks (max-width: 335px) {
+  .deck-study-label { display: none; }
+  .deck-row { grid-template-columns: 30px minmax(0, 1fr) 0 40px; }
 }
 .deck-row:hover { background: var(--hover); }
 .deck-row.all { background: rgb(var(--l2) / 0.6); border-color: var(--border); margin-block-end: 4px; }
@@ -2075,10 +2109,7 @@ button.prop-chip svg { inline-size: 11px; block-size: 11px; }
 .deck-name { flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 8px; border: 0; background: transparent; padding: 4px 0; color: var(--text-primary); font-weight: 600; text-align: start; }
 .deck-name svg { inline-size: 18px; block-size: 18px; flex: none; color: var(--accent); }
 .deck-row.tag .deck-name svg { color: var(--text-muted); }
-.deck-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.deck-row .deck-counts { flex: none; gap: 10px; }
-.deck-row .dc.due { color: var(--accent); }
-@media (max-width: 560px) { .deck-row .dc.total, .deck-study-label { display: none; } .deck-row { padding-inline-start: calc(4px + var(--depth) * 14px); } }
+
 
 /* ---------- Settings › Learn ---------- */
 .gd-video { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: calc(var(--space) * 1.5); align-items: center; }
@@ -2821,7 +2852,7 @@ html:not([data-desktop]) .mus-keys { display: none; }
 .srs-tag-pick svg { inline-size: 14px; block-size: 14px; flex: none; }
 .srs-meta { flex: none; display: inline-block; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); font-size: 0.74em; font-weight: 600; color: var(--text-secondary); line-height: 1.5; }
 .srs-meta.level { border-color: var(--accent-border); color: var(--accent); }
-.deck-name .srs-meta { margin-inline-start: 2px; }
+
 .card-row .srs-meta { align-self: center; }
 .srs-meta-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .srs-meta-pick { display: flex; align-items: center; gap: 8px; inline-size: 100%; text-align: start; cursor: pointer; }

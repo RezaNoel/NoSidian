@@ -3407,6 +3407,39 @@ export interface MessageArgs {
   "srs-store-in-notes-hint": undefined;
   "srs-sr-same-line": undefined;
   "srs-sr-callouts": undefined;
+  "theme-dark-academia": undefined;
+  "theme-pack-extras-academia": undefined;
+  "accent-theme-fixed-academia": undefined;
+  "da-system": undefined;
+  "da-ornaments": undefined;
+  "da-ornaments-hint": undefined;
+  "da-paper": undefined;
+  "da-paper-hint": undefined;
+  "da-candle": undefined;
+  "da-candle-hint": undefined;
+  "da-fonts": undefined;
+  "da-fonts-hint": undefined;
+  "da-editor-font": undefined;
+  "da-editor-font-hint": undefined;
+  "da-scene": undefined;
+  "da-scene-none": undefined;
+  "da-sounds": undefined;
+  "da-sounds-hint": undefined;
+  "da-volume": undefined;
+  "da-sound-music": undefined;
+  "da-presets": undefined;
+  "da-stop": undefined;
+  "da-sound-library": undefined;
+  "da-sound-pages": undefined;
+  "da-sound-fireplace": undefined;
+  "da-sound-rain": undefined;
+  "da-sound-clock": undefined;
+  "da-sound-quill": undefined;
+  "da-scene-library": undefined;
+  "da-scene-study": undefined;
+  "da-scene-astrolabe": undefined;
+  "da-scene-custom": undefined;
+  "da-scene-change": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -6817,5 +6850,38 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "srs-store-in-notes",
   "srs-store-in-notes-hint",
   "srs-sr-same-line",
-  "srs-sr-callouts"
+  "srs-sr-callouts",
+  "theme-dark-academia",
+  "theme-pack-extras-academia",
+  "accent-theme-fixed-academia",
+  "da-system",
+  "da-ornaments",
+  "da-ornaments-hint",
+  "da-paper",
+  "da-paper-hint",
+  "da-candle",
+  "da-candle-hint",
+  "da-fonts",
+  "da-fonts-hint",
+  "da-editor-font",
+  "da-editor-font-hint",
+  "da-scene",
+  "da-scene-none",
+  "da-sounds",
+  "da-sounds-hint",
+  "da-volume",
+  "da-sound-music",
+  "da-presets",
+  "da-stop",
+  "da-sound-library",
+  "da-sound-pages",
+  "da-sound-fireplace",
+  "da-sound-rain",
+  "da-sound-clock",
+  "da-sound-quill",
+  "da-scene-library",
+  "da-scene-study",
+  "da-scene-astrolabe",
+  "da-scene-custom",
+  "da-scene-change"
 ];

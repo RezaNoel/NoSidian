@@ -19,6 +19,7 @@ import { installActivityTracking } from "./state/activity";
 import { installReminders } from "./state/reminders";
 import { backend } from "./backend";
 import { XmasDecor } from "./components/Christmas";
+import { AcademiaDecor } from "./components/Academia";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { checkForUpdate } from "./state/updater";
 import { installNativeMedia } from "./state/nativeMedia";
@@ -137,6 +138,7 @@ export function App() {
       <a class="skip-link" href="#main">{t("shell-skip-to-content")}</a>
       <div class="backdrop" aria-hidden="true"><span /><span /><span /></div>
       <Show when={!settings.appearance.lowPowerMode}><XmasDecor /></Show>
+      <AcademiaDecor />
       <UpdateBanner />
       <Show when={hasTitleBar()}><TitleBar /></Show>
       <Switch>
