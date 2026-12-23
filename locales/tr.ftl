@@ -3376,6 +3376,15 @@ tpl-syn-cursor = Not açılınca imlecin bekleyeceği yer
 tpl-syn-ask-kinds = Cevap türü: text, long, date, time, number, yes/no veya choice
 tpl-syn-ask-check = Evet/hayır anahtarı; true veya false yazar
 tpl-syn-copy = Kopyala
+tpl-code = Şablonlardaki kodu çalıştır
+tpl-code-hint = Obsidian Templater için yazılmış şablonlar (<% %> ve <%* %>) not oluşturulurken JavaScript'lerini çalıştırır. Güvenmediğiniz kişilerin şablonları için kapatın.
+tpl-code-pick = Birini seçin
+tpl-code-error = Şablonun kodu durdu: { $detail }
+tpl-syn-group-code = Kod (Templater)
+tpl-syn-code-out = Değeri nota koyar: tp.date, tp.file, moment()
+tpl-syn-code-run = JavaScript çalıştırır; tR += nota metin ekler
+tpl-syn-code-prompt = Not oluşturulurken bir soru sorar
+tpl-syn-code-rename = Yeni notu yeniden adlandırır; -%> sonraki satır sonunu siler
 tpl-syn-copied = Kopyalandı
 tpl-syn-example = Örnek
 tpl-syn-sample-title = Haftalık gözden geçirme

@@ -122,6 +122,8 @@ export interface Prefs {
   templateRules: string;
   /** Folder → the note "New note" fills in there (a folder's subfolders use it too). */
   folderTemplates: Record<string, string>;
+  /** Run Templater code (<% %>, <%* %>) in templates. */
+  templaterCode: boolean;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -197,6 +199,7 @@ export const DEFAULT_PREFS: Prefs = {
   templatesFolder: "Templates",
   templateRules: "",
   folderTemplates: {},
+  templaterCode: true,
 };
 
 const LIMITS: Partial<Record<keyof Prefs, [number, number]>> = {

@@ -3362,6 +3362,15 @@ tpl-syn-cursor = 노트를 열 때 커서가 있을 자리
 tpl-syn-ask-kinds = 답의 종류: text, long, date, time, number, yes/no, choice
 tpl-syn-ask-check = 예/아니요 스위치, true 또는 false를 씁니다
 tpl-syn-copy = 복사
+tpl-code = 템플릿의 코드 실행
+tpl-code-hint = Obsidian Templater용으로 작성된 템플릿(<% %>, <%* %>)은 노트를 만들 때 JavaScript를 실행합니다. 신뢰하지 않는 사람의 템플릿에는 끄세요.
+tpl-code-pick = 하나 선택
+tpl-code-error = 템플릿 코드가 멈췄습니다: { $detail }
+tpl-syn-group-code = 코드 (Templater)
+tpl-syn-code-out = 값을 노트에 넣습니다: tp.date, tp.file, moment()
+tpl-syn-code-run = JavaScript를 실행합니다. tR += 로 노트에 텍스트를 추가
+tpl-syn-code-prompt = 노트를 만들 때 질문합니다
+tpl-syn-code-rename = 새 노트의 이름을 바꿉니다. -%> 는 뒤의 줄바꿈을 지웁니다
 tpl-syn-copied = 복사됨
 tpl-syn-example = 예
 tpl-syn-sample-title = 주간 리뷰

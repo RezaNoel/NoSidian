@@ -4,7 +4,7 @@
 import { createEffect, createMemo, createRoot, createSignal } from "solid-js";
 import { backend } from "../backend";
 import { t, tPlain } from "../i18n";
-import { noteTitle } from "../lib/markdown";
+import { noteTitle, resolveLink } from "../lib/markdown";
 import {
   emptyRule, fileNameFrom, fillTemplate, inFolder, nearestFolderSetting, parseRules, takeCursor, templateFields, usesClipboard,
   type FillContext, type TemplateField, type TemplateRule,
@@ -15,7 +15,8 @@ import { personal } from "./personal";
 import { settings } from "./settings";
 import { newNoteFolder } from "./pkm";
 import { isMobile, setDrawer, setOverlay, toast } from "./ui";
-import { activePath, contents, createFolder, createNote, onTrashed, tree, vault } from "./vault";
+import { activePath, contents, createFolder, createNote, markdownPaths, moveEntry, onTrashed, renameEntry, tree, vault } from "./vault";
+import type { TemplaterResult } from "../core/templater";
 
 const folderOf = (path: string) => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
 const names = () => ({ lang: settings.language ?? "en", birthday: personal.state.birthday });
@@ -117,12 +118,82 @@ export function askQuestions(template: string, folder: string, fields: TemplateF
   return new Promise((resolve) => ask[1]({ template, folder, fields, askName, name: tPlain("untitled-note"), resolve }));
 }
 
+/**
+ * Run the template's Templater code (<% %>, <%* %>) when it has some and it is
+ * turned on. Null when the person cancelled a question or the code failed
+ * (the error is shown).
+ */
+async function runCode(src: string, template: string, title: string, folder: string): Promise<TemplaterResult | null | undefined> {
+  if (!pref("templaterCode")) return undefined;
+  const { hasTemplater, runTemplater, TemplaterCancel } = await import("../core/templater");
+  if (!hasTemplater(src)) return undefined;
+  try {
+    return await runTemplater(src, {
+      title, folder, templatePath: template, content: "",
+      prompt: async (question, initial, multiline) => {
+        const r = await askQuestions(template, folder, [{ question, kind: multiline ? "long" : "text", options: [], initial }], false);
+        return r ? (r.answers[question] ?? initial) : null;
+      },
+      suggest: async (labels, placeholder) => {
+        const question = placeholder || tPlain("tpl-code-pick");
+        const r = await askQuestions(template, folder, [{ question, kind: "choice", options: labels, initial: labels[0] ?? "" }], false);
+        if (!r) return null;
+        const i = labels.indexOf(r.answers[question] ?? labels[0]);
+        return i < 0 ? 0 : i;
+      },
+      clipboard: async () => (await navigator.clipboard?.readText().catch(() => "")) ?? "",
+      readNote: async (link) => {
+        const path = resolveLink(link, markdownPaths()) ?? (tree.notes.some((n) => n.path === link) ? link : null);
+        return path ? { path, text: await readTemplate(path) } : null;
+      },
+      paths: () => tree.notes.map((n) => n.path),
+      rename: async (path, to, move) => {
+        let cur = path;
+        if (move) {
+          const dest = to.includes("/") ? to.slice(0, to.lastIndexOf("/")) : "";
+          if (dest && !tree.folders.includes(dest)) {
+            const { backend: b } = await import("../backend");
+            await b.createFolder(dest).catch(() => undefined);
+          }
+          if (folderOf(cur) !== dest) {
+            await moveEntry(cur, dest);
+            cur = (dest ? `${dest}/` : "") + cur.slice(cur.lastIndexOf("/") + 1);
+          }
+          to = to.slice(to.lastIndexOf("/") + 1);
+        }
+        const before = new Set(tree.notes.map((n) => n.path));
+        await renameEntry(cur, to);
+        // The new path: the one note that was not there before.
+        return tree.notes.find((n) => !before.has(n.path))?.path ?? null;
+      },
+      createNote: (name, where, text, open) => createNote(name, where || undefined, text, open, true),
+    });
+  } catch (e) {
+    if (!(e instanceof TemplaterCancel)) toast(t("tpl-code-error", { detail: e instanceof Error ? e.message : String(e) }));
+    return null;
+  }
+}
+
+/** A filled template, and what to do once its note exists (renames and hooks the template's code left for later). */
+export interface FilledTemplate {
+  text: string;
+  at: number;
+  /** Name (and folder) the template's code asked for while it ran. */
+  title?: string;
+  folder?: string;
+  created: (path: string | null) => void;
+}
+
 /** Fill a template for a note whose name is already known (daily notes), asking its questions first. */
-export async function fillFromTemplate(template: string, title: string, folder: string, date: Date): Promise<{ text: string; at: number } | null> {
+export async function fillFromTemplate(template: string, title: string, folder: string, date: Date): Promise<FilledTemplate | null> {
   const src = await readTemplate(template);
   const r = await askQuestions(template, folder, templateFields(src), false);
   if (!r) return null;
-  return takeCursor(fillTemplate(src, { ...(await fillExtras(src)), title, folder, date, answers: r.answers }));
+  const code = await runCode(src, template, title, folder);
+  if (code === null) return null;
+  const text = code?.text ?? src;
+  const body = takeCursor(fillTemplate(text, { ...(await fillExtras(text)), title: code?.title ?? title, folder, date, answers: r.answers }));
+  return { ...body, title: code?.title, folder: code?.folder, created: (p) => code?.created(p) };
 }
 
 export { placeCursor };
@@ -144,9 +215,16 @@ export async function newFromTemplate(template: string, folder?: string): Promis
   const extras = await fillExtras(rule.name, src);
   const name = (askName ? r.name : fileNameFrom(rule.name, { ...extras, folder: where, date, answers: r.answers })).trim() || tPlain("untitled-note");
   const { freeName } = await import("./vault");
-  const free = freeName(where || undefined, name.replace(/\.md$/i, ""), ".md");
-  const body = takeCursor(fillTemplate(src, { ...extras, title: free, folder: where, date, answers: r.answers }));
-  const made = await createNote(free, where || undefined, body.text, true, true);
+  let free = freeName(where || undefined, name.replace(/\.md$/i, ""), ".md");
+  let dest = where;
+  const code = await runCode(src, template, free, where);
+  if (code === null) return null;
+  if (code?.folder !== undefined) dest = code.folder.replace(/^\/+|\/+$/g, "");
+  if (code?.title) free = freeName(dest || undefined, code.title, ".md");
+  const text = code?.text ?? src;
+  const body = takeCursor(fillTemplate(text, { ...(code ? await fillExtras(text) : extras), title: free, folder: dest, date, answers: r.answers }));
+  const made = await createNote(free, dest || undefined, body.text, true, true);
+  code?.created(made);
   if (made && isMobile()) setDrawer("none");
   void placeCursor(made, body.at);
   return made;

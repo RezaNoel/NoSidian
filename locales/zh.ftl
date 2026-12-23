@@ -3362,6 +3362,15 @@ tpl-syn-cursor = 打开笔记时光标所在位置
 tpl-syn-ask-kinds = 回答类型：text、long、date、time、number、yes/no 或 choice
 tpl-syn-ask-check = 是/否开关；写入 true 或 false
 tpl-syn-copy = 复制
+tpl-code = 运行模板中的代码
+tpl-code-hint = 为 Obsidian Templater 编写的模板（<% %> 和 <%* %>）会在新建笔记时运行其 JavaScript。对不信任的人提供的模板请关闭。
+tpl-code-pick = 选择一项
+tpl-code-error = 模板代码已停止：{ $detail }
+tpl-syn-group-code = 代码（Templater）
+tpl-syn-code-out = 把值放进笔记：tp.date、tp.file、moment()
+tpl-syn-code-run = 运行 JavaScript；tR += 向笔记添加文本
+tpl-syn-code-prompt = 新建笔记时提问
+tpl-syn-code-rename = 重命名新笔记；-%> 去掉其后的换行
 tpl-syn-copied = 已复制
 tpl-syn-example = 示例
 tpl-syn-sample-title = 每周回顾

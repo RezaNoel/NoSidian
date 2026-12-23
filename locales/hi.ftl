@@ -3376,6 +3376,15 @@ tpl-syn-cursor = नोट खुलने पर कर्सर यहीं �
 tpl-syn-ask-kinds = जवाब का प्रकार: text, long, date, time, number, yes/no या choice
 tpl-syn-ask-check = हाँ/नहीं स्विच; true या false लिखता है
 tpl-syn-copy = कॉपी करें
+tpl-code = टेम्पलेट में कोड चलाएँ
+tpl-code-hint = Obsidian के Templater के लिए लिखे टेम्पलेट (<% %> और <%* %>) नोट बनते समय अपना JavaScript चलाते हैं। जिन लोगों पर भरोसा नहीं, उनके टेम्पलेट के लिए बंद करें।
+tpl-code-pick = एक चुनें
+tpl-code-error = टेम्पलेट का कोड रुक गया: { $detail }
+tpl-syn-group-code = कोड (Templater)
+tpl-syn-code-out = मान को नोट में डालता है: tp.date, tp.file, moment()
+tpl-syn-code-run = JavaScript चलाता है; tR += नोट में टेक्स्ट जोड़ता है
+tpl-syn-code-prompt = नोट बनते समय प्रश्न पूछता है
+tpl-syn-code-rename = नए नोट का नाम बदलता है; -%> उसके बाद की नई पंक्ति हटाता है
 tpl-syn-copied = कॉपी हो गया
 tpl-syn-example = उदाहरण
 tpl-syn-sample-title = साप्ताहिक समीक्षा

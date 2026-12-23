@@ -3451,6 +3451,15 @@ tpl-syn-cursor = Where the cursor waits when the note opens
 tpl-syn-ask-kinds = The kind of answer: text, long, date, time, number, yes/no or choice
 tpl-syn-ask-check = A yes/no switch; writes true or false
 tpl-syn-copy = Copy
+tpl-code = Run code in templates
+tpl-code-hint = Templates written for Obsidian's Templater (<% %> and <%* %>) run their JavaScript when a note is made. Turn off for templates from people you don't trust.
+tpl-code-pick = Pick one
+tpl-code-error = The template's code stopped: { $detail }
+tpl-syn-group-code = Code (Templater)
+tpl-syn-code-out = Puts the value in the note: tp.date, tp.file, moment()
+tpl-syn-code-run = Runs JavaScript; tR += adds text to the note
+tpl-syn-code-prompt = Asks a question while the note is made
+tpl-syn-code-rename = Renames the new note; -%> drops the line break after it
 tpl-syn-copied = Copied
 tpl-syn-example = Example
 tpl-syn-sample-title = Weekly review

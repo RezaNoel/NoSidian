@@ -3,7 +3,7 @@
 // and a short guide to what a template can hold.
 import { For, Show, createSignal, onCleanup } from "solid-js";
 import { Dynamic } from "solid-js/web";
-import { CalendarClock, Check, ChevronDown, Copy, FilePlus, FileText, Folder, FolderPlus, MessageCircleQuestion, Pencil, Plus, SlidersHorizontal, StickyNote, Trash2, X } from "lucide-solid";
+import { CalendarClock, Check, ChevronDown, Code, Copy, FilePlus, FileText, Folder, FolderPlus, MessageCircleQuestion, Pencil, Plus, SlidersHorizontal, StickyNote, Trash2, X } from "lucide-solid";
 import { t } from "../../i18n";
 import { noteTitle } from "../../lib/markdown";
 import { fillTemplate } from "../../core/templates";
@@ -17,6 +17,7 @@ import {
   createTemplate, newFromTemplate, ruleFor, setFolderTemplate, setRule, setTemplateKey, templateCommandId, templateKey, templateList, templatesFolder,
 } from "../../state/templates";
 import { openMenu } from "../ContextMenu";
+import { Toggle } from "../controls";
 
 const sortedFolders = () => [...tree.folders].sort((a, b) => a.localeCompare(b));
 
@@ -38,6 +39,7 @@ export function TemplatesFolderSetting() {
           </Show>
         </div>
       </div>
+      <Toggle label={t("tpl-code")} hint={t("tpl-code-hint")} checked={pref("templaterCode")} onChange={(v) => setPref("templaterCode", v)} />
     </div>
   );
 }
@@ -245,6 +247,12 @@ const SYNTAX: { group: SynKey; icon: typeof FileText; rows: { code: string; key:
     { code: "{{? Status | choice: Open, Done}}", key: "tpl-syn-ask-choice" },
     { code: "{{? Done | yes/no}}", key: "tpl-syn-ask-check" },
     { code: "{{? Place | text | Office}}", key: "tpl-syn-ask-default" },
+  ] },
+  { group: "tpl-syn-group-code", icon: Code, rows: [
+    { code: "<% tp.date.now(\"dddd D MMMM\") %>", key: "tpl-syn-code-out" },
+    { code: "<%* tR += moment().format(\"YYYY\") %>", key: "tpl-syn-code-run" },
+    { code: "<% await tp.system.prompt(\"Topic\") %>", key: "tpl-syn-code-prompt" },
+    { code: "<%* await tp.file.rename(\"New name\") -%>", key: "tpl-syn-code-rename" },
   ] },
 ];
 

@@ -3421,6 +3421,15 @@ tpl-syn-cursor = Onde o cursor fica quando a nota abre
 tpl-syn-ask-kinds = Tipo de resposta: text, long, date, time, number, yes/no ou choice
 tpl-syn-ask-check = Um botão sim/não; escreve true ou false
 tpl-syn-copy = Copiar
+tpl-code = Executar código nos modelos
+tpl-code-hint = Modelos escritos para o Templater do Obsidian (<% %> e <%* %>) executam seu JavaScript ao criar uma nota. Desative para modelos de pessoas em quem você não confia.
+tpl-code-pick = Escolha um
+tpl-code-error = O código do modelo parou: { $detail }
+tpl-syn-group-code = Código (Templater)
+tpl-syn-code-out = Coloca o valor na nota: tp.date, tp.file, moment()
+tpl-syn-code-run = Executa JavaScript; tR += adiciona texto à nota
+tpl-syn-code-prompt = Faz uma pergunta ao criar a nota
+tpl-syn-code-rename = Renomeia a nova nota; -%> remove a quebra de linha seguinte
 tpl-syn-copied = Copiado
 tpl-syn-example = Exemplo
 tpl-syn-sample-title = Revisão semanal
