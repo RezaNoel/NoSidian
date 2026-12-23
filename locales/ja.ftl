@@ -3483,6 +3483,7 @@ srs-store-in-notes-hint = プラグインと同じく SR コメントと sr-due 
 srs-sr-same-line = SR コメントをカードと同じ行に
 srs-sr-callouts = SR コメントを callout に入れる
 
+
 # Dark Academia theme
 theme-dark-academia = ダークアカデミア
 theme-pack-extras-academia = ろうそくの灯り、紙とクルミ材の質感、彫刻の飾り、しおり風タブ、クラシックな見出しと背景画。オフ: 色だけが残ります。
@@ -3517,3 +3518,20 @@ da-scene-study = 夜の書斎
 da-scene-astrolabe = アストロラーベ
 da-scene-custom = 自分の写真
 da-scene-change = 写真を変更
+
+# Per-vault settings
+vset-per-vault = 保管庫ごとに設定を持つ
+vset-per-vault-hint = テーマ、外観、エディター、機能の設定は保管庫ごとに保存されます。言語とアクセシビリティはどこでも同じです。
+vset-copy-title = 別の保管庫の設定を使う
+vset-none = 別の保管庫を一度開くと、その設定をここにコピーできます。
+vset-from = コピー元
+vset-part-look = テーマと外観
+vset-part-look-hint = テーマ、色、フォント、ノートスタイル、エフェクト
+vset-part-writing = 執筆とファイル
+vset-part-writing-hint = エディター、デイリーノート、テンプレート、フォルダー、ショートカット
+vset-part-features = 機能
+vset-part-features-hint = 有効なツール、コンパニオン、経験レベル
+vset-copy-hint = 選んだ部分がこの保管庫の設定に置き換わります。
+vset-copy = ここにコピー
+vset-copied = { $name } の設定をここでも使っています
+

@@ -3542,6 +3542,7 @@ srs-store-in-notes-hint = Schreibt SR-Kommentare und sr-due wie das Plugin, dami
 srs-sr-same-line = SR-Kommentar in die Zeile der Karte
 srs-sr-callouts = SR-Kommentare in einen Callout setzen
 
+
 # Dark Academia theme
 theme-dark-academia = Dark Academia
 theme-pack-extras-academia = Kerzenlicht, Papier- und Nussholzmaserung, gravierte Ecken, Lesezeichen-Tabs, klassische Überschriften und Bilder. Aus: nur die Farben bleiben.
@@ -3576,3 +3577,20 @@ da-scene-study = Nachtstudium
 da-scene-astrolabe = Astrolabium
 da-scene-custom = Dein Foto
 da-scene-change = Foto ändern
+
+# Per-vault settings
+vset-per-vault = Jeder Tresor hat eigene Einstellungen
+vset-per-vault-hint = Design, Aussehen, Editor und Funktionen werden pro Tresor gespeichert. Sprache und Barrierefreiheit gelten überall.
+vset-copy-title = Einstellungen eines anderen Tresors übernehmen
+vset-none = Öffne einen anderen Tresor einmal, dann lassen sich seine Einstellungen hierher kopieren.
+vset-from = Kopieren aus
+vset-part-look = Design und Aussehen
+vset-part-look-hint = Design, Farben, Schriften, Notizstil und Effekte
+vset-part-writing = Schreiben und Dateien
+vset-part-writing-hint = Editor, Tagesnotizen, Vorlagen, Ordner und Tastenkürzel
+vset-part-features = Funktionen
+vset-part-features-hint = Aktive Werkzeuge, Begleiter und Erfahrungsstufe
+vset-copy-hint = Die gewählten Teile ersetzen die Einstellungen dieses Tresors.
+vset-copy = Hierher kopieren
+vset-copied = Einstellungen aus { $name } sind jetzt hier aktiv
+

@@ -3542,6 +3542,7 @@ srs-store-in-notes-hint = Escreve comentários SR e sr-due como o plugin, para o
 srs-sr-same-line = Comentário SR na linha do cartão
 srs-sr-callouts = Colocar comentários SR em um callout
 
+
 # Dark Academia theme
 theme-dark-academia = Dark Academia
 theme-pack-extras-academia = Luz de vela, textura de papel e nogueira, cantos gravados, abas de marcador, títulos clássicos e imagens. Desligado: só as cores ficam.
@@ -3576,3 +3577,20 @@ da-scene-study = Estudo noturno
 da-scene-astrolabe = Astrolábio
 da-scene-custom = Sua foto
 da-scene-change = Trocar foto
+
+# Per-vault settings
+vset-per-vault = Cada cofre tem suas próprias configurações
+vset-per-vault-hint = Tema, aparência, editor e recursos ficam salvos por cofre. Idioma e acessibilidade são iguais em todos.
+vset-copy-title = Usar configurações de outro cofre
+vset-none = Abra outro cofre uma vez para poder copiar as configurações dele aqui.
+vset-from = Copiar de
+vset-part-look = Tema e aparência
+vset-part-look-hint = Tema, cores, fontes, estilo de nota e efeitos
+vset-part-writing = Escrita e arquivos
+vset-part-writing-hint = Editor, notas diárias, modelos, pastas e atalhos
+vset-part-features = Recursos
+vset-part-features-hint = Ferramentas ativas, companheiro e nível de experiência
+vset-copy-hint = As partes escolhidas substituem as configurações deste cofre.
+vset-copy = Copiar aqui
+vset-copied = As configurações de { $name } agora estão em uso aqui
+

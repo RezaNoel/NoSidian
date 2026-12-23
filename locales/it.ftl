@@ -3542,6 +3542,7 @@ srs-store-in-notes-hint = Scrive commenti SR e sr-due come il plugin, così anch
 srs-sr-same-line = Commento SR sulla riga della carta
 srs-sr-callouts = Metti i commenti SR in un callout
 
+
 # Dark Academia theme
 theme-dark-academia = Dark Academia
 theme-pack-extras-academia = Luce di candela, grana di carta e noce, angoli incisi, schede a segnalibro, titoli classici e immagini. Disattivato: restano solo i colori.
@@ -3576,3 +3577,20 @@ da-scene-study = Studio notturno
 da-scene-astrolabe = Astrolabio
 da-scene-custom = La tua foto
 da-scene-change = Cambia foto
+
+# Per-vault settings
+vset-per-vault = Ogni vault ha le sue impostazioni
+vset-per-vault-hint = Tema, aspetto, editor e funzioni sono salvati per ogni vault. Lingua e accessibilità restano uguali ovunque.
+vset-copy-title = Usa le impostazioni di un altro vault
+vset-none = Apri un altro vault una volta e potrai copiarne qui le impostazioni.
+vset-from = Copia da
+vset-part-look = Tema e aspetto
+vset-part-look-hint = Tema, colori, caratteri, stile delle note ed effetti
+vset-part-writing = Scrittura e file
+vset-part-writing-hint = Editor, note giornaliere, modelli, cartelle e scorciatoie
+vset-part-features = Funzioni
+vset-part-features-hint = Strumenti attivi, compagno e livello di esperienza
+vset-copy-hint = Le parti scelte sostituiscono le impostazioni di questo vault.
+vset-copy = Copia qui
+vset-copied = Le impostazioni di { $name } ora sono in uso qui
+

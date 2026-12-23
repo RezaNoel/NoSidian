@@ -3497,6 +3497,7 @@ srs-store-in-notes-hint = مثل پلاگین کامنت SR و فیلد sr-due �
 srs-sr-same-line = کامنت SR در همان خط کارت
 srs-sr-callouts = کامنت‌های SR داخل کال‌اوت
 
+
 # Dark Academia theme
 theme-dark-academia = دارک آکادمیا
 theme-pack-extras-academia = نور شمع، بافت کاغذ و چوب گردو، گوشه‌های حکاکی‌شده، زبانه‌های نشانک‌دار، عنوان‌های کلاسیک و تصاویر. خاموش: فقط رنگ‌ها می‌مانند.
@@ -3531,3 +3532,20 @@ da-scene-study = میز شبانه
 da-scene-astrolabe = اسطرلاب
 da-scene-custom = عکس شما
 da-scene-change = تغییر عکس
+
+# Per-vault settings
+vset-per-vault = هر گنجینه تنظیمات خودش را دارد
+vset-per-vault-hint = تم، ظاهر، ویرایشگر و ابزارها برای هر گنجینه جدا نگه داشته می‌شود. زبان و دسترس‌پذیری همه‌جا یکی است.
+vset-copy-title = استفاده از تنظیمات گنجینه‌ای دیگر
+vset-none = وقتی گنجینه‌ی دیگری را یک بار باز کنید، می‌توانید تنظیماتش را اینجا بیاورید.
+vset-from = از گنجینه
+vset-part-look = تم و ظاهر
+vset-part-look-hint = تم، رنگ‌ها، فونت‌ها، سبک یادداشت و جلوه‌ها
+vset-part-writing = نوشتن و فایل‌ها
+vset-part-writing-hint = ویرایشگر، یادداشت روزانه، قالب‌ها، پوشه‌ها و میان‌برها
+vset-part-features = ابزارها
+vset-part-features-hint = ابزارهای روشن، همراه و سطح تجربه
+vset-copy-hint = بخش‌های انتخاب‌شده جای تنظیمات این گنجینه را می‌گیرند.
+vset-copy = بیاور اینجا
+vset-copied = تنظیمات { $name } حالا اینجا هم فعال است
+

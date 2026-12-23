@@ -6,11 +6,14 @@ import { flushAll } from "./flush";
 import { enterVault, leaveVault, reportError } from "./vault";
 import { applyStartup } from "./daily";
 import { settings, updateSettings } from "./settings";
+import { rememberVaultSettings, switchVaultSettings } from "./vaultSettings";
 import type { Vault } from "./types";
 
 const MAX_RECENT_VAULTS = 12;
 
 async function activate(next: Vault): Promise<Vault> {
+  // Before the vault becomes the open one: swap in its own settings and theme.
+  await switchVaultSettings(next.root);
   updateSettings((c) => {
     c.activeVault = next.root;
     const rest = c.recentVaults.filter((r) => r.path !== next.root);
@@ -57,6 +60,7 @@ export async function restoreVault(): Promise<boolean> {
 export async function closeVault(): Promise<void> {
   await flushAll();
   leaveVault();
+  rememberVaultSettings(settings.activeVault);
   updateSettings((c) => { c.activeVault = null; });
   window.dispatchEvent(new CustomEvent("nosidian:vault-closed"));
 }

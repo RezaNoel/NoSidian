@@ -3497,6 +3497,7 @@ srs-store-in-notes-hint = प्लगइन की तरह SR टिप्प
 srs-sr-same-line = SR टिप्पणी कार्ड की पंक्ति में
 srs-sr-callouts = SR टिप्पणियाँ callout में रखें
 
+
 # Dark Academia theme
 theme-dark-academia = डार्क एकेडेमिया
 theme-pack-extras-academia = मोमबत्ती की रोशनी, कागज़ और अखरोट की लकड़ी की बनावट, नक्काशीदार कोने, बुकमार्क जैसे टैब, क्लासिक शीर्षक और चित्र। बंद: केवल रंग रहते हैं।
@@ -3531,3 +3532,20 @@ da-scene-study = रात का अध्ययन
 da-scene-astrolabe = एस्ट्रोलेब
 da-scene-custom = आपकी फ़ोटो
 da-scene-change = फ़ोटो बदलें
+
+# Per-vault settings
+vset-per-vault = हर वॉल्ट की अपनी सेटिंग्स
+vset-per-vault-hint = थीम, रूप, एडिटर और फ़ीचर सेटिंग्स हर वॉल्ट के लिए अलग रखी जाती हैं। भाषा और सुलभता हर जगह एक जैसी रहती है।
+vset-copy-title = दूसरे वॉल्ट की सेटिंग्स इस्तेमाल करें
+vset-none = दूसरा वॉल्ट एक बार खोलें, फिर उसकी सेटिंग्स यहाँ कॉपी की जा सकती हैं।
+vset-from = यहाँ से कॉपी करें
+vset-part-look = थीम और रूप
+vset-part-look-hint = थीम, रंग, फ़ॉन्ट, नोट शैली और इफ़ेक्ट
+vset-part-writing = लेखन और फ़ाइलें
+vset-part-writing-hint = एडिटर, दैनिक नोट्स, टेम्पलेट, फ़ोल्डर और शॉर्टकट
+vset-part-features = फ़ीचर
+vset-part-features-hint = चालू टूल, साथी और अनुभव स्तर
+vset-copy-hint = चुने गए हिस्से इस वॉल्ट की सेटिंग्स की जगह लेंगे।
+vset-copy = यहाँ कॉपी करें
+vset-copied = { $name } की सेटिंग्स अब यहाँ इस्तेमाल हो रही हैं
+

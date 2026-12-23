@@ -3542,6 +3542,7 @@ srs-store-in-notes-hint = Écrit les commentaires SR et sr-due comme le plugin, 
 srs-sr-same-line = Commentaire SR sur la ligne de la carte
 srs-sr-callouts = Placer les commentaires SR dans un callout
 
+
 # Dark Academia theme
 theme-dark-academia = Dark Academia
 theme-pack-extras-academia = Lueur de bougie, grain de papier et de noyer, coins gravés, onglets marque-pages, titres classiques et images. Désactivé : seules les couleurs restent.
@@ -3576,3 +3577,20 @@ da-scene-study = Étude de nuit
 da-scene-astrolabe = Astrolabe ancien
 da-scene-custom = Votre photo
 da-scene-change = Changer la photo
+
+# Per-vault settings
+vset-per-vault = Chaque coffre a ses propres réglages
+vset-per-vault-hint = Thème, apparence, éditeur et fonctions sont gardés par coffre. La langue et l'accessibilité restent les mêmes partout.
+vset-copy-title = Utiliser les réglages d'un autre coffre
+vset-none = Ouvrez un autre coffre une fois pour pouvoir copier ses réglages ici.
+vset-from = Copier depuis
+vset-part-look = Thème et apparence
+vset-part-look-hint = Thème, couleurs, polices, style de note et effets
+vset-part-writing = Écriture et fichiers
+vset-part-writing-hint = Éditeur, notes quotidiennes, modèles, dossiers et raccourcis
+vset-part-features = Fonctions
+vset-part-features-hint = Outils actifs, compagnon et niveau d'expérience
+vset-copy-hint = Les parties choisies remplacent les réglages de ce coffre.
+vset-copy = Copier ici
+vset-copied = Les réglages de { $name } sont maintenant utilisés ici
+

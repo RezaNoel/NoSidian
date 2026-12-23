@@ -3497,6 +3497,7 @@ srs-store-in-notes-hint = Eklenti gibi SR yorumları ve sr-due yazar, böylece O
 srs-sr-same-line = SR yorumu kartın satırında
 srs-sr-callouts = SR yorumlarını bir callout içine koy
 
+
 # Dark Academia theme
 theme-dark-academia = Karanlık Akademi
 theme-pack-extras-academia = Mum ışığı, kâğıt ve ceviz dokusu, oymalı köşeler, kitap ayracı sekmeler, klasik başlıklar ve resimler. Kapalı: yalnızca renkler kalır.
@@ -3531,3 +3532,20 @@ da-scene-study = Gece çalışması
 da-scene-astrolabe = Usturlap
 da-scene-custom = Fotoğrafınız
 da-scene-change = Fotoğrafı değiştir
+
+# Per-vault settings
+vset-per-vault = Her kasanın kendi ayarları olsun
+vset-per-vault-hint = Tema, görünüm, düzenleyici ve özellik ayarları her kasa için ayrı tutulur. Dil ve erişilebilirlik her yerde aynıdır.
+vset-copy-title = Başka bir kasanın ayarlarını kullan
+vset-none = Başka bir kasayı bir kez açtığınızda ayarlarını buraya kopyalayabilirsiniz.
+vset-from = Şuradan kopyala
+vset-part-look = Tema ve görünüm
+vset-part-look-hint = Tema, renkler, yazı tipleri, not stili ve efektler
+vset-part-writing = Yazma ve dosyalar
+vset-part-writing-hint = Düzenleyici, günlük notlar, şablonlar, klasörler ve kısayollar
+vset-part-features = Özellikler
+vset-part-features-hint = Açık araçlar, arkadaş ve deneyim düzeyi
+vset-copy-hint = Seçilen bölümler bu kasanın ayarlarının yerini alır.
+vset-copy = Buraya kopyala
+vset-copied = { $name } ayarları artık burada da kullanılıyor
+
