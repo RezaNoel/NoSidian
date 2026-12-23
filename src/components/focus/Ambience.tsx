@@ -13,7 +13,7 @@ import { SOUND_CHANNELS } from "../../core/utils/audio";
 import type { AmbientEffectType, SoundChannel } from "../../core/types";
 import { ambient, setChannel, zen } from "../../state/focus";
 import { settings, updateSettings } from "../../state/settings";
-import { RADIO, addFiles, addLink, autoNext, currentEmbed, currentItem, cycleRepeat, isPlaying, moveItem, musicDuration, musicLibrary, musicLoading, musicTime, next, nudgeVolume, playItem, playTrack, previous, removeItem, repeatMode, seekBy, seekTo, setAutoNext, setVolume, stopMusic, togglePlay } from "../../state/music";
+import { RADIO, addFiles, addLink, autoNext, currentEmbed, currentItem, cycleRepeat, isPlaying, moveItem, musicDuration, musicItems, musicLibrary, musicLoading, musicTime, next, nudgeVolume, playItem, playTrack, previous, removeItem, repeatMode, seekBy, seekTo, setAutoNext, setVolume, stopMusic, togglePlay } from "../../state/music";
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 import { askText } from "../../state/ui";
@@ -135,8 +135,8 @@ function Music_(props: { expanded?: boolean }) {
     e.preventDefault();
     openMenu(e, [
       { label: t("focus-start"), icon: <Play />, run: () => playItem(id) },
-      { label: t("music-move-up"), icon: <ArrowUp />, disabled: i === 0, sep: true, run: () => moveItem(i, i - 1) },
-      { label: t("music-move-down"), icon: <ArrowDown />, disabled: i >= musicLibrary.state.items.length - 1, run: () => moveItem(i, i + 1) },
+      { label: t("music-move-up"), icon: <ArrowUp />, disabled: i === 0, sep: true, run: () => moveItem(id, musicItems()[i - 1].id) },
+      { label: t("music-move-down"), icon: <ArrowDown />, disabled: i >= musicItems().length - 1, run: () => moveItem(id, musicItems()[i + 1].id) },
       { label: t("action-rename"), sep: true, run: async () => { const v = await askText(t("action-rename"), name, t("action-rename")); if (v) musicLibrary.update((m) => { const x = m.items.find((it) => it.id === id); if (x) x.name = v.trim(); }); } },
       { label: t("action-delete"), danger: true, run: () => removeItem(id) },
     ]);
@@ -198,16 +198,16 @@ function Music_(props: { expanded?: boolean }) {
         <button class="btn sm" onClick={addFiles}><Upload />{t("music-add-files")}</button>
         <button class="icon-btn sm" title={t("music-add-link")} aria-label={t("music-add-link")} onClick={() => void addLinkPrompt()}><Link2 /></button>
       </div>
-      <Show when={musicLibrary.state.items.length} fallback={<p class="amb-hint">{t("music-mine-empty")}</p>}>
+      <Show when={musicItems().length} fallback={<p class="amb-hint">{t("music-mine-empty")}</p>}>
         <ol class="mus-list">
-          <For each={musicLibrary.state.items}>
+          <For each={musicItems()}>
             {(it, i) => (
               <li classList={{ on: ambient.state.musicItem === it.id, over: over() === i() && drag() !== i() }}
                 draggable="true"
                 onDragStart={(e) => { setDrag(i()); e.dataTransfer?.setData("text/plain", it.id); if (e.dataTransfer) e.dataTransfer.effectAllowed = "move"; }}
                 onDragOver={(e) => { if (drag() === null) return; e.preventDefault(); setOver(i()); }}
                 onDragLeave={() => { if (over() === i()) setOver(null); }}
-                onDrop={(e) => { e.preventDefault(); const d = drag(); setDrag(null); setOver(null); if (d !== null) moveItem(d, i()); }}
+                onDrop={(e) => { e.preventDefault(); const d = drag(); setDrag(null); setOver(null); if (d !== null && musicItems()[d]) moveItem(musicItems()[d].id, it.id); }}
                 onDragEnd={() => { setDrag(null); setOver(null); }}
                 onContextMenu={(e) => itemMenu(e, it.id, it.name, i())}>
                 <span class="mus-grip" aria-hidden="true"><GripVertical /></span>

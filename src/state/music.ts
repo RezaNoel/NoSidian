@@ -1,7 +1,7 @@
 // Music: built-in generated tracks, online radio, the user's own files and
 // playlist links (YouTube, Spotify, SoundCloud, Castbox, Apple Podcasts, Deezer). Files and radio play through
 // one <audio> element; links play in an embedded player (see MusicDock).
-import { createRoot, createSignal } from "solid-js";
+import { createEffect, createRoot, createSignal, on } from "solid-js";
 import { t } from "../i18n";
 import { deleteAudio, loadAudio, saveAudio } from "../core/utils/audioStore";
 import type { AmbientMusicTrack } from "../core/types";
@@ -11,12 +11,25 @@ import { ambientMusic } from "../core/utils/ambientMusic";
 import { toast } from "./ui";
 import { backend } from "../backend";
 import { parseEmbed } from "../lib/mediaEmbeds";
+import { attachmentList, fileKind } from "../lib/attachments";
+import { attachFolder } from "./dropFiles";
+import { vault, refresh } from "./vault";
 import type Hls from "hls.js";
 // hls.js (1.4 MB) is loaded only when a live stream plays.
 type HlsClass = typeof Hls;
 
 export type MusicKind = "file" | "stream" | "youtube" | "spotify" | "soundcloud" | "castbox" | "apple" | "deezer";
-export interface MusicItem { id: string; kind: MusicKind; name: string; /** File: storage key; stream: URL; embeds: embed URL. */ ref: string; source?: string; /** Other addresses for the same stream, tried in turn. */ alts?: string[] }
+export interface MusicItem {
+  id: string; kind: MusicKind; name: string;
+  /** File kept on this device only: storage key; stream: URL; embeds: embed URL. */
+  ref: string; source?: string;
+  /** Other addresses for the same stream, tried in turn. */
+  alts?: string[];
+  /** File in the vault (so it syncs to other devices): its vault path. */
+  path?: string;
+  /** Root of the vault that `path` belongs to. */
+  vault?: string;
+}
 
 export type RepeatMode = "off" | "all" | "one";
 export interface MusicLibrary {
@@ -38,14 +51,35 @@ export function cycleRepeat(): void {
   setRepeat(order[(order.indexOf(repeatMode()) + 1) % order.length]);
 }
 export function setAutoNext(v: boolean): void { musicLibrary.update((l) => { l.autoNext = v; }); }
-/** Move a track in the list (drag and drop or the menu). */
-export function moveItem(from: number, to: number): void {
+/** Move a track before or after another one (drag and drop or the menu). */
+export function moveItem(fromId: string, toId: string): void {
   musicLibrary.update((l) => {
-    if (from === to || from < 0 || to < 0 || from >= l.items.length || to >= l.items.length) return;
+    const from = l.items.findIndex((x) => x.id === fromId);
+    const to = l.items.findIndex((x) => x.id === toId);
+    if (from === to || from < 0 || to < 0) return;
     const [x] = l.items.splice(from, 1);
     l.items.splice(to, 0, x);
   });
 }
+
+// ---------- Songs in the vault ----------
+// Added files are saved in the vault's music folder, so device sync carries
+// them to the phone. Every audio file in a folder named "music" shows in the
+// list, also ones copied there by hand or brought by sync.
+
+/** Folder that added songs are saved in. */
+export const musicFolder = () => `${attachFolder() ? `${attachFolder()}/` : ""}attachments/music`;
+const isVaultSong = (path: string) => fileKind(path) === "audio" && path.split("/").slice(0, -1).some((p) => p.toLowerCase() === "music");
+const songName = (path: string) => path.split("/").pop()!.replace(/\.[^.]+$/, "");
+/** Audio files of the open vault that belong in the list. */
+export const vaultSongs = () => (vault() ? attachmentList().filter(isVaultSong) : []);
+
+/** The list as shown: links, streams, files on this device and the open vault's songs. */
+export const musicItems = (): MusicItem[] => {
+  const root = vault()?.root;
+  const songs = new Set(vaultSongs());
+  return musicLibrary.state.items.filter((x) => !x.path || (x.vault === root && songs.has(x.path)));
+};
 
 // A station can list several addresses; they are tried in turn.
 const station = (id: string, name: string, source: string, urls: string[]): MusicItem => ({ id, kind: "stream", name, source, ref: urls[0], alts: urls.slice(1) });
@@ -69,7 +103,7 @@ const sig = createRoot(() => {
 export const currentEmbed = sig.embed;
 export const musicLoading = sig.loading;
 
-const allItems = () => [...musicLibrary.state.items, ...RADIO];
+const allItems = () => [...musicItems(), ...RADIO];
 export const findItem = (id: string | undefined) => (id ? allItems().find((x) => x.id === id) ?? null : null);
 export const currentItem = () => findItem(ambient.state.musicItem);
 
@@ -173,7 +207,7 @@ async function playAudioItem(item: MusicItem) {
   if (item.kind === "file") {
     prepareFileAudio(el);
     sig.setLoading(true);
-    const blob = await loadAudio(item.ref).catch(() => undefined);
+    const blob = await fileBlob(item).catch(() => undefined);
     if (run !== attempt) return;
     const fail = () => {
       if (run !== attempt) return;
@@ -276,7 +310,7 @@ export function stopMusic(): void {
   window.dispatchEvent(new Event("nosidian:music-stopped"));
 }
 
-const files = () => musicLibrary.state.items.filter((x) => x.kind === "file");
+const files = () => musicItems().filter((x) => x.kind === "file");
 
 /** Next file in the list (wraps round). */
 export async function next(): Promise<void> {
@@ -349,14 +383,21 @@ export function addFiles(): void {
   input.onchange = async () => {
     const files = [...(input.files ?? [])];
     let first: string | null = null;
+    const root = vault()?.root;
     for (const f of files) {
       const key = id();
       try {
-        await saveAudio(key, f);
-        musicLibrary.update((m) => { m.items.push({ id: key, kind: "file", name: f.name, ref: key }); });
+        if (root) {
+          const path = await backend.fileAdd(musicFolder(), f.name, toBase64(await f.arrayBuffer()));
+          musicLibrary.update((m) => { m.items.push({ id: key, kind: "file", name: songName(path), ref: "", path, vault: root }); });
+        } else {
+          await saveAudio(key, f);
+          musicLibrary.update((m) => { m.items.push({ id: key, kind: "file", name: f.name, ref: key }); });
+        }
         first ??= key;
       } catch { toast(t("music-add-failed"), true); }
     }
+    if (root && first) await afterVaultChange();
     if (first) playItem(first);
   };
   input.click();
@@ -400,6 +441,79 @@ export function removeItem(itemId: string): void {
   const item = musicLibrary.state.items.find((x) => x.id === itemId);
   if (!item) return;
   if (ambient.state.musicItem === itemId) stopMusic();
-  if (item.kind === "file") void deleteAudio(item.ref).catch(() => undefined);
+  if (item.path) void backend.trash(item.path).then(afterVaultChange).catch(() => undefined);
+  else if (item.kind === "file") void deleteAudio(item.ref).catch(() => undefined);
   musicLibrary.update((m) => { m.items = m.items.filter((x) => x.id !== itemId); });
 }
+
+function toBase64(buf: ArrayBuffer): string {
+  const bytes = new Uint8Array(buf);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+const MIME: Record<string, string> = { mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", oga: "audio/ogg", m4a: "audio/mp4", flac: "audio/flac" };
+async function fileBlob(item: MusicItem): Promise<Blob | undefined> {
+  if (!item.path) return loadAudio(item.ref);
+  const bytes = await backend.fileRead(item.path);
+  return new Blob([bytes as BlobPart], { type: MIME[item.path.split(".").pop()!.toLowerCase()] ?? "audio/mpeg" });
+}
+
+async function afterVaultChange(): Promise<void> {
+  const { reloadAttachments } = await import("../lib/attachments");
+  await refresh().catch(() => undefined);
+  await reloadAttachments();
+}
+
+let moving = false;
+/**
+ * Files added before songs were kept in the vault live only in this device's
+ * storage, so sync never saw them. Move each one into the open vault's music
+ * folder once, so it reaches the other devices too.
+ */
+async function moveDeviceFilesToVault(root: string): Promise<void> {
+  if (moving) return;
+  const old = musicLibrary.state.items.filter((x) => x.kind === "file" && !x.path && x.ref);
+  if (!old.length) return;
+  moving = true;
+  let moved = 0;
+  try {
+    // Plain copies: the store's items change under us once moved.
+    for (const item of old.map((x) => ({ id: x.id, ref: x.ref, name: x.name }))) {
+      if (vault()?.root !== root) return;
+      const blob = await loadAudio(item.ref).catch(() => undefined);
+      if (!blob) continue;
+      const name = /\.[a-z0-9]{2,4}$/i.test(item.name) ? item.name : `${item.name}.${(blob.type.split("/")[1] || "mp3").replace("mpeg", "mp3")}`;
+      const path = await backend.fileAdd(musicFolder(), name, toBase64(await blob.arrayBuffer())).catch(() => null);
+      if (!path) continue;
+      musicLibrary.update((m) => {
+        const x = m.items.find((i) => i.id === item.id);
+        if (x) { x.path = path; x.vault = root; x.ref = ""; x.name = songName(path); }
+      });
+      void deleteAudio(item.ref).catch(() => undefined);
+      moved++;
+    }
+  } finally {
+    moving = false;
+    if (moved) await afterVaultChange();
+  }
+}
+
+// Keep the list in step with the vault: songs that arrive by sync or are
+// copied into a music folder get a row; files kept only on this device move
+// into the vault once it is open.
+createRoot(() => {
+  createEffect(on([vault, vaultSongs, musicLibrary.ready, () => musicLibrary.state.items.length], ([v, songs, ready]) => {
+    if (!v || !ready) return;
+    const root = v.root;
+    const known = new Set(musicLibrary.state.items.filter((x) => x.vault === root && x.path).map((x) => x.path));
+    const missing = songs.filter((p) => !known.has(p));
+    if (missing.length) {
+      musicLibrary.update((m) => {
+        for (const path of missing) m.items.push({ id: id(), kind: "file", name: songName(path), ref: "", path, vault: root });
+      });
+    }
+    void moveDeviceFilesToVault(root);
+  }));
+});
