@@ -3520,6 +3520,7 @@ da-sounds = 주변 소리
 da-sounds-hint = 이 테마가 켜져 있는 동안 조용한 도서관 소리.
 da-volume = 음량
 da-sound-music = 도서관의 야상곡
+da-my-mix = 내 믹스
 da-presets = 사운드 프리셋
 da-stop = 소리 종료 예약
 da-sound-library = 도서관

@@ -3520,6 +3520,7 @@ da-sounds = 環境音
 da-sounds-hint = このテーマの間、静かな図書館の音を流します。
 da-volume = 音量
 da-sound-music = 図書館の夜想曲
+da-my-mix = マイミックス
 da-presets = サウンドプリセット
 da-stop = 音声の停止タイマー
 da-sound-library = 図書館

@@ -3551,6 +3551,7 @@ da-sounds = أصوات محيطة
 da-sounds-hint = أصوات مكتبة هادئة أثناء تشغيل هذه السمة.
 da-volume = مستوى الصوت
 da-sound-music = ليل المكتبة
+da-my-mix = مزيجي
 da-presets = توليفات صوتية
 da-stop = إيقاف الصوت بعد
 da-sound-library = مكتبة

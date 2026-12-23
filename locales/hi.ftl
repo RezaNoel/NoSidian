@@ -3534,6 +3534,7 @@ da-sounds = परिवेश ध्वनियाँ
 da-sounds-hint = यह थीम चालू रहने तक पुस्तकालय की शांत ध्वनियाँ।
 da-volume = आवाज़
 da-sound-music = पुस्तकालय का रात्रि संगीत
+da-my-mix = मेरा मिश्रण
 da-presets = ध्वनि मिश्रण
 da-stop = इसके बाद ध्वनि बंद करें
 da-sound-library = पुस्तकालय

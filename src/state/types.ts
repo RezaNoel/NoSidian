@@ -80,6 +80,7 @@ export interface AcademiaPrefs {
   editorFont?: boolean;
   /** Ambient sounds, off by default. */
   sounds?: boolean;
+  soundPreset?: "library" | "study" | "astrolabe" | "custom";
   soundList?: AcademiaSound[];
   soundLevels?: Partial<Record<AcademiaSound, number>>;
   stopAt?: number;
@@ -93,9 +94,22 @@ export interface AcademiaPrefs {
 export const ACADEMIA_DEFAULTS: Required<AcademiaPrefs> = {
   mode: "night", ornaments: true, paper: true, texture: 60, candle: true,
   classicFonts: true, editorFont: false, sounds: false, soundList: ["library", "fireplace"], volume: 40,
-  soundLevels: {}, stopAt: 0,
+  soundPreset: "custom", soundLevels: {}, stopAt: 0,
   gold: 70, scene: "study",
 };
+const soundPresets = {
+  library: { library: 85, pages: 45, music: 48 },
+  study: { rain: 88, fireplace: 52, quill: 42 },
+  astrolabe: { music: 75, clock: 32, fireplace: 38 },
+};
+
+/** Presets are read-only overlays. Returning to My mix restores the saved tracks and levels. */
+export function academiaMix(p: Required<AcademiaPrefs>) {
+  const preset = p.soundPreset === "custom" ? null : soundPresets[p.soundPreset];
+  if (!preset) return { soundList: p.soundList, soundLevels: p.soundLevels };
+  return { soundList: Object.keys(preset) as AcademiaSound[], soundLevels: { ...p.soundLevels, ...preset } };
+}
+
 export function academiaPrefs(a: { academia?: AcademiaPrefs }): Required<AcademiaPrefs> {
   const out: Required<AcademiaPrefs> = { ...ACADEMIA_DEFAULTS };
   for (const [k, v] of Object.entries(a.academia ?? {})) if (v !== undefined && v !== null) (out as unknown as Record<string, unknown>)[k] = v;

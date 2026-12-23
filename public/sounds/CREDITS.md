@@ -18,3 +18,5 @@ The ambience recordings come from the [Blanket](https://github.com/rafaelmardoja
 The NoSidian Dark Academia loops in `src/assets/academia/sounds/` were generated with OpenAI Sound,
 leveled and faded for looping. The rain mix also includes the existing
 `rain.ogg` recording by alex36917, edited by Porrumentzio (CC BY 4.0, linked above).
+
+The Dark Academia startup cue (`src/assets/academia/vault-door.mp3`) mixes two original OpenAI Sound effects with pitch, timing and level edits.

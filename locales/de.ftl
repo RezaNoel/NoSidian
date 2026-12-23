@@ -3579,6 +3579,7 @@ da-sounds = Umgebungsgeräusche
 da-sounds-hint = Leise Bibliotheksgeräusche, solange dieses Design aktiv ist.
 da-volume = Lautstärke
 da-sound-music = Nachtmusik der Bibliothek
+da-my-mix = Eigener Mix
 da-presets = Klangprofile
 da-stop = Ton stoppen nach
 da-sound-library = Bibliothek

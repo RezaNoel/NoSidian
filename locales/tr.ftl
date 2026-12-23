@@ -3534,6 +3534,7 @@ da-sounds = Ortam sesleri
 da-sounds-hint = Bu tema açıkken sakin kütüphane sesleri.
 da-volume = Ses düzeyi
 da-sound-music = Kütüphane noktürnü
+da-my-mix = Karışımım
 da-presets = Ses profilleri
 da-stop = Sesi durdurma süresi
 da-sound-library = Kütüphane

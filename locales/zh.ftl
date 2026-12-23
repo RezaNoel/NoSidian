@@ -3520,6 +3520,7 @@ da-sounds = 环境音
 da-sounds-hint = 开启此主题时播放安静的图书馆声音。
 da-volume = 音量
 da-sound-music = 图书馆夜曲
+da-my-mix = 我的混音
 da-presets = 声音预设
 da-stop = 定时关闭声音
 da-sound-library = 图书馆

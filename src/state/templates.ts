@@ -270,7 +270,7 @@ export async function newFromTemplate(template: string, folder?: string, day?: F
   const r = await askQuestions(template, where, fields, askName, props, day?.initialName);
   if (!r) return null;
   const date = day?.date ?? new Date();
-  const extras = await fillExtras(rule.name, src);
+  const extras = await fillExtras(pattern, src);
   const name = (askName ? r.name : fileNameFrom(pattern, { ...extras, folder: where, date, answers: r.answers })).trim() || tPlain("untitled-note");
   const { freeName } = await import("./vault");
   let free = freeName(where || undefined, name.replace(/\.md$/i, ""), ".md");

@@ -3555,6 +3555,7 @@ da-sounds = Звуки окружения
 da-sounds-hint = Тихие звуки библиотеки, пока включена эта тема.
 da-volume = Громкость
 da-sound-music = Библиотечный ноктюрн
+da-my-mix = Мой микс
 da-presets = Звуковые профили
 da-stop = Выключить звук через
 da-sound-library = Библиотека

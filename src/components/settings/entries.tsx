@@ -33,8 +33,8 @@ import { commandById } from "../../state/commands";
 import { profile, updateProfile } from "../../state/workspace";
 import { setOverlay } from "../../state/ui";
 import { tree } from "../../state/vault";
-import { personal } from "../../state/personal";
-import { academiaPrefs, type AcademiaPrefs, type AcademiaScene, type AcademiaSound, type AcademiaMode, THEMES, themeIsNew, type Density, type FocusProfile, type ModuleId, type RadiusScale, type ThemeId } from "../../state/types";
+import { personal, playStartSound } from "../../state/personal";
+import { academiaMix, academiaPrefs, type AcademiaPrefs, type AcademiaScene, type AcademiaSound, type AcademiaMode, THEMES, themeIsNew, type Density, type FocusProfile, type ModuleId, type RadiusScale, type ThemeId } from "../../state/types";
 import { Toggle, changeLanguage, changeTheme } from "../controls";
 import { CssSettings, SnippetSettings, McpSettings, PetSettings, PluginSettings, PrefToggle, ShellSettings, VaultTools } from "./advanced";
 import { Hotkeys } from "./hotkeys";
@@ -351,28 +351,37 @@ function AcademiaScenes() {
 }
 
 const ACADEMIA_SOUNDS: AcademiaSound[] = ["music", "library", "pages", "fireplace", "rain", "clock", "quill"];
-const soundPresets = {
-  library: { library: 85, pages: 45, music: 48 },
-  study: { rain: 88, fireplace: 52, quill: 42 },
-  astrolabe: { music: 75, clock: 32, fireplace: 38 },
-};
-
 function AcademiaSounds() {
   const p = () => academiaPrefs(settings.appearance);
+  const mix = () => academiaMix(p());
   const toggle = (id: AcademiaSound) => {
-    const cur = p().soundList;
-    setAcademia({ soundList: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] });
+    const cur = mix().soundList;
+    const levels = mix().soundLevels;
+    setAcademia({
+      soundPreset: "custom",
+      soundLevels: levels[id] === 0 ? { ...levels, [id]: 75 } : levels,
+      soundList: cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id],
+    });
   };
-  const applyMix = (scene: keyof typeof soundPresets) => {
-    const mix = soundPresets[scene];
-    setAcademia({ soundList: Object.keys(mix) as AcademiaSound[], soundLevels: { ...p().soundLevels, ...mix } });
+  const adjust = (id: AcademiaSound, level: number) => {
+    const { soundList, soundLevels } = mix();
+    setAcademia({
+      soundPreset: "custom",
+      soundList: soundList.includes(id) ? soundList : [...soundList, id],
+      soundLevels: { ...soundLevels, [id]: level },
+    });
   };
   return (
     <div class="da-mixer">
       <div class="da-sounds">
         <strong>{t("da-presets")}</strong>
-        <For each={["library", "study", "astrolabe"] as const}>
-          {(scene) => <button class="chip sm" onClick={() => applyMix(scene)}>{t(`da-scene-${scene}`)}</button>}
+        <For each={["custom", "library", "study", "astrolabe"] as const}>
+          {scene => (
+            <button class="chip sm" classList={{ on: p().soundPreset === scene }}
+              aria-pressed={p().soundPreset === scene} onClick={() => setAcademia({ soundPreset: scene })}>
+              {scene === "custom" ? t("da-my-mix") : t(`da-scene-${scene}`)}
+            </button>
+          )}
         </For>
         <label class="da-volume" title={t("da-volume")}>
           <Volume2 aria-hidden="true" />
@@ -381,7 +390,7 @@ function AcademiaSounds() {
       </div>
       <div class="da-tracks">
         <For each={ACADEMIA_SOUNDS}>{id => {
-          const active = () => p().soundList.includes(id);
+          const active = () => mix().soundList.includes(id);
           const name = () => t(`da-sound-${id}`);
           return (
             <div class="da-track" classList={{ playing: active() }}>
@@ -389,9 +398,9 @@ function AcademiaSounds() {
                 {id === "music" ? <Music2 /> : active() ? <Volume2 /> : <VolumeX />}
                 {name()}
               </button>
-              <input type="range" min={0} max={100} disabled={!active()} aria-label={name()}
-                value={p().soundLevels[id] ?? 75}
-                onInput={ev => setAcademia({ soundLevels: { ...p().soundLevels, [id]: Number(ev.currentTarget.value) } })} />
+              <input type="range" min={0} max={100} aria-label={name()}
+                value={active() ? mix().soundLevels[id] ?? 75 : 0}
+                onInput={ev => adjust(id, Number(ev.currentTarget.value))} />
             </div>
           );
         }}</For>
@@ -458,12 +467,6 @@ function ImportantDates() {
       </ul>
     </div>
   );
-}
-
-function playStartSound() {
-  const a = new Audio("sounds/startup.wav");
-  a.volume = 0.7;
-  void a.play().catch(() => undefined);
 }
 
 // ---------- Entries ----------

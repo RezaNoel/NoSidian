@@ -2,6 +2,8 @@
 // computer): name for greetings, birthday, and important dates that show in
 // the calendar and the countdown widget.
 import { t } from "../i18n";
+import vaultDoor from "../assets/academia/vault-door.mp3?inline";
+import { settings } from "./settings";
 import { appDoc } from "./persist";
 
 export interface ImportantDate { id: string; label: string; /** MM-DD for yearly dates, YYYY-MM-DD for one-off. */ date: string; icon?: string }
@@ -68,17 +70,19 @@ export function greeting(now = new Date()): string {
   return name ? t(`greet-${part}-name` as "greet-morning-name", { name }) : t(`greet-${part}` as "greet-morning");
 }
 
+export function playStartSound() {
+  const audio = new Audio(settings.appearance.theme === "dark-academia" ? vaultDoor : "sounds/startup.wav");
+  audio.volume = 0.7;
+  void audio.play().catch(() => undefined);
+}
+
 let welcomed = false;
 /** Play the start sound and show the greeting once per app launch. */
 export async function welcome(toast: (msg: string) => void, announce?: (msg: string) => void, speak?: () => string | null): Promise<void> {
   if (welcomed) return;
   welcomed = true;
   for (let i = 0; i < 40 && !personal.ready(); i++) await new Promise((r) => setTimeout(r, 50));
-  if (personal.state.startupSound) {
-    const a = new Audio("sounds/startup.wav");
-    a.volume = 0.7;
-    void a.play().catch(() => undefined);
-  }
+  if (personal.state.startupSound) playStartSound();
   if (personal.state.greet) {
     // The companion says hello when it can; otherwise a plain greeting toast.
     const said = speak?.();

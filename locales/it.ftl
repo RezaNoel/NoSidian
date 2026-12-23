@@ -3579,6 +3579,7 @@ da-sounds = Suoni d'ambiente
 da-sounds-hint = Suoni tranquilli di biblioteca mentre questo tema è attivo.
 da-volume = Volume
 da-sound-music = Notturno in biblioteca
+da-my-mix = Il mio mix
 da-presets = Profili sonori
 da-stop = Interrompi audio dopo
 da-sound-library = Biblioteca
