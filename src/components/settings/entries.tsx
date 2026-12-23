@@ -308,7 +308,7 @@ function AcademiaChips() {
       <PackChip icon={Flame} label={t("da-candle")} hint={t("da-candle-hint")} on={p().candle} onChange={(v) => setAcademia({ candle: v })} />
       <PackChip icon={Heading} label={t("da-fonts")} hint={t("da-fonts-hint")} on={p().classicFonts} onChange={(v) => setAcademia({ classicFonts: v })} />
       <PackChip icon={Type} label={t("da-editor-font")} hint={t("da-editor-font-hint")} on={p().editorFont} onChange={(v) => setAcademia({ editorFont: v })} />
-      <PackChip icon={Volume2} label={t("da-sounds")} hint={t("da-sounds-hint")} on={p().sounds} onChange={(v) => setAcademia({ sounds: v })} />
+      <PackChip icon={Volume2} label={t("da-sounds")} hint={t("da-sounds-hint")} on={p().sounds} onChange={(v) => setAcademia({ sounds: v, stopAt: 0 })} />
     </>
   );
 }
@@ -349,23 +349,64 @@ function AcademiaScenes() {
   );
 }
 
-const ACADEMIA_SOUNDS: AcademiaSound[] = ["library", "pages", "fireplace", "rain", "clock", "quill"];
-/** Which library sounds play, and how loud, in one row. */
+const ACADEMIA_SOUNDS: AcademiaSound[] = ["music", "library", "pages", "fireplace", "rain", "clock", "quill"];
+const soundPresets = {
+  library: { library: 85, pages: 45, music: 48 },
+  study: { rain: 88, fireplace: 52, quill: 42 },
+  astrolabe: { music: 75, clock: 32, fireplace: 38 },
+};
+
 function AcademiaSounds() {
   const p = () => academiaPrefs(settings.appearance);
   const toggle = (id: AcademiaSound) => {
     const cur = p().soundList;
     setAcademia({ soundList: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] });
   };
+  const applyMix = (scene: keyof typeof soundPresets) => {
+    const mix = soundPresets[scene];
+    setAcademia({ soundList: Object.keys(mix) as AcademiaSound[], soundLevels: { ...p().soundLevels, ...mix } });
+  };
   return (
-    <div class="da-sounds">
-      <For each={ACADEMIA_SOUNDS}>
-        {(id) => <button class="chip sm" classList={{ on: p().soundList.includes(id) }} aria-pressed={p().soundList.includes(id)} onClick={() => toggle(id)}>{t(`da-sound-${id}`)}</button>}
-      </For>
-      <label class="da-volume" title={t("da-volume")}>
-        <Volume2 aria-hidden="true" />
-        <input type="range" min={0} max={100} step={5} value={p().volume} aria-label={t("da-volume")} onInput={(ev) => setAcademia({ volume: Number(ev.currentTarget.value) })} />
-      </label>
+    <div class="da-mixer">
+      <div class="da-sounds">
+        <strong>{t("da-presets")}</strong>
+        <For each={["library", "study", "astrolabe"] as const}>
+          {(scene) => <button class="chip sm" onClick={() => applyMix(scene)}>{t(`da-scene-${scene}`)}</button>}
+        </For>
+        <label class="da-volume" title={t("da-volume")}>
+          <Volume2 aria-hidden="true" />
+          <input type="range" min={0} max={100} step={5} value={p().volume} aria-label={t("da-volume")} onInput={(ev) => setAcademia({ volume: Number(ev.currentTarget.value) })} />
+        </label>
+      </div>
+      <div class="da-tracks">
+        <For each={ACADEMIA_SOUNDS}>{id => {
+          const active = () => p().soundList.includes(id);
+          const name = () => t(`da-sound-${id}`);
+          return (
+            <div class="da-track" classList={{ playing: active() }}>
+              <button aria-pressed={active()} onClick={() => toggle(id)}>
+                {id === "music" ? <Music2 /> : active() ? <Volume2 /> : <VolumeX />}
+                {name()}
+              </button>
+              <input type="range" min={0} max={100} disabled={!active()} aria-label={name()}
+                value={p().soundLevels[id] ?? 75}
+                onInput={ev => setAcademia({ soundLevels: { ...p().soundLevels, [id]: Number(ev.currentTarget.value) } })} />
+            </div>
+          );
+        }}</For>
+      </div>
+      <div class="da-sounds">
+        <span>{t("da-stop")}</span>
+        <For each={[15, 30, 60]}>{minutes => (
+          <button class="chip sm" onClick={() => setAcademia({ stopAt: Date.now() + minutes * 60000 })}>
+            {t("proj-minutes", { minutes })}
+          </button>
+        )}</For>
+        <Show when={p().stopAt}>
+          <time dir="auto">{new Date(p().stopAt).toLocaleTimeString(settings.language || undefined, { hour: "2-digit", minute: "2-digit" })}</time>
+          <button class="chip sm" onClick={() => setAcademia({ stopAt: 0 })}>{t("sync-off")}</button>
+        </Show>
+      </div>
     </div>
   );
 }

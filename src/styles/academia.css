@@ -353,3 +353,32 @@ html[data-activity="idle"] .da-candle-fig :is(.da-flame, .da-flame-halo) { anima
     .da-seal { width: 36px; height: 36px; }
   }
 }
+
+.da-mixer { display: grid; gap: 12px; min-inline-size: 0; }
+.da-tracks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr)); gap: 6px; }
+.da-track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.da-track.playing { background: var(--accent-soft); border-color: var(--da-rule, var(--accent)); }
+.da-track button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  text-align: start;
+  padding: 8px 0;
+  min-block-size: 42px;
+  color: var(--text-secondary);
+  border: 0;
+  background: transparent;
+}
+.da-track button[aria-pressed="true"] { color: var(--text-primary); }
+.da-track svg { width: 16px; height: 16px; flex: none; }
+.da-track.playing svg { color: var(--da-gold); }
+.da-track input[type="range"] { inline-size: 36%; min-inline-size: 0; accent-color: var(--da-gold); }
+.da-track input:disabled { opacity: .32; }

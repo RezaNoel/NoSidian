@@ -9,7 +9,7 @@ import {
   GalleryVerticalEnd, Hourglass, Landmark, LibraryBig, ListTodo, NotebookPen, PenTool, RefreshCw, Scroll, Search,
   Bookmark, FolderClosed, Telescope, Stamp, ChevronsDownUp,
 } from "lucide-solid";
-import { settings, themeIsNight } from "../state/settings";
+import { settings, themeIsNight, updateSettings } from "../state/settings";
 import { academiaPrefs } from "../state/types";
 import { windowShown } from "../state/activity";
 import { academiaAudio } from "../core/utils/academiaAudio";
@@ -159,8 +159,21 @@ function FocusGlow() {
 function Sounds() {
   createEffect(() => {
     const p = prefs();
-    const on = isAcademia() && p.sounds;
-    academiaAudio.set(on ? p.soundList : [], p.volume / 100);
+    const on = isAcademia() && p.sounds && (!p.stopAt || p.stopAt > Date.now());
+    academiaAudio.set(on ? p.soundList : [], p.volume / 100, p.soundLevels);
+  });
+  createEffect(() => {
+    const deadline = settings.appearance.academia?.stopAt;
+    if (!deadline) return;
+    const finish = () => updateSettings(c => {
+      const options = c.appearance.academia;
+      if (options?.stopAt === deadline) {
+        options.sounds = false;
+        options.stopAt = 0;
+      }
+    });
+    const timer = window.setTimeout(finish, Math.max(0, deadline - Date.now()));
+    onCleanup(() => clearTimeout(timer));
   });
   onCleanup(() => academiaAudio.set([], 0));
   return null;

@@ -60,7 +60,7 @@ export interface Appearance {
 }
 
 export type AcademiaMode = "day" | "night" | "system";
-export type AcademiaSound = "library" | "pages" | "fireplace" | "rain" | "clock" | "quill";
+export type AcademiaSound = "library" | "pages" | "fireplace" | "rain" | "clock" | "quill" | "music";
 /** "custom" is your own picture, kept on this device (core/utils/themeImageStore.ts). */
 export type AcademiaScene = "" | "study" | "astrolabe" | "library" | "custom";
 /** Dark Academia options. Every field is optional; `academiaPrefs()` fills the defaults. */
@@ -81,6 +81,8 @@ export interface AcademiaPrefs {
   /** Ambient sounds, off by default. */
   sounds?: boolean;
   soundList?: AcademiaSound[];
+  soundLevels?: Partial<Record<AcademiaSound, number>>;
+  stopAt?: number;
   /** Sound volume, 0 to 100. */
   volume?: number;
   /** How strong the gold is, 0 (muted bronze) to 100 (bright gold) (no control yet). */
@@ -91,6 +93,7 @@ export interface AcademiaPrefs {
 export const ACADEMIA_DEFAULTS: Required<AcademiaPrefs> = {
   mode: "night", ornaments: true, paper: true, texture: 60, candle: true,
   classicFonts: true, editorFont: false, sounds: false, soundList: ["library", "fireplace"], volume: 40,
+  soundLevels: {}, stopAt: 0,
   gold: 70, scene: "study",
 };
 export function academiaPrefs(a: { academia?: AcademiaPrefs }): Required<AcademiaPrefs> {

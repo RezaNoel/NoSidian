@@ -3426,6 +3426,9 @@ export interface MessageArgs {
   "da-sounds": undefined;
   "da-sounds-hint": undefined;
   "da-volume": undefined;
+  "da-sound-music": undefined;
+  "da-presets": undefined;
+  "da-stop": undefined;
   "da-sound-library": undefined;
   "da-sound-pages": undefined;
   "da-sound-fireplace": undefined;
@@ -6867,6 +6870,9 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "da-sounds",
   "da-sounds-hint",
   "da-volume",
+  "da-sound-music",
+  "da-presets",
+  "da-stop",
   "da-sound-library",
   "da-sound-pages",
   "da-sound-fireplace",

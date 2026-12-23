@@ -896,20 +896,22 @@ export default function Flashcards() {
         }}
         onDragEnd={() => { setDrag(null); setDropAt(null); }}
         onContextMenu={(e) => { e.preventDefault(); more(e); }}>
-        <button class="deck-caret" tabIndex={-1} aria-hidden={!tree} disabled={!tree} onClick={toggle}>
+        <button class="deck-caret" tabIndex={-1} aria-label={row?.name} aria-expanded={tree ? open() : undefined} aria-hidden={!tree} disabled={!tree} onClick={toggle}>
           <Show when={tree}>{open() ? <ChevronDown /> : <ChevronRight class="flip-rtl" />}</Show>
         </button>
         <button class="deck-name" onClick={() => (tree ? toggle() : c().total > c().suspended && study(d))} title={row?.key ?? t("srs-all-cards")}>
           {!row ? <Library aria-hidden="true" /> : p.pinned ? <Pin aria-hidden="true" /> : row.tag ? <Hash aria-hidden="true" /> : row.hasChildren ? (open() ? <FolderOpen aria-hidden="true" /> : <Folder aria-hidden="true" />) : <Layers aria-hidden="true" />}
           <span dir="auto">{row ? (row.key === "Root" ? t("srs-root-deck") : row.name.replace(/\.md$/i, "")) : t("srs-all-cards")}</span>
-          <MetaBadges lang={lang()} level={level()} />
         </button>
-        <span class="deck-counts">
-          <span class="dc due" title={t("srs-filter-due")}><Clock aria-hidden="true" />{num(c().due)}</span>
-          <span class="dc fresh" title={t("srs-filter-new")}><Sparkles aria-hidden="true" />{num(c().fresh)}</span>
-          <span class="dc total" title={t("srs-total")}><Layers aria-hidden="true" />{num(c().total)}</span>
-        </span>
-        <button class="btn sm primary" disabled={c().total <= c().suspended} onClick={() => study(d)}><Play /><span class="deck-study-label">{t("srs-study")}</span></button>
+        <div class="deck-details">
+          <MetaBadges lang={lang()} level={level()} />
+          <span class="deck-counts">
+            <span class="dc due" title={t("srs-filter-due")}><Clock aria-hidden="true" />{num(c().due)}</span>
+            <span class="dc fresh" title={t("srs-filter-new")}><Sparkles aria-hidden="true" />{num(c().fresh)}</span>
+            <span class="dc total" title={t("srs-total")}><Layers aria-hidden="true" />{num(c().total)}</span>
+          </span>
+        </div>
+        <button class="btn sm primary deck-study" aria-label={t("srs-study")} disabled={c().total <= c().suspended} onClick={() => study(d)}><Play /><span class="deck-study-label">{t("srs-study")}</span></button>
         <button class="icon-btn sm" title={t("more-actions")} aria-label={t("more-actions")} onClick={more}><Ellipsis /></button>
       </div>
     );
