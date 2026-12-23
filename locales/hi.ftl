@@ -264,7 +264,7 @@ cmd-focus-files = फ़ाइल एक्सप्लोरर पर जा�
 calendar-today = आज
 calendar-prev = पिछला महीना
 calendar-next = अगला महीना
-calendar-has-note = इसमें दैनिक नोट है
+calendar-has-note = इस दिन के नोट हैं
 daily-folder = दैनिक नोट्स फ़ोल्डर
 daily-format = फ़ाइल नाम का प्रारूप
 daily-template = टेम्पलेट नोट
@@ -971,7 +971,7 @@ banner-edit = संपादित करें
 vault-switch-open = खोलें
 cal-show = कैलेंडर में दिखाएँ
 cal-google = Google कैलेंडर
-cal-src-daily = दैनिक नोट वाले दिन
+cal-src-daily = नोट वाले दिन (दैनिक या तारीख वाले)
 cal-src-tasks = देय कार्य
 cal-src-deadlines = प्रोजेक्ट की समय-सीमाएँ
 cal-src-flashcards = ज़्यादा दोहराव वाले दिन
@@ -3512,6 +3512,7 @@ srs-sr-callouts = SR टिप्पणियाँ callout में रखे�
 
 
 
+
 # Dark Academia theme
 theme-dark-academia = डार्क एकेडेमिया
 theme-pack-extras-academia = मोमबत्ती की रोशनी, कागज़ और अखरोट की लकड़ी की बनावट, नक्काशीदार कोने, बुकमार्क जैसे टैब, क्लासिक शीर्षक और चित्र। बंद: केवल रंग रहते हैं।
@@ -3585,4 +3586,25 @@ whats-new-auto = हर अपडेट के बाद नया क्या 
 update-kicker = नया संस्करण
 update-keeps-data = आपके नोट्स और सेटिंग्स वैसे ही रहेंगे।
 update-installing-short = इंस्टॉल हो रहा है…
+
+
+cal-new-for-day = इस दिन के लिए नया नोट
+cal-tpl-other = दूसरा टेम्पलेट…
+cal-tpl-any = किसी टेम्पलेट से…
+cal-tpl-setup = कैलेंडर टेम्पलेट चुनें…
+cal-notes-day = इस दिन के नोट
+cal-notes-made = इस दिन बने ({ $count })
+cal-notes-all = सभी दिखाएँ ({ $count })
+cal-notes-less = कम दिखाएँ
+cal-made-notes = हर दिन बने नोट दिखाएँ
+cal-made-notes-hint = दिन के अपने नोट के नीचे, कैलेंडर वे नोट भी दिखाता है जिनकी फ़ाइल उस दिन बनी।
+cal-tpl-title = दिन के टेम्पलेट
+cal-tpl-hint = ऐसे टेम्पलेट जिन्हें कैलेंडर के किसी भी दिन से इस्तेमाल कर सकते हैं, हर एक अपने फ़ोल्डर के साथ। टेम्पलेट की तारीखें वही दिन बनती हैं, और बिना तारीख वाले नोट को उस दिन की created प्रॉपर्टी मिलती है।
+cal-tpl-template = टेम्पलेट
+cal-tpl-folder = फ़ोल्डर
+cal-tpl-folder-own = टेम्पलेट का अपना फ़ोल्डर
+cal-tpl-name = फ़ाइल नाम
+cal-tpl-name-placeholder = पूछें (टेम्पलेट नाम और तारीख)
+cal-tpl-missing = नहीं मिला
+cal-tpl-add = टेम्पलेट जोड़ें
 

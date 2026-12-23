@@ -678,7 +678,7 @@ export const ENTRIES: Entry[] = [
   e("features", Blocks, [...(Object.values(MODULE_LABEL) as MessageKey[]), ...FEATURES.map((f) => `module-desc-${f.id}` as MessageKey), "feature-search"], () => <FeatureList />, { tags: "modules features enable disable turn on off tools search filter sort group", wide: true }),
 
   // Calendar
-  e("calendar", CalendarDays, ["cal-mode", "cal-show", "cal-google"], () => <CalendarSettings />, { tags: "calendar jalali persian shamsi solar hijri gregorian both شمسی میلادی تقویم google events tasks markers sync", wide: true }),
+  e("calendar", CalendarDays, ["cal-mode", "cal-show", "cal-made-notes", "cal-tpl-title", "cal-google"], () => <CalendarSettings />, { tags: "calendar jalali persian shamsi solar hijri gregorian both شمسی میلادی تقویم google events tasks markers sync templates day notes قالب یادداشت", wide: true }),
   e("sync", undefined, ["sync-provider", "sync-drive", "sync-webdav"], () => <SyncSettings />, { tags: "sync google drive webdav nextcloud cloud backup devices phone computer همگام سازی", wide: true }),
 
   // Companion

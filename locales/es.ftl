@@ -264,7 +264,7 @@ cmd-focus-files = Ir al explorador de archivos
 calendar-today = Hoy
 calendar-prev = Mes anterior
 calendar-next = Mes siguiente
-calendar-has-note = tiene una nota diaria
+calendar-has-note = tiene notas del día
 daily-folder = Carpeta de notas diarias
 daily-format = Formato del nombre de archivo
 daily-template = Nota de plantilla
@@ -971,7 +971,7 @@ banner-edit = Editar
 vault-switch-open = Abrir
 cal-show = Mostrar en el calendario
 cal-google = Google Calendar
-cal-src-daily = Días con nota diaria
+cal-src-daily = Días con notas (diarias o con fecha)
 cal-src-tasks = Tareas pendientes
 cal-src-deadlines = Plazos de proyectos
 cal-src-flashcards = Días con muchos repasos
@@ -3557,6 +3557,7 @@ srs-sr-callouts = Poner los comentarios SR en un callout
 
 
 
+
 # Dark Academia theme
 theme-dark-academia = Dark Academia
 theme-pack-extras-academia = Luz de vela, textura de papel y nogal, esquinas grabadas, pestañas de marcapáginas, títulos clásicos e imágenes. Desactivado: solo quedan los colores.
@@ -3630,4 +3631,25 @@ whats-new-auto = Mostrar novedades después de cada actualización
 update-kicker = Nueva versión
 update-keeps-data = Tus notas y ajustes se mantienen.
 update-installing-short = Instalando…
+
+
+cal-new-for-day = Nueva nota para este día
+cal-tpl-other = Otra plantilla…
+cal-tpl-any = Desde una plantilla…
+cal-tpl-setup = Elegir plantillas del calendario…
+cal-notes-day = Notas de este día
+cal-notes-made = Creadas este día ({ $count })
+cal-notes-all = Mostrar las { $count }
+cal-notes-less = Mostrar menos
+cal-made-notes = Mostrar notas creadas cada día
+cal-made-notes-hint = Debajo de las notas del día, el calendario muestra otras notas cuyo archivo se creó ese día.
+cal-tpl-title = Plantillas para un día
+cal-tpl-hint = Plantillas que puedes usar desde cualquier día del calendario, cada una con su carpeta. Las fechas de la plantilla pasan a ser ese día, y una nota sin fecha recibe la propiedad created con el día.
+cal-tpl-template = Plantilla
+cal-tpl-folder = Carpeta
+cal-tpl-folder-own = Carpeta de la plantilla
+cal-tpl-name = Nombre de archivo
+cal-tpl-name-placeholder = Preguntar (nombre de plantilla y fecha)
+cal-tpl-missing = no existe
+cal-tpl-add = Añadir plantilla
 

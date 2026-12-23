@@ -264,7 +264,7 @@ cmd-focus-files = Zum Datei-Explorer springen
 calendar-today = Heute
 calendar-prev = Vorheriger Monat
 calendar-next = Nächster Monat
-calendar-has-note = hat eine Tagesnotiz
+calendar-has-note = hat Notizen für den Tag
 daily-folder = Ordner für Tagesnotizen
 daily-format = Dateinamensformat
 daily-template = Vorlagennotiz
@@ -971,7 +971,7 @@ banner-edit = Bearbeiten
 vault-switch-open = Öffnen
 cal-show = Im Kalender zeigen
 cal-google = Google Kalender
-cal-src-daily = Tage mit Tagesnotiz
+cal-src-daily = Tage mit Notizen (Tagesnotiz oder datiert)
 cal-src-tasks = Fällige Aufgaben
 cal-src-deadlines = Projektfristen
 cal-src-flashcards = Tage mit vielen Wiederholungen
@@ -3557,6 +3557,7 @@ srs-sr-callouts = SR-Kommentare in einen Callout setzen
 
 
 
+
 # Dark Academia theme
 theme-dark-academia = Dark Academia
 theme-pack-extras-academia = Kerzenlicht, Papier- und Nussholzmaserung, gravierte Ecken, Lesezeichen-Tabs, klassische Überschriften und Bilder. Aus: nur die Farben bleiben.
@@ -3630,4 +3631,25 @@ whats-new-auto = Neuigkeiten nach jedem Update anzeigen
 update-kicker = Neue Version
 update-keeps-data = Deine Notizen und Einstellungen bleiben erhalten.
 update-installing-short = Wird installiert…
+
+
+cal-new-for-day = Neue Notiz für diesen Tag
+cal-tpl-other = Andere Vorlage…
+cal-tpl-any = Aus einer Vorlage…
+cal-tpl-setup = Kalendervorlagen wählen…
+cal-notes-day = Notizen dieses Tages
+cal-notes-made = An diesem Tag erstellt ({ $count })
+cal-notes-all = Alle { $count } zeigen
+cal-notes-less = Weniger zeigen
+cal-made-notes = Notizen zeigen, die an einem Tag erstellt wurden
+cal-made-notes-hint = Unter den Notizen des Tages zeigt der Kalender weitere Notizen, deren Dateien an diesem Tag erstellt wurden.
+cal-tpl-title = Vorlagen für einen Tag
+cal-tpl-hint = Vorlagen, die du an jedem Kalendertag nutzen kannst, jede mit eigenem Ordner. Datumsangaben der Vorlage werden zu diesem Tag, und eine Notiz ohne Datum aus der Vorlage bekommt die Eigenschaft created mit dem Tag.
+cal-tpl-template = Vorlage
+cal-tpl-folder = Ordner
+cal-tpl-folder-own = Ordner der Vorlage
+cal-tpl-name = Dateiname
+cal-tpl-name-placeholder = Fragen (Vorlagenname und Datum)
+cal-tpl-missing = fehlt
+cal-tpl-add = Vorlage hinzufügen
 

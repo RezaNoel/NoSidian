@@ -268,7 +268,7 @@ cmd-focus-files = الانتقال إلى مستكشف الملفات
 calendar-today = اليوم
 calendar-prev = الشهر السابق
 calendar-next = الشهر التالي
-calendar-has-note = توجد ملاحظة يومية
+calendar-has-note = لديه ملاحظات لهذا اليوم
 daily-folder = مجلد الملاحظات اليومية
 daily-format = صيغة اسم الملف
 daily-template = ملاحظة القالب
@@ -975,7 +975,7 @@ banner-edit = تعديل
 vault-switch-open = فتح
 cal-show = الإظهار في التقويم
 cal-google = تقويم Google
-cal-src-daily = أيام بها ملاحظة يومية
+cal-src-daily = أيام فيها ملاحظات (يومية أو مؤرخة)
 cal-src-tasks = مهام مستحقة
 cal-src-deadlines = مواعيد المشاريع النهائية
 cal-src-flashcards = أيام المراجعة الكثيفة
@@ -3529,6 +3529,7 @@ srs-sr-callouts = وضع تعليقات SR داخل callout
 
 
 
+
 # Dark Academia theme
 theme-dark-academia = الأكاديمية المظلمة
 theme-pack-extras-academia = ضوء الشموع، ملمس الورق وخشب الجوز، زوايا محفورة، ألسنة كالعلامات، عناوين كلاسيكية وصور. عند الإيقاف: تبقى الألوان فقط.
@@ -3602,4 +3603,25 @@ whats-new-auto = اعرض ما الجديد بعد كل تحديث
 update-kicker = إصدار جديد
 update-keeps-data = تبقى ملاحظاتك وإعداداتك كما هي.
 update-installing-short = جارٍ التثبيت…
+
+
+cal-new-for-day = ملاحظة جديدة لهذا اليوم
+cal-tpl-other = قالب آخر…
+cal-tpl-any = من قالب…
+cal-tpl-setup = اختيار قوالب التقويم…
+cal-notes-day = ملاحظات هذا اليوم
+cal-notes-made = أُنشئت في هذا اليوم ({ $count })
+cal-notes-all = عرض الكل ({ $count })
+cal-notes-less = عرض أقل
+cal-made-notes = عرض الملاحظات المنشأة في كل يوم
+cal-made-notes-hint = تحت ملاحظات اليوم، يعرض التقويم ملاحظات أخرى أُنشئت ملفاتها في ذلك اليوم.
+cal-tpl-title = قوالب اليوم
+cal-tpl-hint = قوالب يمكنك استخدامها من أي يوم في التقويم، لكل منها مجلده. تصبح تواريخ القالب ذلك اليوم، وتحصل الملاحظة التي بلا تاريخ على خاصية created بذلك اليوم.
+cal-tpl-template = القالب
+cal-tpl-folder = المجلد
+cal-tpl-folder-own = مجلد القالب نفسه
+cal-tpl-name = اسم الملف
+cal-tpl-name-placeholder = اسأل (اسم القالب والتاريخ)
+cal-tpl-missing = غير موجود
+cal-tpl-add = إضافة قالب
 

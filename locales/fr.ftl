@@ -264,7 +264,7 @@ cmd-focus-files = Aller à l’explorateur de fichiers
 calendar-today = Aujourd’hui
 calendar-prev = Mois précédent
 calendar-next = Mois suivant
-calendar-has-note = a une note quotidienne
+calendar-has-note = a des notes pour ce jour
 daily-folder = Dossier des notes quotidiennes
 daily-format = Format du nom de fichier
 daily-template = Note modèle
@@ -971,7 +971,7 @@ banner-edit = Modifier
 vault-switch-open = Ouvrir
 cal-show = Afficher dans le calendrier
 cal-google = Google Agenda
-cal-src-daily = Jours avec une note du jour
+cal-src-daily = Jours avec des notes (quotidiennes ou datées)
 cal-src-tasks = Tâches à échéance
 cal-src-deadlines = Échéances de projet
 cal-src-flashcards = Jours de révision chargés
@@ -3557,6 +3557,7 @@ srs-sr-callouts = Placer les commentaires SR dans un callout
 
 
 
+
 # Dark Academia theme
 theme-dark-academia = Dark Academia
 theme-pack-extras-academia = Lueur de bougie, grain de papier et de noyer, coins gravés, onglets marque-pages, titres classiques et images. Désactivé : seules les couleurs restent.
@@ -3630,4 +3631,25 @@ whats-new-auto = Afficher les nouveautés après chaque mise à jour
 update-kicker = Nouvelle version
 update-keeps-data = Vos notes et réglages restent intacts.
 update-installing-short = Installation…
+
+
+cal-new-for-day = Nouvelle note pour ce jour
+cal-tpl-other = Autre modèle…
+cal-tpl-any = À partir d'un modèle…
+cal-tpl-setup = Choisir les modèles du calendrier…
+cal-notes-day = Notes de ce jour
+cal-notes-made = Créées ce jour ({ $count })
+cal-notes-all = Tout afficher ({ $count })
+cal-notes-less = Afficher moins
+cal-made-notes = Lister les notes créées chaque jour
+cal-made-notes-hint = Sous les notes du jour, le calendrier liste les autres notes dont le fichier a été créé ce jour-là.
+cal-tpl-title = Modèles pour un jour
+cal-tpl-hint = Modèles utilisables depuis n'importe quel jour du calendrier, chacun avec son dossier. Les dates du modèle deviennent ce jour, et une note sans date reçoit une propriété created avec le jour.
+cal-tpl-template = Modèle
+cal-tpl-folder = Dossier
+cal-tpl-folder-own = Dossier du modèle
+cal-tpl-name = Nom du fichier
+cal-tpl-name-placeholder = Demander (nom du modèle et date)
+cal-tpl-missing = introuvable
+cal-tpl-add = Ajouter un modèle
 

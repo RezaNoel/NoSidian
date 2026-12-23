@@ -260,7 +260,7 @@ cmd-focus-files = 转到文件浏览器
 calendar-today = 今天
 calendar-prev = 上个月
 calendar-next = 下个月
-calendar-has-note = 有日记
+calendar-has-note = 有当天的笔记
 daily-folder = 日记文件夹
 daily-format = 文件名格式
 daily-template = 模板笔记
@@ -967,7 +967,7 @@ banner-edit = 编辑
 vault-switch-open = 打开
 cal-show = 在日历中显示
 cal-google = Google 日历
-cal-src-daily = 有每日笔记的日子
+cal-src-daily = 有笔记的日子 (每日或带日期)
 cal-src-tasks = 到期任务
 cal-src-deadlines = 项目截止日期
 cal-src-flashcards = 复习较多的日子
@@ -3498,6 +3498,7 @@ srs-sr-callouts = 把 SR 注释放进 callout
 
 
 
+
 # Dark Academia theme
 theme-dark-academia = 暗黑学院
 theme-pack-extras-academia = 烛光、纸张与胡桃木纹理、雕花角饰、书签式标签页、古典标题和背景画。关闭后只保留配色。
@@ -3571,4 +3572,25 @@ whats-new-auto = 每次更新后显示新功能
 update-kicker = 新版本
 update-keeps-data = 你的笔记和设置保持不变。
 update-installing-short = 正在安装…
+
+
+cal-new-for-day = 为这一天新建笔记
+cal-tpl-other = 其他模板…
+cal-tpl-any = 从模板…
+cal-tpl-setup = 选择日历模板…
+cal-notes-day = 这一天的笔记
+cal-notes-made = 这一天创建 ({ $count })
+cal-notes-all = 全部显示 ({ $count })
+cal-notes-less = 收起
+cal-made-notes = 列出每天创建的笔记
+cal-made-notes-hint = 在当天笔记下方，日历还会列出文件在那天创建的其他笔记。
+cal-tpl-title = 日期模板
+cal-tpl-hint = 可在日历任意一天使用的模板，各自有保存文件夹。模板中的日期会变成那一天，没有日期的笔记会加上那天的 created 属性。
+cal-tpl-template = 模板
+cal-tpl-folder = 文件夹
+cal-tpl-folder-own = 模板自己的文件夹
+cal-tpl-name = 文件名
+cal-tpl-name-placeholder = 询问 (模板名和日期)
+cal-tpl-missing = 不存在
+cal-tpl-add = 添加模板
 

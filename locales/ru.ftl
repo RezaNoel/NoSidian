@@ -266,7 +266,7 @@ cmd-focus-files = Перейти к проводнику файлов
 calendar-today = Сегодня
 calendar-prev = Предыдущий месяц
 calendar-next = Следующий месяц
-calendar-has-note = есть ежедневная заметка
+calendar-has-note = есть заметки на этот день
 daily-folder = Папка ежедневных заметок
 daily-format = Формат имени файла
 daily-template = Заметка-шаблон
@@ -973,7 +973,7 @@ banner-edit = Изменить
 vault-switch-open = Открыть
 cal-show = Показывать в календаре
 cal-google = Google Календарь
-cal-src-daily = Дни с ежедневной заметкой
+cal-src-daily = Дни с заметками (ежедневными или с датой)
 cal-src-tasks = Задачи со сроком
 cal-src-deadlines = Сроки проектов
 cal-src-flashcards = Дни с большим числом повторений
@@ -3533,6 +3533,7 @@ srs-sr-callouts = Помещать комментарии SR в выноску
 
 
 
+
 # Dark Academia theme
 theme-dark-academia = Тёмная академия
 theme-pack-extras-academia = Свет свечи, фактура бумаги и ореха, гравированные уголки, вкладки-закладки, классические заголовки и картины. Выкл.: остаются только цвета.
@@ -3606,4 +3607,25 @@ whats-new-auto = Показывать новое после каждого об�
 update-kicker = Новая версия
 update-keeps-data = Ваши заметки и настройки сохранятся.
 update-installing-short = Установка…
+
+
+cal-new-for-day = Новая заметка на этот день
+cal-tpl-other = Другой шаблон…
+cal-tpl-any = Из шаблона…
+cal-tpl-setup = Выбрать шаблоны календаря…
+cal-notes-day = Заметки этого дня
+cal-notes-made = Созданы в этот день ({ $count })
+cal-notes-all = Показать все ({ $count })
+cal-notes-less = Показать меньше
+cal-made-notes = Показывать заметки, созданные в каждый день
+cal-made-notes-hint = Под заметками дня календарь показывает другие заметки, файлы которых созданы в этот день.
+cal-tpl-title = Шаблоны для дня
+cal-tpl-hint = Шаблоны, которые можно использовать из любого дня календаря, каждый со своей папкой. Даты в шаблоне становятся этим днём, а заметка без даты получает свойство created с этим днём.
+cal-tpl-template = Шаблон
+cal-tpl-folder = Папка
+cal-tpl-folder-own = Папка шаблона
+cal-tpl-name = Имя файла
+cal-tpl-name-placeholder = Спросить (имя шаблона и дата)
+cal-tpl-missing = не найден
+cal-tpl-add = Добавить шаблон
 

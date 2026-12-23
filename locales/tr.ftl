@@ -264,7 +264,7 @@ cmd-focus-files = Dosya gezginine git
 calendar-today = Bugün
 calendar-prev = Önceki ay
 calendar-next = Sonraki ay
-calendar-has-note = günlük notu var
+calendar-has-note = bu gün için notları var
 daily-folder = Günlük notlar klasörü
 daily-format = Dosya adı biçimi
 daily-template = Şablon not
@@ -971,7 +971,7 @@ banner-edit = Düzenle
 vault-switch-open = Aç
 cal-show = Takvimde göster
 cal-google = Google Takvim
-cal-src-daily = Günlük notu olan günler
+cal-src-daily = Notu olan günler (günlük veya tarihli)
 cal-src-tasks = Tarihi gelen görevler
 cal-src-deadlines = Proje son tarihleri
 cal-src-flashcards = Yoğun tekrar günleri
@@ -3512,6 +3512,7 @@ srs-sr-callouts = SR yorumlarını bir callout içine koy
 
 
 
+
 # Dark Academia theme
 theme-dark-academia = Karanlık Akademi
 theme-pack-extras-academia = Mum ışığı, kâğıt ve ceviz dokusu, oymalı köşeler, kitap ayracı sekmeler, klasik başlıklar ve resimler. Kapalı: yalnızca renkler kalır.
@@ -3585,4 +3586,25 @@ whats-new-auto = Her güncellemeden sonra yenilikleri göster
 update-kicker = Yeni sürüm
 update-keeps-data = Notların ve ayarların olduğu gibi kalır.
 update-installing-short = Yükleniyor…
+
+
+cal-new-for-day = Bu gün için yeni not
+cal-tpl-other = Başka şablon…
+cal-tpl-any = Bir şablondan…
+cal-tpl-setup = Takvim şablonlarını seç…
+cal-notes-day = Bu günün notları
+cal-notes-made = Bu gün oluşturulan ({ $count })
+cal-notes-all = Tümünü göster ({ $count })
+cal-notes-less = Daha az göster
+cal-made-notes = Her gün oluşturulan notları listele
+cal-made-notes-hint = Günün kendi notlarının altında, dosyası o gün oluşturulan diğer notlar da listelenir.
+cal-tpl-title = Gün şablonları
+cal-tpl-hint = Takvimdeki herhangi bir günden kullanabileceğin şablonlar, her biri kendi klasörüyle. Şablondaki tarihler o gün olur ve tarihi olmayan nota o günle created özelliği eklenir.
+cal-tpl-template = Şablon
+cal-tpl-folder = Klasör
+cal-tpl-folder-own = Şablonun kendi klasörü
+cal-tpl-name = Dosya adı
+cal-tpl-name-placeholder = Sor (şablon adı ve tarih)
+cal-tpl-missing = bulunamadı
+cal-tpl-add = Şablon ekle
 

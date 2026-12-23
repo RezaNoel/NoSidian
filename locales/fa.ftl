@@ -264,7 +264,7 @@ cmd-focus-files = رفتن به فهرست فایل‌ها
 calendar-today = امروز
 calendar-prev = ماه قبل
 calendar-next = ماه بعد
-calendar-has-note = یادداشت روزانه دارد
+calendar-has-note = یادداشت‌های این روز را دارد
 daily-folder = پوشهٔ یادداشت‌های روزانه
 daily-format = قالب نام فایل
 daily-template = یادداشت قالب
@@ -971,7 +971,7 @@ banner-edit = ویرایش
 vault-switch-open = باز کردن
 cal-show = نمایش در تقویم
 cal-google = تقویم گوگل
-cal-src-daily = روزهایی که یادداشت روزانه دارند
+cal-src-daily = روزهایی که یادداشت دارند (روزانه یا تاریخ‌دار)
 cal-src-tasks = کارهای سررسید
 cal-src-deadlines = مهلت پروژه‌ها
 cal-src-flashcards = روزهای پرمرور
@@ -3512,6 +3512,7 @@ srs-sr-callouts = کامنت‌های SR داخل کال‌اوت
 
 
 
+
 # Dark Academia theme
 theme-dark-academia = دارک آکادمیا
 theme-pack-extras-academia = نور شمع، بافت کاغذ و چوب گردو، گوشه‌های حکاکی‌شده، زبانه‌های نشانک‌دار، عنوان‌های کلاسیک و تصاویر. خاموش: فقط رنگ‌ها می‌مانند.
@@ -3585,4 +3586,25 @@ whats-new-auto = بعد از هر به‌روزرسانی تازه‌ها را �
 update-kicker = نسخهٔ جدید
 update-keeps-data = یادداشت‌ها و تنظیمات شما همان‌طور می‌مانند.
 update-installing-short = در حال نصب…
+
+
+cal-new-for-day = یادداشت تازه برای این روز
+cal-tpl-other = قالب دیگر…
+cal-tpl-any = از روی قالب…
+cal-tpl-setup = انتخاب قالب‌های تقویم…
+cal-notes-day = یادداشت‌های این روز
+cal-notes-made = ساخته‌شده در این روز ({ $count })
+cal-notes-all = نمایش همه ({ $count })
+cal-notes-less = نمایش کمتر
+cal-made-notes = نمایش یادداشت‌های ساخته‌شده در هر روز
+cal-made-notes-hint = زیر یادداشت‌های خود روز، یادداشت‌هایی که آن روز ساخته شده‌اند و ویژگی تاریخ ندارند هم نمایش داده می‌شوند.
+cal-tpl-title = قالب‌های روز
+cal-tpl-hint = قالب‌هایی که از هر روز تقویم می‌توانی استفاده کنی، هر کدام با پوشهٔ خودش. تاریخ‌های قالب همان روز می‌شوند و اگر قالب تاریخی به یادداشت ندهد، ویژگی created با تاریخ آن روز اضافه می‌شود.
+cal-tpl-template = قالب
+cal-tpl-folder = پوشه
+cal-tpl-folder-own = پوشهٔ خود قالب
+cal-tpl-name = نام فایل
+cal-tpl-name-placeholder = هر بار بپرس
+cal-tpl-missing = پیدا نشد
+cal-tpl-add = افزودن قالب
 

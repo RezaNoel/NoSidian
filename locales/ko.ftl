@@ -260,7 +260,7 @@ cmd-focus-files = 파일 탐색기로 이동
 calendar-today = 오늘
 calendar-prev = 이전 달
 calendar-next = 다음 달
-calendar-has-note = 데일리 노트 있음
+calendar-has-note = 이 날의 노트 있음
 daily-folder = 데일리 노트 폴더
 daily-format = 파일 이름 형식
 daily-template = 템플릿 노트
@@ -967,7 +967,7 @@ banner-edit = 편집
 vault-switch-open = 열기
 cal-show = 캘린더에 표시
 cal-google = Google 캘린더
-cal-src-daily = 데일리 노트가 있는 날
+cal-src-daily = 노트가 있는 날 (데일리 또는 날짜 지정)
 cal-src-tasks = 마감 작업
 cal-src-deadlines = 프로젝트 마감일
 cal-src-flashcards = 복습이 많은 날
@@ -3498,6 +3498,7 @@ srs-sr-callouts = SR 주석을 callout 안에 넣기
 
 
 
+
 # Dark Academia theme
 theme-dark-academia = 다크 아카데미아
 theme-pack-extras-academia = 촛불, 종이와 호두나무 질감, 조각된 모서리, 책갈피 탭, 고전적인 제목과 배경 그림. 끄면 색만 남습니다.
@@ -3571,4 +3572,25 @@ whats-new-auto = 업데이트할 때마다 새로운 기능 보기
 update-kicker = 새 버전
 update-keeps-data = 노트와 설정은 그대로 유지됩니다.
 update-installing-short = 설치 중…
+
+
+cal-new-for-day = 이 날의 새 노트
+cal-tpl-other = 다른 템플릿…
+cal-tpl-any = 템플릿에서…
+cal-tpl-setup = 캘린더 템플릿 선택…
+cal-notes-day = 이 날의 노트
+cal-notes-made = 이 날 만든 노트 ({ $count })
+cal-notes-all = 모두 보기 ({ $count })
+cal-notes-less = 적게 보기
+cal-made-notes = 날마다 만든 노트 표시
+cal-made-notes-hint = 그 날의 노트 아래에 파일이 그 날 만들어진 다른 노트도 표시합니다.
+cal-tpl-title = 날짜 템플릿
+cal-tpl-hint = 캘린더의 어느 날에서든 쓸 수 있는 템플릿으로, 각각 폴더가 있습니다. 템플릿의 날짜는 그 날이 되고, 날짜가 없는 노트에는 그 날의 created 속성이 붙습니다.
+cal-tpl-template = 템플릿
+cal-tpl-folder = 폴더
+cal-tpl-folder-own = 템플릿의 폴더
+cal-tpl-name = 파일 이름
+cal-tpl-name-placeholder = 묻기 (템플릿 이름과 날짜)
+cal-tpl-missing = 없음
+cal-tpl-add = 템플릿 추가
 

@@ -264,7 +264,7 @@ cmd-focus-files = Ir para o explorador de arquivos
 calendar-today = Hoje
 calendar-prev = Mês anterior
 calendar-next = Próximo mês
-calendar-has-note = tem uma nota diária
+calendar-has-note = tem notas do dia
 daily-folder = Pasta das notas diárias
 daily-format = Formato do nome do arquivo
 daily-template = Nota modelo
@@ -971,7 +971,7 @@ banner-edit = Editar
 vault-switch-open = Abrir
 cal-show = Mostrar no calendário
 cal-google = Google Agenda
-cal-src-daily = Dias com nota diária
+cal-src-daily = Dias com notas (diárias ou datadas)
 cal-src-tasks = Tarefas com prazo
 cal-src-deadlines = Prazos de projetos
 cal-src-flashcards = Dias com muitas revisões
@@ -3557,6 +3557,7 @@ srs-sr-callouts = Colocar comentários SR em um callout
 
 
 
+
 # Dark Academia theme
 theme-dark-academia = Dark Academia
 theme-pack-extras-academia = Luz de vela, textura de papel e nogueira, cantos gravados, abas de marcador, títulos clássicos e imagens. Desligado: só as cores ficam.
@@ -3630,4 +3631,25 @@ whats-new-auto = Mostrar novidades após cada atualização
 update-kicker = Nova versão
 update-keeps-data = Suas notas e configurações continuam iguais.
 update-installing-short = Instalando…
+
+
+cal-new-for-day = Nova nota para este dia
+cal-tpl-other = Outro modelo…
+cal-tpl-any = A partir de um modelo…
+cal-tpl-setup = Escolher modelos do calendário…
+cal-notes-day = Notas deste dia
+cal-notes-made = Criadas neste dia ({ $count })
+cal-notes-all = Mostrar todas ({ $count })
+cal-notes-less = Mostrar menos
+cal-made-notes = Listar notas criadas em cada dia
+cal-made-notes-hint = Abaixo das notas do dia, o calendário lista outras notas cujo arquivo foi criado naquele dia.
+cal-tpl-title = Modelos para um dia
+cal-tpl-hint = Modelos que você pode usar a partir de qualquer dia do calendário, cada um com sua pasta. As datas do modelo viram aquele dia, e uma nota sem data recebe a propriedade created com o dia.
+cal-tpl-template = Modelo
+cal-tpl-folder = Pasta
+cal-tpl-folder-own = Pasta do modelo
+cal-tpl-name = Nome do arquivo
+cal-tpl-name-placeholder = Perguntar (nome do modelo e data)
+cal-tpl-missing = não encontrado
+cal-tpl-add = Adicionar modelo
 

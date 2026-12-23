@@ -78,6 +78,8 @@ export interface TemplaterHost {
   content?: string;
   /** Selected text in the editor, for tp.file.selection(). */
   selection?: string;
+  /** The day the note is for (a calendar day): moment(), tp.date and tp.file.creation_date use it, with the time now. */
+  date?: Date;
   prompt(question: string, initial: string, multiline: boolean): Promise<string | null>;
   suggest(labels: string[], placeholder: string): Promise<number | null>;
   clipboard(): Promise<string>;
@@ -259,6 +261,23 @@ function load() {
   return modules;
 }
 
+/**
+ * moment for a note made for another day: moment() with no arguments is that
+ * day at the time now, so templates that work out "today" get the day picked
+ * in the calendar. Everything else is moment as it is.
+ */
+export function datedMoment(moment: Moment, day: Date): Moment {
+  const at = () => {
+    const n = new Date();
+    return new Date(day.getFullYear(), day.getMonth(), day.getDate(), n.getHours(), n.getMinutes(), n.getSeconds());
+  };
+  const call = moment as unknown as (...a: unknown[]) => ReturnType<Moment>;
+  const dated = ((...a: unknown[]) => (a.length === 0 || a[0] === undefined ? moment(at()) : call(...a))) as unknown as Moment;
+  // Static helpers (duration, locale, isMoment, unix…) stay as they are.
+  for (const k of Object.keys(moment)) (dated as unknown as Record<string, unknown>)[k] = (moment as unknown as Record<string, unknown>)[k];
+  return dated;
+}
+
 async function runTemplaterWith(src: string, host: TemplaterHost, moment: Moment, state: RunState, depth: number): Promise<string> {
   const { Sval } = await load();
   const vm = new Sval({ ecmaVer: "latest", sandBox: true });
@@ -277,7 +296,8 @@ async function runTemplaterWith(src: string, host: TemplaterHost, moment: Moment
  * one asked for later (in a setTimeout or a hook) renames the made note.
  */
 export async function runTemplater(src: string, host: TemplaterHost, depth = 0): Promise<TemplaterResult> {
-  const { moment } = await load();
+  const { moment: plain } = await load();
+  const moment = host.date ? datedMoment(plain, host.date) : plain;
   let resolve!: (p: string | null) => void;
   const state: RunState = { title: host.title, folder: host.folder, renamed: false, finished: false, path: null, created: new Promise((r) => { resolve = r; }) };
   const text = await runTemplaterWith(src, host, moment, state, depth);
