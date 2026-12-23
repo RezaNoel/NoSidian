@@ -1,4 +1,3 @@
-// Local soundscapes. Keep the pen's procedural strokes separate from the loops.
 import type { AcademiaSound } from '../../state/types';
 
 // Load only the selected tracks. Inline each MP3 in its own lazy module so
@@ -25,7 +24,6 @@ class AcademiaAudio {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private channels = new Map<AcademiaSound, Channel>();
-  private noise: AudioBuffer | null = null;
 
   /** Play exactly these sounds at `volume` (0 to 1); an empty list stops everything. */
   set(list: AcademiaSound[], volume: number, levels: Partial<Record<AcademiaSound, number>> = {}): void {
@@ -68,15 +66,6 @@ class AcademiaAudio {
     return this.ctx;
   }
 
-  /** Reusable noise buffer for the pen nib. */
-  private white(ctx: AudioContext): AudioBuffer {
-    if (this.noise) return this.noise;
-    const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    return (this.noise = buf);
-  }
-
   private start(ctx: AudioContext, id: AcademiaSound): Channel {
     const out = ctx.createGain();
     out.gain.value = 0;
@@ -85,13 +74,11 @@ class AcademiaAudio {
     level.connect(this.master!);
     out.gain.setTargetAtTime(1, ctx.currentTime, 0.4);
     let stopped = false;
-    let timer: number | undefined;
     let loop: AudioBufferSourceNode | undefined;
     const controller = new AbortController();
     const stop = () => {
       stopped = true;
       controller.abort();
-      clearTimeout(timer);
       out.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
       window.setTimeout(() => {
         loop?.stop();
@@ -100,52 +87,21 @@ class AcademiaAudio {
       }, 420);
     };
 
-    if (id !== 'quill') {
-      void loadTrack(id, ctx, controller.signal)
-        .then(buffer => {
-          if (stopped) return;
-          loop = ctx.createBufferSource();
-          loop.buffer = buffer;
-          loop.loop = true;
-          loop.connect(out);
-          loop.start();
-        })
-        .catch(error => {
-          if (stopped) return;
-          this.channels.delete(id);
-          stop();
-          console.warn('Cannot load Academia sound', id, error);
-        });
-      return { stop, level };
-    }
-
-    // The pen makes short strokes with a pause between words.
-    const burst = (at: number, len: number, freq: number, peak: number) => {
-      const src = ctx.createBufferSource();
-      src.buffer = this.white(ctx);
-      const f = ctx.createBiquadFilter();
-      f.type = 'bandpass';
-      f.frequency.setValueAtTime(freq, at);
-      f.Q.value = 1.4;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, at);
-      g.gain.exponentialRampToValueAtTime(peak, at + Math.min(0.02, len / 4));
-      g.gain.exponentialRampToValueAtTime(0.0001, at + len);
-      src.connect(f); f.connect(g); g.connect(out);
-      src.start(at, Math.random() * 1.5, len + 0.05);
-    };
-
-    const write = () => {
-      let t = ctx.currentTime;
-      const strokes = 4 + Math.floor(Math.random() * 7);
-      for (let i = 0; i < strokes; i++) {
-        const len = 0.07 + Math.random() * 0.16;
-        burst(t, len, 4200 + Math.random() * 1800, 0.07 + Math.random() * 0.05);
-        t += len + 0.03 + Math.random() * 0.09;
-      }
-      timer = window.setTimeout(write, 2500 + Math.random() * 4500);
-    };
-    write();
+    void loadTrack(id, ctx, controller.signal)
+      .then(buffer => {
+        if (stopped) return;
+        loop = ctx.createBufferSource();
+        loop.buffer = buffer;
+        loop.loop = true;
+        loop.connect(out);
+        loop.start();
+      })
+      .catch(error => {
+        if (stopped) return;
+        this.channels.delete(id);
+        stop();
+        console.warn('Cannot load Academia sound', id, error);
+      });
     return { stop, level };
   }
 }
