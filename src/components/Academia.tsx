@@ -327,7 +327,7 @@ export function AcademiaDesk() {
     return list[day % list.length];
   });
   return (
-    <Show when={isAcademia() && extras() && prefs().ornaments && !settings.appearance.lowPowerMode}>
+    <Show when={showAcademiaOrnaments()}>
       <div class="da-desk-wrap">
         <div class="da-desk" aria-hidden="true"><Books /><Inkwell /><CandleFig /><HourglassFig /><GlobeFig /><OwlFig /></div>
         <figure class="da-quote" dir="auto">
@@ -337,5 +337,29 @@ export function AcademiaDesk() {
         </figure>
       </div>
     </Show>
+  );
+}
+
+export const showAcademiaOrnaments = () =>
+  isAcademia() && extras() && prefs().ornaments && !settings.appearance.lowPowerMode;
+
+/** An engraved bookplate with a crescent moon above the spine. */
+export function AcademiaSeal() {
+  return (
+    <svg class="da-seal" viewBox="0 0 100 100" width="88" height="88" aria-hidden="true"
+      fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+      <circle cx="50" cy="50" r="46" fill="#121817" stroke-width="1.5" />
+      <circle cx="50" cy="50" r="42" stroke-dasharray="0.6 3" />
+      <circle cx="50" cy="50" r="38" opacity=".6" />
+      <path d="M54 21a10 10 0 1 0 7 15A12 12 0 0 1 54 21Z" fill="currentColor" />
+      <path d="M36 29v8m-4-4h8m26 2v6m-3-3h6M50 73v7m-3-3.5h6" />
+      <For each={[1, -1]}>{side => (
+        <g transform={side === 1 ? "" : "translate(100 0) scale(-1 1)"}>
+          <path d="M50 51Q42 44 28 44L29 62Q41 62 50 68Z" stroke-width="1.6" />
+          <path d="M25 48L24 66Q38 65 50 70M33 50Q40 50 46 54M33 54Q40 54 46 58M33 58Q40 58 46 62" />
+          <path d="M44 81Q33 79 27 71Q38 72 44 81Z" fill="currentColor" opacity=".8" />
+        </g>
+      )}</For>
+    </svg>
   );
 }

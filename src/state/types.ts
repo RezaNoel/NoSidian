@@ -91,7 +91,7 @@ export interface AcademiaPrefs {
 export const ACADEMIA_DEFAULTS: Required<AcademiaPrefs> = {
   mode: "night", ornaments: true, paper: true, texture: 60, candle: true,
   classicFonts: true, editorFont: false, sounds: false, soundList: ["library", "fireplace"], volume: 40,
-  gold: 70, scene: "",
+  gold: 70, scene: "study",
 };
 export function academiaPrefs(a: { academia?: AcademiaPrefs }): Required<AcademiaPrefs> {
   const out: Required<AcademiaPrefs> = { ...ACADEMIA_DEFAULTS };

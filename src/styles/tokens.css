@@ -126,14 +126,14 @@
    base look; day is the same theme on old paper (root only, from settings). */
 [data-theme="dark-academia"] {
   color-scheme: dark;
-  --bg-primary: #191410; --l1: 33 26 21; --l2: 45 35 28; --l3: 38 30 24;
-  --text-primary: #ede0ca; --text-secondary: #ac9a85; --text-muted: #9c8a75;
+  --bg-primary: #121211; --l1: 26 25 23; --l2: 39 35 31; --l3: 32 30 28;
+  --text-primary: #f1e7d5; --text-secondary: #cfbea6; --text-muted: #b4a38e;
   --border: rgb(89 67 47 / 0.85); --border-strong: #6e5439;
   --hover: #3b2e24; --specular: rgb(237 224 202 / 0.05);
   --shadow: 0 14px 34px rgb(8 5 2 / 0.6);
   --mesh-1: #5a3d22; --mesh-2: #2d231c; --mesh-3: #6b4a28;
-  --da-bg: 25 20 16; --da-gold: #c49a5c; --da-gold-mute: #a08767; --da-bronze: #8b6442; --da-link: #c8955f;
-  --da-active: #453421; --da-ink: #ede0ca; --da-paper: #2d231c; --da-wax: #b96560;
+  --da-bg: 18 18 17; --da-gold: #e2bb79; --da-gold-mute: #ae9877; --da-bronze: #ad7750; --da-link: #e1ac78;
+  --da-active: #473528; --da-ink: #faedd4; --da-paper: #29231f; --da-wax: #ce7871;
   --success: #84956c; --warning: #d2a35c; --danger: #c7736d;
   --da-hl-amber: #d4ad63; --da-hl-olive: #8d9971; --da-hl-wine: #9e555b; --da-hl-ink: #647c95; --da-hl-plum: #897387;
 }
