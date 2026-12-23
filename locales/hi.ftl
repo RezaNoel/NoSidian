@@ -3163,7 +3163,6 @@ graph-kind-tag = टैग
 graph-kind-value = साझा मान
 graph-color-kind = प्रकार के अनुसार
 
-
 ## Media overview, bookmark files and lists, home-screen widgets
 media-open-link = लिंक खोलें
 media-edit-done = हो गया
@@ -3514,9 +3513,6 @@ srs-store-in-notes-hint = प्लगइन की तरह SR टिप्प
 srs-sr-same-line = SR टिप्पणी कार्ड की पंक्ति में
 srs-sr-callouts = SR टिप्पणियाँ callout में रखें
 
-
-
-
 # Dark Academia theme
 theme-dark-academia = डार्क एकेडेमिया
 theme-pack-extras-academia = मोमबत्ती की रोशनी, कागज़ और अखरोट की लकड़ी की बनावट, नक्काशीदार कोने, बुकमार्क जैसे टैब, क्लासिक शीर्षक और चित्र। बंद: केवल रंग रहते हैं।
@@ -3568,7 +3564,6 @@ vset-copy-hint = चुने गए हिस्से इस वॉल्ट �
 vset-copy = यहाँ कॉपी करें
 vset-copied = { $name } की सेटिंग्स अब यहाँ इस्तेमाल हो रही हैं
 
-
 # What's new after an update
 whats-new-title = नया क्या है
 whats-new-headline = NoSidian { $version } आ गया है
@@ -3591,7 +3586,6 @@ update-kicker = नया संस्करण
 update-keeps-data = आपके नोट्स और सेटिंग्स वैसे ही रहेंगे।
 update-installing-short = इंस्टॉल हो रहा है…
 
-
 cal-new-for-day = इस दिन के लिए नया नोट
 cal-tpl-other = दूसरा टेम्पलेट…
 cal-tpl-any = किसी टेम्पलेट से…
@@ -3612,3 +3606,9 @@ cal-tpl-name-placeholder = पूछें (टेम्पलेट नाम �
 cal-tpl-missing = नहीं मिला
 cal-tpl-add = टेम्पलेट जोड़ें
 
+props-options-pick = विकल्पों में से चुनें
+props-options-edit = विकल्प संपादित करें…
+props-options-title = “{ $name }” के विकल्प
+props-options-hint = हर पंक्ति में एक विकल्प, जिस क्रम में आप चाहें। यह गुण हर नोट और टेम्पलेट में यही विकल्प देता है। इनके बिना, दूसरे नोट्स के मान सुझाए जाते हैं।
+props-options-none = अभी कोई विकल्प नहीं। कोई मान लिखें या विकल्प संपादित करें।
+tpl-ask-tags = टैग

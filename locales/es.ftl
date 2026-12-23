@@ -3208,7 +3208,6 @@ graph-kind-tag = Etiquetas
 graph-kind-value = Valores compartidos
 graph-color-kind = Por tipo
 
-
 ## Media overview, bookmark files and lists, home-screen widgets
 media-open-link = Abrir enlace
 media-edit-done = Listo
@@ -3559,9 +3558,6 @@ srs-store-in-notes-hint = Escribe comentarios SR y sr-due como el plugin, para q
 srs-sr-same-line = Comentario SR en la línea de la tarjeta
 srs-sr-callouts = Poner los comentarios SR en un callout
 
-
-
-
 # Dark Academia theme
 theme-dark-academia = Dark Academia
 theme-pack-extras-academia = Luz de vela, textura de papel y nogal, esquinas grabadas, pestañas de marcapáginas, títulos clásicos e imágenes. Desactivado: solo quedan los colores.
@@ -3613,7 +3609,6 @@ vset-copy-hint = Las partes elegidas reemplazan la configuración de esta bóved
 vset-copy = Copiar aquí
 vset-copied = La configuración de { $name } ya se usa aquí
 
-
 # What's new after an update
 whats-new-title = Novedades
 whats-new-headline = Ya está aquí NoSidian { $version }
@@ -3636,7 +3631,6 @@ update-kicker = Nueva versión
 update-keeps-data = Tus notas y ajustes se mantienen.
 update-installing-short = Instalando…
 
-
 cal-new-for-day = Nueva nota para este día
 cal-tpl-other = Otra plantilla…
 cal-tpl-any = Desde una plantilla…
@@ -3657,3 +3651,9 @@ cal-tpl-name-placeholder = Preguntar (nombre de plantilla y fecha)
 cal-tpl-missing = no existe
 cal-tpl-add = Añadir plantilla
 
+props-options-pick = Elegir entre opciones
+props-options-edit = Editar opciones…
+props-options-title = Opciones de «{ $name }»
+props-options-hint = Una opción por línea, en el orden que quieras. Estas son las opciones que ofrece esta propiedad en cada nota y plantilla. Sin ellas, se ofrecen los valores que usan otras notas.
+props-options-none = Aún no hay opciones. Escribe un valor o edita las opciones.
+tpl-ask-tags = Etiquetas

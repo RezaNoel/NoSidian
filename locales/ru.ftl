@@ -3184,7 +3184,6 @@ graph-kind-tag = Теги
 graph-kind-value = Общие значения
 graph-color-kind = По типу
 
-
 ## Media overview, bookmark files and lists, home-screen widgets
 media-open-link = Открыть ссылку
 media-edit-done = Готово
@@ -3535,9 +3534,6 @@ srs-store-in-notes-hint = Пишет комментарии SR и sr-due как 
 srs-sr-same-line = Комментарий SR в строке карточки
 srs-sr-callouts = Помещать комментарии SR в выноску
 
-
-
-
 # Dark Academia theme
 theme-dark-academia = Тёмная академия
 theme-pack-extras-academia = Свет свечи, фактура бумаги и ореха, гравированные уголки, вкладки-закладки, классические заголовки и картины. Выкл.: остаются только цвета.
@@ -3589,7 +3585,6 @@ vset-copy-hint = Выбранные части заменят настройки
 vset-copy = Скопировать сюда
 vset-copied = Настройки { $name } теперь используются здесь
 
-
 # What's new after an update
 whats-new-title = Что нового
 whats-new-headline = Вышел NoSidian { $version }
@@ -3612,7 +3607,6 @@ update-kicker = Новая версия
 update-keeps-data = Ваши заметки и настройки сохранятся.
 update-installing-short = Установка…
 
-
 cal-new-for-day = Новая заметка на этот день
 cal-tpl-other = Другой шаблон…
 cal-tpl-any = Из шаблона…
@@ -3633,3 +3627,9 @@ cal-tpl-name-placeholder = Спросить (имя шаблона и дата)
 cal-tpl-missing = не найден
 cal-tpl-add = Добавить шаблон
 
+props-options-pick = Выбрать из вариантов
+props-options-edit = Изменить варианты…
+props-options-title = Варианты для «{ $name }»
+props-options-hint = По одному варианту в строке, в нужном порядке. Это варианты, которые свойство предлагает в каждой заметке и шаблоне. Без них предлагаются значения из других заметок.
+props-options-none = Вариантов пока нет. Введите значение или измените варианты.
+tpl-ask-tags = Теги

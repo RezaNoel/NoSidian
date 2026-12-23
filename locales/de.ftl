@@ -3208,7 +3208,6 @@ graph-kind-tag = Schlagwörter
 graph-kind-value = Gemeinsame Werte
 graph-color-kind = Nach Art
 
-
 ## Media overview, bookmark files and lists, home-screen widgets
 media-open-link = Link öffnen
 media-edit-done = Fertig
@@ -3559,9 +3558,6 @@ srs-store-in-notes-hint = Schreibt SR-Kommentare und sr-due wie das Plugin, dami
 srs-sr-same-line = SR-Kommentar in die Zeile der Karte
 srs-sr-callouts = SR-Kommentare in einen Callout setzen
 
-
-
-
 # Dark Academia theme
 theme-dark-academia = Dark Academia
 theme-pack-extras-academia = Kerzenlicht, Papier- und Nussholzmaserung, gravierte Ecken, Lesezeichen-Tabs, klassische Überschriften und Bilder. Aus: nur die Farben bleiben.
@@ -3613,7 +3609,6 @@ vset-copy-hint = Die gewählten Teile ersetzen die Einstellungen dieses Tresors.
 vset-copy = Hierher kopieren
 vset-copied = Einstellungen aus { $name } sind jetzt hier aktiv
 
-
 # What's new after an update
 whats-new-title = Neuigkeiten
 whats-new-headline = NoSidian { $version } ist da
@@ -3636,7 +3631,6 @@ update-kicker = Neue Version
 update-keeps-data = Deine Notizen und Einstellungen bleiben erhalten.
 update-installing-short = Wird installiert…
 
-
 cal-new-for-day = Neue Notiz für diesen Tag
 cal-tpl-other = Andere Vorlage…
 cal-tpl-any = Aus einer Vorlage…
@@ -3657,3 +3651,9 @@ cal-tpl-name-placeholder = Fragen (Vorlagenname und Datum)
 cal-tpl-missing = fehlt
 cal-tpl-add = Vorlage hinzufügen
 
+props-options-pick = Aus Optionen wählen
+props-options-edit = Optionen bearbeiten…
+props-options-title = Optionen für „{ $name }“
+props-options-hint = Eine Option pro Zeile, in der gewünschten Reihenfolge. Diese Optionen bietet die Eigenschaft in jeder Notiz und Vorlage an. Ohne sie werden die Werte anderer Notizen angeboten.
+props-options-none = Noch keine Optionen. Gib einen Wert ein oder bearbeite die Optionen.
+tpl-ask-tags = Schlagwörter

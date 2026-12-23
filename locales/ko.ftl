@@ -3149,7 +3149,6 @@ graph-kind-tag = 태그
 graph-kind-value = 공통 값
 graph-color-kind = 종류별
 
-
 ## Media overview, bookmark files and lists, home-screen widgets
 media-open-link = 링크 열기
 media-edit-done = 완료
@@ -3500,9 +3499,6 @@ srs-store-in-notes-hint = 플러그인처럼 SR 주석과 sr-due를 써서 Obsid
 srs-sr-same-line = SR 주석을 카드 줄에
 srs-sr-callouts = SR 주석을 callout 안에 넣기
 
-
-
-
 # Dark Academia theme
 theme-dark-academia = 다크 아카데미아
 theme-pack-extras-academia = 촛불, 종이와 호두나무 질감, 조각된 모서리, 책갈피 탭, 고전적인 제목과 배경 그림. 끄면 색만 남습니다.
@@ -3554,7 +3550,6 @@ vset-copy-hint = 선택한 부분이 이 볼트의 설정을 대신합니다.
 vset-copy = 여기로 복사
 vset-copied = { $name }의 설정을 이제 여기서도 사용합니다
 
-
 # What's new after an update
 whats-new-title = 새로운 기능
 whats-new-headline = NoSidian { $version } 출시
@@ -3577,7 +3572,6 @@ update-kicker = 새 버전
 update-keeps-data = 노트와 설정은 그대로 유지됩니다.
 update-installing-short = 설치 중…
 
-
 cal-new-for-day = 이 날의 새 노트
 cal-tpl-other = 다른 템플릿…
 cal-tpl-any = 템플릿에서…
@@ -3598,3 +3592,9 @@ cal-tpl-name-placeholder = 묻기 (템플릿 이름과 날짜)
 cal-tpl-missing = 없음
 cal-tpl-add = 템플릿 추가
 
+props-options-pick = 옵션에서 선택
+props-options-edit = 옵션 편집…
+props-options-title = “{ $name }” 옵션
+props-options-hint = 한 줄에 하나씩, 원하는 순서대로 적으세요. 이 속성은 모든 노트와 템플릿에서 이 옵션을 제공합니다. 없으면 다른 노트에서 쓰는 값을 제안합니다.
+props-options-none = 아직 옵션이 없습니다. 값을 입력하거나 옵션을 편집하세요.
+tpl-ask-tags = 태그

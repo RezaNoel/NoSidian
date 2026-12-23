@@ -3163,7 +3163,6 @@ graph-kind-tag = برچسب‌ها
 graph-kind-value = مقدارهای مشترک
 graph-color-kind = بر اساس نوع
 
-
 ## Media overview, bookmark files and lists, home-screen widgets
 media-open-link = باز کردن پیوند
 media-edit-done = تمام
@@ -3514,9 +3513,6 @@ srs-store-in-notes-hint = مثل پلاگین کامنت SR و فیلد sr-due �
 srs-sr-same-line = کامنت SR در همان خط کارت
 srs-sr-callouts = کامنت‌های SR داخل کال‌اوت
 
-
-
-
 # Dark Academia theme
 theme-dark-academia = دارک آکادمیا
 theme-pack-extras-academia = نور شمع، بافت کاغذ و چوب گردو، گوشه‌های حکاکی‌شده، زبانه‌های نشانک‌دار، عنوان‌های کلاسیک و تصاویر. خاموش: فقط رنگ‌ها می‌مانند.
@@ -3568,7 +3564,6 @@ vset-copy-hint = بخش‌های انتخاب‌شده جای تنظیمات ا�
 vset-copy = بیاور اینجا
 vset-copied = تنظیمات { $name } حالا اینجا هم فعال است
 
-
 # What's new after an update
 whats-new-title = تازه‌ها
 whats-new-headline = نوسیدین { $version } رسید
@@ -3591,7 +3586,6 @@ update-kicker = نسخهٔ جدید
 update-keeps-data = یادداشت‌ها و تنظیمات شما همان‌طور می‌مانند.
 update-installing-short = در حال نصب…
 
-
 cal-new-for-day = یادداشت تازه برای این روز
 cal-tpl-other = قالب دیگر…
 cal-tpl-any = از روی قالب…
@@ -3612,3 +3606,9 @@ cal-tpl-name-placeholder = هر بار بپرس
 cal-tpl-missing = پیدا نشد
 cal-tpl-add = افزودن قالب
 
+props-options-pick = انتخاب از گزینه‌ها
+props-options-edit = ویرایش گزینه‌ها…
+props-options-title = گزینه‌های «{ $name }»
+props-options-hint = هر گزینه در یک خط، به ترتیبی که می‌خواهید. این گزینه‌ها در همه‌ی نوت‌ها و قالب‌ها برای این ویژگی پیشنهاد می‌شوند. بدون آن‌ها، مقدارهایی که نوت‌های دیگر دارند پیشنهاد می‌شوند.
+props-options-none = هنوز گزینه‌ای نیست. یک مقدار بنویسید یا گزینه‌ها را ویرایش کنید.
+tpl-ask-tags = تگ‌ها

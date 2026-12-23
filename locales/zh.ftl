@@ -3149,7 +3149,6 @@ graph-kind-tag = 标签
 graph-kind-value = 共享值
 graph-color-kind = 按类型
 
-
 ## Media overview, bookmark files and lists, home-screen widgets
 media-open-link = 打开链接
 media-edit-done = 完成
@@ -3500,9 +3499,6 @@ srs-store-in-notes-hint = 像插件一样写入 SR 注释和 sr-due，Obsidian �
 srs-sr-same-line = SR 注释写在卡片同一行
 srs-sr-callouts = 把 SR 注释放进 callout
 
-
-
-
 # Dark Academia theme
 theme-dark-academia = 暗黑学院
 theme-pack-extras-academia = 烛光、纸张与胡桃木纹理、雕花角饰、书签式标签页、古典标题和背景画。关闭后只保留配色。
@@ -3554,7 +3550,6 @@ vset-copy-hint = 所选部分会替换这个仓库的设置。
 vset-copy = 复制到这里
 vset-copied = { $name } 的设置现在也在这里使用
 
-
 # What's new after an update
 whats-new-title = 新功能
 whats-new-headline = NoSidian { $version } 来了
@@ -3577,7 +3572,6 @@ update-kicker = 新版本
 update-keeps-data = 你的笔记和设置保持不变。
 update-installing-short = 正在安装…
 
-
 cal-new-for-day = 为这一天新建笔记
 cal-tpl-other = 其他模板…
 cal-tpl-any = 从模板…
@@ -3598,3 +3592,9 @@ cal-tpl-name-placeholder = 询问 (模板名和日期)
 cal-tpl-missing = 不存在
 cal-tpl-add = 添加模板
 
+props-options-pick = 从选项中选择
+props-options-edit = 编辑选项…
+props-options-title = “{ $name }”的选项
+props-options-hint = 每行一个选项，按你想要的顺序排列。此属性会在每篇笔记和模板中提供这些选项。没有设置时，会提供其他笔记使用过的值。
+props-options-none = 还没有选项。输入一个值，或编辑选项。
+tpl-ask-tags = 标签

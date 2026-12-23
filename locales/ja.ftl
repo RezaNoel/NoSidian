@@ -3149,7 +3149,6 @@ graph-kind-tag = タグ
 graph-kind-value = 共通の値
 graph-color-kind = 種類別
 
-
 ## Media overview, bookmark files and lists, home-screen widgets
 media-open-link = リンクを開く
 media-edit-done = 完了
@@ -3500,9 +3499,6 @@ srs-store-in-notes-hint = プラグインと同じく SR コメントと sr-due 
 srs-sr-same-line = SR コメントをカードと同じ行に
 srs-sr-callouts = SR コメントを callout に入れる
 
-
-
-
 # Dark Academia theme
 theme-dark-academia = ダークアカデミア
 theme-pack-extras-academia = ろうそくの灯り、紙とクルミ材の質感、彫刻の飾り、しおり風タブ、クラシックな見出しと背景画。オフ: 色だけが残ります。
@@ -3554,7 +3550,6 @@ vset-copy-hint = 選んだ部分がこの保管庫の設定に置き換わりま
 vset-copy = ここにコピー
 vset-copied = { $name } の設定をここでも使っています
 
-
 # What's new after an update
 whats-new-title = 新機能
 whats-new-headline = NoSidian { $version } が登場
@@ -3577,7 +3572,6 @@ update-kicker = 新しいバージョン
 update-keeps-data = ノートと設定はそのまま残ります。
 update-installing-short = インストール中…
 
-
 cal-new-for-day = この日の新しいノート
 cal-tpl-other = 別のテンプレート…
 cal-tpl-any = テンプレートから…
@@ -3598,3 +3592,9 @@ cal-tpl-name-placeholder = 確認する (テンプレート名と日付)
 cal-tpl-missing = 見つかりません
 cal-tpl-add = テンプレートを追加
 
+props-options-pick = 選択肢から選ぶ
+props-options-edit = 選択肢を編集…
+props-options-title = 「{ $name }」の選択肢
+props-options-hint = 1 行に 1 つ、好きな順に書きます。このプロパティはすべてのノートとテンプレートでこの選択肢を出します。ない場合は、ほかのノートで使われている値が出ます。
+props-options-none = まだ選択肢がありません。値を入力するか、選択肢を編集してください。
+tpl-ask-tags = タグ

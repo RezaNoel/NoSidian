@@ -3163,7 +3163,6 @@ graph-kind-tag = Etiketler
 graph-kind-value = Ortak değerler
 graph-color-kind = Türe göre
 
-
 ## Media overview, bookmark files and lists, home-screen widgets
 media-open-link = Bağlantıyı aç
 media-edit-done = Bitti
@@ -3514,9 +3513,6 @@ srs-store-in-notes-hint = Eklenti gibi SR yorumları ve sr-due yazar, böylece O
 srs-sr-same-line = SR yorumu kartın satırında
 srs-sr-callouts = SR yorumlarını bir callout içine koy
 
-
-
-
 # Dark Academia theme
 theme-dark-academia = Karanlık Akademi
 theme-pack-extras-academia = Mum ışığı, kâğıt ve ceviz dokusu, oymalı köşeler, kitap ayracı sekmeler, klasik başlıklar ve resimler. Kapalı: yalnızca renkler kalır.
@@ -3568,7 +3564,6 @@ vset-copy-hint = Seçilen bölümler bu kasanın ayarlarının yerini alır.
 vset-copy = Buraya kopyala
 vset-copied = { $name } ayarları artık burada da kullanılıyor
 
-
 # What's new after an update
 whats-new-title = Yenilikler
 whats-new-headline = NoSidian { $version } geldi
@@ -3591,7 +3586,6 @@ update-kicker = Yeni sürüm
 update-keeps-data = Notların ve ayarların olduğu gibi kalır.
 update-installing-short = Yükleniyor…
 
-
 cal-new-for-day = Bu gün için yeni not
 cal-tpl-other = Başka şablon…
 cal-tpl-any = Bir şablondan…
@@ -3612,3 +3606,9 @@ cal-tpl-name-placeholder = Sor (şablon adı ve tarih)
 cal-tpl-missing = bulunamadı
 cal-tpl-add = Şablon ekle
 
+props-options-pick = Seçeneklerden seç
+props-options-edit = Seçenekleri düzenle…
+props-options-title = “{ $name }” seçenekleri
+props-options-hint = Her satıra bir seçenek, istediğiniz sırayla. Bu özellik her notta ve şablonda bu seçenekleri sunar. Seçenek yoksa diğer notlardaki değerler önerilir.
+props-options-none = Henüz seçenek yok. Bir değer yazın veya seçenekleri düzenleyin.
+tpl-ask-tags = Etiketler

@@ -3601,9 +3601,6 @@ srs-store-in-notes-hint = Writes SR comments and sr-due front matter like the pl
 srs-sr-same-line = Put the SR comment on the card's line
 srs-sr-callouts = Wrap SR comments in a callout
 
-
-
-
 # Dark Academia theme
 theme-dark-academia = Dark Academia
 theme-pack-extras-academia = Candle light, paper and walnut grain, engraved corners, bookmark tabs, classic headings and pictures. Off: only the colors stay.
@@ -3655,7 +3652,6 @@ vset-copy-hint = The chosen parts replace this vault's settings.
 vset-copy = Copy here
 vset-copied = Settings from { $name } are now in use here
 
-
 # What's new after an update
 whats-new-title = What's new
 whats-new-headline = NoSidian { $version } is here
@@ -3678,7 +3674,6 @@ update-kicker = New version
 update-keeps-data = Your notes and settings stay as they are.
 update-installing-short = Installing…
 
-
 cal-new-for-day = New note for this day
 cal-tpl-other = Another template…
 cal-tpl-any = From a template…
@@ -3699,3 +3694,9 @@ cal-tpl-name-placeholder = Ask each time
 cal-tpl-missing = missing
 cal-tpl-add = Add template
 
+props-options-pick = Choose from options
+props-options-edit = Edit options…
+props-options-title = Options for “{ $name }”
+props-options-hint = One option per line, in the order you want them. These are the options this property offers in every note and template. Without them, values other notes use are offered.
+props-options-none = No options yet. Type a value, or edit the options.
+tpl-ask-tags = Tags

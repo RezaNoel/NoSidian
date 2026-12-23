@@ -241,6 +241,15 @@ function inlineExtras(text: string, from: number, raw: boolean, out: Range<Decor
   }
 }
 
+/** Where the YAML front matter ends (after its closing line), 0 without one. */
+export function frontMatterEnd(doc: EditorState["doc"]): number {
+  if (doc.lines < 2 || !/^---\s*$/.test(doc.line(1).text)) return 0;
+  for (let n = 2; n <= Math.min(doc.lines, 500); n++) {
+    if (/^(---|\.\.\.)\s*$/.test(doc.line(n).text)) return doc.line(n).to;
+  }
+  return 0;
+}
+
 function build(view: EditorView, render: boolean): DecorationSet {
   const state: EditorState = view.state;
   const doc = state.doc;
@@ -251,11 +260,15 @@ function build(view: EditorView, render: boolean): DecorationSet {
   const tree = syntaxTree(state);
   const calloutHeads = new Set<number>();
   const fnInfo = footnotes(doc);
+  // YAML front matter is plain text: `[Yes]` there is a list, not a link.
+  const fmEnd = frontMatterEnd(doc);
+  for (let n = 1; fmEnd > 0 && n <= doc.lines && doc.line(n).from < fmEnd; n++) out.push(line("cm-lp-fm").range(doc.line(n).from));
 
   for (const { from, to } of view.visibleRanges) {
     tree.iterate({
       from, to,
       enter: (node) => {
+        if (node.from < fmEnd) return node.to <= fmEnd ? false : undefined;
         const name = node.name;
         const raw = isRaw(node.from);
         const h = /^ATXHeading(\d)$/.exec(name);
@@ -394,6 +407,7 @@ function build(view: EditorView, render: boolean): DecorationSet {
     for (let p = from; p <= to;) {
       const l = doc.lineAt(p);
       out.push(autoDirection.range(l.from));
+      if (l.from < fmEnd) { p = l.to + 1; continue; }
       inlineExtras(l.text, l.from, lineRaw(l.number), out, fnInfo);
       p = l.to + 1;
     }

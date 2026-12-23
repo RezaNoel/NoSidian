@@ -3180,7 +3180,6 @@ graph-kind-tag = الوسوم
 graph-kind-value = القيم المشتركة
 graph-color-kind = حسب النوع
 
-
 ## Media overview, bookmark files and lists, home-screen widgets
 media-open-link = فتح الرابط
 media-edit-done = تم
@@ -3531,9 +3530,6 @@ srs-store-in-notes-hint = يكتب تعليقات SR وsr-due مثل الإضا�
 srs-sr-same-line = تعليق SR في سطر البطاقة
 srs-sr-callouts = وضع تعليقات SR داخل callout
 
-
-
-
 # Dark Academia theme
 theme-dark-academia = الأكاديمية المظلمة
 theme-pack-extras-academia = ضوء الشموع، ملمس الورق وخشب الجوز، زوايا محفورة، ألسنة كالعلامات، عناوين كلاسيكية وصور. عند الإيقاف: تبقى الألوان فقط.
@@ -3585,7 +3581,6 @@ vset-copy-hint = تحل الأجزاء المختارة محل إعدادات ه
 vset-copy = انسخ هنا
 vset-copied = إعدادات { $name } مستخدمة هنا الآن
 
-
 # What's new after an update
 whats-new-title = ما الجديد
 whats-new-headline = وصل NoSidian { $version }
@@ -3608,7 +3603,6 @@ update-kicker = إصدار جديد
 update-keeps-data = تبقى ملاحظاتك وإعداداتك كما هي.
 update-installing-short = جارٍ التثبيت…
 
-
 cal-new-for-day = ملاحظة جديدة لهذا اليوم
 cal-tpl-other = قالب آخر…
 cal-tpl-any = من قالب…
@@ -3629,3 +3623,9 @@ cal-tpl-name-placeholder = اسأل (اسم القالب والتاريخ)
 cal-tpl-missing = غير موجود
 cal-tpl-add = إضافة قالب
 
+props-options-pick = اختر من الخيارات
+props-options-edit = تعديل الخيارات…
+props-options-title = خيارات «{ $name }»
+props-options-hint = خيار واحد في كل سطر، بالترتيب الذي تريده. هذه هي الخيارات التي تقدمها هذه الخاصية في كل ملاحظة وقالب. بدونها تُقترح القيم التي تستخدمها الملاحظات الأخرى.
+props-options-none = لا توجد خيارات بعد. اكتب قيمة أو عدّل الخيارات.
+tpl-ask-tags = الوسوم

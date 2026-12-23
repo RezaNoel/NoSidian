@@ -7,15 +7,18 @@ import { noteTitle } from "../lib/markdown";
 import { closeTemplateAsk, templateAsk, type TemplateAsk } from "../state/templates";
 import { DatePicker } from "./DatePicker";
 import { Modal } from "./Modal";
+import { ListValue } from "./Properties";
 
 function AskForm(props: { req: TemplateAsk }) {
   const uid = createUniqueId();
   const [answers, setAnswers] = createStore<Record<string, string>>(Object.fromEntries(props.req.fields.map((f) => [f.question, f.initial])));
   // Empty means the placeholder ("Untitled", or a calendar note's template name and date); no pre-selected text, so the add-to-flashcards button stays away.
   const [name, setName] = createStore({ v: "" });
+  // List and tags properties, picked from their options.
+  const [picked, setPicked] = createStore<Record<string, string[]>>(Object.fromEntries(props.req.props.map((p) => [p.key, [...p.initial]])));
   const submit = (e: Event) => {
     e.preventDefault();
-    closeTemplateAsk({ name: name.v.trim() || props.req.name, answers: { ...answers } });
+    closeTemplateAsk({ name: name.v.trim() || props.req.name, answers: { ...answers }, props: Object.fromEntries(props.req.props.map((p) => [p.key, [...picked[p.key]]])) });
   };
   const where = () => props.req.folder || `/ ${t("files-root")}`;
   return (
@@ -65,6 +68,14 @@ function AskForm(props: { req: TemplateAsk }) {
               </div>
             );
           }}
+        </For>
+        <For each={props.req.props}>
+          {(p) => (
+            <div class="tpl-field tpl-prop">
+              <span dir="auto">{p.tags && !p.inTemplate ? t("tpl-ask-tags") : p.key}</span>
+              <ListValue name={p.key} tags={p.tags} values={picked[p.key]} label={p.tags && !p.inTemplate ? t("tpl-ask-tags") : p.key} onChange={(v) => setPicked(p.key, v)} />
+            </div>
+          )}
         </For>
         <div class="dialog-actions">
           <button type="button" class="btn" onClick={() => closeTemplateAsk(null)}>{t("action-cancel")}</button>

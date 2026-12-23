@@ -3513,6 +3513,12 @@ export interface MessageArgs {
   "cal-tpl-name-placeholder": undefined;
   "cal-tpl-missing": undefined;
   "cal-tpl-add": undefined;
+  "props-options-pick": undefined;
+  "props-options-edit": undefined;
+  "props-options-title": { name: string | number };
+  "props-options-hint": undefined;
+  "props-options-none": undefined;
+  "tpl-ask-tags": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -7029,5 +7035,11 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "cal-tpl-name",
   "cal-tpl-name-placeholder",
   "cal-tpl-missing",
-  "cal-tpl-add"
+  "cal-tpl-add",
+  "props-options-pick",
+  "props-options-edit",
+  "props-options-title",
+  "props-options-hint",
+  "props-options-none",
+  "tpl-ask-tags"
 ];
