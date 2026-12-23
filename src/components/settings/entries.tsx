@@ -9,7 +9,7 @@ import { FEATURES, FeatureList, FeatureSets, FocusLayouts, applyFocusLayout } fr
 import { For, Index, Show, type JSX } from "solid-js";
 import {
   AlignJustify, ArrowDownUp, Blocks, BookOpenCheck, Brush, CalendarDays, CaseSensitive, Columns2, Contrast, Droplets,
-  Eye, FileClock, FilePlus, FileText, FolderOpen, Gauge, Hand, Image, Keyboard, Languages, LayoutPanelLeft, ListOrdered,
+  Eye, FileClock, Files, FilePlus, FileText, FolderOpen, Gauge, Hand, Image, Keyboard, Languages, LayoutPanelLeft, ListOrdered,
   MessageSquareText, Monitor, Music2, Palette, PanelTop, PartyPopper, Play, Plus, Rocket, RotateCcw, Ruler, ScanEye,
   Sparkles, SpellCheck, SquareRadical, Trash2, User, Library as VaultIcon, Volume2, VolumeX, RefreshCw, Brackets, Type, Cake,
   ListChecks, Paperclip, Film, Link2, Superscript, Users, Network,
@@ -651,6 +651,7 @@ export const ENTRIES: Entry[] = [
   e("organize", Bookmark, ["pref-bookmarks-folder"], () => (
     <Select<string> label={t("pref-bookmarks-folder")} value={pref("bookmarksFolder")} options={folderOptions(pref("bookmarksFolder"), false)} onChange={(v) => setPref("bookmarksFolder", v)} />
   ), { tags: "bookmarks links saved web pages read later inbox folder" }),
+  e("files", Files, ["files-show-all", "files-show-all-hint"], () => <PrefToggle k="showAllFiles" label={t("files-show-all")} hint={t("files-show-all-hint")} />, { tags: "all files images pictures music audio css attachments extensions show hide other" }),
   e("files", Trash2, ["files-confirm-delete"], () => <Toggle label={t("files-confirm-delete")} checked={pref("confirmDelete")} onChange={(v) => setPref("confirmDelete", v)} />, { tags: "delete trash remove confirm ask" }),
   e("files", FileClock, ["pref-history-auto"], () => <PrefToggle k="historyAuto" label={t("pref-history-auto")} />, { tags: "history versions snapshots backup undo" }),
   e("daily", CalendarDays, ["daily-folder"], () => (

@@ -1,4 +1,5 @@
 // The open note: header (path, title, star, view mode) and the editor/reader panes.
+import { FileView, isOtherFile } from "./FileView";
 import { For, Match, Show, Switch, createMemo, lazy } from "solid-js";
 import { ArrowLeft, ArrowRight, BookOpen, Columns2, Ellipsis, GitMerge, Kanban, SquarePen, Star, Workflow } from "lucide-solid";
 import { groupConflicts } from "../core/merge";
@@ -61,7 +62,7 @@ const modeAllowed = (m: PaneMode) => {
 /** Editor / split / reader switch for a note (in the title bar on desktop). */
 export function ModeSwitch(props: { path: string; compact?: boolean }) {
   const mode = () => modeOf(props.path);
-  if (isAppView(props.path) || /\.(pdf|canvas)$/i.test(props.path)) return null;
+  if (isAppView(props.path) || /\.(pdf|canvas)$/i.test(props.path) || isOtherFile(props.path)) return null;
   const setMode = (m: PaneMode) => updateProfile((p) => { p.noteModes[props.path] = m; });
   return (
     <div class="segmented" classList={{ compact: props.compact }} role="radiogroup" aria-label={t("view-mode-label")} onKeyDown={rovingKeydown("[role=radio]", "horizontal")}>
@@ -115,7 +116,7 @@ function NoteBody(props: { path: string }) {
             <Star class={starred() ? "filled" : ""} />
           </button>
         </Show>
-        <Show when={!/\.(pdf|canvas)$/i.test(path)}>
+        <Show when={!/\.(pdf|canvas)$/i.test(path) && !isOtherFile(path)}>
           <Show when={isMobile()}>
             <button class="icon-btn mode-flip" title={editing() ? t("mode-reader") : t("mode-editor")} aria-label={editing() ? t("mode-reader") : t("mode-editor")} onClick={() => updateProfile((p) => { p.noteModes[path] = editing() ? "reader" : "editor"; })}>
               <Show when={editing()} fallback={<SquarePen />}><BookOpen /></Show>
@@ -125,6 +126,7 @@ function NoteBody(props: { path: string }) {
           <Show when={!hasTitleBar() && !isMobile()}><ModeSwitch path={path} /></Show>
         </Show>
       </header>
+      <Show when={!isOtherFile(path)} fallback={<FileView path={path} />}>
       <Show when={/\.(pdf|canvas)$/i.test(path)} fallback={
         <>
           <Show when={editing() && pref("formatBar")}><FormatBar /></Show>
@@ -149,6 +151,7 @@ function NoteBody(props: { path: string }) {
             <CanvasView path={path} />
           </Show>
         </Show>
+      </Show>
       </Show>
     </>
   );

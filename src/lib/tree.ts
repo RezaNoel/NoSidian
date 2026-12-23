@@ -1,10 +1,11 @@
 // Builds the explorer tree from a flat vault scan.
-import type { NoteMeta, SortMode } from "../state/types";
+import type { FileMeta, NoteMeta, SortMode } from "../state/types";
 
 export interface TreeNode {
   name: string;
   path: string;
-  kind: "folder" | "markdown" | "pdf" | "canvas";
+  /** "file" is any other file (image, music, CSS...), listed when "Show all files" is on. */
+  kind: "folder" | "markdown" | "pdf" | "canvas" | "file";
   depth: number;
   meta?: NoteMeta;
   children: TreeNode[];
@@ -25,7 +26,7 @@ function compare(sort: SortMode): (a: TreeNode, b: TreeNode) => number {
   }
 }
 
-export function buildTree(notes: NoteMeta[], folders: string[], sort: SortMode): TreeNode[] {
+export function buildTree(notes: NoteMeta[], folders: string[], sort: SortMode, files: FileMeta[] = []): TreeNode[] {
   const root: TreeNode = { name: "", path: "", kind: "folder", depth: -1, children: [], modified: 0, created: 0 };
   const byPath = new Map<string, TreeNode>([["", root]]);
   const folder = (path: string): TreeNode => {
@@ -43,6 +44,11 @@ export function buildTree(notes: NoteMeta[], folders: string[], sort: SortMode):
     const parentPath = n.path.includes("/") ? n.path.slice(0, n.path.lastIndexOf("/")) : "";
     const parent = folder(parentPath);
     parent.children.push({ name: n.path.slice(parentPath ? parentPath.length + 1 : 0), path: n.path, kind: n.kind, depth: parent.depth + 1, meta: n, children: [], modified: n.modified, created: n.created });
+  }
+  for (const f of files) {
+    const parentPath = f.path.includes("/") ? f.path.slice(0, f.path.lastIndexOf("/")) : "";
+    const parent = folder(parentPath);
+    parent.children.push({ name: f.path.slice(parentPath ? parentPath.length + 1 : 0), path: f.path, kind: "file", depth: parent.depth + 1, children: [], modified: f.modified, created: f.created });
   }
   const aggregate = (n: TreeNode) => {
     for (const c of n.children) {

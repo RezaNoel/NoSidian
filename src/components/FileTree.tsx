@@ -21,6 +21,7 @@ import { themedIcon } from "./Christmas";
 import { hoverRow, leaveRow } from "./HoverPreview";
 import { ENTRY_ICONS, EntryStyleDialog, entryStyle, openEntryStyle } from "./EntryStyle";
 import { pref } from "../state/prefs";
+import { canOpenExternally, fileIconFor, openInDefaultApp } from "./FileView";
 import { copyDroppedFiles, hasOsFiles } from "../state/dropFiles";
 import { activeRoles, newNoteFolder, roleOfFolder, roleOfPath, sendToRole, setRoleFolder, setupSystem } from "../state/pkm";
 import { roleIcon } from "./pkmIcons";
@@ -132,7 +133,7 @@ export function FileTree() {
   const nodes = createMemo(() => {
     const known = new Set(tree.notes.map((n) => n.path));
     const notes = tree.notes.filter((n) => { const c = parseConflictPath(n.path); return !c || !known.has(c.original); });
-    return buildTree(notes, tree.folders, profile.sort);
+    return buildTree(notes, tree.folders, profile.sort, pref("showAllFiles") ? tree.files ?? [] : []);
   });
   const visible = createMemo(() => visibleNodes(nodes(), collapsed()));
   const [focused, setFocused] = createSignal<string | null>(null);
@@ -204,6 +205,7 @@ export function FileTree() {
           ]
         : [
             { label: t("menu-open"), icon: <ExternalLink />, run: () => openNote(n.path) },
+            ...(n.kind === "file" && canOpenExternally() ? [{ label: t("file-open-default"), icon: <ExternalLink />, run: () => void openInDefaultApp(n.path) }] : []),
             { label: starred ? t("action-unstar") : t("action-star"), icon: <Star />, run: () => toggleStar(n.path) },
           ]),
       ...(n.kind === "markdown" || n.kind === "canvas" ? [{ label: t("menu-duplicate"), icon: <CopyPlus />, run: () => void duplicate(n.path) }] : []),
@@ -460,7 +462,7 @@ export function FileTree() {
                       if (role) return <Dynamic component={roleIcon(role)} />;
                       const cover = !isFolder && show("cover") ? summaries().get(n.path)?.cover : undefined;
                       if (cover) return <CoverThumb cover={cover} path={n.path} />;
-                      return isFolder ? (open() ? <FolderOpen /> : <Folder />) : n.kind === "pdf" ? <FileType /> : n.kind === "canvas" ? <LayoutDashboard /> : <FileText />;
+                      return isFolder ? (open() ? <FolderOpen /> : <Folder />) : n.kind === "pdf" ? <FileType /> : n.kind === "canvas" ? <LayoutDashboard /> : n.kind === "file" ? <Dynamic component={fileIconFor(n.path)} /> : <FileText />;
                     })()}
                   </span>
                   <span class="tree-label">

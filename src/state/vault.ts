@@ -17,7 +17,7 @@ const SAVE_DELAY_MS = 500;
 
 const v = createRoot(() => {
   const [vault, setVault] = createSignal<Vault | null>(null);
-  const [tree, setTree] = createStore<VaultTree>({ notes: [], folders: [] });
+  const [tree, setTree] = createStore<VaultTree>({ notes: [], folders: [], files: [] });
   const [contents, setContents] = createStore<Record<string, string>>({});
   const [saving, setSaving] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
@@ -73,7 +73,7 @@ function reportError(e: unknown) {
 
 export async function refresh(): Promise<void> {
   const next = await backend.scan();
-  v.setTree(reconcile(next));
+  v.setTree(reconcile({ ...next, files: next.files ?? [] }));
   bumpIndex();
 }
 
@@ -119,7 +119,7 @@ export function leaveVault(): void {
   batch(() => {
     v.setVault(null);
     v.setContents(reconcile({}));
-    v.setTree(reconcile({ notes: [], folders: [] }));
+    v.setTree(reconcile({ notes: [], folders: [], files: [] }));
   });
   bumpTexts();
 }
@@ -242,7 +242,7 @@ const joinPath = (folder: string | undefined, name: string) => (folder ? `${fold
 
 /** A free name in `folder`: `stem`, else `stem 2`, `stem 3`... (files and folders both count as taken). */
 export function freeName(folder: string | undefined, stem: string, ext = ""): string {
-  const taken = new Set([...tree.notes.map((n) => n.path.toLowerCase()), ...tree.folders.map((f) => f.toLowerCase())]);
+  const taken = new Set([...tree.notes.map((n) => n.path.toLowerCase()), ...(tree.files ?? []).map((f) => f.path.toLowerCase()), ...tree.folders.map((f) => f.toLowerCase())]);
   const full = (n: string) => joinPath(folder || undefined, `${n}${ext}`).toLowerCase();
   let name = stem;
   for (let i = 2; taken.has(full(name)); i++) name = `${stem} ${i}`;
@@ -337,7 +337,7 @@ async function relocate(from: string, to: string): Promise<boolean> {
 
 /** Rename a note or folder in place. */
 export async function renameEntry(from: string, newName: string): Promise<void> {
-  const isNote = tree.notes.some((n) => n.path === from);
+  const isNote = tree.notes.some((n) => n.path === from) || !!tree.files?.some((f) => f.path === from);
   const parent = from.includes("/") ? from.slice(0, from.lastIndexOf("/")) : undefined;
   const ext = isNote ? (from.match(/\.[^./]+$/)?.[0] ?? "") : "";
   const clean = newName.trim().replace(new RegExp(`${ext.replace(".", "\\.")}$`, "i"), "");
@@ -359,7 +359,7 @@ export async function moveEntry(from: string, folder: string): Promise<void> {
   if (!canMoveInto(from, folder)) return;
   const name = from.slice(from.lastIndexOf("/") + 1);
   // A file or folder with the same name already there: keep both, the moved one gets a number.
-  const isNote = tree.notes.some((n) => n.path === from);
+  const isNote = tree.notes.some((n) => n.path === from) || !!tree.files?.some((f) => f.path === from);
   const ext = isNote ? (name.match(/\.[^./]+$/)?.[0] ?? "") : "";
   const free = freeName(folder || undefined, ext ? name.slice(0, -ext.length) : name, ext) + ext;
   if (await relocate(from, joinPath(folder || undefined, free))) {

@@ -34,6 +34,8 @@ export interface Prefs {
   lineHeight: number;
   newNoteFolder: string;
   confirmDelete: boolean;
+  /** Files lists images, music, CSS and every other file, not only notes, PDFs and boards. */
+  showAllFiles: boolean;
   dailyFolder: string;
   dailyFormat: string;
   /** Slashes in the daily name pattern make folders (YYYY/MM/YYYY-MM-DD). */
@@ -138,6 +140,7 @@ export const DEFAULT_PREFS: Prefs = {
   lineHeight: 1.8,
   newNoteFolder: "",
   confirmDelete: true,
+  showAllFiles: true,
   dailyFolder: "Daily",
   dailyFormat: "YYYY-MM-DD",
   dailyFolders: false,

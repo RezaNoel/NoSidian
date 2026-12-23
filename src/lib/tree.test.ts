@@ -21,4 +21,9 @@ describe("buildTree", () => {
     const t = buildTree(notes, [], "name-asc");
     expect(visibleNodes(t, new Set(["Projects"])).map((n) => n.path)).toEqual(["Projects", "A.md", "b.md"]);
   });
+  it("lists other files beside notes when given", () => {
+    const t = buildTree(notes, [], "name-asc", [{ path: "Projects/style.css", size: 1, modified: 1, created: 1 }, { path: "song.mp3", size: 1, modified: 1, created: 1 }]);
+    expect(t.find((n) => n.path === "song.mp3")?.kind).toBe("file");
+    expect(t.find((n) => n.path === "Projects")!.children.some((n) => n.path === "Projects/style.css" && n.kind === "file")).toBe(true);
+  });
 });
