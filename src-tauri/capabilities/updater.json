@@ -3,6 +3,6 @@
   "identifier": "updater",
   "description": "Lets the main window check for and install a newer desktop release",
   "windows": ["main"],
-  "platforms": ["windows", "linux", "macOS"],
+  "platforms": ["linux", "macOS"],
   "permissions": ["updater:default", "process:allow-restart"]
 }
