@@ -1,0 +1,1 @@
+import{c as o,aa as n,ab as r}from"./index-CE45s29l.js";var a={name:"info",size:24,node:[["circle",{cx:"12",cy:"12",r:"10",key:"1mglay"}],["path",{d:"M12 16v-4",key:"1dtifu"}],["path",{d:"M12 8h.01",key:"e9boi3"}]]};a.node;var i=e=>o(r,n(e,{icon:a})),c=i;export{c as i};
