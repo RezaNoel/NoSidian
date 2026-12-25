@@ -1,3 +1,5 @@
+import {practiceButton} from "./practiceButton"
+import {videoBody} from "../core/videoStudy"
 // Rendered Markdown: math, callouts, code with copy, Mermaid, task toggles,
 // embeds (images, audio, video, notes, PDFs), zoomable images and tags.
 import { createEffect, createMemo, on, onCleanup } from "solid-js";
@@ -145,6 +147,11 @@ function enhance(root: HTMLElement, path: string) {
   disposePlayers(root);
   const ctx = ctxOf.get(root);
   linkCards(root);
+  for(const block of root.querySelectorAll(".code-block")){
+   if(block.querySelector(".code-lang")?.textContent?.trim()!=="vid")continue
+   const v=videoBody(block.querySelector("code")?.textContent||"",path)
+   if(v)block.querySelector(".code-head")?.append(practiceButton(v))
+  }
   youtubeEmbeds(root);
   audioEmbeds(root);
   if (ctx) tableTools(root, ctx);

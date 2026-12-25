@@ -1,4 +1,5 @@
 // Root: boots into the first-launch wizard or straight into the last vault.
+import {VideoStudy} from "./components/VideoStudy";
 import { isWeb } from "./web/env";
 import { petEvent, petWelcome, startPetTalk } from "./state/petTalk";
 import { installBackNav } from "./state/backNav";
@@ -165,7 +166,7 @@ export function App() {
       </Switch>
       <Show when={overlay() === "settings"}><SettingsWindow /></Show>
       <Show when={phase() === "workspace" && vault()}>
-        <HoverPreview />
+        <VideoStudy /><HoverPreview />
         <Show when={overlay() === "switcher"}><QuickSwitcher /></Show>
         <Show when={overlay() === "palette"}><CommandPalette /></Show>
       </Show>

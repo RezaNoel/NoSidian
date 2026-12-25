@@ -62,10 +62,13 @@ class RuleWidget extends WidgetType {
   toDOM() { const s = document.createElement("span"); s.className = "cm-lp-hr"; return s; }
 }
 
+import {practiceButton} from "./practiceButton"
+import {videoBody} from "../core/videoStudy"
+import {activePath} from "../state/vault"
 class FenceWidget extends WidgetType {
-  constructor(readonly lang: string) { super(); }
-  eq(o: FenceWidget) { return o.lang === this.lang; }
-  toDOM() { const s = document.createElement("span"); s.className = "cm-lp-fence"; s.textContent = this.lang; return s; }
+  constructor(readonly lang: string,readonly body="",readonly offset=0) { super(); }
+  eq(o: FenceWidget) { return o.lang === this.lang && o.body===this.body && o.offset===this.offset; }
+  toDOM() { const s = document.createElement("span"); s.className = "cm-lp-fence"; s.textContent = this.lang; const v=videoBody(this.body,activePath()||"",this.offset);if(v)s.append(practiceButton(v)); return s; }
 }
 
 /** An image with its size and alignment from the note (`![[pic|center|300]]`); its menu writes them back. */
@@ -295,7 +298,7 @@ function build(view: EditorView, render: boolean): DecorationSet {
               if (raw) return;
               const info = node.node.nextSibling?.name === "CodeInfo" ? doc.sliceString(node.node.nextSibling.from, node.node.nextSibling.to) : "";
               // The opening fence shows the language; the closing one shows nothing.
-              if (l.from === node.from && l.to > l.from) out.push(Decoration.replace({ widget: new FenceWidget(info) }).range(l.from, l.to));
+              if (l.from === node.from && l.to > l.from) out.push(Decoration.replace({ widget: new FenceWidget(info,info.trim()==="vid"?doc.sliceString(l.to,node.node.parent!.to):"",l.from) }).range(l.from, l.to));
             }
             return;
           }

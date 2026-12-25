@@ -3,6 +3,8 @@
 // editing cards without leaving the page, undo, read aloud, a session
 // summary, a filterable card browser, statistics, deck presets and CSV/Anki
 // import and export.
+import {ListenCard} from "../VideoStudy"
+import {data as videoData} from "../../state/videoStudy"
 import { petEvent } from "../../state/petTalk";
 import { Portal } from "solid-js/web";
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
@@ -273,7 +275,7 @@ interface Tally { 1: number; 2: number; 3: number; 4: number; ms: number; right:
 
 function buildPractice(deck: string | null, mode: Mode): Flashcard[] {
   const base = mode === "review" ? buildQueue(deck) : [...cardsInDeck(deck)].filter((c) => !stateOf(c)?.suspended).sort(() => Math.random() - 0.5);
-  const list = mode === "quiz" || mode === "reverse" ? base.filter((c) => !c.occlusion && c.answer.trim()) : base;
+  const list = mode === "quiz" || mode === "reverse" ? base.filter((c) => !c.id.startsWith("listen-") && !c.occlusion && c.answer.trim()) : base;
   const lim = srs.state.sessionLimit;
   return lim > 0 ? list.slice(0, lim) : list;
 }
@@ -377,7 +379,7 @@ function Study(props: { deck: string | null; mode: Mode; onExit: () => void; onA
   };
   const key = (e: KeyboardEvent) => {
     // A menu or the card editor is on top: its own keys, not the review's.
-    if (document.querySelector(".context-menu, .modal-scrim")) return;
+    if ((e.target as HTMLElement).closest?.(".vs-listen") || document.querySelector(".context-menu, .modal-scrim, dialog.vstudy")) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !(e.target as HTMLElement).matches("input, textarea")) { e.preventDefault(); doUndo(); return; }
     if ((e.target as HTMLElement).matches("input, textarea")) { if (e.key === "Enter" && !shown()) { e.preventDefault(); reveal(); } return; }
     if (props.mode === "quiz") {
@@ -466,6 +468,7 @@ function Study(props: { deck: string | null; mode: Mode; onExit: () => void; onA
           <>
             <div class="study-stage">
               <Switch>
+                <Match when={videoData.clips.find(x=>x.card===c.id)} keyed>{clip=><ListenCard clip={clip} shown={shown()} skip={skip}/>}</Match>
                 <Match when={props.mode === "quiz"}>
                   <div class="study-flip" aria-live="polite">
                     <div class="study-face front"><div class="study-face-scroll"><CardFace card={c} side="q" flip={flip} /></div></div>

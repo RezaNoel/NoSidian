@@ -9,6 +9,8 @@ export interface Persisted<T extends object> {
   state: T;
   /** True once the stored document has been read. */
   ready: () => boolean;
+  failed:()=>boolean;
+  retry:()=>Promise<void>;
   update(fn: (s: T) => void): void;
   replace(next: T): void;
   load(): Promise<void>;
@@ -20,6 +22,7 @@ function make<T extends object>(name: string, defaults: () => T, scope: "vault" 
   return createRoot(() => {
     const [state, setState] = createStore<T>(defaults()) as [T, SetStoreFunction<T>];
     const [ready, setReady] = createSignal(false);
+    const [writeFailed,setFailed]=createSignal(false);
     let timer: ReturnType<typeof setTimeout> | undefined;
     let dirty = false;
     let readOnly = false;
@@ -34,7 +37,7 @@ function make<T extends object>(name: string, defaults: () => T, scope: "vault" 
       timer = undefined;
       if (!dirty || !ready() || readOnly) return;
       dirty = false;
-      try { await write(name, JSON.parse(JSON.stringify(state))); } catch { dirty = true; }
+      try { await write(name, JSON.parse(JSON.stringify(state))); setFailed(false); } catch { dirty = true; setFailed(true); }
     };
     const save = () => {
       dirty = true;
@@ -45,7 +48,7 @@ function make<T extends object>(name: string, defaults: () => T, scope: "vault" 
     onFlush(flush);
     const api: Persisted<T> = {
       state,
-      ready,
+      ready,failed:writeFailed,retry:flush,
       async load() {
         // Anything still pending belongs to the previous vault and was written by flushAll() before the switch.
         clearTimeout(timer);
@@ -59,7 +62,7 @@ function make<T extends object>(name: string, defaults: () => T, scope: "vault" 
         for (let i = 0; i < 4 && failed; i++) {
           try { stored = await read<Partial<T>>(name); failed = false; } catch { await new Promise((r) => setTimeout(r, 250 * (i + 1))); }
         }
-        readOnly = failed;
+        readOnly = failed; setFailed(failed);
         setState(reconcile({ ...defaults(), ...(stored && typeof stored === "object" ? stored : {}) } as T));
         const pending = early;
         early = [];

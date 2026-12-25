@@ -3,6 +3,7 @@
 
 pub mod bridge;
 mod commands;
+mod video;
 mod google;
 mod updates;
 mod github;
@@ -46,6 +47,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            video::video_origin,
             commands::get_config,
             commands::save_config,
             commands::enabled_modules,

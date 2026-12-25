@@ -177,7 +177,7 @@ export const memoryBackend: VaultBackend = {
     try { const v = localStorage.getItem(`${KEY}.store.${name}`); return v ? (JSON.parse(v) as T) : null; } catch { return null; }
   },
   async storeWrite(name, value) {
-    try { localStorage.setItem(`${KEY}.store.${name}`, JSON.stringify(value)); } catch { /* ignore */ }
+    try { localStorage.setItem(`${KEY}.store.${name}`, JSON.stringify(value)); } catch (e) { if (name === "video-study") throw e; }
   },
   async appStoreRead<T>(name: string) {
     try { const v = localStorage.getItem(`nosidian.app.${name}`); return v ? (JSON.parse(v) as T) : null; } catch { return null; }
