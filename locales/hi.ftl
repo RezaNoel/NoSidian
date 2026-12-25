@@ -3613,3 +3613,7 @@ props-options-title = “{ $name }” के विकल्प
 props-options-hint = हर पंक्ति में एक विकल्प, जिस क्रम में आप चाहें। यह गुण हर नोट और टेम्पलेट में यही विकल्प देता है। इनके बिना, दूसरे नोट्स के मान सुझाए जाते हैं।
 props-options-none = अभी कोई विकल्प नहीं। कोई मान लिखें या विकल्प संपादित करें।
 tpl-ask-tags = टैग
+
+view-language = भाषा अभ्यास
+ribbon-language = भाषा अभ्यास
+module-desc-language = Practice with YouTube subtitles and listening cards

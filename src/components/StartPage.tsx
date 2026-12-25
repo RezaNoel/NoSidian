@@ -1,5 +1,6 @@
 // The start page: shown when no note is open and in the "+" tab. Logo with the
 // companion running around it, clock and date, shortcuts and recent files.
+import { Headphones as LanguageIcon } from "lucide-solid";
 import { lazy } from "solid-js";
 import { For, Show, createMemo, createSignal, onCleanup } from "solid-js";
 import { Dynamic } from "solid-js/web";
@@ -41,6 +42,7 @@ export const START_BUTTONS: Shortcut[] = [
   { id: "switcher", key: "ribbon-quick-switcher", icon: FileSearch, combo: "Ctrl+O", run: () => setOverlay("switcher") },
   { id: "palette", key: "ribbon-command-palette", icon: Command, combo: "Ctrl+P", run: () => setOverlay("palette") },
   { id: "flashcards", key: "ribbon-flashcards", icon: Brain, module: "flashcards", run: () => void openView("flashcards") },
+  { id: "language", key: "ribbon-language", icon: LanguageIcon, module: "language", run: () => void openView("language") },
   { id: "focus", key: "ribbon-focus", icon: Timer, module: "zen-focus", run: () => void openView("zen") },
   { id: "media", key: "ribbon-media", icon: Film, module: "media-shelf", run: () => void openView("media") },
   { id: "people", key: "ribbon-people", icon: Users, module: "people", run: () => void openView("people") },

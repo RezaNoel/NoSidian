@@ -17,6 +17,7 @@ export const MODULE_MIN_LEVEL: Record<ModuleId, ExperienceLevel> = {
   bookmarks: "beginner",
   dashboard: "intermediate",
   flashcards: "intermediate",
+  language: "intermediate",
   "media-shelf": "intermediate",
   people: "intermediate",
   "knowledge-graph": "intermediate",

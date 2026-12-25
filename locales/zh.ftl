@@ -3599,3 +3599,7 @@ props-options-title = “{ $name }”的选项
 props-options-hint = 每行一个选项，按你想要的顺序排列。此属性会在每篇笔记和模板中提供这些选项。没有设置时，会提供其他笔记使用过的值。
 props-options-none = 还没有选项。输入一个值，或编辑选项。
 tpl-ask-tags = 标签
+
+view-language = 语言练习
+ribbon-language = 语言练习
+module-desc-language = Practice with YouTube subtitles and listening cards

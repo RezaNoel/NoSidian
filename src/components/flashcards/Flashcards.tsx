@@ -1,3 +1,6 @@
+import {languageEnabled} from "../../state/videoStudy"
+import {openView as switchView} from "../../state/views"
+import {Headphones as ListenIcon} from "lucide-solid"
 // Flashcards: decks from folders and tags, spaced-repetition study (FSRS or
 // SM-2) plus practice modes (cram, reverse, multiple choice), adding and
 // editing cards without leaving the page, undo, read aloud, a session
@@ -928,6 +931,7 @@ export default function Flashcards() {
     <div class="flashcards page">
       <header class="page-head">
         <h1>{t("view-flashcards")}</h1>
+        <Show when={languageEnabled()}><button class="btn sm" onClick={()=>void switchView("language")}><ListenIcon/>{t("view-language")}</button></Show>
         <div class="segmented" role="tablist">
           <For each={TABS}>{(x) => <button role="tab" aria-selected={tab() === x.id} title={t(`srs-tab-${x.id}`)} onClick={() => setTab(x.id)}><x.icon aria-hidden="true" /><span class="seg-label">{t(`srs-tab-${x.id}`)}</span></button>}</For>
         </div>

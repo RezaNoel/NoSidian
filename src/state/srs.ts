@@ -1,4 +1,4 @@
-import {videoCards} from "./videoStudy";
+import {cardsEnabled,videoCards} from "./videoStudy";
 // Spaced repetition: cards come from note text (see core/flashcards.ts for the
 // syntax), review state lives in `.nosidian/srs.json` so notes stay clean.
 import { createEffect, createMemo, createRoot, on } from "solid-js";
@@ -127,7 +127,7 @@ const memo = createRoot(() => ({
     const ex = srs.state.extraction;
     const opts: ExtractionOptions = { ...ex, osr: ex.osr ? { ...DEFAULT_OSR_SYNTAX, ...ex.osr, clozePatterns: [...(ex.osr.clozePatterns ?? [])], flashcardTags: [...(ex.osr.flashcardTags ?? [])], ignoreTags: [...(ex.osr.ignoreTags ?? [])] } : undefined, cardsNote: srs.state.cardsNote || "Flashcards.md" };
     const key = JSON.stringify(opts);
-    const out: Flashcard[] = videoCards();
+    const out: Flashcard[] = cardsEnabled() ? videoCards() : [];
     for (const n of corpus()) if (inSources(n.path)) for (const c of cardsOf(n, opts, key)) out.push(c);
     return out;
   }),

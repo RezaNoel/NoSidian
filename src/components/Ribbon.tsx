@@ -1,5 +1,6 @@
 // Narrow vertical tool ribbon on desktop. Tools show only when their module is
 // enabled. Drag a tool to reorder; right-click to choose which tools show.
+import { Headphones as LanguageIcon } from "lucide-solid";
 import { For, Show, createMemo, createSignal } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { themedIcon } from "./Christmas";
@@ -38,6 +39,7 @@ export const TOOLS: Tool[] = [
   { key: "ribbon-command-palette", icon: Command, run: () => setOverlay("palette") },
   { key: "ribbon-graph", icon: Network, module: "knowledge-graph", run: () => void openView("graph") },
   { key: "ribbon-flashcards", icon: Brain, module: "flashcards", run: () => void openView("flashcards") },
+  { key: "ribbon-language", icon: LanguageIcon, module: "language", run: () => void openView("language") },
   { key: "ribbon-projects", icon: FolderKanban, module: "project-mode", run: () => void openView("projects") },
   { key: "tab-calendar", icon: Calendar, module: "daily-calendar", pressed: () => profile.panels.left && profile.leftTab === "calendar", run: () => updateProfile((p) => {
     if (p.panels.left && p.leftTab === "calendar") p.panels.left = false;

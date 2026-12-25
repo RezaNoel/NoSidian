@@ -1,7 +1,7 @@
 import {createSignal,createMemo,createEffect,For,Show,onMount,onCleanup,untrack} from "solid-js"
 import {Headphones,Plus,Repeat,Maximize,Settings,ChevronLeft,ChevronRight,Minimize,Bookmark,Pause,Play} from "lucide-solid"
-import {data,study,defaults,emptyTrack,profileFor,kinds,choices,choose,launch,initialTab,type Options,type Profile,type Clip,type Task} from "../state/videoStudy"
-import {videos,stamp,day,subtitles,identity,link,cueFinder,uid,type Video,type Cue} from "../core/videoStudy"
+import {cardsEnabled,data,study,defaults,emptyTrack,profileFor,kinds,choices,choose,launch,initialTab,type Options,type Profile,type Clip,type Task} from "../state/videoStudy"
+import {stamp,day,subtitles,identity,link,cueFinder,uid,type Video,type Cue} from "../core/videoStudy"
 import {activePath,contents,markdownPaths,createNote,openNote} from "../state/vault"
 import {loadAllNotes} from "../state/corpus"
 import {comboOf,COMMANDS,keyFor} from "../state/commands"
@@ -27,9 +27,9 @@ export function VideoSettings(p:{video?:Video}){
  const profile=()=>data.profiles[o().lang]||profileFor(o().lang,p.video?.path||"")
  const change=(fn:(x:Profile)=>void)=>{const lang=o().lang,pf=copy(profile());fn(pf);study.update(d=>{d.profiles[lang]=pf})}
  return <div class="vs-settings" dir="rtl">
- <h3>یادگیری زبان ← ویدیو · {p.video?"همین ویدیو":"همهٔ ویدیوها"}</h3>
+ <h3>تنظیمات تمرین زبان · {p.video?"همین ویدیو":"همهٔ ویدیوها"}</h3>
  <div class="vs-line"><Languages o={o()} set={set}/><button class="btn" onClick={()=>study.update(d=>{if(p.video)d.tracks[p.video.id].options={};else d.prefs={...defaults}})}>بازنشانی {p.video?"همین ویدیو":"عمومی"}</button>
- <Show when={!p.video}><button class="btn" onClick={()=>{const v=data.queue[0]?.video||videos(contents[activePath()||""]||"",activePath()||"")[0];if(v)launch([v],2);else msg("صف خالی است")}}>صف تمرین ({data.queue.filter(x=>!x.done).length})</button></Show></div>
+ </div>
  <div class="vs-grid"><For each={Object.entries({resume:"ادامه از آخرین موقعیت",auto:"پخش خودکار",follow:"دنبال‌کردن جمله",after:"ادامه بعد از تمرین",quick:"ذخیره سریع",cards:"کارت خودکار",side:"متن سمت چپ"})}>{([k,l])=><label><input type="checkbox" checked={!!o()[k as keyof Options]} onChange={e=>set({[k]:e.currentTarget.checked})}/>{l}</label>}</For>
  <For each={Object.entries({speed:["سرعت",.25,2,.25],count:["تکرار (۰ پیوسته)",0,5,1],size:["اندازه متن",14,40,1],small:["ترجمه",12,36,1],pad:["حاشیه (ثانیه)",0,5,.1],factor:["ضریب فرصت صحبت",.5,2,.1],fixed:["مکث ثابت (۰ خودکار)",0,60,.5]} as const)}>{([k,[title,min,max,step]])=><label>{title}<input type="number" min={min} max={max} step={step} value={Number(o()[k as keyof Options])} onChange={e=>{if(e.currentTarget.validity.valid)set({[k]:+e.currentTarget.value})}}/></label>}</For></div>
  <h4>پروفایل زبان · {o().lang}</h4>
@@ -151,7 +151,7 @@ function Studio(p:{v:Video,tab:number,setTab:(t:number)=>void,large:boolean,expa
  const related=data.clips.find(y=>y.lang===x.lang&&y.text.toLowerCase()===x.text.toLowerCase())
  item.note=related?.note
  }
- if(card||o().cards){item.card="listen-"+item.id;item.deck=profile(item.lang).tag}
+ if(cardsEnabled()&&(card||o().cards)){item.card="listen-"+item.id;item.deck=profile(item.lang).tag}
  if(form||(!o().quick&&!card&&!input)||prev&&!card){edit(item);show("word");if(prev)info("قبلاً ذخیره شده است");return}
  commit(item);select()
  }
@@ -254,24 +254,26 @@ function Studio(p:{v:Video,tab:number,setTab:(t:number)=>void,large:boolean,expa
  createEffect(()=>{if(player.ready()&&pendingSeek!==undefined){const t=pendingSeek;pendingSeek=undefined;player.seek(t)}})
  const [peek,peekAt]=createSignal("")
  return <div class="vs-root" ref={root} tabIndex={-1} onKeyDown={hot}>
- <header class="vs-line"><button class="btn" onClick={()=>choose([])}><ChevronRight/>یادداشت</button><strong dir="auto">{v.title}</strong>
+ <header class="vs-line"><button class="btn" onClick={()=>choose([])}><ChevronRight/>بازگشت</button><strong dir="auto">{v.title}</strong>
  <Languages o={o()} set={set}/><button class="btn" aria-label="تنظیمات" onClick={()=>show("settings")}><Settings/></button><button class="btn" aria-label="تمرکز" onClick={p.expand}>{p.large?<Minimize/>:<Maximize/>}</button></header>
  <div class="vs-body" classList={{swap:o().side}} style={{"--width":o().width+"%"}}>
  <section class="vs-player">
  <div hidden={collapsed()}><player.Player id={id} start={start} auto={o().auto} rate={o().speed}/></div>
  <div class="vs-line vs-controls">
  <button class="btn" aria-label="جمله قبلی" onClick={()=>navigate(-1)}><ChevronLeft/></button>
- <button class="btn" aria-label="پخش یا مکث" onClick={player.toggle}>{player.playing()?<Pause/>:<Play/>}<bdi>{stamp(player.time())}</bdi></button>
+ <button class="btn primary" aria-label="پخش یا مکث" onClick={player.toggle}>{player.playing()?<Pause/>:<Play/>}<bdi>{stamp(player.time())}</bdi></button>
  <button class="btn" aria-label="جمله بعدی" onClick={()=>navigate(1)}><ChevronRight/></button>
  <button class="btn" onClick={()=>player.start(current(),o())}><Repeat/>تکرار</button>
  <select aria-label="تعداد تکرار" value={o().count} onChange={e=>set({count:+e.currentTarget.value})}><For each={[1,2,3,5,0]}>{n=><option value={n}>{n||"∞"}</option>}</For></select>
  <select aria-label="سرعت" value={o().speed} onChange={e=>set({speed:+e.currentTarget.value})}><For each={player.rates()}>{n=><option value={n}>{n}×</option>}</For></select>
- <button class="btn" title="گوش بده و تکرار کن" onClick={()=>player.start(current(),o(),true)}><Headphones/>تلفظ</button>
- <button class="btn" onClick={()=>enqueue()}><Plus/>صف</button><button class="btn" onClick={()=>enqueue(current(),true)}>فردا</button>
- <button class="btn" onClick={()=>save()}><Bookmark/>ذخیره</button>
- <button class="btn" onClick={()=>{if(idx()>=0)range(current());show("manual")}}>A–B</button>
+ <button class="btn" title="گوش بده و تکرار کن" onClick={()=>player.start(current(),o(),true)}><Headphones/>تمرین تلفظ</button>
+ <button class="btn" onClick={()=>enqueue()}><Plus/>صف تمرین</button>
+ <button class="btn primary" onClick={()=>save()}><Bookmark/>ذخیره</button>
+ <details class="vs-more"><summary class="btn" title="ابزارهای بیشتر" aria-label="ابزارهای بیشتر">•••</summary><div onClick={e=>{if((e.target as Element).closest("button"))e.currentTarget.parentElement?.removeAttribute("open")}}>
+ <button class="btn" onClick={()=>enqueue(current(),true)}>تمرین فردا</button>
+ <button class="btn" onClick={()=>{if(idx()>=0)range(current());show("manual")}}>بازهٔ دلخواه A–B</button>
  <button class="btn" onClick={()=>collapse(!collapsed())}>{collapsed()?"نمایش":"جمع"}</button>
- <button class="btn" onClick={()=>player.seek(0)}>از ابتدا</button>
+ <button class="btn" onClick={()=>player.seek(0)}>از ابتدا</button></div></details>
  </div>
  <Show when={player.status()}><div class="vs-line" role="status">{player.status()}<button class="btn" onClick={player.stop}>توقف تمرین</button><button class="btn" onClick={()=>player.start(current(),o(),false,1)}>پخش مجدد</button></div></Show>
  </section>
@@ -290,7 +292,7 @@ function Studio(p:{v:Video,tab:number,setTab:(t:number)=>void,large:boolean,expa
  <Show when={query()}>{matches().length} نتیجه <For each={[-1,1]}>{d=><button class="btn" disabled={!matches().length} onClick={()=>{focusHit((hit()+d+matches().length)%matches().length);scroll(matches()[hit()])}}>{d<0?"↑":"↓"}</button>}</For><button class="btn" disabled={!matches().length} onClick={()=>player.seek(shifted(rows()[matches()[hit()]]).a)}>پخش</button></Show>
  <select aria-label="نمای متن" value={o().mode} onChange={e=>set({mode:e.currentTarget.value})}><option value="tap">ترجمه با لمس</option><option value="target">متن اصلی</option><option value="both">دوزبانه</option><option value="hide">شنیداری</option></select>
  <button class="btn" onClick={()=>show("import")}>زیرنویس</button></div>
- <div class="vs-line"><label>اختلاف زمان <input type="number" step=".1" value={track().shift} onInput={e=>patch({shift:+e.currentTarget.value})}/></label><button class="btn" onClick={()=>patch({shift:0})}>صفر</button>
+ <details class="vs-offset"><summary>هماهنگی زیرنویس</summary><div class="vs-line"><label>اختلاف زمان <input type="number" step=".1" value={track().shift} onInput={e=>patch({shift:+e.currentTarget.value})}/></label><button class="btn" onClick={()=>patch({shift:0})}>صفر</button></div></details><div class="vs-line">
  <Show when={!follow()}><button class="btn" onClick={()=>{following(true);scroll(idx())}}>رفتن به جمله‌ی فعلی</button></Show></div>
  <div class="vs-scroll" ref={list} onWheel={()=>following(false)} onTouchMove={()=>following(false)} onPointerDown={e=>{if(e.target===list)following(false)}} onMouseUp={pick} onTouchEnd={()=>setTimeout(pick,50)} onKeyUp={pick}>
  <For each={rows()}>{(r,i)=><article classList={{live:i()===idx(),found:matches()[hit()]===i()}}>
@@ -302,10 +304,10 @@ function Studio(p:{v:Video,tab:number,setTab:(t:number)=>void,large:boolean,expa
  <Show when={o().mode!=="hide"}><p dir="auto" data-cue={i()} tabIndex={0} role="button" style={{"font-size":o().size+"px"}} onClick={()=>{if(window.getSelection()?.isCollapsed)select({...shifted(r),sentence:r.text})}} onKeyDown={e=>{if(e.key==="Enter")select({...shifted(r),sentence:r.text})}}>{r.text}</p></Show>
  <Show when={o().mode==="both"||o().mode==="tap"&&peek()===r.id}><p dir="auto" style={{"font-size":o().small+"px"}}>{r.tr||"برای افزودن ترجمه، ویرایش جمله را باز کنید."}</p></Show>
  </article>}</For></div></Show></Show>
- <Show when={p.tab===1}><Show when={data.clips.some(c=>c.card&&c.video.id===id)}><button class="btn" onClick={()=>{player.stop();choose([]);startStudy("#"+(data.clips.find(c=>c.card&&c.video.id===id)?.deck||profile().tag).replace(/^#/,""));void openView("flashcards")}}>مرور شنیداری</button></Show><select aria-label="فیلتر ذخیره‌ها" onChange={e=>filterBy(e.currentTarget.value)}><For each={["همه","بدون معنی","بدون کارت","در صف"]}>{(s,i)=><option value={i()}>{s}</option>}</For></select>
+ <Show when={p.tab===1}><Show when={cardsEnabled()&&data.clips.some(c=>c.card&&c.video.id===id)}><button class="btn" onClick={()=>{player.stop();choose([]);startStudy("#"+(data.clips.find(c=>c.card&&c.video.id===id)?.deck||profile().tag).replace(/^#/,""));void openView("flashcards")}}>مرور شنیداری</button></Show><select aria-label="فیلتر ذخیره‌ها" onChange={e=>filterBy(e.currentTarget.value)}><For each={["همه","بدون معنی","بدون کارت","در صف"]}>{(s,i)=><option value={i()}>{s}</option>}</For></select>
  <div class="vs-scroll"><For each={data.clips.filter(c=>c.video.id===id&&[true,!c.tr,!c.card,queued(c)][+filter()])} fallback={<p>عبارتی ذخیره نشده است.</p>}>{c=><article>
  <strong dir="auto">{c.text}</strong><p dir="auto">{c.tr}</p>
- <div class="vs-line"><button class="btn" onClick={()=>jump(c)}>{stamp(c.a)}</button><button class="btn" onClick={()=>{edit(copy(c));show("word")}}>ویرایش</button><button class="btn" disabled={!!c.card} onClick={()=>save(c,true)}>{c.card?"کارت دارد":"ساخت کارت"}</button><button class="btn" onClick={()=>enqueue(c)}>+ صف</button></div></article>}</For></div></Show>
+ <div class="vs-line"><button class="btn" onClick={()=>jump(c)}>{stamp(c.a)}</button><button class="btn" onClick={()=>{edit(copy(c));show("word")}}>ویرایش</button><button class="btn" disabled={!!c.card||!cardsEnabled()} onClick={()=>save(c,true)}>{c.card?"کارت دارد":"ساخت کارت"}</button><button class="btn" onClick={()=>enqueue(c)}>+ صف</button></div></article>}</For></div></Show>
  <Show when={p.tab===2}><div class="vs-scroll">
  <div class="vs-line">
  <select aria-label="زبان صف" value={lang()} onChange={e=>byLang(e.currentTarget.value)}><option value="">همه زبان‌ها</option><For each={[...new Set(tasks().map(q=>q.lang))]}>{l=><option>{l}</option>}</For></select>
@@ -320,7 +322,7 @@ function Studio(p:{v:Video,tab:number,setTab:(t:number)=>void,large:boolean,expa
  <small>{q.done?"تمام شد":"موعد "+q.due} · آخرین تمرین {q.last||"—"}</small>
  <div class="vs-line"><button class="btn" onClick={()=>jump(q)}>{stamp(q.a)}</button>
  <select aria-label="دلیل تمرین" value={q.reason} onChange={e=>{const val=e.currentTarget.value;study.update(d=>{d.queue.find(t=>q.id===t.id)!.reason=val})}}><option value="">دلیل اختیاری</option><For each={reasons}>{l=><option>{l}</option>}</For></select>
- <button class="btn" onClick={()=>save({...q,id:uid()},true)}>کارت</button>
+ <button class="btn" disabled={!cardsEnabled()} onClick={()=>save({...q,id:uid()},true)}>کارت</button>
  <button class="btn" disabled={old()} onClick={()=>{const i=tasks().indexOf(q);if(i>0)study.update(d=>d.queue.splice(i-1,0,...d.queue.splice(i,1)))}}>↑</button>
  <button class="btn" onClick={()=>remove(q)}>حذف</button></div></article>}</For></div></Show>
  </section></div>
@@ -336,7 +338,7 @@ function Studio(p:{v:Video,tab:number,setTab:(t:number)=>void,large:boolean,expa
  <div class="vs-line"><button class="btn primary" onClick={()=>ingest(raw())}>وارد کردن</button><button class="btn" disabled={!track().original.length} onClick={()=>changeRows(copy(track().original))}>نسخه اصلی</button></div></Show>
  <Show when={panel()==="manual"}><h3>بازهٔ دستی · {stamp(player.time())}</h3>
  {times(manual(),range)}<textarea dir="auto" placeholder="عبارت یا جمله" value={manual().text} onInput={e=>range({...manual(),text:e.currentTarget.value})}/>
- <div class="vs-line"><button class="btn" onClick={player.toggle}>پخش / مکث</button>
+ <div class="vs-line"><button class="btn primary" onClick={player.toggle}>پخش / مکث</button>
  <button class="btn" disabled={manual().b<=manual().a} onClick={()=>player.start(manual(),o())}>تکرار</button>
  <button class="btn" disabled={manual().b<=manual().a} onClick={()=>player.start(manual(),o(),true)}>تلفظ</button>
  <button class="btn" disabled={manual().b<=manual().a} onClick={()=>enqueue(manual())}>+ صف</button>
@@ -367,7 +369,7 @@ function Studio(p:{v:Video,tab:number,setTab:(t:number)=>void,large:boolean,expa
  <label>عبارت<input dir="auto" value={x().text} onInput={e=>update({text:e.currentTarget.value})}/></label>
  <label>معنی<input dir="auto" value={x().tr||""} onInput={e=>update({tr:e.currentTarget.value})}/></label>
  <div class="vs-line"><button class="btn primary" onClick={()=>commit(x())}>ذخیره عبارت</button>
- <button class="btn" onClick={()=>commit({...x(),card:"listen-"+x().id,deck:profileName().tag})}>ذخیره و ساخت کارت</button></div>
+ <button disabled={!cardsEnabled()} class="btn" onClick={()=>commit({...x(),card:"listen-"+x().id,deck:profileName().tag})}>ذخیره و ساخت کارت</button></div>
  {times(x(),update)}
  <label>مثال شخصی<input dir="auto" value={x().example||""} onChange={e=>update({example:e.currentTarget.value})}/></label>
  <label>تگ‌ها<input dir="auto" value={x().tags||""} onChange={e=>update({tags:e.currentTarget.value})}/></label>
@@ -382,6 +384,10 @@ function Studio(p:{v:Video,tab:number,setTab:(t:number)=>void,large:boolean,expa
  <Show when={notice()}><div class="vs-toast" role="status">{notice()} <Show when={undo()}><button class="btn" onClick={()=>{undo()?.();msg("")}}>بازگردانی</button></Show></div></Show>
  <Show when={study.failed()}><div role="alert">ذخیره یا خواندن انجام نشد. دسترسی Vault را بررسی کنید.<button class="btn" onClick={()=>void study.retry()}>تلاش دوباره</button></div></Show>
  </div>
+}
+export function practiceAt(video:Video,time:number,tab=0){
+ pendingSeek=time
+ launch([copy(video)],tab)
 }
 let pendingSeek:number|undefined,resumeTask=''
 

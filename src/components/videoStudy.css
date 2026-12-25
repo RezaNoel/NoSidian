@@ -54,3 +54,41 @@
 }
 @media(max-width:800px),(pointer:coarse){.vstudy{width:100vw;height:100dvh;border-radius:0}.vs-listen .btn,.practice-btn,.vs-settings .btn{min-width:44px;min-height:44px}}
 @media(prefers-reduced-motion:reduce){.vstudy *{transition:none!important;animation:none!important}}
+
+.language-hub{height:100%;overflow:auto;padding:clamp(14px,4vw,48px) max(16px,calc((100% - 820px)/2));color:var(--text-primary);container-type:inline-size}
+.language-hub header,.language-hub form,.language-hub nav,.language-item{display:flex;align-items:center;gap:10px}
+.language-hub header{flex-wrap:wrap}
+.language-hub h1{font-size:1.5rem;flex:1;margin:0}
+.language-hub header>svg,.language-item>svg{color:var(--accent)}
+.language-hub nav{margin:22px 0;border-bottom:1px solid var(--border);gap:4px}
+.language-hub nav button{background:transparent;border:0;border-radius:0;min-height:44px;border-bottom:3px solid transparent}
+.language-hub nav button[aria-pressed=true]{border-bottom-color:var(--accent);color:var(--text-primary);font-weight:bold}
+.language-hub nav bdi,.language-item small,.language-hub p,.vs-offset summary{color:var(--text-secondary)}
+.language-hub h2{font-size:1.15rem;margin:28px 0 6px}
+.language-hub form{margin:14px 0 24px}
+.language-hub form input{flex:1;min-width:0;background:rgb(var(--l1));border:1px solid var(--border-strong);border-radius:10px;padding:12px}
+.language-item{padding:16px 8px;width:100%;color:inherit;border:0;background:transparent;border-block-end:1px solid var(--border);text-align:start;gap:14px}
+button.language-item:hover,.language-hub nav button:hover{background:var(--hover);cursor:pointer}
+.language-item span{flex:1;min-width:0}
+.language-item strong,.language-item small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}
+.language-item small{margin-top:5px;font-size:.82rem}
+.language-hub .btn{min-height:40px}
+.language-hub svg{width:19px;height:19px;flex-shrink:0}
+.language-hub :focus-visible,.vs-more summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.vs-more>div{display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:rgb(var(--l2));border-radius:10px}
+.vs-more[open]{flex-basis:100%}
+.vs-more[open] summary{width:fit-content}
+.vs-offset{padding-inline:12px}
+.vs-offset summary,.vs-more summary{cursor:pointer;font-size:.86rem}
+.vs-offset summary{padding-block:6px}
+.vs-controls button.btn{min-height:40px}
+.vs-controls select{min-width:58px}
+@container(max-width:450px){.language-hub nav{flex-wrap:wrap}.language-hub form{flex-wrap:wrap}.language-hub form input{flex-basis:100%}.language-hub .btn{min-height:44px}.language-hub nav .btn{padding:6px}.language-item{flex-wrap:wrap}}
+
+.language-hub form input:focus-visible{outline:2px solid var(--accent)}
+.language-hub [role=alert]{color:var(--danger)}
+.language-hub nav bdi{font-weight:400;font-size:.9em;margin-inline-start:5px}
+.language-hub .language-item bdi{font-variant-numeric:tabular-nums}
+.language-hub .language-item strong[dir=auto]{unicode-bidi:plaintext}
+.vs-more[open]>div{direction:rtl}
+.practice-btn[hidden]{display:none}

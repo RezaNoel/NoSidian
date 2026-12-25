@@ -3599,3 +3599,7 @@ props-options-title = “{ $name }” 옵션
 props-options-hint = 한 줄에 하나씩, 원하는 순서대로 적으세요. 이 속성은 모든 노트와 템플릿에서 이 옵션을 제공합니다. 없으면 다른 노트에서 쓰는 값을 제안합니다.
 props-options-none = 아직 옵션이 없습니다. 값을 입력하거나 옵션을 편집하세요.
 tpl-ask-tags = 태그
+
+view-language = 언어 연습
+ribbon-language = 언어 연습
+module-desc-language = Practice with YouTube subtitles and listening cards

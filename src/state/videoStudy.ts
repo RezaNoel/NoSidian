@@ -1,3 +1,7 @@
+import {enabledModules} from "./modules"
+import {settings} from "./settings"
+export const languageEnabled=()=>enabledModules(settings.experienceLevel,settings.moduleOverrides).has("language")
+export const cardsEnabled=()=>enabledModules(settings.experienceLevel,settings.moduleOverrides).has("flashcards")
 import {createSignal} from "solid-js"
 import {vaultDoc} from "./persist"
 import type {Cue,Video} from "../core/videoStudy"

@@ -10,6 +10,7 @@ import { isChunkError, reloadForNewBuild } from "../web/chunks";
 
 const Dashboard = lazy(() => import("./dashboard/Dashboard"));
 const GraphView = lazy(() => import("./graph/GraphView"));
+const LanguageStudio = lazy(() => import("./LanguageStudio"));
 const Flashcards = lazy(() => import("./flashcards/Flashcards"));
 const Projects = lazy(() => import("./projects/Projects"));
 const MediaShelf = lazy(() => import("./media/MediaShelf"));
@@ -51,6 +52,7 @@ export function AppViewHost(props: { path: string }) {
           <Match when={viewOf(props.path) === "dashboard"}><Dashboard /></Match>
           <Match when={viewOf(props.path) === "graph"}><GraphView /></Match>
           <Match when={viewOf(props.path) === "flashcards"}><Flashcards /></Match>
+          <Match when={viewOf(props.path) === "language"}><LanguageStudio /></Match>
           <Match when={viewOf(props.path) === "projects"}><Projects /></Match>
           <Match when={viewOf(props.path) === "media"}><MediaShelf /></Match>
           <Match when={viewOf(props.path) === "people"}><People /></Match>

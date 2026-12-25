@@ -43,7 +43,7 @@ describe("release notes", () => {
   });
 
   it("reads every shipped notes file", () => {
-    for (const v of ["1.3.5", "1.4.2", "1.4.4"]) {
+    for (const v of ["1.3.5", "1.4.2", "1.4.4", "1.4.6"]) {
       const src = readFileSync(`docs/releases/v${v}.md`, "utf8");
       const { fa, en } = parseReleaseNotes(src);
       expect(fa!.added.length + fa!.fixed.length).toBeGreaterThan(0);

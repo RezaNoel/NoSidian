@@ -3658,3 +3658,7 @@ props-options-title = Optionen für „{ $name }“
 props-options-hint = Eine Option pro Zeile, in der gewünschten Reihenfolge. Diese Optionen bietet die Eigenschaft in jeder Notiz und Vorlage an. Ohne sie werden die Werte anderer Notizen angeboten.
 props-options-none = Noch keine Optionen. Gib einen Wert ein oder bearbeite die Optionen.
 tpl-ask-tags = Schlagwörter
+
+view-language = Sprachtraining
+ribbon-language = Sprachtraining
+module-desc-language = Practice with YouTube subtitles and listening cards

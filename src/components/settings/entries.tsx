@@ -1,7 +1,6 @@
 // Every setting as a searchable entry: its tab, an icon, the message keys and
 // extra English words it can be found by, and how to render it. Settings are
 // rows: icon and label at the start, the control at the end.
-import {VideoSettings} from "../VideoStudy";
 import { DatePicker } from "../DatePicker";
 import { FontPicker } from "./FontPicker";
 import { TYPE_STYLES } from "../../core/typeStyles";
@@ -140,6 +139,7 @@ const MODULE_LABEL: Record<ModuleId, MessageKey> = {
   "companion-pet": "module-companion-pet",
   dashboard: "ribbon-dashboard",
   flashcards: "ribbon-flashcards",
+  language: "ribbon-language",
   "media-shelf": "ribbon-media",
   people: "ribbon-people",
   "knowledge-graph": "ribbon-graph",
@@ -742,7 +742,6 @@ export const ENTRIES: Entry[] = [
   ), { tags: "setup wizard onboarding start over" }),
 
   // Learn: the video, the guide, and each topic on its own for the search.
-  e("learn",undefined,["learn-video-title"],()=> <VideoSettings/>,{tags:"یادگیری زبان ویدیو youtube language",wide:true}),
   e("learn", undefined, ["learn-video-title", "learn-video-hint", "learn-open-youtube"], () => <VideoCard />, { tags: "tutorial video youtube learn help how to start guide آموزش ویدیو", wide: true }),
   e("learn", undefined, ["learn-search"], () => <GuideBrowser />, { tags: "guide help manual how to learn tutorial documentation راهنما", wide: true }),
   ...GUIDE.map((g) => e("learn", undefined, [], () => <GuideCard topic={g} open />, { search: () => guideSearchText(g), hidden: true, wide: true })),
