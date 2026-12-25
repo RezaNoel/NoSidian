@@ -373,6 +373,7 @@ export function internalLink(target: string, _from: string): string {
   return `${embed ? "!" : ""}[[${ref}]]`;
 }
 
+export const videoCursor=()=>activeView?.state.selection.main.head;
 let activeView: EditorView | null = null;
 bindTableTarget(() => activeView);
 export function editorGotoLine(line: number): boolean {

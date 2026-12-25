@@ -3,8 +3,10 @@
 
 pub mod bridge;
 mod commands;
+mod video;
 mod google;
 mod updates;
+mod windows_update;
 mod github;
 mod sync;
 mod site;
@@ -26,6 +28,8 @@ pub struct AppState {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(windows)]
+    windows_update::wait_for_previous_process();
     let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init()).plugin(tauri_plugin_opener::init()).plugin(tauri_plugin_notification::init());
     #[cfg(target_os = "android")]
     let builder = builder.plugin(tauri_plugin_sharekit::init()).plugin(tauri_plugin_nosidian_device::init());
@@ -43,9 +47,12 @@ pub fn run() {
                 index: Mutex::new(None),
             });
             open_main_window(app)?;
+            #[cfg(windows)]
+            windows_update::finish();
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            video::video_origin,
             commands::get_config,
             commands::save_config,
             commands::enabled_modules,
@@ -119,6 +126,8 @@ pub fn run() {
             commands::stream_resolve,
             updates::update_latest_release,
             updates::update_download_apk,
+            windows_update::check_windows_exe,
+            windows_update::install_windows_exe,
             commands::share_temp_file,
             commands::entry_abs_path,
             bridge::terminal_exec,

@@ -1,3 +1,4 @@
+import {moveStudy} from "./videoStudy";
 // Active vault: file tree, note contents, tabs and file operations.
 import { batch, createRoot, createSignal } from "solid-js";
 import { createStore, produce, reconcile } from "solid-js/store";
@@ -300,6 +301,7 @@ async function relocate(from: string, to: string): Promise<boolean> {
     await flushUnder(from);
     await backend.rename(from, to);
     const move = (p: string) => (p === from ? to : p.startsWith(from + "/") ? to + p.slice(from.length) : p);
+    moveStudy(move);
     // An edit made while the rename ran belongs to the new path.
     const late: [string, string][] = [];
     for (const p of [...pendingText.keys()]) {

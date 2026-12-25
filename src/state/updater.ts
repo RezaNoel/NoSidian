@@ -1,5 +1,6 @@
 // App updates.
-// - Desktop: the signed Tauri updater downloads, installs and restarts.
+// - Windows: verify a signed executable, replace the running binary and restart.
+// - Other desktop platforms: the signed Tauri updater installs and restarts.
 // - Android: the app asks GitHub for the newest release, downloads the APK for
 //   this phone, checks its SHA-256 digest, and opens the system installer
 //   (Android asks the user, and only accepts an APK signed like this one).
@@ -10,6 +11,7 @@ import { createSignal } from "solid-js";
 import { isAndroid } from "../lib/platformLinks";
 
 type Pending =
+  | { kind: "windows-exe"; version: string }
   | { kind: "desktop"; version: string; downloadAndInstall: () => Promise<void> }
   | { kind: "apk"; version: string; url: string; sha256: string }
   /** A newer release without an in-app install (no signed manifest yet): open its page. */
@@ -50,6 +52,7 @@ function inApp(): boolean {
   try { return "__TAURI_INTERNALS__" in window; } catch { return false; }
 }
 const onDesktop = () => inApp() && !/android|iphone|ipad/i.test(navigator.userAgent);
+const onWindows = () => onDesktop() && /Windows/i.test(navigator.userAgent);
 const onAndroid = () => inApp() && isAndroid();
 
 /** Whether this build can check for updates at all (the app, not the browser preview). */
@@ -93,12 +96,17 @@ export async function checkForUpdate(manual = false): Promise<void> {
   try {
     if (onDesktop()) {
       try {
-        const { check: tauriCheck } = await import("@tauri-apps/plugin-updater");
-        const update = await tauriCheck();
-        if (update) {
-          offer({ kind: "desktop", version: update.version, downloadAndInstall: () => update.downloadAndInstall() }, manual);
-          setCheck("available");
-        } else setCheck("latest");
+        if (onWindows()) {
+          const { invoke } = await import("@tauri-apps/api/core");
+          const version = await invoke<string | null>("check_windows_exe");
+          if (version) offer({ kind: "windows-exe", version }, manual);
+          setCheck(version ? "available" : "latest");
+        } else {
+          const { check: tauriCheck } = await import("@tauri-apps/plugin-updater");
+          const update = await tauriCheck();
+          if (update) offer({ kind: "desktop", version: update.version, downloadAndInstall: () => update.downloadAndInstall() }, manual);
+          setCheck(update ? "available" : "latest");
+        }
         return;
       } catch {
         // No signed manifest for the newest release: still say whether one exists.
@@ -128,6 +136,11 @@ export async function installUpdate(): Promise<void> {
       const { backend } = await import("../backend");
       await backend.openUrl(p.page);
       setBusy(false);
+      return;
+    }
+    if (p.kind === "windows-exe") {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("install_windows_exe", { version: p.version });
       return;
     }
     if (p.kind === "desktop") {

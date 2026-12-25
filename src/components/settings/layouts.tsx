@@ -1,5 +1,6 @@
 // Settings › Features (feature sets and every feature with search, filter,
 // sort and grouping) and Settings › Appearance › Focus layouts.
+import { Headphones as LanguageIcon } from "lucide-solid";
 import { For, Show, createMemo, createSignal } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import {
@@ -30,6 +31,7 @@ export const FEATURES: Feature[] = [
   { id: "slides", icon: Presentation, label: "ribbon-slides", cat: "notes" },
   { id: "personal-site", icon: Globe, label: "view-site", cat: "notes" },
   { id: "flashcards", icon: Brain, label: "ribbon-flashcards", cat: "learning" },
+  { id: "language", icon: LanguageIcon, label: "ribbon-language", cat: "learning" },
   { id: "knowledge-graph", icon: Network, label: "ribbon-graph", cat: "learning" },
   { id: "zen-focus", icon: Timer, label: "ribbon-focus", cat: "focus" },
   { id: "ambient-effects", icon: CloudSun, label: "module-ambient-effects", cat: "focus" },

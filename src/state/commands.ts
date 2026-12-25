@@ -1,3 +1,7 @@
+import {videos} from "../core/videoStudy"
+import {launch} from "./videoStudy"
+import {contents} from "./vault"
+import {videoCursor} from "../components/Editor"
 // Command registry shared by the command palette, the hotkeys settings tab and
 // the global keyboard handler. Shortcuts are stored as "Mod+Shift+K", where
 // Mod is Ctrl on Windows/Linux and Cmd on macOS.
@@ -83,6 +87,11 @@ export function bindPrompts(note: typeof promptNote, folder: typeof promptFolder
 }
 
 export const COMMANDS: Command[] = [
+ {id:"language",label:"view-language",when:()=>moduleOn("language"),run:()=>void openView("language")},
+ {id:"practice-video",when:()=>moduleOn("language"),label:"learn-video-title",text:()=>"تمرین زبان با ویدیوی یوتیوب",run:()=>{
+ const p=activePath()||"", list=videos(contents[p]||"",p,videoCursor())
+ if(list.length) launch(list); else toast("در یادداشت فعلی بلوک vid یوتیوب پیدا نشد")
+ }},
   { id: "quick-switcher", label: "ribbon-quick-switcher", defaultKey: "Mod+O", run: () => setOverlay("switcher") },
   { id: "command-palette", label: "ribbon-command-palette", defaultKey: "Mod+P", run: () => setOverlay("palette") },
   { id: "new-note", label: "action-new-note", defaultKey: "Mod+N", run: () => promptNote() },
@@ -265,7 +274,7 @@ export function setRecording(on: boolean): void {
 }
 
 export function handleGlobalKey(e: KeyboardEvent): boolean {
-  if (recording || e.defaultPrevented || e.isComposing) return false;
+  if (document.querySelector("dialog.vstudy[open]") || recording || e.defaultPrevented || e.isComposing) return false;
   const combo = comboOf(e);
   if (!combo || (!combo.includes("+") && !/^F\d+$/.test(combo))) return false;
   const matches = COMMANDS.filter((c) => keyFor(c.id) === combo && (!c.when || c.when()));

@@ -1,3 +1,4 @@
+import {cardsEnabled,videoCards} from "./videoStudy";
 // Spaced repetition: cards come from note text (see core/flashcards.ts for the
 // syntax), review state lives in `.nosidian/srs.json` so notes stay clean.
 import { createEffect, createMemo, createRoot, on } from "solid-js";
@@ -126,7 +127,7 @@ const memo = createRoot(() => ({
     const ex = srs.state.extraction;
     const opts: ExtractionOptions = { ...ex, osr: ex.osr ? { ...DEFAULT_OSR_SYNTAX, ...ex.osr, clozePatterns: [...(ex.osr.clozePatterns ?? [])], flashcardTags: [...(ex.osr.flashcardTags ?? [])], ignoreTags: [...(ex.osr.ignoreTags ?? [])] } : undefined, cardsNote: srs.state.cardsNote || "Flashcards.md" };
     const key = JSON.stringify(opts);
-    const out: Flashcard[] = [];
+    const out: Flashcard[] = cardsEnabled() ? videoCards() : [];
     for (const n of corpus()) if (inSources(n.path)) for (const c of cardsOf(n, opts, key)) out.push(c);
     return out;
   }),
@@ -576,7 +577,7 @@ export async function addCard(kind: NewCardKind, front: string, back: string, no
 
 /** Change a card's question and answer in its note. */
 export async function editCard(card: Flashcard, question: string, answer: string): Promise<boolean> {
-  if (!["basic", "reversible", "multiline"].includes(card.kind)) return false;
+  if (card.id.startsWith("listen-") || !["basic", "reversible", "multiline"].includes(card.kind)) return false;
   await ensureLoaded(card.sourcePath);
   const content = contents[card.sourcePath] ?? "";
   const next = updateCardLineInNote(content, card, question, answer);

@@ -20,6 +20,7 @@ pub enum ExperienceLevel {
 pub enum ModuleId {
     Dashboard,
     Flashcards,
+    Language,
     MediaShelf,
     People,
     KnowledgeGraph,
@@ -47,9 +48,10 @@ pub enum ModuleId {
 }
 
 impl ModuleId {
-    pub const ALL: [ModuleId; 26] = [
+    pub const ALL: [ModuleId; 27] = [
         ModuleId::Dashboard,
         ModuleId::Flashcards,
+        ModuleId::Language,
         ModuleId::MediaShelf,
         ModuleId::People,
         ModuleId::KnowledgeGraph,
@@ -84,7 +86,7 @@ impl ModuleId {
             DailyCalendar | RecentFiles | PdfSupport | ZenFocus | AmbientEffects
             | CompanionPet | Meditation | MoodLog | Habits | Bookmarks => ExperienceLevel::Beginner,
             // Core PKM and study tools.
-            Dashboard | Flashcards | MediaShelf | People | KnowledgeGraph | Mindmap | Canvas | Kanban | Slides | PersonalSite => {
+            Dashboard | Flashcards | Language | MediaShelf | People | KnowledgeGraph | Mindmap | Canvas | Kanban | Slides | PersonalSite => {
                 ExperienceLevel::Intermediate
             }
             // Power and developer surfaces.

@@ -26,7 +26,7 @@ export type RadiusScale = "sharp" | "balanced" | "soft";
 export type Density = "compact" | "comfortable" | "spacious";
 
 export type ModuleId =
-  | "dashboard" | "flashcards" | "media-shelf" | "people" | "knowledge-graph" | "mindmap" | "canvas"
+  | "dashboard" | "flashcards" | "language" | "media-shelf" | "people" | "knowledge-graph" | "mindmap" | "canvas"
   | "kanban" | "slides" | "daily-calendar" | "recent-files" | "pdf-support"
   | "zen-focus" | "ambient-effects" | "companion-pet" | "project-mode"
   | "dependency-graph" | "integrated-terminal" | "mcp-bridge"

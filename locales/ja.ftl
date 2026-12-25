@@ -3599,3 +3599,7 @@ props-options-title = 「{ $name }」の選択肢
 props-options-hint = 1 行に 1 つ、好きな順に書きます。このプロパティはすべてのノートとテンプレートでこの選択肢を出します。ない場合は、ほかのノートで使われている値が出ます。
 props-options-none = まだ選択肢がありません。値を入力するか、選択肢を編集してください。
 tpl-ask-tags = タグ
+
+view-language = 語学練習
+ribbon-language = 語学練習
+module-desc-language = YouTube の動画、字幕、リスニングカードで練習できます

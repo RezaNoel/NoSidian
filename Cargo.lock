@@ -2429,7 +2429,7 @@ dependencies = [
 
 [[package]]
 name = "nosidian"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "base64 0.22.1",
  "nosidian-core",
@@ -2447,6 +2447,7 @@ dependencies = [
  "tauri-plugin-process",
  "tauri-plugin-sharekit",
  "tauri-plugin-updater",
+ "tempfile",
  "ureq",
  "uuid",
  "webpki-roots 1.0.12",
@@ -2454,7 +2455,7 @@ dependencies = [
 
 [[package]]
 name = "nosidian-core"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "base64 0.22.1",
  "md-5",
@@ -2467,7 +2468,7 @@ dependencies = [
 
 [[package]]
 name = "nosidian-i18n"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "fluent-syntax",
  "thiserror 2.0.21",
@@ -4329,7 +4330,7 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-nosidian-device"
-version = "1.4.5"
+version = "1.4.6"
 dependencies = [
  "tauri",
  "tauri-plugin",

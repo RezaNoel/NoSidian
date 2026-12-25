@@ -3520,6 +3520,9 @@ export interface MessageArgs {
   "props-options-hint": undefined;
   "props-options-none": undefined;
   "tpl-ask-tags": undefined;
+  "view-language": undefined;
+  "ribbon-language": undefined;
+  "module-desc-language": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -7043,5 +7046,8 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "props-options-title",
   "props-options-hint",
   "props-options-none",
-  "tpl-ask-tags"
+  "tpl-ask-tags",
+  "view-language",
+  "ribbon-language",
+  "module-desc-language"
 ];

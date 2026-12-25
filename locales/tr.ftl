@@ -3613,3 +3613,7 @@ props-options-title = “{ $name }” seçenekleri
 props-options-hint = Her satıra bir seçenek, istediğiniz sırayla. Bu özellik her notta ve şablonda bu seçenekleri sunar. Seçenek yoksa diğer notlardaki değerler önerilir.
 props-options-none = Henüz seçenek yok. Bir değer yazın veya seçenekleri düzenleyin.
 tpl-ask-tags = Etiketler
+
+view-language = Dil çalışması
+ribbon-language = Dil çalışması
+module-desc-language = YouTube videoları, altyazılar ve dinleme kartlarıyla pratik yapın

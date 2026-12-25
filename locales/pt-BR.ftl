@@ -3658,3 +3658,7 @@ props-options-title = Opções de “{ $name }”
 props-options-hint = Uma opção por linha, na ordem que preferir. Estas são as opções que esta propriedade oferece em cada nota e modelo. Sem elas, são sugeridos os valores usados por outras notas.
 props-options-none = Ainda não há opções. Digite um valor ou edite as opções.
 tpl-ask-tags = Etiquetas
+
+view-language = Prática de idiomas
+ribbon-language = Prática de idiomas
+module-desc-language = Pratique com vídeos do YouTube, legendas e cartões de áudio

@@ -139,6 +139,7 @@ const MODULE_LABEL: Record<ModuleId, MessageKey> = {
   "companion-pet": "module-companion-pet",
   dashboard: "ribbon-dashboard",
   flashcards: "ribbon-flashcards",
+  language: "ribbon-language",
   "media-shelf": "ribbon-media",
   people: "ribbon-people",
   "knowledge-graph": "ribbon-graph",
