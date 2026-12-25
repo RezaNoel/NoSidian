@@ -3661,4 +3661,4 @@ tpl-ask-tags = Schlagwörter
 
 view-language = Sprachtraining
 ribbon-language = Sprachtraining
-module-desc-language = Practice with YouTube subtitles and listening cards
+module-desc-language = Mit YouTube-Videos, Untertiteln und Hörkarten üben

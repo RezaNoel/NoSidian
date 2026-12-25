@@ -3616,4 +3616,4 @@ tpl-ask-tags = Etiketler
 
 view-language = Dil çalışması
 ribbon-language = Dil çalışması
-module-desc-language = Practice with YouTube subtitles and listening cards
+module-desc-language = YouTube videoları, altyazılar ve dinleme kartlarıyla pratik yapın

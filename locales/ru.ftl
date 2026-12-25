@@ -3637,4 +3637,4 @@ tpl-ask-tags = Теги
 
 view-language = Языковая практика
 ribbon-language = Языковая практика
-module-desc-language = Practice with YouTube subtitles and listening cards
+module-desc-language = Занимайтесь с видео YouTube, субтитрами и карточками для аудирования

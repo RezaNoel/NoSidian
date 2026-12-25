@@ -3602,4 +3602,4 @@ tpl-ask-tags = タグ
 
 view-language = 語学練習
 ribbon-language = 語学練習
-module-desc-language = Practice with YouTube subtitles and listening cards
+module-desc-language = YouTube の動画、字幕、リスニングカードで練習できます

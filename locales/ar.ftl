@@ -3633,4 +3633,4 @@ tpl-ask-tags = الوسوم
 
 view-language = تدريب اللغة
 ribbon-language = تدريب اللغة
-module-desc-language = Practice with YouTube subtitles and listening cards
+module-desc-language = تدرّب بمقاطع يوتيوب والترجمة وبطاقات الاستماع

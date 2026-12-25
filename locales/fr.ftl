@@ -3661,4 +3661,4 @@ tpl-ask-tags = Étiquettes
 
 view-language = Pratique des langues
 ribbon-language = Pratique des langues
-module-desc-language = Practice with YouTube subtitles and listening cards
+module-desc-language = Pratiquez avec des vidéos YouTube, des sous-titres et des cartes audio

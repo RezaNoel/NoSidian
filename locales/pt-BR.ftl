@@ -3659,6 +3659,6 @@ props-options-hint = Uma opção por linha, na ordem que preferir. Estas são as
 props-options-none = Ainda não há opções. Digite um valor ou edite as opções.
 tpl-ask-tags = Etiquetas
 
-view-language = Language practice
-ribbon-language = Language practice
-module-desc-language = Practice with YouTube subtitles and listening cards
+view-language = Prática de idiomas
+ribbon-language = Prática de idiomas
+module-desc-language = Pratique com vídeos do YouTube, legendas e cartões de áudio

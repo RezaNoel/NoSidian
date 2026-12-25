@@ -3602,4 +3602,4 @@ tpl-ask-tags = 标签
 
 view-language = 语言练习
 ribbon-language = 语言练习
-module-desc-language = Practice with YouTube subtitles and listening cards
+module-desc-language = 使用 YouTube 视频、字幕和听力卡片练习语言
