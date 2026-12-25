@@ -64,6 +64,17 @@ jobs:
           NOSIDIAN_GITHUB_CLIENT_ID: ${{ vars.NOSIDIAN_GITHUB_CLIENT_ID }}
           # Signs the update package so installed copies accept only releases from this key.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      - name: Sign the standalone Windows update
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          cp target/release/nosidian.exe target/release/bundle/nsis/NoSidian-windows-x86_64.exe
+          npx tauri signer sign --app-version "$VERSION" target/release/bundle/nsis/NoSidian-windows-x86_64.exe
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      - name: Check executable rollback on Windows
+        run: cargo test --locked -p nosidian --lib direct_update_restores_previous_executable_when_restart_fails
       - name: Write the update manifest (latest.json)
         shell: bash
         run: |
@@ -83,6 +94,10 @@ jobs:
                 "windows-x86_64": {
                   signature: fs.readFileSync(sigFile, "utf8").trim(),
                   url: `https://github.com/${process.env.REPO}/releases/download/v${version}/${encodeURIComponent(exe)}`,
+                },
+                "windows-x86_64-exe": {
+                  signature: fs.readFileSync("NoSidian-windows-x86_64.exe.sig", "utf8").trim(),
+                  url: `https://github.com/${process.env.REPO}/releases/download/v${version}/NoSidian-windows-x86_64.exe`,
                 },
               },
             };

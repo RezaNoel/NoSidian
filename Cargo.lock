@@ -2447,6 +2447,7 @@ dependencies = [
  "tauri-plugin-process",
  "tauri-plugin-sharekit",
  "tauri-plugin-updater",
+ "tempfile",
  "ureq",
  "uuid",
  "webpki-roots 1.0.12",
