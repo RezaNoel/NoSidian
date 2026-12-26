@@ -10,6 +10,7 @@ import { loadProfile, profile, updateProfile } from "./workspace";
 import { toast } from "./ui";
 import type { Vault, VaultTree } from "./types";
 import { loadVaultDocs } from "./persist";
+import { pruneWebTabs } from "./webTabs";
 import { onFlush } from "./flush";
 import { pref } from "./prefs";
 import { isAppView, tabTitle } from "./views";
@@ -224,6 +225,7 @@ export async function enterVault(next: Vault): Promise<void> {
       p.activeTab = "Welcome to NoSidian.md";
     }
   });
+  pruneWebTabs([...profile.openTabs]);
   await ensureLoadedMany(profile.openTabs);
 }
 

@@ -1,15 +1,15 @@
 // Web viewer: opens pages in tabs, and drives the native web view that shows
 // them in the desktop app. Phones and the browser version keep using the
 // system browser, as Obsidian does on phones.
-import { createEffect, createRoot, createSignal, on, untrack } from "solid-js";
+import { createEffect, createRoot, createSignal, on } from "solid-js";
 import { backend } from "../backend";
 import { inTauri } from "./backend";
 import { isModuleOn } from "./modules";
 import { pref } from "./prefs";
 import { settings } from "./settings";
 import { isDesktopApp } from "./ui";
-import { openNote, vault } from "./vault";
-import { addWebTab, isWebTab, pruneWebTabs, updateWebTab, webDoc, webTab, webTabId, webTabPath } from "./webTabs";
+import { openNote } from "./vault";
+import { addWebTab, isWebTab, updateWebTab, webTab, webTabId, webTabPath } from "./webTabs";
 import { profile } from "./workspace";
 
 export const webViewerOn = () => isDesktopApp && isModuleOn("web-viewer", settings);
@@ -101,11 +101,4 @@ export async function pageHtml(id: string, url: string): Promise<{ url: string; 
     } catch { /* fetched below */ }
   }
   return backend.fetchPage(url);
-}
-
-/** Once per opened vault: forget addresses of tabs closed since. */
-export function installWebViewer(): void {
-  createRoot(() => createEffect(on(() => [vault()?.root, webDoc.ready()] as const, ([root, ready]) => {
-    if (root && ready) untrack(() => pruneWebTabs([...profile.openTabs]));
-  })));
 }

@@ -15,7 +15,9 @@ import { profile, updateProfile } from "./workspace";
 
 /** The parts of the workspace profile that make up a layout. Stars, recent notes and other data are left out on purpose. */
 const LAYOUT_KEYS = ["focusProfile", "panels", "leftTab", "rightTab", "leftWidth", "rightWidth", "openTabs", "pinnedTabs", "activeTab"] as const satisfies readonly (keyof WorkspaceProfile)[];
-type Layout = Pick<WorkspaceProfile, (typeof LAYOUT_KEYS)[number]> & { noteModes: WorkspaceProfile["noteModes"]; web: Record<string, WebTab> };
+/** Split panes and moved side panels: optional profile fields that belong to a layout too. A workspace saved without them clears them. */
+const PANE_KEYS = ["layout", "pane", "sideNotes", "sidePanels", "rightTabs"] as const;
+type Layout = Pick<WorkspaceProfile, (typeof LAYOUT_KEYS)[number]> & { noteModes: WorkspaceProfile["noteModes"]; web: Record<string, WebTab>; panes?: Record<string, unknown> };
 export interface SavedWorkspace { name: string; savedAt: number; layout: Layout }
 
 export const workspaces = vaultDoc<{ list: SavedWorkspace[]; active: string | null }>("workspaces", () => ({ list: [], active: null }));
@@ -30,8 +32,10 @@ export const workspaceNamed = (name: string) => workspaces.state.list.find((w) =
 
 function currentLayout(): Layout {
   const open = new Set(profile.openTabs);
+  const all = profile as unknown as Record<string, unknown>;
   return plain({
-    ...(Object.fromEntries(LAYOUT_KEYS.map((k) => [k, profile[k]])) as Omit<Layout, "noteModes" | "web">),
+    panes: Object.fromEntries(PANE_KEYS.filter((k) => all[k] !== undefined).map((k) => [k, all[k]])),
+    ...(Object.fromEntries(LAYOUT_KEYS.map((k) => [k, profile[k]])) as Omit<Layout, "noteModes" | "web" | "panes">),
     noteModes: Object.fromEntries(Object.entries(profile.noteModes).filter(([p]) => open.has(p))),
     web: Object.fromEntries(profile.openTabs.filter((p) => isWebTab(p) && webTab(p)).map((p) => [webTabId(p), webTab(p)!])),
   });
@@ -60,6 +64,10 @@ export async function loadWorkspace(name: string): Promise<void> {
   const tabs = layout.openTabs.filter(ok);
   updateProfile((p) => {
     for (const k of LAYOUT_KEYS) if (layout[k] !== undefined) (p as unknown as Record<string, unknown>)[k] = layout[k];
+    for (const k of PANE_KEYS) {
+      if (layout.panes?.[k] !== undefined) (p as unknown as Record<string, unknown>)[k] = layout.panes[k];
+      else delete (p as unknown as Record<string, unknown>)[k];
+    }
     p.openTabs = tabs;
     p.pinnedTabs = (layout.pinnedTabs ?? []).filter(ok);
     p.activeTab = layout.activeTab && ok(layout.activeTab) ? layout.activeTab : tabs[0] ?? null;

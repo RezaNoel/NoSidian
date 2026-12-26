@@ -1,10 +1,11 @@
 // Note composer, workspaces and web addresses against the in-memory vault.
 import { beforeAll, describe, expect, it } from "vitest";
 import { backend } from "../backend";
+import { flushAll } from "./flush";
 import { mergeNote } from "./noteComposer";
 import { setPref } from "./prefs";
 import { contents, createNote, enterVault, trashEntry, tree } from "./vault";
-import { toAddress, webTabPath } from "./webTabs";
+import { addWebTab, toAddress, webDoc, webTabPath } from "./webTabs";
 import { profile, updateProfile } from "./workspace";
 import { loadWorkspace, renameWorkspace, saveWorkspace, workspaces } from "./workspaces";
 
@@ -74,4 +75,16 @@ describe("the address field", () => {
     for (const s of ["javascript:alert(1)", "file:///etc/passwd", "data:text/html,x", "  "]) expect(go(s)).toBeNull();
   });
   it("keeps web tabs apart from notes", () => expect(webTabPath("a")).toBe("app:web:a"));
+});
+
+it("keeps the address of a web tab that is still open when the vault opens again, and forgets closed ones", async () => {
+  const v = await backend.createVault("Documents", "Web tabs test");
+  await enterVault(v);
+  const open = addWebTab("https://example.com/a");
+  addWebTab("https://example.com/closed");
+  updateProfile((p) => { p.openTabs = [open]; p.activeTab = open; });
+  await flushAll();
+  await enterVault(v);
+  expect([...profile.openTabs]).toEqual([open]);
+  expect(Object.values(webDoc.state.tabs).map((w) => w.url)).toEqual(["https://example.com/a"]);
 });

@@ -102,7 +102,7 @@ export function ComposerDialog() {
         return (
           <Show when={to()} fallback={<Picker ask={ask} onMerge={(path, at) => setTo({ path, at })} />}>
             {(target) => (
-              <Modal title={t("composer-merge-title")} onClose={close} class="modal-sm">
+              <Modal title={t("composer-merge-title")} onClose={close}>
                 <p class="dialog-body" dir="auto">{t("composer-merge-body", { title: noteTitle(ask.from), name: noteTitle(target().path) })}</p>
                 <div class="dialog-actions">
                   <button class="btn" onClick={close}>{t("action-cancel")}</button>

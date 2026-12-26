@@ -9,7 +9,7 @@ import { aliasesOf, headings, noteTitle } from "../lib/markdown";
 import { announce } from "../a11y/announcer";
 import { backend } from "../backend";
 import { linkMention } from "../lib/links";
-import { activePath, contents, createNote, ensureLoaded, indexRev, openNote, setContent } from "../state/vault";
+import { activePath, contents, createNote, ensureLoaded, indexRev, openNote, setContent, tree } from "../state/vault";
 import { profile, updateProfile } from "../state/workspace";
 import { isMobile, setDrawer } from "../state/ui";
 import type { Mention, NoteLinks, RightTab } from "../state/types";
@@ -73,10 +73,18 @@ function MentionList(props: { title: string; items: Mention[]; linkTo?: string }
 
 const EMPTY_LINKS: NoteLinks = { backlinks: [], outgoing: [], unlinked: [] };
 
+/** A linked file that is not a note, such as a base or a canvas: the link then opens it instead of making a note. */
+function fileAt(target: string): string | null {
+  const want = target.split("#")[0].trim().toLowerCase();
+  if (!/\.(?!md$)\w+$/.test(want) || /^(image|audio|video)$/.test(fileKind(want) ?? "")) return null;
+  const all = [...tree.notes, ...(tree.files ?? [])].map((f) => f.path);
+  return all.find((p) => p.toLowerCase() === want) ?? all.find((p) => p.toLowerCase().endsWith(`/${want.split("/").pop()}`)) ?? null;
+}
+
 function LinksPanel(props: { path: string }) {
   const [links] = createResource(() => ({ path: props.path, rev: indexRev() }), ({ path }) => backend.links(path), { initialValue: EMPTY_LINKS });
   // Embedded images, audio and video are files, not notes to create.
-  const out = () => links().outgoing.filter((o) => o.path || !/^(image|audio|video)$/.test(fileKind(o.target) ?? ""));
+  const out = () => links().outgoing.map((o) => (o.path ? o : { ...o, path: fileAt(o.target) })).filter((o) => o.path || !/^(image|audio|video)$/.test(fileKind(o.target) ?? ""));
   return (
     <>
       <MentionList title={t("links-backlinks")} items={links().backlinks} />

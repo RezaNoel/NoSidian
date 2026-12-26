@@ -54,7 +54,7 @@ import { PetBubble, PetCompanion, PetStudio, openPetStudio } from "./components/
 import { TerminalDrawer, terminalOpen } from "./components/terminal/Terminal";
 import { welcome } from "./state/personal";
 import { toast } from "./state/ui";
-import { installWebViewer, openWebLink } from "./state/webViewer";
+import { openWebLink } from "./state/webViewer";
 import { installWorkspaces } from "./state/workspaces";
 import { WorkspacesDialog } from "./components/Workspaces";
 import { ComposerDialog, installComposerMenu } from "./components/Composer";
@@ -74,7 +74,6 @@ export function App() {
   onCleanup(installHotkeys());
   installTemplates();
   installWorkspaces();
-  installWebViewer();
   installComposerMenu();
   onCleanup(installHistoryButtons());
   installContextMenuGuard();

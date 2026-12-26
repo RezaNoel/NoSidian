@@ -84,9 +84,9 @@ export function rowMenu(e: MouseEvent, c: Ctl, rows: Row[]) {
 const ROW_H: Record<string, number> = { short: 1, medium: 2, tall: 4, "extra-tall": 8 };
 export const ROW_HEIGHTS = ["short", "medium", "tall", "extra-tall"] as const;
 const lines = (c: Ctl) => ROW_H[String(c.view().opt.rowHeight ?? "short").toLowerCase().replace(/[\s_]+/g, "-")] ?? 1;
-const width = (c: Ctl, id: string) => c.view().columnSize[id] ?? (id === "file.name" ? 260 : 180);
+const width = (c: Ctl, id: string) => c.view().columnSize[id] ?? (id === "file.name" ? 260 : ({ boolean: 95, number: 120 } as Record<string, number>)[c.type(id)] ?? 180);
 /** Narrower columns than this read badly: the table then shows each file as a block instead of scrolling sideways. */
-const MIN_COL = 92;
+const MIN_COL = 78;
 
 const customNames = (c: Ctl) => Object.keys(c.def().summaries);
 export const summaryLabel = (n: string) => ((SUMMARIES as readonly string[]).includes(n) ? t(`base-sum-${n.toLowerCase() as Lowercase<SummaryName>}`) : n);
@@ -251,7 +251,7 @@ export function TableLayout(props: { c: Ctl; onFormula: (name: string) => void }
               onDblClick={() => { if (editable(p.row.file, id) && typeof value() !== "boolean") setEditing(true); }}
               onKeyDown={(e) => onKey(e, p.r, k())}>
               <Show when={stacked()}><span class="base-td-name">{c.name(id)}</span></Show>
-              <Show when={edits()} fallback={<div class="base-td-in"><CellValue value={value()} file={p.row.file} id={id} /></div>}>
+              <Show when={edits()} fallback={<div class="base-td-in" dir="auto"><CellValue value={value()} file={p.row.file} id={id} /></div>}>
                 <CellEditor file={p.row.file} id={id} type={c.type(id)} label={`${c.name(id)}: ${p.row.file.basename}`} done={done(p.r, k())} />
               </Show>
             </div>
@@ -280,7 +280,7 @@ export function TableLayout(props: { c: Ctl; onFormula: (name: string) => void }
 
   const starts = createMemo(() => { let n = 0; return w.shown().map((x) => { const s = n; n += x.rows.length; return s; }); });
   return (
-    <div ref={box} class="base-table" classList={{ stacked: stacked() }} role="grid" aria-label={c.view().name} aria-multiselectable="true" style={{ "--cols": sizes().map((s) => `minmax(0, ${s}fr)`).join(" "), "--lines": lines(c) }}>
+    <div ref={box} class="base-table" classList={{ stacked: stacked(), "one-line": lines(c) === 1 }} role="grid" aria-label={c.view().name} aria-multiselectable="true" style={{ "--cols": sizes().map((s) => `minmax(0, ${s}fr)`).join(" "), "--lines": lines(c) }}>
       <Show when={!stacked()}>
         <div class="base-tr base-th-row" role="row">
           <For each={c.cols()}>
