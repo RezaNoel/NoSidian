@@ -3830,6 +3830,32 @@ export interface MessageArgs {
   "graph-local-in": undefined;
   "graph-local-out": undefined;
   "graph-local-all": undefined;
+  "canvas-open-browser": undefined;
+  "canvas-narrow": undefined;
+  "canvas-whole-note": undefined;
+  "canvas-no-part": undefined;
+  "canvas-to-note": undefined;
+  "canvas-bg-set": undefined;
+  "canvas-bg-cover": undefined;
+  "canvas-bg-ratio": undefined;
+  "canvas-bg-repeat": undefined;
+  "canvas-bg-none": undefined;
+  "canvas-align": undefined;
+  "canvas-al-left": undefined;
+  "canvas-al-center": undefined;
+  "canvas-al-right": undefined;
+  "canvas-al-top": undefined;
+  "canvas-al-middle": undefined;
+  "canvas-al-bottom": undefined;
+  "canvas-al-space-x": undefined;
+  "canvas-al-space-y": undefined;
+  "canvas-al-row": undefined;
+  "canvas-al-column": undefined;
+  "canvas-al-grid": undefined;
+  "canvas-lock": undefined;
+  "canvas-unlock": undefined;
+  "canvas-zoom-sel": undefined;
+  "canvas-go-group": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -7663,5 +7689,31 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "graph-depth",
   "graph-local-in",
   "graph-local-out",
-  "graph-local-all"
+  "graph-local-all",
+  "canvas-open-browser",
+  "canvas-narrow",
+  "canvas-whole-note",
+  "canvas-no-part",
+  "canvas-to-note",
+  "canvas-bg-set",
+  "canvas-bg-cover",
+  "canvas-bg-ratio",
+  "canvas-bg-repeat",
+  "canvas-bg-none",
+  "canvas-align",
+  "canvas-al-left",
+  "canvas-al-center",
+  "canvas-al-right",
+  "canvas-al-top",
+  "canvas-al-middle",
+  "canvas-al-bottom",
+  "canvas-al-space-x",
+  "canvas-al-space-y",
+  "canvas-al-row",
+  "canvas-al-column",
+  "canvas-al-grid",
+  "canvas-lock",
+  "canvas-unlock",
+  "canvas-zoom-sel",
+  "canvas-go-group"
 ];

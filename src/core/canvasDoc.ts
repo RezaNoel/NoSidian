@@ -32,6 +32,11 @@ export interface BoardNode {
   fill?: boolean;
   /** Free text: font size in px. */
   size?: number;
+  /** Groups: a picture from the vault behind the cards, and how it fills the group. */
+  background?: string;
+  backgroundStyle?: "cover" | "ratio" | "repeat";
+  /** What other apps wrote here; kept as it is. */
+  more?: Record<string, unknown>;
 }
 
 export interface BoardEdge {
@@ -47,11 +52,15 @@ export interface BoardEdge {
   color?: string;
   label?: string;
   stroke?: number;
+  more?: Record<string, unknown>;
 }
 
 export interface Board {
   nodes: BoardNode[];
   edges: BoardEdge[];
+  /** Nothing on the board can be changed until it is unlocked. */
+  locked?: boolean;
+  more?: Record<string, unknown>;
 }
 
 export const CARD_TYPES: readonly string[] = ["text", "file", "link", "group"];
@@ -70,21 +79,30 @@ const SIDES: Side[] = ["top", "right", "bottom", "left"];
 const side = (v: unknown) => (SIDES.includes(v as Side) ? (v as Side) : undefined);
 const end = (v: unknown) => (v === "arrow" || v === "none" ? v : undefined);
 
+const NODE_KEYS = ["id", "type", "x", "y", "width", "height", "color", "text", "file", "subpath", "url", "label", "points", "stroke", "fill", "size", "background", "backgroundStyle"];
+const EDGE_KEYS = ["id", "fromNode", "fromSide", "toNode", "toSide", "x1", "y1", "x2", "y2", "fromEnd", "toEnd", "color", "label", "stroke"];
+/** Keys this app does not know. */
+const others = (o: Record<string, unknown>, known: string[]): { more?: Record<string, unknown> } => {
+  const list = Object.entries(o).filter(([k]) => !known.includes(k));
+  return list.length ? { more: Object.fromEntries(list) } : {};
+};
+
 function readNode(o: Record<string, unknown>): BoardNode | null {
   const type = str(o.type);
   if (!type || !["text", "file", "link", "group", "rect", "ellipse", "diamond", "label", "pen"].includes(type)) return null;
-  const n: BoardNode = { id: str(o.id) || newId(), type: type as BoardNode["type"], x: num(o.x), y: num(o.y), width: Math.max(1, num(o.width, 240)), height: Math.max(1, num(o.height, 120)) };
-  for (const k of ["color", "text", "file", "subpath", "url", "label"] as const) { const v = str(o[k]); if (v !== undefined) n[k] = v; }
+  const n: BoardNode = { id: str(o.id) || newId(), type: type as BoardNode["type"], x: num(o.x), y: num(o.y), width: Math.max(1, num(o.width, 240)), height: Math.max(1, num(o.height, 120)), ...others(o, NODE_KEYS) };
+  for (const k of ["color", "text", "file", "subpath", "url", "label", "background"] as const) { const v = str(o[k]); if (v !== undefined) n[k] = v; }
   if (Array.isArray(o.points)) n.points = o.points.filter((x): x is number => typeof x === "number" && Number.isFinite(x));
   if (typeof o.stroke === "number") n.stroke = o.stroke;
   if (typeof o.fill === "boolean") n.fill = o.fill;
   if (typeof o.size === "number") n.size = o.size;
+  if (o.backgroundStyle === "cover" || o.backgroundStyle === "ratio" || o.backgroundStyle === "repeat") n.backgroundStyle = o.backgroundStyle;
   if (n.type === "text" && n.text === undefined) n.text = "";
   return n;
 }
 
 function readEdge(o: Record<string, unknown>): BoardEdge {
-  const e: BoardEdge = { id: str(o.id) || newId() };
+  const e: BoardEdge = { id: str(o.id) || newId(), ...others(o, EDGE_KEYS) };
   const fn = str(o.fromNode), tn = str(o.toNode);
   if (fn) e.fromNode = fn;
   if (tn) e.toNode = tn;
@@ -111,7 +129,7 @@ export function parseBoard(text: string): Board {
   const ids = new Set(nodes.map((n) => n.id));
   const edges = [...list(raw.edges), ...list(extra.edges)].map(readEdge)
     .filter((e) => (e.fromNode ? ids.has(e.fromNode) : e.x1 !== undefined) && (e.toNode ? ids.has(e.toNode) : e.x2 !== undefined));
-  return { nodes, edges };
+  return { nodes, edges, ...(extra.locked === true ? { locked: true } : {}), ...others(raw, ["nodes", "edges", "nosidian"]) };
 }
 
 const round = (v: number) => Math.round(v);
@@ -124,12 +142,15 @@ export function serializeBoard(b: Board): string {
   // Groups first so they sit under the cards they hold.
   const ordered = [...b.nodes.filter((n) => n.type === "group"), ...b.nodes.filter((n) => n.type !== "group")];
   for (const n of ordered) {
-    const o: Record<string, unknown> = { id: n.id, type: n.type, x: round(n.x), y: round(n.y), width: round(n.width), height: round(n.height) };
+    const o: Record<string, unknown> = { ...n.more, id: n.id, type: n.type, x: round(n.x), y: round(n.y), width: round(n.width), height: round(n.height) };
     if (n.color) o.color = n.color;
     if (n.type === "text") o.text = n.text ?? "";
     if (n.type === "file") { o.file = n.file ?? ""; if (n.subpath) o.subpath = n.subpath; }
     if (n.type === "link") o.url = n.url ?? "";
-    if (n.type === "group" && n.label) o.label = n.label;
+    if (n.type === "group") {
+      if (n.label) o.label = n.label;
+      if (n.background) { o.background = n.background; if (n.backgroundStyle) o.backgroundStyle = n.backgroundStyle; }
+    }
     if (!isCard(n)) {
       if (n.text) o.text = n.text;
       if (n.points) o.points = n.points.map((v) => Math.round(v * 10) / 10);
@@ -142,7 +163,7 @@ export function serializeBoard(b: Board): string {
   const edges: Record<string, unknown>[] = [];
   const extraEdges: Record<string, unknown>[] = [];
   for (const e of b.edges) {
-    const o: Record<string, unknown> = { id: e.id };
+    const o: Record<string, unknown> = { ...e.more, id: e.id };
     if (e.fromNode) { o.fromNode = e.fromNode; if (e.fromSide) o.fromSide = e.fromSide; } else { o.x1 = round(e.x1 ?? 0); o.y1 = round(e.y1 ?? 0); }
     if (e.fromEnd && e.fromEnd !== "none") o.fromEnd = e.fromEnd;
     if (e.toNode) { o.toNode = e.toNode; if (e.toSide) o.toSide = e.toSide; } else { o.x2 = round(e.x2 ?? 0); o.y2 = round(e.y2 ?? 0); }
@@ -153,8 +174,8 @@ export function serializeBoard(b: Board): string {
     const standard = !!e.fromNode && !!e.toNode && cardIds.has(e.fromNode) && cardIds.has(e.toNode);
     (standard ? edges : extraEdges).push(o);
   }
-  const out: Record<string, unknown> = { nodes, edges };
-  if (extraNodes.length || extraEdges.length) out.nosidian = { version: 1, nodes: extraNodes, edges: extraEdges };
+  const out: Record<string, unknown> = { ...b.more, nodes, edges };
+  if (extraNodes.length || extraEdges.length || b.locked) out.nosidian = { version: 1, nodes: extraNodes, edges: extraEdges, ...(b.locked ? { locked: true } : {}) };
   return JSON.stringify(out, null, "\t") + "\n";
 }
 
@@ -301,4 +322,47 @@ export function penPath(points: number[], ox = 0, oy = 0): string {
     d += ` Q${p(i)} ${mx.toFixed(1)},${my.toFixed(1)}`;
   }
   return d + ` L${p(points.length - 2)}`;
+}
+
+export type Arrange = "left" | "center" | "right" | "top" | "middle" | "bottom" | "space-x" | "space-y" | "row" | "column" | "grid";
+const GAP = 40;
+
+/** Where boxes go when they are lined up, spread evenly, or put in a row, a column or a grid. */
+export function arrange<T extends Box & { id: string }>(boxes: T[], how: Arrange): Map<string, { x: number; y: number }> {
+  const out = new Map(boxes.map((b) => [b.id, { x: b.x, y: b.y }]));
+  if (boxes.length < 2) return out;
+  const x0 = Math.min(...boxes.map((b) => b.x)), x1 = Math.max(...boxes.map((b) => b.x + b.width));
+  const y0 = Math.min(...boxes.map((b) => b.y)), y1 = Math.max(...boxes.map((b) => b.y + b.height));
+  const set = (b: T, p: Partial<{ x: number; y: number }>) => { Object.assign(out.get(b.id)!, p); };
+  const byX = [...boxes].sort((a, b) => a.x - b.x || a.y - b.y), byY = [...boxes].sort((a, b) => a.y - b.y || a.x - b.x);
+  switch (how) {
+    case "left": for (const b of boxes) set(b, { x: x0 }); break;
+    case "center": for (const b of boxes) set(b, { x: (x0 + x1 - b.width) / 2 }); break;
+    case "right": for (const b of boxes) set(b, { x: x1 - b.width }); break;
+    case "top": for (const b of boxes) set(b, { y: y0 }); break;
+    case "middle": for (const b of boxes) set(b, { y: (y0 + y1 - b.height) / 2 }); break;
+    case "bottom": for (const b of boxes) set(b, { y: y1 - b.height }); break;
+    case "space-x": {
+      const gap = (x1 - x0 - boxes.reduce((n, b) => n + b.width, 0)) / (boxes.length - 1);
+      let x = x0;
+      for (const b of byX) { set(b, { x }); x += b.width + gap; }
+      break;
+    }
+    case "space-y": {
+      const gap = (y1 - y0 - boxes.reduce((n, b) => n + b.height, 0)) / (boxes.length - 1);
+      let y = y0;
+      for (const b of byY) { set(b, { y }); y += b.height + gap; }
+      break;
+    }
+    case "row": { let x = x0; for (const b of byX) { set(b, { x, y: y0 }); x += b.width + GAP; } break; }
+    case "column": { let y = y0; for (const b of byY) { set(b, { x: x0, y }); y += b.height + GAP; } break; }
+    case "grid": {
+      // Reading order: rows first, by where the cards are now.
+      const n = Math.ceil(Math.sqrt(boxes.length)), w = Math.max(...boxes.map((b) => b.width)), h = Math.max(...boxes.map((b) => b.height));
+      const rows: T[] = [];
+      for (let i = 0; i < byY.length; i += n) rows.push(...byY.slice(i, i + n).sort((a, b) => a.x - b.x));
+      rows.forEach((b, i) => set(b, { x: x0 + (i % n) * (w + GAP), y: y0 + Math.floor(i / n) * (h + GAP) }));
+    }
+  }
+  return out;
 }

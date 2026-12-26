@@ -33,7 +33,7 @@ const ctxOf = new WeakMap<HTMLElement, ReaderCtx>();
 
 // Players mounted into rendered Markdown, per reader, disposed on re-render.
 const players = new WeakMap<HTMLElement, (() => void)[]>();
-function disposePlayers(root: HTMLElement) {
+export function disposePlayers(root: HTMLElement) {
   for (const d of players.get(root) ?? []) d();
   players.delete(root);
 }
@@ -190,7 +190,8 @@ function webParts(root: HTMLElement, path: string, mounted: (unmount: () => void
   tweetEmbeds(root);
 }
 
-function enhance(root: HTMLElement, path: string): Promise<void> {
+/** Bring rendered Markdown to life: embeds, players, link cards, diagrams. */
+export function enhance(root: HTMLElement, path: string): Promise<void> {
   disposePlayers(root);
   const ctx = ctxOf.get(root);
   linkCards(root, path);

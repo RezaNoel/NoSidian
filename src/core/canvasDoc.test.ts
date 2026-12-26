@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anchor, boardToMarkdown, outlineToBoard, parseBoard, serializeBoard, simplify } from "./canvasDoc";
+import { anchor, arrange, boardToMarkdown, outlineToBoard, parseBoard, serializeBoard, simplify } from "./canvasDoc";
 
 const OBSIDIAN = JSON.stringify({
   nodes: [
@@ -60,4 +60,22 @@ describe("JSON Canvas boards", () => {
     expect(anchor({ x: 0, y: 0, width: 100, height: 50 }, "top", { x: 500, y: 20 })).toMatchObject({ x: 50, y: 0 });
     expect(simplify([0, 0, 0.1, 0.1, 0.2, 0.2, 5, 5, 10, 10])).toEqual([0, 0, 5, 5, 10, 10]);
   });
+});
+
+describe("arrange", () => {
+  const box = (id: string, x: number, y: number, width = 100, height = 50) => ({ id, x, y, width, height });
+  it("lines up, spreads and stacks", () => {
+    const b = [box("a", 0, 0), box("b", 130, 40, 50), box("c", 400, 10)];
+    expect([...arrange(b, "right").values()].map((p) => p.x)).toEqual([400, 450, 400]);
+    expect([...arrange(b, "space-x").values()].map((p) => p.x)).toEqual([0, 225, 400]);
+    expect([...arrange(b, "column").values()].map((p) => [p.x, p.y])).toEqual([[0, 0], [0, 180], [0, 90]]);
+    expect([...arrange(b, "grid").values()].map((p) => [p.x, p.y])).toEqual([[0, 0], [0, 90], [140, 0]]);
+  });
+});
+
+it("keeps what it does not know, backgrounds and the lock", () => {
+  const src = { nodes: [{ id: "g", type: "group", x: 0, y: 0, width: 10, height: 10, label: "G", background: "a.png", backgroundStyle: "repeat", styleAttributes: { x: 1 } }], edges: [], metadata: { v: 2 }, nosidian: { version: 1, nodes: [], edges: [], locked: true } };
+  const b = parseBoard(JSON.stringify(src));
+  expect(b.locked).toBe(true);
+  expect(JSON.parse(serializeBoard(b))).toEqual(src);
 });

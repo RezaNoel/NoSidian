@@ -3063,3 +3063,15 @@ body:has(.wn-modal) .pet-bubble, body:has(.update-card) .pet-bubble { display: n
 @media (hover: none) { .cm-lp-embed-edit { opacity: 0.85; } }
 .imp-grid + .dialog-body { margin-block: 14px 6px; }
 .imp-skipped { margin: 6px 0 0; padding-inline-start: 18px; max-block-size: 180px; overflow-y: auto; overflow-wrap: anywhere; font-size: 0.88em; }
+
+/* Cards that show a page, a player or a note that is being written. */
+.board-card.sel .board-card-body { overflow: auto; overscroll-behavior: contain; }
+.board-frame { flex: 1; min-block-size: 0; inline-size: 100%; border: 0; background: #fff; }
+.board-card:not(.sel) :is(.board-frame, .board-card-body iframe, .pdf-embed) { pointer-events: none; }
+.board:not([data-tool="select"]) .board-card :is(iframe, .board-card-body) { pointer-events: none; }
+.board.locked .board-card :is(iframe, .pdf-embed) { pointer-events: auto; }
+.board-card-body :is(.media-embed, .pdf-embed, .canvas-embed) { margin: 0; max-inline-size: 100%; }
+.board-note-edit { flex: 1; min-block-size: 0; overflow: hidden; display: flex; flex-direction: column; background: var(--bg-primary); cursor: text; }
+.board-note-edit > * { flex: 1; min-block-size: 0; }
+.board-backdrop { position: absolute; inset: 0; border-radius: 12px; background-position: center; opacity: 0.85; pointer-events: none; }
+.board.locked { cursor: grab; }
