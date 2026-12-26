@@ -4,7 +4,7 @@ import {videoBody} from "../core/videoStudy"
 // embeds (images, audio, video, notes, PDFs), zoomable images and tags.
 import { createEffect, createMemo, on, onCleanup } from "solid-js";
 import { t } from "../i18n";
-import { findAnchor, sectionOf, splitTarget } from "../lib/anchors";
+import { blocksOf, findAnchor, sectionOf, splitTarget } from "../lib/anchors";
 import { folderOf, hrefTarget, joinPath, linkName, renderMarkdown, resolveHref, resolveLink, toggleTask } from "../lib/markdown";
 import { isNoteTarget } from "../lib/noteLinks";
 import "../state/aliases";
@@ -23,7 +23,9 @@ import { parseImgSpec } from "../lib/images";
 import { closeFootnote, showFootnote } from "./footnotePop";
 import { audioEmbeds, linkCards, makeResizable, tableTools, tweetEmbeds, webEmbeds, youtubeEmbeds } from "./readerExtras";
 import { mountPdf, mountQuery, canvasPicture } from "./embeds";
+import { openMenu } from "./ContextMenu";
 import { fromTop } from "../lib/linkText";
+import { drawCalloutIcons } from "../lib/callouts";
 
 type ReaderCtx = { path: string; editable: boolean; get: () => string; set: (text: string) => void };
 const ctxOf = new WeakMap<HTMLElement, ReaderCtx>();
@@ -181,6 +183,7 @@ async function renderEmbeds(root: HTMLElement, from: string, around: string[] = 
 function webParts(root: HTMLElement, path: string, mounted: (unmount: () => void) => void) {
   for (const el of root.querySelectorAll<HTMLElement>(".query-block[data-query]")) mounted(mountQuery(el, decodeURIComponent(el.dataset.query ?? ""), path));
   webEmbeds(root);
+  drawCalloutIcons(root);
   youtubeEmbeds(root);
   audioEmbeds(root);
   tweetEmbeds(root);
@@ -403,6 +406,33 @@ export function Reader(props: { path: string; source?: () => string; readOnly?: 
       setZoomImage({ src: (target as HTMLImageElement).src, alt: (target as HTMLImageElement).alt });
     }
   };
+  // Right-click: links to the heading or block under the pointer.
+  const onContext = (e: MouseEvent) => {
+    const target = e.target as HTMLElement;
+    if (props.source || target.closest(".note-embed, img, input, .cm-editor, .table-tools, [contenteditable=true]") || e.defaultPrevented) return;
+    const place = target.closest<HTMLElement>("h1, h2, h3, h4, h5, h6, li, p, td, th, blockquote, .callout, .code-block, .math-block");
+    const src = contents[props.path] ?? "";
+    let line = -1;
+    if (place && /^H\d$/.test(place.tagName)) line = findAnchor(src, place.textContent ?? "")?.line ?? -1;
+    else if (place) {
+      const bare = (s: string) => s.toLowerCase().replace(/\[\[[^\]|]*\||\]\([^)]*\)/g, "").replace(/[^\p{L}\p{N}]/gu, "");
+      const box = place.closest<HTMLElement>("table, .callout, blockquote, .code-block") ?? place;
+      const own = [...box.childNodes].filter((n) => !/^(UL|OL)$/.test(n.nodeName)).map((n) => n.textContent ?? "").join(" ");
+      const want = bare(box.classList.contains("code-block") ? box.querySelector("code")?.textContent ?? "" : own);
+      if (want) line = blocksOf(src).find((b) => { const x = bare(b.text); return x === want || x.includes(want) || (x.length > 12 && want.includes(x)); })?.line ?? -1;
+    }
+    const sel = window.getSelection()?.toString() ?? "";
+    const link = target.closest<HTMLElement>("a[data-target]");
+    const at = { clientX: e.clientX, clientY: e.clientY };
+    if (line < 0 && !sel && !link) return;
+    e.preventDefault();
+    e.stopPropagation();
+    void import("./editorMenu").then((m) => openMenu(at, [
+      ...(link ? [{ label: t("menu-open"), run: () => followLink(link.dataset.target!, props.path) }] : []),
+      ...(sel ? [{ label: t("menu-copy"), run: () => document.execCommand("copy") }, { label: t("menu-search-selection"), run: () => window.dispatchEvent(new CustomEvent("nosidian:search", { detail: sel.trim().split("\n")[0] })) }] : []),
+      ...(line >= 0 ? [{ label: m.placeLinkLabel(props.path, line), run: () => m.copyPlaceLink(props.path, line) }] : []),
+    ]));
+  };
   const onChange = (e: Event) => {
     const cb = e.target as HTMLInputElement;
     if (!cb.matches("input.task-box") || props.readOnly) return;
@@ -426,7 +456,7 @@ export function Reader(props: { path: string; source?: () => string; readOnly?: 
   return (
     <div class="reader-wrap" onDragOver={onDragOver} onDrop={(e) => void onDrop(e)}>
       {pref("propsInReader") && !props.source && <Properties path={props.path} readOnly />}
-      <article ref={el} class="reader markdown-body" classList={{ "fn-popup-only": pref("footnoteMode") === "popup" }} dir={dir()} aria-label={t("mode-reader")} innerHTML={html()} onClick={onClick} onKeyDown={onKey} onChange={onChange} onMouseMove={onMove} onMouseLeave={leaveRow} tabIndex={0} />
+      <article ref={el} class="reader markdown-body" classList={{ "fn-popup-only": pref("footnoteMode") === "popup" }} dir={dir()} aria-label={t("mode-reader")} innerHTML={html()} onClick={onClick} onContextMenu={onContext} onKeyDown={onKey} onChange={onChange} onMouseMove={onMove} onMouseLeave={leaveRow} tabIndex={0} />
     </div>
   );
 }

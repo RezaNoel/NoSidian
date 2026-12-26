@@ -160,3 +160,61 @@
 .cm-lp-table th { text-align: start; }
 .pdf-mark-row .list-row { flex-direction: row; align-items: center; text-align: start; }
 .pdf-mark-row .list-title { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Find in the note. */
+.find-bar { flex: none; display: grid; gap: 6px; padding: 8px 14px; border-block-end: 1px solid var(--border); background: rgb(var(--l2) / 0.6); }
+.find-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.find-row .input { flex: 1 1 160px; min-inline-size: 0; max-inline-size: 420px; }
+.find-row .input[aria-invalid="true"] { border-color: var(--danger, #ef4444); }
+.find-count { min-inline-size: 5.5em; font-size: 0.82em; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.find-row .icon-btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+::highlight(nosidian-find) { background-color: color-mix(in srgb, #f5d142 45%, transparent); }
+::highlight(nosidian-find-now) { background-color: #f59e0b; color: #111; }
+.cm-searchMatch.cm-searchMatch-selected { background-color: #f59e0b66; }
+
+/* The note's name, which turns into a field. */
+.note-title-btn { all: unset; display: block; max-inline-size: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; border-radius: var(--radius-sm); }
+.note-title-btn:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+.note-title-input { inline-size: 100%; font: inherit; color: inherit; background: rgb(var(--l2) / 0.7); border: 1px solid var(--accent-border); border-radius: var(--radius-sm); padding: 0 6px; margin: -1px 0 -1px -7px; }
+
+/* Colours written as `==🔴text==`. */
+.hl-red { background-color: #ff6b6b66 !important; } .hl-orange { background-color: #ff922b66 !important; } .hl-yellow { background-color: #f5d14266 !important; }
+.hl-green { background-color: #40c05766 !important; } .hl-blue { background-color: #4dabf766 !important; } .hl-purple { background-color: #b197fc66 !important; }
+
+/* Tasks with a mark of their own. */
+input[type="checkbox"]:is(.task-box, .cm-lp-check)[data-state] { appearance: none; -webkit-appearance: none; position: relative; inline-size: 1em; block-size: 1em; border: 1.5px solid var(--accent); border-radius: 4px; background: none; vertical-align: -0.12em; }
+input[type="checkbox"]:is(.task-box, .cm-lp-check)[data-state]::after { content: attr(data-state); position: absolute; inset: 0; display: grid; place-items: center; font: 700 0.72em/1 var(--font-ui); color: var(--accent); }
+input[type="checkbox"]:is(.task-box, .cm-lp-check)[data-state="/"]::after { content: ""; inset-inline-end: 50%; background: var(--accent); }
+input[type="checkbox"]:is(.task-box, .cm-lp-check)[data-state="-"] { border-color: var(--text-muted); background: var(--text-muted); }
+input[type="checkbox"]:is(.task-box, .cm-lp-check)[data-state="-"]::after { content: ""; inset: calc(50% - 1px) 2px auto; block-size: 2px; background: var(--bg-main, #fff); }
+input[type="checkbox"]:is(.task-box, .cm-lp-check)[data-state="!"] { border-color: #f59e0b; } input[type="checkbox"]:is(.task-box, .cm-lp-check)[data-state="!"]::after { color: #f59e0b; }
+.cm-line.cm-lp-task-cancelled, .markdown-body li[data-task="-"] { color: var(--text-muted); text-decoration: line-through; }
+
+/* Editor extras. */
+.cm-indent-guide { box-shadow: inset 1px 0 var(--border); }
+[dir="rtl"] > .cm-line .cm-indent-guide, .cm-line[dir="rtl"] .cm-indent-guide { box-shadow: inset -1px 0 var(--border); }
+.cm-misspelled { text-decoration: underline wavy #ef4444; text-decoration-skip-ink: none; text-underline-offset: 3px; }
+.cm-lp-inline { cursor: text; } .cm-lp-inline .katex { font-size: 1.05em; }
+.cm-lp-math { text-align: center; }
+.cm-callout-fold { all: unset; cursor: pointer; float: inline-end; padding-inline: 6px; color: var(--c); }
+.cm-callout-fold::before { content: "▸"; display: inline-block; transition: transform 150ms; }
+.cm-callout-fold[aria-expanded="true"]::before { transform: rotate(90deg); }
+.cm-callout-fold:focus-visible { outline: 2px solid var(--accent); border-radius: 4px; }
+.cm-foldPlaceholder { background: rgb(var(--l2) / 0.8) !important; border: 1px solid var(--border) !important; color: var(--text-muted) !important; border-radius: 5px; padding: 0 6px !important; margin-inline: 6px !important; }
+.cm-vim-panel { padding: 4px 14px; font-family: var(--font-mono); font-size: 0.85em; }
+.cm-vim-panel input { background: transparent; border: 0; color: inherit; font: inherit; outline: none; }
+.cm-fat-cursor { background: var(--accent) !important; color: var(--accent-ink) !important; }
+
+/* Grips that drag a table's rows and columns. */
+.cm-lp-table th, .cm-lp-table td { position: relative; }
+.cm-lp-grip { position: absolute; opacity: 0; cursor: grab; touch-action: none; border-radius: 4px; background: var(--border-strong); transition: opacity 120ms; z-index: 1; }
+.cm-lp-grip.col { inset-block-start: 1px; inset-inline-start: calc(50% - 11px); inline-size: 22px; block-size: 5px; }
+.cm-lp-grip.row { inset-inline-start: 1px; inset-block-start: calc(50% - 9px); inline-size: 5px; block-size: 18px; }
+th:hover > .cm-lp-grip, tr:hover .cm-lp-grip.row { opacity: 1; } .cm-lp-grip:hover { background: var(--accent); }
+.cm-lp-grip:active { cursor: grabbing; }
+.cm-lp-drop { box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+.cm-line input[type="checkbox"].cm-lp-check { margin-inline-end: 0.45em; }
+.note-header { container-type: inline-size; }
+.note-heading { min-inline-size: 90px; }
+@container (max-width: 720px) { .segmented .seg-label { display: none; } }
+.editor-host .cm-content:focus-visible { box-shadow: none; }

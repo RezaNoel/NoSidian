@@ -83,3 +83,18 @@ export function editTable(text: string, index: number, edit: (t: MdTable) => MdT
   lines.splice(t.start, t.end - t.start + 1, ...(next ? tableToLines(next) : []));
   return lines.join("\n");
 }
+
+const shift = <T>(list: T[], from: number, to: number) => { const [x] = list.splice(from, 1); list.splice(to, 0, x); };
+/** Put a row in another row's place. */
+export function moveRow(m: MdTable, from: number, to: number): void { shift(m.rows, from, to); }
+/** Put a column in another column's place, with its alignment. */
+export function moveCol(m: MdTable, from: number, to: number): void {
+  const n = Math.max(m.header.length, ...m.rows.map((r) => r.length));
+  for (const row of [m.header, ...m.rows]) { while (row.length < n) row.push(""); shift(row, from, to); }
+  while (m.align.length < n) m.align.push("");
+  shift(m.align, from, to);
+}
+/** Sort the rows by a column, numbers by size. */
+export function sortRows(m: MdTable, col: number, dir: 1 | -1): void {
+  m.rows.sort((a, b) => dir * (a[col] ?? "").localeCompare(b[col] ?? "", undefined, { numeric: true, sensitivity: "base" }));
+}

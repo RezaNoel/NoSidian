@@ -18,6 +18,9 @@ import { showFootnote } from "./footnotePop";
 import { imageMenuItems } from "./imageMenu";
 import { renderFragment } from "./Reader";
 import { isEmbedUrl } from "../lib/mediaEmbeds";
+import { calloutLook, calloutName, calloutType, cssColor, drawCalloutIcons } from "../lib/callouts";
+import { emojiColor } from "../lib/highlights";
+import { foldEffect, foldedRanges, unfoldEffect } from "@codemirror/language";
 
 /** Lines (numbers) that show raw Markdown: those the selection touches, while the editor has focus. */
 function activeLines(view: EditorView): Set<number> {
@@ -43,13 +46,15 @@ class BulletWidget extends WidgetType {
 }
 
 class CheckWidget extends WidgetType {
-  constructor(readonly checked: boolean, readonly pos: number) { super(); }
-  eq(o: CheckWidget) { return o.checked === this.checked && o.pos === this.pos; }
+  constructor(readonly state: string, readonly pos: number) { super(); }
+  get checked() { return this.state !== " "; }
+  eq(o: CheckWidget) { return o.state === this.state && o.pos === this.pos; }
   toDOM(view: EditorView) {
     const box = document.createElement("input");
     box.type = "checkbox";
     box.className = "cm-lp-check";
     box.checked = this.checked;
+    if (this.checked && !/x/i.test(this.state)) box.dataset.state = this.state;
     box.addEventListener("mousedown", (e) => e.preventDefault());
     box.addEventListener("click", (e) => {
       e.preventDefault();
@@ -70,11 +75,11 @@ const notePath = Facet.define<string, string>({ combine: (v) => v[0] ?? "" });
 
 /** Something shown the way the reading view shows it: a note, a player, a PDF, a canvas, a web page, search results. */
 class EmbedWidget extends WidgetType {
-  constructor(readonly md: string, readonly path: string) { super(); }
+  constructor(readonly md: string, readonly path: string, readonly kind = "") { super(); }
   eq(o: EmbedWidget) { return o.md === this.md && o.path === this.path; }
   toDOM(view: EditorView) {
     const box = document.createElement("div");
-    box.className = "cm-lp-embed markdown-body";
+    box.className = `cm-lp-embed markdown-body ${this.kind}`;
     box.contentEditable = "false";
     const body = document.createElement("div");
     const edit = document.createElement("button");
@@ -130,6 +135,27 @@ class ImageWidget extends WidgetType {
     return box;
   }
 }
+
+/** A formula or a bit of HTML inside a line, drawn; a click puts the cursor in its text. */
+class InlineWidget extends WidgetType {
+  constructor(readonly md: string) { super(); }
+  eq(o: InlineWidget) { return o.md === this.md; }
+  toDOM(view: EditorView) {
+    const s = document.createElement("span");
+    s.className = "cm-lp-inline markdown-body";
+    s.innerHTML = renderMarkdown(this.md).replace(/^<p[^>]*>|<\/p>\s*$/g, "");
+    s.addEventListener("mousedown", (e) => {
+      if ((e.target as HTMLElement).closest("a, input, summary")) return;
+      e.preventDefault();
+      view.dispatch({ selection: { anchor: view.posAtDOM(s) } });
+      view.focus();
+    });
+    return s;
+  }
+  ignoreEvent() { return true; }
+}
+const MATH = /\$(?!\s)((?:\\\$|[^$\n])+?)(?<!\s)\$(?!\d)/g;
+const HTML_INLINE = /<(u|kbd|sub|sup|small|big|b|i|em|strong|s|del|ins|span|font|abbr|cite|q|samp|var|center|code)(?:\s[^<>\n]*)?>(?:[^<\n]|<(?!\/?\1\b))*<\/\1>|<br\s*\/?>/gi;
 
 /** Footnote numbers and texts of a note, worked out once per version of the text. */
 interface FnInfo { defs: Map<string, string>; num: Map<string, number>; inline: Map<number, number> }
@@ -193,26 +219,61 @@ class FootnoteLabelWidget extends WidgetType {
 
 /** The start of a callout's first line ("> [!todo] "): its icon, and its type's name when it has no title of its own. */
 class CalloutHeadWidget extends WidgetType {
-  constructor(readonly type: string, readonly name: string) { super(); }
-  eq(o: CalloutHeadWidget) { return o.type === this.type && o.name === this.name; }
-  toDOM() {
+  constructor(readonly type: string, readonly name: string, readonly fold: "" | "+" | "-") { super(); }
+  eq(o: CalloutHeadWidget) { return o.type === this.type && o.name === this.name && o.fold === this.fold; }
+  toDOM(view: EditorView) {
     const s = document.createElement("span");
     s.className = "cm-callout-head";
     s.dataset.callout = this.type;
+    if (this.fold) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "cm-callout-fold";
+      b.setAttribute("aria-expanded", String(this.fold === "+"));
+      b.setAttribute("aria-label", t("callout-fold"));
+      b.addEventListener("mousedown", (e) => e.preventDefault());
+      b.addEventListener("click", (e) => { e.stopPropagation(); toggleCallout(view, view.posAtDOM(s)); });
+      s.append(b);
+    }
     const icon = document.createElement("span");
     icon.className = "cm-callout-icon";
     icon.dataset.callout = this.type;
     s.append(icon);
     if (this.name) { const n = document.createElement("span"); n.className = "cm-callout-name"; n.textContent = this.name; s.append(n); }
+    drawCalloutIcons(s);
     return s;
   }
 }
-const CALLOUT_TYPES = ["note", "abstract", "info", "todo", "tip", "important", "success", "question", "warning", "failure", "danger", "bug", "example", "quote"];
-const CALLOUT_ALIAS: Record<string, string> = {
-  summary: "abstract", tldr: "abstract", hint: "tip", check: "success", done: "success", help: "question", faq: "question",
-  caution: "warning", attention: "warning", fail: "failure", missing: "failure", error: "danger", cite: "quote",
-};
-export const calloutType = (raw: string) => { const r = raw.toLowerCase(); return CALLOUT_TYPES.includes(r) ? r : CALLOUT_ALIAS[r] ?? "note"; };
+
+/** The part of the callout at `pos` that folds away: everything after its first line. */
+function calloutBody(state: EditorState, pos: number): { from: number; to: number } | null {
+  const first = state.doc.lineAt(pos);
+  let n = first.number;
+  while (n < state.doc.lines && /^\s*>/.test(state.doc.line(n + 1).text) && !CALLOUT_HEAD.test(state.doc.line(n + 1).text)) n++;
+  return n > first.number ? { from: first.to, to: state.doc.line(n).to } : null;
+}
+function foldedAt(state: EditorState, r: { from: number; to: number }): { from: number; to: number } | null {
+  let hit: { from: number; to: number } | null = null;
+  foldedRanges(state).between(r.from, r.to, (from, to) => { if (from === r.from) hit = { from, to }; });
+  return hit;
+}
+function toggleCallout(view: EditorView, pos: number) {
+  const r = calloutBody(view.state, pos);
+  if (!r) return;
+  const open = foldedAt(view.state, r);
+  view.dispatch({ effects: open ? unfoldEffect.of(open) : foldEffect.of(r) });
+}
+/** Callouts written `[!note]-` start folded when a note opens. */
+export function foldClosedCallouts(view: EditorView): void {
+  const effects = [];
+  for (let n = 1; n <= view.state.doc.lines; n++) {
+    const l = view.state.doc.line(n);
+    if (CALLOUT_HEAD.exec(l.text)?.[2] !== "-") continue;
+    const r = calloutBody(view.state, l.from);
+    if (r && !foldedAt(view.state, r)) effects.push(foldEffect.of(r));
+  }
+  if (effects.length) view.dispatch({ effects });
+}
 /** "> [!type]+ Title": the marker's length (through the space after it), type and title. */
 export const CALLOUT_HEAD = /^>\s?\[!([\w-]+)\]([+-]?)\s?(.*)$/;
 
@@ -222,12 +283,16 @@ const line = (cls: string) => Decoration.line({ class: cls });
 const autoDirection = Decoration.line({ attributes: { dir: "auto" } });
 const IMG = /\.(png|jpe?g|gif|webp|svg|avif|bmp)$/i;
 
-/** Wikilinks, embeds and ==highlights==, which the Markdown grammar does not know. */
-function inlineExtras(text: string, from: number, raw: boolean, out: Range<Decoration>[], fn: FnInfo, note: string) {
+/** `- [/] text`: a task with a mark other than a space or x. */
+const OTHER_TASK = /^((?:\s*>)*\s*)([-*+]|\d+[.)])(\s+)\[([^\s[\]xX])\]\s/;
+
+/** Wikilinks, embeds and ==highlights==, which the Markdown grammar does not know. `code` tells the places where text stays as it is. */
+function inlineExtras(text: string, from: number, raw: boolean, out: Range<Decoration>[], fn: FnInfo, note: string, code: (pos: number) => boolean) {
   const frame = raw ? null : /^\s*<iframe\b[^\n]*<\/iframe>\s*$/i.exec(text);
   if (frame) { out.push(Decoration.replace({ widget: new EmbedWidget(text.trim(), note) }).range(from, from + text.length)); return; }
   for (const m of text.matchAll(/(!?)\[\[([^\]\n|]+)(?:\|([^\]\n]+))?\]\]/g)) {
     const start = from + m.index!;
+    if (code(start)) continue;
     const end = start + m[0].length;
     const target = m[2];
     if (m[1] && IMG.test(target.split("#")[0])) {
@@ -261,7 +326,22 @@ function inlineExtras(text: string, from: number, raw: boolean, out: Range<Decor
     out.push(colored.range(start + open, end - 7));
     out.push(hide.range(end - 7, end));
   }
+  // A task with a mark of its own, `- [/] half done`; the grammar only knows [ ] and [x].
+  const task = OTHER_TASK.exec(text);
+  if (task && !code(from + task[1].length)) {
+    const box = from + task[1].length + task[2].length + task[3].length;
+    out.push(line(`cm-lp-task-${task[4] === "-" ? "cancelled" : "other"}`).range(from));
+    if (!raw) out.push(Decoration.replace({ widget: new CheckWidget(task[4], box) }).range(from + task[1].length, box + 4));
+  }
   if (raw) return;
+  if (text.includes("$")) for (const m of text.matchAll(MATH)) {
+    const start = from + m.index!;
+    if (!code(start) && text[m.index! - 1] !== "$" && text[m.index! - 1] !== "\\") out.push(Decoration.replace({ widget: new InlineWidget(m[0]) }).range(start, start + m[0].length));
+  }
+  if (text.includes("<")) for (const m of text.matchAll(HTML_INLINE)) {
+    const start = from + m.index!;
+    if (!code(start)) out.push(Decoration.replace({ widget: new InlineWidget(m[0]) }).range(start, start + m[0].length));
+  }
   // Footnotes: `[^id]` and `^[text]` show as their number; a `[^id]:` line starts with it.
   if (fn.defs.size || fn.inline.size) {
     const def = /^\[\^([^\]\s]+)\]:[ \t]?/.exec(text);
@@ -276,8 +356,10 @@ function inlineExtras(text: string, from: number, raw: boolean, out: Range<Decor
   }
   for (const m of text.matchAll(/==([^=\n]+)==/g)) {
     const start = from + m.index!;
-    out.push(hide.range(start, start + 2));
-    out.push(mark("cm-lp-mark").range(start + 2, start + m[0].length - 2));
+    if (code(start)) continue;
+    const color = emojiColor(m[1]);
+    out.push(hide.range(start, start + 2 + (color?.length ?? 0)));
+    out.push(mark(`cm-lp-mark${color ? ` hl-${color.color}` : ""}`).range(start + 2 + (color?.length ?? 0), start + m[0].length - 2));
     out.push(hide.range(start + m[0].length - 2, start + m[0].length));
   }
 }
@@ -300,6 +382,8 @@ function build(view: EditorView, render: boolean): DecorationSet {
   const isRaw = (pos: number) => lineRaw(doc.lineAt(pos).number);
   const tree = syntaxTree(state);
   const calloutHeads = new Set<number>();
+  const code: [number, number][] = [];
+  const inCode = (pos: number) => code.some(([a, b]) => pos >= a && pos < b);
   const fnInfo = footnotes(doc);
   // YAML front matter is plain text: `[Yes]` there is a list, not a link.
   const fmEnd = frontMatterEnd(doc);
@@ -341,8 +425,10 @@ function build(view: EditorView, render: boolean): DecorationSet {
             return;
           }
           case "CodeInfo": return;
-          case "InlineCode": out.push(mark("cm-lp-code").range(node.from, node.to)); return;
+          case "InlineCode": code.push([node.from, node.to]); out.push(mark("cm-lp-code").range(node.from, node.to)); return;
+          case "CodeBlock": code.push([node.from, node.to]); return;
           case "FencedCode": {
+            code.push([node.from, node.to]);
             for (let p = node.from; p <= node.to;) {
               const l = doc.lineAt(p);
               out.push(line("cm-lp-codeblock").range(l.from));
@@ -356,15 +442,19 @@ function build(view: EditorView, render: boolean): DecorationSet {
             if (head && !calloutHeads.has(first.from)) {
               const type = calloutType(head[1]);
               const last = doc.lineAt(node.to).number;
+              const { color } = calloutLook(type);
+              const all = head[2] ? calloutBody(state, first.from) : null;
+              const closed = !!all && !!foldedAt(state, all);
               for (let n = first.number; n <= last; n++) {
                 const l = doc.line(n);
-                out.push(line(`cm-lp-callout callout-${type}${n === first.number ? " cm-lp-callout-head" : ""}${n === last ? " cm-lp-callout-end" : ""}`).range(l.from));
+                out.push(Decoration.line({ class: `cm-lp-callout callout-${type}${n === first.number ? " cm-lp-callout-head" : ""}${n === last || (closed && n === first.number) ? " cm-lp-callout-end" : ""}`, attributes: color ? { style: `--c: ${cssColor(color)}` } : undefined }).range(l.from));
               }
               calloutHeads.add(first.from);
               if (!lineRaw(first.number)) {
                 const markEnd = first.from + first.text.length - head[3].length;
-                const name = head[3].trim() ? "" : head[1].charAt(0).toUpperCase() + head[1].slice(1);
-                out.push(Decoration.replace({ widget: new CalloutHeadWidget(type, name) }).range(first.from, markEnd));
+                const name = head[3].trim() ? "" : calloutName(head[1]);
+                const body = head[2] ? calloutBody(state, first.from) : null;
+                out.push(Decoration.replace({ widget: new CalloutHeadWidget(type, name, !body ? "" : foldedAt(state, body) ? "-" : "+") }).range(first.from, markEnd));
               }
               return;
             }
@@ -384,7 +474,7 @@ function build(view: EditorView, render: boolean): DecorationSet {
             return;
           }
           case "ListMark": {
-            if (raw) return;
+            if (raw || OTHER_TASK.test(doc.lineAt(node.from).text)) return;
             const text = doc.sliceString(node.from, node.to);
             const item = node.node.parent;
             const task = item?.getChild("Task");
@@ -402,13 +492,15 @@ function build(view: EditorView, render: boolean): DecorationSet {
             if (checked) out.push(line("cm-lp-done").range(doc.lineAt(node.from).from));
             if (raw) return;
             const next = doc.sliceString(node.to, node.to + 1);
-            out.push(Decoration.replace({ widget: new CheckWidget(checked, node.from) }).range(node.from, node.to + (next === " " ? 1 : 0)));
+            out.push(Decoration.replace({ widget: new CheckWidget(checked ? "x" : " ", node.from) }).range(node.from, node.to + (next === " " ? 1 : 0)));
             return;
           }
           case "HorizontalRule":
             if (!raw) out.push(Decoration.replace({ widget: new RuleWidget() }).range(node.from, node.to));
             return;
           case "Link": {
+            // `[/]` of a task, drawn as its box.
+            if (node.to - node.from === 3 && OTHER_TASK.test(doc.lineAt(node.from).text)) return false;
             // The inside of a [[wikilink]] is handled with the wikilinks.
             if (doc.sliceString(node.from - 1, node.from) === "[" || doc.sliceString(node.from, node.from + 2) === "[[") return false;
             // A footnote reference `[^1]` reads as a link when its note exists; it is drawn with the footnotes.
@@ -448,9 +540,10 @@ function build(view: EditorView, render: boolean): DecorationSet {
     // Each line uses its own first strong character for direction in both editor modes.
     for (let p = from; p <= to;) {
       const l = doc.lineAt(p);
-      out.push(autoDirection.range(l.from));
+      // A line without letters follows the direction set for the editor.
+      if (/\p{L}/u.test(l.text)) out.push(autoDirection.range(l.from));
       if (l.from < fmEnd) { p = l.to + 1; continue; }
-      inlineExtras(l.text, l.from, lineRaw(l.number), out, fnInfo, state.facet(notePath));
+      inlineExtras(l.text, l.from, lineRaw(l.number), out, fnInfo, state.facet(notePath), inCode);
       p = l.to + 1;
     }
   }
@@ -472,25 +565,49 @@ function build(view: EditorView, render: boolean): DecorationSet {
   return b.finish();
 }
 
-/** ```query blocks show what they find while the cursor is elsewhere; they cover whole lines, so they live in a field. */
-function queryBlocks(state: EditorState): DecorationSet {
+/** Searches, Mermaid charts, formulas and HTML that cover whole lines show drawn while the cursor is elsewhere; such widgets have to live in a field. */
+function blockPreviews(state: EditorState): DecorationSet {
   const out: Range<Decoration>[] = [];
   const doc = state.doc;
+  const code: [number, number][] = [];
+  const fm = frontMatterEnd(doc);
+  const show = (from: number, to: number, kind: string) => {
+    if (state.selection.ranges.some((r) => r.from <= to && r.to >= from)) return;
+    out.push(Decoration.replace({ widget: new EmbedWidget(doc.sliceString(from, to), state.facet(notePath), kind), block: true }).range(from, to));
+  };
   syntaxTree(state).iterate({
     enter: (node) => {
+      if (node.from < fm) return node.to <= fm ? false : undefined;
+      if (node.name === "HTMLBlock") {
+        const first = doc.lineAt(node.from), last = doc.lineAt(node.to);
+        const text = doc.sliceString(first.from, last.to);
+        // Comments stay as text, highlights and frames are drawn in their line.
+        if (first.from === node.from && !/^\s*<(!--|mark\b|iframe\b)/i.test(text)) { code.push([first.from, last.to]); show(first.from, last.to, "cm-lp-html"); }
+        return false;
+      }
       if (node.name !== "FencedCode") return;
       const first = doc.lineAt(node.from), last = doc.lineAt(node.to);
-      if (!/^(```|~~~)\s*query\s*$/i.test(first.text) || last.number === first.number) return false;
-      if (state.selection.ranges.some((r) => r.from <= last.to && r.to >= first.from)) return false;
-      out.push(Decoration.replace({ widget: new EmbedWidget(doc.sliceString(first.from, last.to), state.facet(notePath)), block: true }).range(first.from, last.to));
+      code.push([first.from, last.to]);
+      const lang = /^(?:```|~~~)\s*(query|mermaid)\s*$/i.exec(first.text)?.[1].toLowerCase();
+      if (lang && last.number > first.number) show(first.from, last.to, `cm-lp-${lang}`);
       return false;
     },
   });
+  // $$ formulas $$, on one line or over several.
+  for (let n = 1; n <= doc.lines; n++) {
+    const first = doc.line(n);
+    if (!first.text.startsWith("$$") || first.from < fm || code.some(([a, b]) => first.from >= a && first.from <= b)) continue;
+    let last = n;
+    if (!/^\$\$.*\S.*\$\$\s*$/.test(first.text)) { last++; while (last <= doc.lines && !/\$\$\s*$/.test(doc.line(last).text)) last++; }
+    if (last > doc.lines) break;
+    show(first.from, doc.line(last).to, "cm-lp-math");
+    n = last;
+  }
   return Decoration.set(out, true);
 }
-const liveQueries = StateField.define<DecorationSet>({
-  create: queryBlocks,
-  update: (v, tr) => (tr.docChanged || tr.selection || syntaxTree(tr.startState) !== syntaxTree(tr.state) ? queryBlocks(tr.state) : v),
+const liveBlocks = StateField.define<DecorationSet>({
+  create: blockPreviews,
+  update: (v, tr) => (tr.docChanged || tr.selection || syntaxTree(tr.startState) !== syntaxTree(tr.state) ? blockPreviews(tr.state) : v),
   provide: (f) => EditorView.decorations.from(f),
 });
 
@@ -498,7 +615,7 @@ const makePlugin = (render: boolean) => ViewPlugin.fromClass(class {
   decorations: DecorationSet;
   constructor(view: EditorView) { this.decorations = build(view, render); }
   update(u: ViewUpdate) {
-    if (u.docChanged || u.viewportChanged || (render && (u.selectionSet || u.focusChanged)) || syntaxTree(u.startState) !== syntaxTree(u.state)) this.decorations = build(u.view, render);
+    if (u.docChanged || u.viewportChanged || (render && (u.selectionSet || u.focusChanged || foldedRanges(u.startState) !== foldedRanges(u.state))) || syntaxTree(u.startState) !== syntaxTree(u.state)) this.decorations = build(u.view, render);
   }
 }, { decorations: (v) => v.decorations });
 const rendered = makePlugin(true);
@@ -511,7 +628,7 @@ export function livePreview(path: string, open: (target: string) => void, openUr
     notePath.of(path),
     rendered,
     liveTables,
-    liveQueries,
+    liveBlocks,
     EditorView.domEventHandlers({
       mousedown: (e) => {
         const el = (e.target as HTMLElement).closest<HTMLElement>(".cm-lp-link[data-target], .cm-lp-url[data-href]");

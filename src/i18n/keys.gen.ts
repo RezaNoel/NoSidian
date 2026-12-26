@@ -3539,6 +3539,88 @@ export interface MessageArgs {
   "link-format-absolute": undefined;
   "pref-wikilinks": undefined;
   "pref-wikilinks-hint": undefined;
+  "find-title": undefined;
+  "find-replace-title": undefined;
+  "find-count": { at: string | number; count: string | number };
+  "find-case": undefined;
+  "find-word": undefined;
+  "find-regex": undefined;
+  "find-prev": undefined;
+  "find-next": undefined;
+  "find-replace": undefined;
+  "find-replace-with": undefined;
+  "find-replace-all": undefined;
+  "fmt-h4": undefined;
+  "fmt-h5": undefined;
+  "fmt-h6": undefined;
+  "slash-h4": undefined;
+  "slash-h5": undefined;
+  "slash-h6": undefined;
+  "fmt-body": undefined;
+  "fmt-math-inline": undefined;
+  "fmt-clear": undefined;
+  "callout-fold": undefined;
+  "callout-type": undefined;
+  "link-copy-heading": undefined;
+  "link-copy-block": undefined;
+  "menu-paste-plain": undefined;
+  "menu-paragraph": undefined;
+  "menu-insert": undefined;
+  "menu-search-selection": undefined;
+  "task-state": undefined;
+  "task-todo": undefined;
+  "task-done": undefined;
+  "task-half": undefined;
+  "task-cancelled": undefined;
+  "task-forwarded": undefined;
+  "task-important": undefined;
+  "task-question": undefined;
+  "spell-none": undefined;
+  "spell-add": undefined;
+  "spell-load-failed": undefined;
+  "spell-langs": undefined;
+  "spell-langs-hint": undefined;
+  "spell-system": undefined;
+  "spell-words": undefined;
+  "spell-words-hint": undefined;
+  "note-rename": undefined;
+  "cmd-toggle-reader": undefined;
+  "cmd-toggle-live": undefined;
+  "live-on": undefined;
+  "live-off": undefined;
+  "cmd-text-bigger": undefined;
+  "cmd-text-smaller": undefined;
+  "cmd-text-reset": undefined;
+  "cmd-fold-all": undefined;
+  "cmd-unfold-all": undefined;
+  "cmd-fold-more": undefined;
+  "cmd-fold-less": undefined;
+  "cmd-fold-toggle": undefined;
+  "cmd-cursor-up": undefined;
+  "cmd-cursor-down": undefined;
+  "cmd-paste-plain": undefined;
+  "cmd-copy-place": undefined;
+  "table-row-copy": undefined;
+  "table-row-up": undefined;
+  "table-row-down": undefined;
+  "table-col-copy": undefined;
+  "table-col-back": undefined;
+  "table-col-forth": undefined;
+  "table-drag-row": undefined;
+  "table-drag-col": undefined;
+  "pref-paste-html": undefined;
+  "pref-paste-html-hint": undefined;
+  "pref-vim": undefined;
+  "pref-vim-hint": undefined;
+  "pref-indent-tabs": undefined;
+  "pref-indent-guides": undefined;
+  "pref-wheel-zoom": undefined;
+  "pref-code-font": undefined;
+  "pref-direction": undefined;
+  "pref-direction-hint": undefined;
+  "direction-auto": undefined;
+  "direction-ltr": undefined;
+  "direction-rtl": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -7081,5 +7163,87 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "link-format-relative",
   "link-format-absolute",
   "pref-wikilinks",
-  "pref-wikilinks-hint"
+  "pref-wikilinks-hint",
+  "find-title",
+  "find-replace-title",
+  "find-count",
+  "find-case",
+  "find-word",
+  "find-regex",
+  "find-prev",
+  "find-next",
+  "find-replace",
+  "find-replace-with",
+  "find-replace-all",
+  "fmt-h4",
+  "fmt-h5",
+  "fmt-h6",
+  "slash-h4",
+  "slash-h5",
+  "slash-h6",
+  "fmt-body",
+  "fmt-math-inline",
+  "fmt-clear",
+  "callout-fold",
+  "callout-type",
+  "link-copy-heading",
+  "link-copy-block",
+  "menu-paste-plain",
+  "menu-paragraph",
+  "menu-insert",
+  "menu-search-selection",
+  "task-state",
+  "task-todo",
+  "task-done",
+  "task-half",
+  "task-cancelled",
+  "task-forwarded",
+  "task-important",
+  "task-question",
+  "spell-none",
+  "spell-add",
+  "spell-load-failed",
+  "spell-langs",
+  "spell-langs-hint",
+  "spell-system",
+  "spell-words",
+  "spell-words-hint",
+  "note-rename",
+  "cmd-toggle-reader",
+  "cmd-toggle-live",
+  "live-on",
+  "live-off",
+  "cmd-text-bigger",
+  "cmd-text-smaller",
+  "cmd-text-reset",
+  "cmd-fold-all",
+  "cmd-unfold-all",
+  "cmd-fold-more",
+  "cmd-fold-less",
+  "cmd-fold-toggle",
+  "cmd-cursor-up",
+  "cmd-cursor-down",
+  "cmd-paste-plain",
+  "cmd-copy-place",
+  "table-row-copy",
+  "table-row-up",
+  "table-row-down",
+  "table-col-copy",
+  "table-col-back",
+  "table-col-forth",
+  "table-drag-row",
+  "table-drag-col",
+  "pref-paste-html",
+  "pref-paste-html-hint",
+  "pref-vim",
+  "pref-vim-hint",
+  "pref-indent-tabs",
+  "pref-indent-guides",
+  "pref-wheel-zoom",
+  "pref-code-font",
+  "pref-direction",
+  "pref-direction-hint",
+  "direction-auto",
+  "direction-ltr",
+  "direction-rtl"
 ];

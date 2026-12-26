@@ -166,6 +166,37 @@ fn front_matter(src: &str) -> (&str, usize) {
     ("", 0)
 }
 
+/// Words in a line. Chinese and Japanese put no spaces between words, so each character counts there;
+/// an apostrophe or a zero-width non-joiner inside a word does not split it.
+fn count_words(line: &str) -> usize {
+    let mut words = 0;
+    let mut inside = false;
+    let mut joined = false;
+    for c in line.chars() {
+        if matches!(c, '\u{3041}'..='\u{30ff}' | '\u{3400}'..='\u{4dbf}' | '\u{4e00}'..='\u{9fff}' | '\u{f900}'..='\u{faff}' | '\u{20000}'..='\u{3134f}') && c.is_alphanumeric() {
+            words += 1;
+            inside = false;
+        } else if c.is_alphanumeric() {
+            if !inside {
+                words += 1;
+            }
+            inside = true;
+        } else if inside && !joined && matches!(c, '\'' | '’' | '\u{200c}') {
+            joined = true;
+            continue;
+        } else if !is_mark(c) {
+            inside = false;
+        }
+        joined = false;
+    }
+    words
+}
+
+/// Vowel signs and other marks written on a letter (Arabic, Persian, Hindi).
+fn is_mark(c: char) -> bool {
+    matches!(c, '\u{300}'..='\u{36f}' | '\u{64b}'..='\u{65f}' | '\u{670}' | '\u{900}'..='\u{903}' | '\u{93a}'..='\u{94f}')
+}
+
 /// Blank out inline code spans in a line (keeps length in chars).
 fn strip_inline_code(line: &str) -> String {
     let mut out = String::with_capacity(line.len());
@@ -478,7 +509,7 @@ fn analyze(meta: NoteMeta, src: &str) -> Entry {
         if let Some((level, text)) = heading_of(raw) {
             headings.push(Heading { level, text, line: i });
         }
-        words += code_free.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).count();
+        words += count_words(&code_free);
         // Drop link brackets' contents so linked titles don't count as unlinked mentions.
         let mut plain = code_free.clone();
         while let (Some(s), Some(e)) = (plain.find("[["), plain.find("]]")) {
@@ -1116,5 +1147,13 @@ mod tests {
         let idx = VaultIndex::build(dir.path()).unwrap();
         assert_eq!(idx.len(), notes::SAMPLE_NOTES.len());
         assert!(!idx.links("Welcome to NoSidian.md").backlinks.is_empty());
+    }
+
+    #[test]
+    fn words_in_every_script() {
+        assert_eq!(count_words("Don't stop, it's 3 pm"), 5);
+        assert_eq!(count_words("می\u{200c}خواهم بروم"), 2);
+        assert_eq!(count_words("今天天气 is good"), 6);
+        assert_eq!(count_words("ひらがな"), 4);
     }
 }

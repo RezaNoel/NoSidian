@@ -349,3 +349,5 @@ pt-BR:da-volume
 fr:whats-new-version
 de:whats-new-version
 fr:whats-new-pages
+fr:task-question
+de:spell-system

@@ -121,8 +121,10 @@ function textMenu(target: HTMLElement): MenuItem[] {
 export function installContextMenuGuard(): void {
   window.addEventListener("contextmenu", (e) => {
     if (e.defaultPrevented) return;
-    e.preventDefault();
     const el = e.target as HTMLElement | null;
+    // With Shift, places to write in show the system's menu, which has the system's spelling suggestions.
+    if (e.shiftKey && el?.closest("input, textarea, [contenteditable]")) return;
+    e.preventDefault();
     if (!el) return;
     if (el.closest("input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), textarea, [contenteditable], .cm-editor")) {
       openMenu(e, textMenu(el));

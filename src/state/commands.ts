@@ -10,10 +10,10 @@ import { announce } from "../a11y/announcer";
 import { backend } from "../backend";
 import { THEMES } from "./types";
 import { enabledModules } from "./modules";
-import { pref, setPref } from "./prefs";
+import { pref, resetPref, setPref } from "./prefs";
 import { settings, updateSettings } from "./settings";
 import { profile, updateProfile } from "./workspace";
-import { setOverlay, toast } from "./ui";
+import { setOverlay, setTitleEdit, toast } from "./ui";
 import { activePath, closeTab, createFolder, bumpIndex, createNote, openNote, toggleStar } from "./vault";
 import { openDailyNote } from "./daily";
 import { openView } from "./views";
@@ -22,7 +22,7 @@ import { setSlidesFor } from "./ui";
 import { setZenOpen } from "./focus";
 import { exportBackup, exportStandalone, importIntoVault } from "./export";
 import { openSettings } from "../components/settings/SettingsWindow";
-import { alignImage, applyCallout, applyFormat, cycleHighlightColor, editorHasFocus, type FormatKind } from "../components/Editor";
+import { alignImage, applyCallout, applyFormat, bindSlashCommands, cycleHighlightColor, editorCommands, editorHasFocus, setHeading, type FormatKind } from "../components/Editor";
 import { goBack, goForward } from "./history";
 
 export interface Command {
@@ -73,6 +73,14 @@ function setMode(mode: "editor" | "split" | "reader" | "mindmap" | "kanban") {
   if (path) updateProfile((p) => { p.noteModes[path] = mode; });
 }
 
+/** A Markdown note is open as text (not a chart, a board or a file). */
+const noteOpen = () => hasNote() && /\.(md|markdown)$/i.test(activePath()!) && !["mindmap", "kanban"].includes(profile.noteModes[activePath()!] ?? "");
+function find(replace: boolean) {
+  // Replacing needs the editor.
+  if (replace && (profile.noteModes[activePath()!] ?? pref("editorDefaultMode")) === "reader") setMode("editor");
+  void import("../components/FindBar").then((m) => m.openFind(replace));
+}
+
 function focusFiles() {
   updateProfile((p) => { p.panels.left = true; p.leftTab = "files"; });
   requestAnimationFrame(() => (document.querySelector<HTMLElement>('[role=tree] [tabindex="0"]') ?? document.querySelector<HTMLElement>("[role=tree]"))?.focus());
@@ -114,6 +122,14 @@ export const COMMANDS: Command[] = [
   { id: "mode-editor", label: "mode-editor", defaultKey: "Mod+1", when: hasNote, run: () => setMode("editor") },
   { id: "mode-split", label: "mode-split", defaultKey: "Mod+2", when: hasNote, run: () => setMode("split") },
   { id: "mode-reader", label: "mode-reader", defaultKey: "Mod+3", when: hasNote, run: () => setMode("reader") },
+  { id: "toggle-reader", label: "cmd-toggle-reader", defaultKey: "Mod+E", when: hasNote, run: () => { const m = profile.noteModes[activePath()!] ?? pref("editorDefaultMode"); setMode(m === "reader" ? "editor" : "reader"); } },
+  { id: "toggle-live", label: "cmd-toggle-live", when: hasNote, run: () => { setPref("livePreview", !pref("livePreview")); toast(t(pref("livePreview") ? "live-on" : "live-off")); } },
+  { id: "rename-note", label: "note-rename", defaultKey: "F2", when: hasNote, run: () => setTitleEdit(activePath()) },
+  { id: "find", label: "find-title", defaultKey: "Mod+F", when: noteOpen, run: () => find(false) },
+  { id: "find-replace", label: "find-replace-title", defaultKey: "Mod+H", when: noteOpen, run: () => find(true) },
+  { id: "text-bigger", label: "cmd-text-bigger", defaultKey: "Mod+=", run: () => setPref("fontSize", Math.min(26, pref("fontSize") + 1)) },
+  { id: "text-smaller", label: "cmd-text-smaller", defaultKey: "Mod+-", run: () => setPref("fontSize", Math.max(11, pref("fontSize") - 1)) },
+  { id: "text-reset", label: "cmd-text-reset", defaultKey: "Mod+0", run: () => resetPref("fontSize") },
   { id: "star", label: "action-star", when: hasNote, run: () => toggleStar(activePath()!) },
   { id: "next-theme", label: "cmd-next-theme", run: () => {
     const i = THEMES.indexOf(settings.appearance.theme);
@@ -186,6 +202,12 @@ COMMANDS.push(
   fmt("h1", "fmt-h1", "Alt+1"),
   fmt("h2", "fmt-h2", "Alt+2"),
   fmt("h3", "fmt-h3", "Alt+3"),
+  ...([4, 5, 6] as const).map((n): Command => fmt(`h${n}`, `fmt-h${n}`, `Alt+${n}`)),
+  { id: "fmt-body", label: "fmt-body", defaultKey: "Alt+0", scope: "editor", when: editorHasFocus, run: () => setHeading(0) },
+  fmt("math-inline", "fmt-math-inline", ""),
+  fmt("clear", "fmt-clear", ""),
+  ...([["fold-all", "foldAll", ""], ["unfold-all", "unfoldAll", ""], ["fold-more", "foldMore", ""], ["fold-less", "foldLess", ""], ["fold-toggle", "foldToggle", ""], ["cursor-up", "cursorUp", "Mod+Alt+Up"], ["cursor-down", "cursorDown", "Mod+Alt+Down"], ["paste-plain", "pastePlain", ""], ["copy-place", "copyPlace", ""]] as const)
+    .map(([id, run, key]): Command => ({ id: `edit-${id}`, label: `cmd-${id}`, defaultKey: key, scope: "editor", when: editorHasFocus, run: () => editorCommands[run]() })),
   fmt("list", "fmt-list", "Mod+Shift+8"),
   fmt("numbered", "fmt-numbered", "Mod+Shift+7"),
   fmt("task", "fmt-task", "Mod+Shift+9"),
@@ -199,6 +221,9 @@ COMMANDS.push(
   { id: "nav-forward", label: "nav-forward", defaultKey: "Mod+Alt+Right", run: () => goForward() },
   { id: "readable-line", label: "cmd-readable-line", run: () => setPref("readableLine", !pref("readableLine")) },
 );
+
+bindSlashCommands(() => COMMANDS.filter((c) => !/^(command-palette|fmt-(h\d|list|numbered|task|quote|callout|codeblock|math|table|divider))$/.test(c.id) && (!c.when || c.when()))
+  .map((c) => ({ label: commandLabel(c), key: formatCombo(keyFor(c.id)), run: () => void c.run() })));
 
 export const commandById = (id: string) => COMMANDS.find((c) => c.id === id);
 

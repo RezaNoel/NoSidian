@@ -1,16 +1,17 @@
 // The open note: header (path, title, star, view mode) and the editor/reader panes.
 import { FileView, isOtherFile } from "./FileView";
-import { For, Match, Show, Switch, createMemo, lazy } from "solid-js";
+import { For, Match, Show, Switch, createEffect, createMemo, createSignal, lazy } from "solid-js";
 import { ArrowLeft, ArrowRight, BookOpen, Columns2, Ellipsis, GitMerge, Kanban, SquarePen, Star, Workflow } from "lucide-solid";
 import { groupConflicts } from "../core/merge";
 import { t } from "../i18n";
 import { rovingKeydown } from "../a11y/roving";
 import { noteTitle } from "../lib/markdown";
-import { activePath, toggleStar, tree } from "../state/vault";
+import { activePath, renameEntry, toggleStar, tree } from "../state/vault";
 import { profile, updateProfile } from "../state/workspace";
-import { isMobile } from "../state/ui";
+import { isMobile, setTitleEdit, titleEdit } from "../state/ui";
 import type { ViewMode } from "../state/types";
-import { Editor, syncReaderScroll } from "./Editor";
+import { FindBar, findOpen, openFind } from "./FindBar";
+import { Editor, syncReaderScroll, withEditor } from "./Editor";
 import { Reader } from "./Reader";
 import { hasTitleBar } from "./TitleBar";
 import { setNoteSource } from "../a11y/voice";
@@ -89,12 +90,37 @@ function noteMenu(e: MouseEvent, path: string) {
   openMenu({ clientX: rtl ? r.left : r.right - 240, clientY: r.bottom + 4 }, [
     ...phone,
     { label: t("editor-readable"), checked: pref("readableLine"), sep: phone.length > 0, run: () => setPref("readableLine", !pref("readableLine")) },
+    ...(["mindmap", "kanban"].includes(modeOf(path)) ? [] : [{ label: t("find-replace-title"), sep: true, run: () => openFind(true) }]),
     { label: t("slides-present"), sep: true, run: () => setSlidesFor(path) },
     { label: t("export-md"), run: () => void exportMarkdown(path) },
     { label: t("export-html"), run: () => void exportHtml(path) },
     { label: t("export-print"), run: () => void printNote(path) },
     ...siteMenuItems(path, "markdown"),
   ]);
+}
+
+/** The note's name; a click makes it a field, and Enter or leaving it renames the note. */
+function NoteTitle(props: { path: string }) {
+  const [editing, setEditing] = createSignal(false);
+  const save = (el: HTMLInputElement) => {
+    if (!editing()) return;
+    const name = el.value.trim();
+    setEditing(false);
+    if (name && name !== noteTitle(props.path)) void renameEntry(props.path, name.replace(/[\\/:*?"<>|]/g, " ").trim());
+  };
+  createEffect(() => { if (titleEdit() === props.path) { setTitleEdit(null); setEditing(true); } });
+  return (
+    <h1 class="note-title" dir="auto">
+      <Show when={editing()} fallback={<button class="note-title-btn" dir="auto" title={withKey(t("note-rename"), "rename-note")} onClick={() => setEditing(true)}>{noteTitle(props.path)}</button>}>
+        <input class="note-title-input" dir="auto" aria-label={t("note-rename")} value={noteTitle(props.path)} ref={(el) => queueMicrotask(() => { el.focus(); el.select(); })}
+          onBlur={(e) => save(e.currentTarget)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") { e.preventDefault(); save(e.currentTarget); withEditor((v) => v.focus()); }
+            else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setEditing(false); }
+          }} />
+      </Show>
+    </h1>
+  );
 }
 
 function NoteBody(props: { path: string }) {
@@ -109,7 +135,7 @@ function NoteBody(props: { path: string }) {
         <Show when={!isMobile()}><NavButtons /></Show>
         <div class="note-heading">
           <Show when={folder}><span class="note-crumbs" dir="auto">{folder.split("/").join(" / ")}</span></Show>
-          <h1 class="note-title" dir="auto">{noteTitle(path)}</h1>
+          <NoteTitle path={path} />
         </div>
         <Show when={!isMobile()}>
           <button class="icon-btn" aria-pressed={starred()} title={starred() ? t("action-unstar") : t("action-star")} aria-label={starred() ? t("action-unstar") : t("action-star")} onClick={() => toggleStar(path)}>
@@ -130,6 +156,7 @@ function NoteBody(props: { path: string }) {
       <Show when={/\.(pdf|canvas)$/i.test(path)} fallback={
         <>
           <Show when={editing() && pref("formatBar")}><FormatBar /></Show>
+          <Show when={findOpen() && mode() !== "mindmap" && mode() !== "kanban"}><FindBar path={path} editing={editing()} /></Show>
           <ConflictBanner path={path} />
           <Show when={mode() !== "mindmap" && mode() !== "kanban"}><MediaNoteHero path={path} /><PersonNoteHero path={path} /></Show>
           <div class="panes" data-mode={mode()}>

@@ -7,7 +7,7 @@ import { syntaxTree } from "@codemirror/language";
 import { RangeSetBuilder, StateField, type EditorState, type Extension } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 import { t } from "../i18n";
-import { findTables, tableToLines, type MdTable } from "../lib/tables";
+import { findTables, moveCol, moveRow, sortRows, tableToLines, type MdTable } from "../lib/tables";
 import { openMenu } from "./ContextMenu";
 
 const unescape = (s: string) => s.replace(/\\\|/g, "|");
@@ -104,6 +104,40 @@ class TableWidget extends WidgetType {
       const tr = body.insertRow();
       for (let k = 0; k < cols(); k++) tr.append(cellOf(r, k, row[k] ?? "", "td"));
     });
+    // Grips to drag a row (at its start) or a column (above its header) to another place.
+    const grip = (kind: "row" | "col", from: number, host: HTMLElement) => {
+      const g = document.createElement("span");
+      g.className = `cm-lp-grip ${kind}`;
+      g.contentEditable = "false";
+      g.title = t(kind === "row" ? "table-drag-row" : "table-drag-col");
+      g.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        g.setPointerCapture(e.pointerId);
+        let to = from;
+        const heads = [...thead.cells], lines = [...body.rows];
+        const boxes = (kind === "row" ? lines : heads).map((x) => x.getBoundingClientRect());
+        const clear = () => table.querySelectorAll(".cm-lp-drop").forEach((x) => x.classList.remove("cm-lp-drop", "after"));
+        const move = (ev: PointerEvent) => {
+          to = boxes.findIndex((b) => (kind === "row" ? ev.clientY >= b.top && ev.clientY <= b.bottom : ev.clientX >= b.left && ev.clientX <= b.right));
+          clear();
+          if (to < 0 || to === from) return;
+          const cells = kind === "row" ? [...lines[to].cells] : [heads[to], ...lines.map((x) => x.cells[to])];
+          for (const c of cells) c?.classList.add("cm-lp-drop", ...(to > from ? ["after"] : []));
+        };
+        const end = () => {
+          g.removeEventListener("pointermove", move);
+          clear();
+          if (to >= 0 && to !== from) edit((m) => (kind === "row" ? moveRow : moveCol)(m, from, to));
+        };
+        g.addEventListener("pointermove", move);
+        g.addEventListener("pointerup", end, { once: true });
+        g.addEventListener("pointercancel", () => { to = -1; end(); }, { once: true });
+      });
+      host.append(g);
+    };
+    [...thead.cells].forEach((c, k) => grip("col", k, c));
+    [...body.rows].forEach((row, r) => { if (row.cells[0]) grip("row", r, row.cells[0]); });
     const scroll = document.createElement("div");
     scroll.className = "cm-lp-table-scroll";
     scroll.append(table);
@@ -168,10 +202,18 @@ class TableWidget extends WidgetType {
       openMenu(e, [
         { label: t("table-row-above"), disabled: r < 0, run: () => edit((m) => { m.rows.splice(r, 0, Array(cols()).fill("")); }, [r, k]) },
         { label: t("table-row-below"), run: () => edit((m) => { m.rows.splice(r + 1, 0, Array(cols()).fill("")); }, [r + 1, k]) },
+        { label: t("table-row-copy"), disabled: r < 0, run: () => edit((m) => { m.rows.splice(r + 1, 0, [...m.rows[r]]); }, [r + 1, k]) },
+        { label: t("table-row-up"), disabled: r < 1, run: () => edit((m) => moveRow(m, r, r - 1), [r - 1, k]) },
+        { label: t("table-row-down"), disabled: r < 0 || r >= model.rows.length - 1, run: () => edit((m) => moveRow(m, r, r + 1), [r + 1, k]) },
         { label: t("table-row-delete"), danger: true, disabled: r < 0, run: () => edit((m) => { m.rows.splice(r, 1); }) },
         { label: t("table-col-left"), sep: true, run: () => edit((m) => { m.header.splice(k, 0, ""); m.align.splice(k, 0, ""); m.rows.forEach((row) => row.splice(k, 0, "")); }, [r, k]) },
         { label: t("table-col-right"), run: () => edit((m) => { m.header.splice(k + 1, 0, ""); m.align.splice(k + 1, 0, ""); m.rows.forEach((row) => row.splice(k + 1, 0, "")); }, [r, k + 1]) },
+        { label: t("table-col-copy"), run: () => edit((m) => { m.header.splice(k + 1, 0, m.header[k] ?? ""); m.align.splice(k + 1, 0, m.align[k] ?? ""); m.rows.forEach((row) => row.splice(k + 1, 0, row[k] ?? "")); }, [r, k + 1]) },
+        { label: t("table-col-back"), disabled: k < 1, run: () => edit((m) => moveCol(m, k, k - 1), [r, k - 1]) },
+        { label: t("table-col-forth"), disabled: k >= cols() - 1, run: () => edit((m) => moveCol(m, k, k + 1), [r, k + 1]) },
         { label: t("table-col-delete"), danger: true, disabled: cols() < 2, run: () => edit((m) => { m.header.splice(k, 1); m.align.splice(k, 1); m.rows.forEach((row) => row.splice(k, 1)); }) },
+        { label: t("table-sort-asc"), sep: true, run: () => edit((m) => sortRows(m, k, 1)) },
+        { label: t("table-sort-desc"), run: () => edit((m) => sortRows(m, k, -1)) },
         { label: t("table-align-left"), sep: true, mark: !model.align[k] || model.align[k] === "left", run: () => align("") },
         { label: t("table-align-center"), mark: model.align[k] === "center", run: () => align("center") },
         { label: t("table-align-right"), mark: model.align[k] === "right", run: () => align("right") },
