@@ -33,7 +33,7 @@ pub enum Action {
 }
 
 fn unavailable(detail: impl ToString) -> CommandError {
-    CommandError { code: "web-viewer".into(), detail: detail.to_string() }
+    CommandError { code: "web-viewer", detail: detail.to_string() }
 }
 
 /// Only web pages are opened: never files, the app itself or scripts.
