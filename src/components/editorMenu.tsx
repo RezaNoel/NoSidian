@@ -56,7 +56,7 @@ const paste = async (view: EditorView, plain: boolean) => {
       const items = await navigator.clipboard.read();
       const rich = items.find((i) => i.types.includes("text/html"));
       if (rich) {
-        const { htmlToMarkdown } = await import("./editorKit");
+        const { htmlToMarkdown } = await import("../lib/htmlToMarkdown");
         const md = await htmlToMarkdown(await (await rich.getType("text/html")).text());
         if (md) { view.dispatch(view.state.replaceSelection(md)); return; }
       }

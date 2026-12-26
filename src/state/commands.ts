@@ -114,8 +114,11 @@ export const COMMANDS: Command[] = [
   { id: "command-palette", label: "ribbon-command-palette", defaultKey: "Mod+P", run: () => setOverlay("palette") },
   { id: "new-note", label: "action-new-note", defaultKey: "Mod+N", run: () => promptNote() },
   { id: "new-from-template", label: "tpl-new-from", run: async () => { const m = await import("./templates"); m.pickTemplate(); } },
+  { id: "insert-template", label: "cmd-insert-template", when: noteOpen, run: async () => { const m = await import("./templates"); m.pickTemplate(undefined, m.insertTemplate); } },
+  { id: "insert-date", label: "cmd-insert-date", when: noteOpen, run: async () => (await import("./templates")).insertNow("date") },
+  { id: "insert-time", label: "cmd-insert-time", when: noteOpen, run: async () => (await import("./templates")).insertNow("time") },
   { id: "new-folder", label: "action-new-folder", defaultKey: "Mod+Shift+N", run: () => promptFolder() },
-  { id: "daily-note", label: "ribbon-daily-note", defaultKey: "Alt+D", run: () => openDailyNote(new Date()) },
+  { id: "daily-note", label: "ribbon-daily-note", defaultKey: "Alt+D", run: () => void openDailyNote(new Date()) },
   { id: "search", label: "ribbon-search", defaultKey: "Mod+Shift+F", run: () => {
     showPanel("search");
     requestAnimationFrame(() => document.querySelector<HTMLInputElement>("#search-input")?.focus());
@@ -147,6 +150,7 @@ export const COMMANDS: Command[] = [
   { id: "delete-note", label: "cmd-delete-note", when: noteFile, run: () => noteActions().then((m) => m.confirmTrash([activePath()!])) },
   { id: "duplicate-note", label: "menu-duplicate", when: noteFile, run: () => noteActions().then((m) => m.duplicateEntry(activePath()!)) },
   { id: "deleted-files", label: "trash-title", run: async () => (await import("../components/TrashDialog")).openTrash() },
+  { id: "copy-app-link", label: "copy-app-link", when: noteFile, run: () => noteActions().then((m) => m.copyAppLink(activePath()!)) },
   { id: "copy-path", label: "tab-copy-path", when: noteFile, run: () => noteActions().then((m) => m.copyText(activePath()!)) },
   { id: "copy-full-path", label: "copy-link-absolute", when: noteFile, run: () => noteActions().then((m) => m.copyFullPath(activePath()!)) },
   { id: "mode-editor", label: "mode-editor", defaultKey: "Mod+Alt+1", when: hasNote, run: () => setMode("editor") },
@@ -223,6 +227,8 @@ export const COMMANDS: Command[] = [
   { id: "terminal", label: "ribbon-terminal", defaultKey: "Mod+`", run: () => window.dispatchEvent(new CustomEvent("nosidian:terminal")) },
   { id: "companion", label: "pet-studio", run: () => window.dispatchEvent(new CustomEvent("nosidian:pet")) },
   { id: "import-files", label: "import-files", run: () => void importIntoVault() },
+  { id: "import-apps", label: "import-apps", run: async () => (await import("../components/ImportDialog")).openImport() },
+  { id: "obsidian-settings", label: "obs-button", run: async () => (await import("../components/ObsidianDialog")).askObsidian() },
   { id: "export-backup", label: "export-backup", run: () => void exportBackup() },
   { id: "export-standalone", label: "export-standalone", run: () => void exportStandalone() },
   { id: "rebuild-index", label: "cmd-rebuild-index", run: async () => {

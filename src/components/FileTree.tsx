@@ -17,7 +17,7 @@ import type { NoteSummary, SortMode } from "../state/types";
 import { openMenu, type MenuItem } from "./ContextMenu";
 import { hasStar, toggleStarItem } from "../state/stars";
 import { showPanel } from "../state/sidePanels";
-import { confirmTrash, duplicateEntry, moveMenu, openElsewhere, topmost } from "./noteActions";
+import { confirmTrash, copyAppLink, duplicateEntry, moveMenu, openElsewhere, topmost } from "./noteActions";
 import { openTrash } from "./TrashDialog";
 import { siteMenuItems } from "./siteMenu";
 import { Dynamic } from "solid-js/web";
@@ -297,6 +297,7 @@ export function FileTree() {
       { label: t("copy-link-vault"), icon: <Copy />, sep: n.kind !== "folder", run: () => void copyText(n.path) },
       { label: t("copy-link-relative"), icon: <Copy />, run: () => void copyText(fromActive()) },
       { label: t("copy-link-absolute"), icon: <Copy />, run: () => void backend.absPath(n.path).then(copyText) },
+      ...(n.kind !== "folder" ? [{ label: t("copy-app-link"), icon: <Copy />, run: () => copyAppLink(n.path) }] : []),
       { label: t("copy-link-file-url"), icon: <Copy />, run: () => void backend.absPath(n.path).then((a) => copyText(`file:///${a.replace(/\\/g, "/").replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/").replace(/^([A-Za-z])%3A/, "$1:")}`)) },
       { label: t("copy-link-name"), icon: <Copy />, run: () => void copyText(name.replace(/\.md$/i, "")) },
     ]);

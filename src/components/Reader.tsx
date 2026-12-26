@@ -244,7 +244,7 @@ export async function revealLineInReader(path: string, line: number): Promise<vo
 }
 
 /** Show the heading or block `frag` names in a note that is open, in whichever view it has. */
-async function showAnchor(path: string, frag: string): Promise<void> {
+export async function showAnchor(path: string, frag: string): Promise<void> {
   await ensureLoaded(path);
   const at = findAnchor(contents[path] ?? "", frag);
   if (!at) { toast(t("link-place-missing", { name: linkName(`#${frag}`) })); return; }

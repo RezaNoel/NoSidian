@@ -17,6 +17,8 @@ import { exportBackup, exportStandalone, importIntoVault } from "../../state/exp
 import { toast } from "../../state/ui";
 import { inTauri } from "../../state/backend";
 import { Toggle } from "../controls";
+import { openImport } from "../ImportDialog";
+import { askObsidian } from "../ObsidianDialog";
 import { PetModelControls, openPetStudio } from "../pet/PetCard";
 
 export function PrefToggle(props: { k: { [K in keyof Prefs]: Prefs[K] extends boolean ? K : never }[keyof Prefs]; label: string; hint?: string }) {
@@ -256,6 +258,8 @@ export function VaultTools() {
   return (
     <div class="row wrap">
       <button class="btn" onClick={() => void importIntoVault()}>{t("import-files")}</button>
+      <button class="btn" onClick={openImport}>{t("import-apps")}</button>
+      <button class="btn" onClick={() => void askObsidian()}>{t("obs-button")}</button>
       <button class="btn" onClick={() => void exportBackup()}>{t("export-backup")}</button>
       <button class="btn" onClick={() => void exportStandalone()}>{t("export-standalone")}</button>
     </div>

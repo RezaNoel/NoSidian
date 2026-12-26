@@ -3759,6 +3759,62 @@ export interface MessageArgs {
   "history-clear-all": undefined;
   "history-clear-all-confirm": undefined;
   "history-cleared": undefined;
+  "copy-app-link": undefined;
+  "uri-no-vault": { name: string | number };
+  "uri-no-note": { name: string | number };
+  "uri-saved": { name: string | number };
+  "outside-title": { name: string | number };
+  "outside-body": undefined;
+  "outside-copy": undefined;
+  "outside-folder": undefined;
+  "cmd-insert-template": undefined;
+  "cmd-insert-date": undefined;
+  "cmd-insert-time": undefined;
+  "slash-time": undefined;
+  "pref-date-format": undefined;
+  "pref-time-format": undefined;
+  "format-example": { text: string | number };
+  "import-apps": undefined;
+  "obs-button": undefined;
+  "obs-none": undefined;
+  "obs-title": undefined;
+  "obs-body": undefined;
+  "obs-settings": undefined;
+  "obs-hotkeys": undefined;
+  "obs-bookmarks": undefined;
+  "obs-types": undefined;
+  "obs-snippets": undefined;
+  "obs-count": { count: string | number };
+  "obs-plugins": { names: string | number };
+  "obs-skip": undefined;
+  "obs-apply": undefined;
+  "obs-done": undefined;
+  "pref-obsidian-links": undefined;
+  "pref-obsidian-links-hint": undefined;
+  "imp-from": undefined;
+  "imp-csv": undefined;
+  "imp-pages": undefined;
+  "imp-how-notion": undefined;
+  "imp-how-evernote": undefined;
+  "imp-how-onenote": undefined;
+  "imp-how-apple": undefined;
+  "imp-how-keep": undefined;
+  "imp-how-roam": undefined;
+  "imp-how-logseq": undefined;
+  "imp-how-csv": undefined;
+  "imp-how-pages": undefined;
+  "imp-note": undefined;
+  "imp-pick-files": undefined;
+  "imp-pick-folder": undefined;
+  "imp-reading": undefined;
+  "imp-writing": { done: string | number; total: string | number };
+  "imp-done": { count: string | number; folder: string | number };
+  "imp-none": undefined;
+  "imp-files": { count: string | number };
+  "imp-skipped": { count: string | number };
+  "imp-more": undefined;
+  "imp-folder": undefined;
+  "imp-failed": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -7521,5 +7577,61 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "history-clear-confirm",
   "history-clear-all",
   "history-clear-all-confirm",
-  "history-cleared"
+  "history-cleared",
+  "copy-app-link",
+  "uri-no-vault",
+  "uri-no-note",
+  "uri-saved",
+  "outside-title",
+  "outside-body",
+  "outside-copy",
+  "outside-folder",
+  "cmd-insert-template",
+  "cmd-insert-date",
+  "cmd-insert-time",
+  "slash-time",
+  "pref-date-format",
+  "pref-time-format",
+  "format-example",
+  "import-apps",
+  "obs-button",
+  "obs-none",
+  "obs-title",
+  "obs-body",
+  "obs-settings",
+  "obs-hotkeys",
+  "obs-bookmarks",
+  "obs-types",
+  "obs-snippets",
+  "obs-count",
+  "obs-plugins",
+  "obs-skip",
+  "obs-apply",
+  "obs-done",
+  "pref-obsidian-links",
+  "pref-obsidian-links-hint",
+  "imp-from",
+  "imp-csv",
+  "imp-pages",
+  "imp-how-notion",
+  "imp-how-evernote",
+  "imp-how-onenote",
+  "imp-how-apple",
+  "imp-how-keep",
+  "imp-how-roam",
+  "imp-how-logseq",
+  "imp-how-csv",
+  "imp-how-pages",
+  "imp-note",
+  "imp-pick-files",
+  "imp-pick-folder",
+  "imp-reading",
+  "imp-writing",
+  "imp-done",
+  "imp-none",
+  "imp-files",
+  "imp-skipped",
+  "imp-more",
+  "imp-folder",
+  "imp-failed"
 ];

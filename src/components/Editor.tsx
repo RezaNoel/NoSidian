@@ -12,7 +12,8 @@ import { HighlightStyle, syntaxHighlighting, syntaxTree } from "@codemirror/lang
 import { findNext, findPrevious, getSearchQuery, highlightSelectionMatches, openSearchPanel, closeSearchPanel, replaceAll, replaceNext, search, searchKeymap, SearchQuery, setSearchQuery } from "@codemirror/search";
 import { findAll, type FindQuery } from "../lib/findText";
 import type { Finder } from "./FindBar";
-import { folding, foldEverything, foldLevel, htmlToMarkdown, indentGuides, manyCursors, toggleFoldHere, unfoldEverything } from "./editorKit";
+import { folding, foldEverything, foldLevel, indentGuides, manyCursors, toggleFoldHere, unfoldEverything } from "./editorKit";
+import { htmlToMarkdown } from "../lib/htmlToMarkdown";
 import { openEditorMenu, pastePlain } from "./editorMenu";
 import { ownSpellcheck, ownSpelling } from "./spellcheck";
 import { tags as tg } from "@lezer/highlight";
@@ -20,7 +21,8 @@ import { t, type MessageKey } from "../i18n";
 import { noteTitle } from "../lib/markdown";
 import { contents, setContent, indexRev } from "../state/vault";
 import { backend } from "../backend";
-import { formatDailyName } from "../lib/dates";
+import { formatTime, writeDate } from "../core/templates";
+import { dailyNameContext } from "../state/daily";
 import { createResource } from "solid-js";
 import { focusedPane } from "../state/panes";
 import { pref, setPref } from "../state/prefs";
@@ -32,6 +34,7 @@ import { rewriteImage, type ImgAlign } from "../lib/images";
 import { followHref, followLink } from "./Reader";
 import { hrefTarget } from "../lib/markdown";
 import { fileKind } from "../lib/attachments";
+import { openAppLink } from "../state/appLinks";
 import { linkSource } from "./linkComplete";
 import { cssClassesOf } from "../lib/vaultEdit";
 import { linkTo } from "../state/linkText";
@@ -84,7 +87,7 @@ function prefExtensions(path: string): Extension[] {
     pref("livePreview") ? livePreview(path, (to) => followLink(to, path), openUrlFrom(path)) : sourceLines,
   ];
 }
-const openUrlFrom = (path: string) => (u: string) => { if (u.startsWith("#") || hrefTarget(u)) followHref(u, path); else void backend.openUrl(u); };
+const openUrlFrom = (path: string) => (u: string) => { if (u.startsWith("#") || hrefTarget(u)) followHref(u, path); else if (!openAppLink(u)) void backend.openUrl(u); };
 
 /** Vim keys, loaded only for people who use them. */
 async function vimKeys(): Promise<Extension> {
@@ -138,7 +141,8 @@ function slashSource(ctx: CompletionContext) {
   const from = m.from + m.text.indexOf("/");
   const options: Completion[] = [
     ...SLASH.map(([id, text]) => ({ label: `/${id}`, detail: t(`slash-${id}` as "slash-h1"), apply: text, type: "function" })),
-    { label: "/date", detail: t("slash-date"), apply: formatDailyName(new Date(), "YYYY-MM-DD"), type: "function" },
+    { label: "/date", detail: t("slash-date"), apply: writeDate(new Date(), pref("dateFormat"), dailyNameContext()), type: "function" },
+    { label: "/time", detail: t("slash-time"), apply: formatTime(new Date(), pref("timeFormat") || undefined), type: "function" },
     { label: "/table", detail: t("slash-table"), type: "function", apply: (view: EditorView, _c: Completion, from: number, to: number) => {
       view.dispatch({ changes: { from, to, insert: "" } });
       openTableDialog();

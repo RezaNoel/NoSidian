@@ -29,6 +29,8 @@ import { PKM_METHODS, activeRoles, autoNoteFolder, setRoleFolder, setupSystem, s
 import { roleIcon } from "../pkmIcons";
 import { Dynamic } from "solid-js/web";
 import { pref, setPref, type DefaultMode, type StartupScreen } from "../../state/prefs";
+import { setObsidianLinks } from "../../state/outside";
+import { inTauri } from "../../state/backend";
 import { commandById } from "../../state/commands";
 import { profile, updateProfile } from "../../state/workspace";
 import { askConfirm, setOverlay, toast } from "../../state/ui";
@@ -46,7 +48,7 @@ import { SelectionCardSettings } from "./translate";
 import { UpdateSettings, WhatsNewSettings } from "../UpdateBanner";
 import { SyncSettings } from "./sync";
 import { GUIDE } from "../../core/guide";
-import { FolderDefaults, TemplateManager, TemplateSyntax, TemplatesFolderSetting } from "./templates";
+import { DateTimeFormats, FolderDefaults, TemplateManager, TemplateSyntax, TemplatesFolderSetting } from "./templates";
 import { GuideBrowser, GuideCard, VideoCard, guideSearchText } from "./learn";
 import { VaultSettingsPanel } from "./vaultSettings";
 
@@ -716,6 +718,9 @@ export const ENTRIES: Entry[] = [
     </>
   ), { tags: "deleted files trash recycle bin restore recover permanent system" }),
   e("files", FolderSearch, ["pref-reveal-open"], () => <PrefToggle k="revealOpen" label={t("pref-reveal-open")} />, { tags: "reveal current file select folder tree follow" }),
+  ...(inTauri() && /Windows|X11|Linux x86/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) ? [e("files", Link2, ["pref-obsidian-links", "pref-obsidian-links-hint"], () => (
+    <Toggle label={t("pref-obsidian-links")} hint={t("pref-obsidian-links-hint")} checked={pref("obsidianLinks")} onChange={(v) => void setObsidianLinks(v)} />
+  ), { tags: "obsidian links uri protocol url scheme" })] : []),
   e("files", EyeOff, ["pref-excluded", "pref-excluded-hint"], () => (
     <Row label={t("pref-excluded")} hint={t("pref-excluded-hint")}>
       {(id) => <textarea id={id} class="input" rows={4} dir="auto" value={pref("excluded")} onChange={(ev) => setPref("excluded", ev.currentTarget.value.split("\n").map((x) => x.trim()).filter(Boolean).join("\n"))} />}
@@ -745,6 +750,7 @@ export const ENTRIES: Entry[] = [
 
   // Templates
   e("templates", FolderOpen, ["tpl-folder", "tpl-folder-hint"], () => <TemplatesFolderSetting />, { tags: "templates folder template notes قالب پوشه" }),
+  e("templates", CalendarDays, ["pref-date-format", "pref-time-format"], () => <DateTimeFormats />, { tags: "date time format insert template pattern", wide: true }),
   e("templates", undefined, ["tpl-list", "tpl-new", "tpl-for-folders", "tpl-target", "tpl-name-pattern", "tpl-shortcut"], () => <TemplateManager />, { tags: "templates template new create edit shortcut hotkey folder output name questions interactive قالب", wide: true }),
   e("templates", undefined, ["tpl-folder-defaults"], () => <FolderDefaults />, { tags: "templates default folder new note قالب پیش فرض", wide: true }),
   e("templates", undefined, ["tpl-syntax"], () => <TemplateSyntax />, { tags: "templates syntax placeholders questions date title variables", wide: true }),

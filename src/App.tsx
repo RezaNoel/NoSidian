@@ -10,7 +10,10 @@ import { LiveAnnouncer } from "./a11y/announcer";
 import { settings } from "./state/settings";
 import { restoreVault } from "./state/session";
 import { isMobile, overlay, setOverlay, setZenPage, toasts, zenPage } from "./state/ui";
+import { APP_LINK, openAppLink } from "./state/appLinks";
 import { Suspense, lazy } from "solid-js";
+import { ImportDialog } from "./components/ImportDialog";
+import { ObsidianDialog } from "./components/ObsidianDialog";
 import { TrashDialog } from "./components/TrashDialog";
 const ZenStudioPage = lazy(() => import("./components/focus/ZenStudio"));
 import { vault } from "./state/vault";
@@ -89,6 +92,7 @@ export function App() {
     if (e.defaultPrevented) return;
     const a = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
     const href = a?.getAttribute("href") ?? "";
+    if (APP_LINK.test(href)) { e.preventDefault(); openAppLink(href); return; }
     if (!/^(https?|mailto|tel|sms|geo):/i.test(href)) return;
     e.preventDefault();
     void backend.openUrl(href);
@@ -113,6 +117,7 @@ export function App() {
   createEffect(() => { if (!popPath && inWorkspace()) void import("./state/google").then((g) => g.startGoogleSync()); });
   // Vault sync between devices (off until chosen in Settings › Sync).
   createEffect(() => { if (!popPath && inWorkspace()) void import("./state/sync").then((m) => m.startVaultSync()); });
+  createEffect(() => { if (!popPath && inWorkspace()) void import("./state/outside").then((m) => m.startOutside()); });
   createEffect(() => { if (inWorkspace()) void import("./state/watch").then((m) => m.startVaultWatch()); });
   // The companion notices a new theme (not the one the app opened with).
   createEffect(on(() => settings.appearance.theme, () => petEvent("theme"), { defer: true }));
@@ -212,6 +217,7 @@ export function App() {
       </Show>
       <Lightbox />
       <TrashDialog />
+      <Show when={!popPath}><ObsidianDialog /><ImportDialog /></Show>
       <Dialogs />
       <TemplateDialog />
       <PropIconDialog />

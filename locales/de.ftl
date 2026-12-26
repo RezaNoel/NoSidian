@@ -3905,3 +3905,72 @@ history-clear-confirm = { $count } ältere Versionen dieser Notiz werden gelösc
 history-clear-all = Versionen aller Notizen löschen
 history-clear-all-confirm = Alle älteren Versionen in diesem Vault werden gelöscht. Die Notizen bleiben.
 history-cleared = Alte Versionen gelöscht
+
+copy-app-link = Link zu dieser Notiz kopieren
+uri-no-vault = Auf diesem Gerät gibt es keinen Tresor für { $name }
+uri-no-note = Es gibt keine Notiz namens { $name }
+uri-saved = In { $name } gespeichert
+outside-title = { $name } öffnen
+outside-body = Diese Datei liegt in keinem deiner Tresore. Du kannst sie in den offenen Tresor kopieren oder ihren Ordner als Tresor öffnen.
+outside-copy = In diesen Tresor kopieren
+outside-folder = Ordner öffnen
+cmd-insert-template = Vorlage einfügen
+cmd-insert-date = Heutiges Datum einfügen
+cmd-insert-time = Uhrzeit einfügen
+slash-time = Aktuelle Uhrzeit
+pref-date-format = Datumsformat
+pref-time-format = Zeitformat
+format-example = Beispiel: { $text }
+import-apps = Aus einer anderen App importieren
+obs-button = Obsidian-Einstellungen übernehmen
+obs-none = Dieser Tresor hat keine Obsidian-Einstellungen zum Übernehmen
+obs-title = Dieser Tresor wurde mit Obsidian benutzt
+obs-body = Wähle, was mitkommt. Die Dateien von Obsidian werden nur gelesen, du kannst also beide weiter benutzen.
+obs-settings = Editor- und Dateieinstellungen
+obs-hotkeys = Tastenkürzel
+obs-bookmarks = Lesezeichen
+obs-types = Eigenschaftstypen
+obs-snippets = CSS-Schnipsel
+obs-count = { $count ->
+    [one] { $count } Eintrag
+   *[other] { $count } Einträge
+}
+obs-plugins = Plugins, die dieser Tresor in Obsidian hatte: { $names }
+obs-skip = Jetzt nicht
+obs-apply = Übernehmen
+obs-done = Obsidian-Einstellungen übernommen
+pref-obsidian-links = obsidian://-Links hier öffnen
+pref-obsidian-links-hint = Links und Web-Clipper für Obsidian öffnen stattdessen NoSidian. Ist Obsidian installiert, starte es nach dem Ausschalten einmal.
+imp-from = Wo sind deine Notizen?
+imp-csv = Tabelle (CSV)
+imp-pages = Markdown, HTML oder Word
+imp-how-notion = Öffne in Notion Settings, dann Export all workspace content, und wähle Markdown & CSV oder HTML. Wähle hier die .zip-Datei.
+imp-how-evernote = Exportiere in Evernote am Computer jedes Notizbuch als ENEX. Wähle die .enex-Dateien.
+imp-how-onenote = Öffne in OneNote unter Windows File, dann Export, und speichere Seiten oder Abschnitte als Word (.docx) oder Webseite in einer Datei (.mht). Wähle diese Dateien. Die .one-Dateien von OneNote lassen sich nicht lesen.
+imp-how-apple = Exportiere in Notizen auf Mac, iPhone oder iPad die Notizen als Markdown oder speichere sie mit einer Export-App als HTML. Wähle die Dateien, ihren Ordner oder eine .zip.
+imp-how-keep = Öffne takeout.google.com, wähle nur Notizen (Keep) und lade den Export herunter. Wähle die .zip-Datei.
+imp-how-roam = Öffne in Roam das Menü •••, wähle Export All und dann JSON. Wähle die .zip- oder .json-Datei.
+imp-how-logseq = Wähle den Ordner deines Graphen, in dem pages und journals liegen, oder eine .zip davon.
+imp-how-csv = Jede Zeile wird eine Notiz. Die erste Spalte gibt den Namen, die anderen werden Eigenschaften.
+imp-how-pages = Wähle Dateien, einen Ordner oder eine .zip. Bear, Craft, Joplin und viele andere Apps können Markdown oder HTML exportieren.
+imp-note = Alles kommt in einen neuen Ordner. Deine eigenen Notizen bleiben unverändert.
+imp-pick-files = Dateien wählen
+imp-pick-folder = Ordner wählen
+imp-reading = Dateien werden gelesen
+imp-writing = { $done } von { $total } gespeichert
+imp-done = { $count ->
+    [one] { $count } Notiz liegt jetzt im Ordner { $folder }
+   *[other] { $count } Notizen liegen jetzt im Ordner { $folder }
+}
+imp-none = In diesen Dateien wurden keine Notizen gefunden
+imp-files = { $count ->
+    [one] { $count } Anhang kam mit
+   *[other] { $count } Anhänge kamen mit
+}
+imp-skipped = { $count ->
+    [one] { $count } Datei wurde ausgelassen
+   *[other] { $count } Dateien wurden ausgelassen
+}
+imp-more = Weitere importieren
+imp-folder = Importiert
+imp-failed = Diese Dateien konnten nicht gelesen werden

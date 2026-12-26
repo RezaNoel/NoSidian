@@ -3905,3 +3905,72 @@ history-clear-confirm = { $count } anciennes versions de cette note seront suppr
 history-clear-all = Supprimer les versions de toutes les notes
 history-clear-all-confirm = Toutes les anciennes versions de ce coffre seront supprimées. Les notes restent.
 history-cleared = Anciennes versions supprimées
+
+copy-app-link = Copier le lien de cette note
+uri-no-vault = Aucun coffre pour { $name } sur cet appareil
+uri-no-note = Aucune note ne s'appelle { $name }
+uri-saved = Enregistré dans { $name }
+outside-title = Ouvrir { $name }
+outside-body = Ce fichier n'est dans aucun de vos coffres. Vous pouvez le copier dans le coffre ouvert ou ouvrir son dossier comme coffre.
+outside-copy = Copier dans ce coffre
+outside-folder = Ouvrir son dossier
+cmd-insert-template = Insérer un modèle
+cmd-insert-date = Insérer la date du jour
+cmd-insert-time = Insérer l'heure
+slash-time = Heure actuelle
+pref-date-format = Format de date
+pref-time-format = Format de l'heure
+format-example = Exemple : { $text }
+import-apps = Importer depuis une autre appli
+obs-button = Reprendre les réglages d'Obsidian
+obs-none = Ce coffre n'a pas de réglages Obsidian à reprendre
+obs-title = Ce coffre a servi avec Obsidian
+obs-body = Choisissez ce qui suit. Les fichiers d'Obsidian sont seulement lus, vous pouvez donc garder les deux.
+obs-settings = Réglages de l'éditeur et des fichiers
+obs-hotkeys = Raccourcis clavier
+obs-bookmarks = Signets
+obs-types = Types de propriétés
+obs-snippets = Extraits CSS
+obs-count = { $count ->
+    [one] { $count } élément
+   *[other] { $count } éléments
+}
+obs-plugins = Extensions de ce coffre dans Obsidian : { $names }
+obs-skip = Pas maintenant
+obs-apply = Reprendre
+obs-done = Les réglages d'Obsidian sont en place
+pref-obsidian-links = Ouvrir ici les liens obsidian://
+pref-obsidian-links-hint = Les liens et clippers web prévus pour Obsidian ouvrent NoSidian. Si Obsidian est installé, lancez-le une fois après avoir désactivé ceci.
+imp-from = Où sont vos notes ?
+imp-csv = Tableau (CSV)
+imp-pages = Markdown, HTML ou Word
+imp-how-notion = Dans Notion, ouvrez Settings, puis Export all workspace content, et choisissez Markdown & CSV ou HTML. Choisissez ici le fichier .zip.
+imp-how-evernote = Dans Evernote sur ordinateur, exportez chaque carnet en ENEX. Choisissez les fichiers .enex.
+imp-how-onenote = Dans OneNote sous Windows, ouvrez File, puis Export, et enregistrez pages ou sections en Word (.docx) ou page web en un fichier (.mht). Choisissez ces fichiers. Les fichiers .one ne peuvent pas être lus.
+imp-how-apple = Dans Notes sur Mac, iPhone ou iPad, exportez les notes en Markdown, ou enregistrez-les en HTML avec une appli d'export. Choisissez les fichiers, leur dossier ou un .zip.
+imp-how-keep = Allez sur takeout.google.com, choisissez seulement Keep et téléchargez l'export. Choisissez le fichier .zip.
+imp-how-roam = Dans Roam, ouvrez le menu •••, choisissez Export All puis JSON. Choisissez le fichier .zip ou .json.
+imp-how-logseq = Choisissez le dossier de votre graphe, celui qui contient pages et journals, ou un .zip de ce dossier.
+imp-how-csv = Chaque ligne devient une note. La première colonne donne son nom, les autres deviennent des propriétés.
+imp-how-pages = Choisissez des fichiers, un dossier ou un .zip. Bear, Craft, Joplin et bien d'autres applis exportent en Markdown ou HTML.
+imp-note = Tout va dans un nouveau dossier. Vos notes ne changent pas.
+imp-pick-files = Choisir des fichiers
+imp-pick-folder = Choisir un dossier
+imp-reading = Lecture des fichiers
+imp-writing = { $done } sur { $total } enregistrés
+imp-done = { $count ->
+    [one] { $count } note est maintenant dans le dossier { $folder }
+   *[other] { $count } notes sont maintenant dans le dossier { $folder }
+}
+imp-none = Aucune note trouvée dans ces fichiers
+imp-files = { $count ->
+    [one] { $count } pièce jointe importée
+   *[other] { $count } pièces jointes importées
+}
+imp-skipped = { $count ->
+    [one] { $count } fichier laissé de côté
+   *[other] { $count } fichiers laissés de côté
+}
+imp-more = Importer d'autres notes
+imp-folder = Importées
+imp-failed = Ces fichiers n'ont pas pu être lus

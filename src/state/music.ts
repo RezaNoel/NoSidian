@@ -1,6 +1,7 @@
 // Music: built-in generated tracks, online radio, the user's own files and
 // playlist links (YouTube, Spotify, SoundCloud, Castbox, Apple Podcasts, Deezer). Files and radio play through
 // one <audio> element; links play in an embedded player (see MusicDock).
+import { bytesTo64 } from "../lib/base64";
 import { createEffect, createRoot, createSignal, on } from "solid-js";
 import { t } from "../i18n";
 import { deleteAudio, loadAudio, saveAudio } from "../core/utils/audioStore";
@@ -446,12 +447,7 @@ export function removeItem(itemId: string): void {
   musicLibrary.update((m) => { m.items = m.items.filter((x) => x.id !== itemId); });
 }
 
-function toBase64(buf: ArrayBuffer): string {
-  const bytes = new Uint8Array(buf);
-  let bin = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(bin);
-}
+const toBase64 = (buf: ArrayBuffer) => bytesTo64(new Uint8Array(buf));
 
 const MIME: Record<string, string> = { mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", oga: "audio/ogg", m4a: "audio/mp4", flac: "audio/flac" };
 async function fileBlob(item: MusicItem): Promise<Blob | undefined> {

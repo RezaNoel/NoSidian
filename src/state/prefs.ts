@@ -159,6 +159,9 @@ export interface Prefs {
   translateAuto: boolean;
   /** Folder whose notes are the templates. */
   templatesFolder: string;
+  /** How {{date}}, {{time}} and the insert commands write them ("" = YYYY-MM-DD and HH:mm). */
+  dateFormat: string;
+  timeFormat: string;
   /** Per template: folders it is for, output folder and file name (JSON, see core/templates.ts TemplateRule). */
   templateRules: string;
   /** Folder → the note "New note" fills in there (a folder's subfolders use it too). */
@@ -262,6 +265,8 @@ export const DEFAULT_PREFS: Prefs = {
   translateTarget: "",
   translateAuto: true,
   templatesFolder: "Templates",
+  dateFormat: "",
+  timeFormat: "",
   templateRules: "",
   folderTemplates: {},
   templaterCode: true,

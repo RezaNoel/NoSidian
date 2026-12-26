@@ -43,13 +43,14 @@ async function renamedDaily(path: string, date: Date): Promise<string | undefine
   });
 }
 
-export async function openDailyNote(date: Date): Promise<void> {
+/** The day's note, made when it is missing; gives its path. With `open` off it stays in the background. */
+export async function openDailyNote(date: Date, open = true): Promise<string | null> {
   const path = dailyPath(date);
   const found = existingPaths().has(path) ? path : await renamedDaily(path, date);
   if (found) {
-    openNote(found);
+    if (open) openNote(found);
     if (pref("dailyTasks")) void addDayTasks(date, found);
-    return;
+    return found;
   }
   const slash = path.lastIndexOf("/");
   const folder = slash >= 0 ? path.slice(0, slash) : undefined;
@@ -64,7 +65,7 @@ export async function openDailyNote(date: Date): Promise<void> {
     // The template's questions are asked here too; cancelling makes no note.
     const { fillFromTemplate } = await import("./templates");
     const filled = await fillFromTemplate(tpl, title, folder ?? "", date);
-    if (filled === null) return;
+    if (filled === null) return null;
     body = filled.text;
     cursor = filled.at;
     created = filled.created;
@@ -72,10 +73,11 @@ export async function openDailyNote(date: Date): Promise<void> {
     if (filled.title) name = filled.title;
     if (filled.folder !== undefined) where = filled.folder || undefined;
   }
-  const made = await createNote(name, where, body, true, name !== title || where !== folder);
+  const made = await createNote(name, where, body, open, name !== title || where !== folder);
   created?.(made);
-  if (made && cursor >= 0) void import("./templates").then((m) => m.placeCursor(made, cursor));
+  if (made && open && cursor >= 0) void import("./templates").then((m) => m.placeCursor(made, cursor));
   if (made && pref("dailyTasks")) void addDayTasks(date, made);
+  return made;
 }
 
 /** Put the day's tasks (due or scheduled that day) into its daily note, once each. */
@@ -89,7 +91,7 @@ async function addDayTasks(date: Date, path: string): Promise<void> {
 /** Apply the startup preference after a vault opens. */
 export async function applyStartup(): Promise<void> {
   const screen = pref("startup");
-  if (screen === "daily" || pref("dailyOnStartup")) return openDailyNote(new Date());
+  if (screen === "daily" || pref("dailyOnStartup")) return void (await openDailyNote(new Date()));
   if (screen === "empty") updateProfile((p) => { p.activeTab = null; });
   if (screen === "dashboard") { const { openView } = await import("./views"); await openView("dashboard"); }
 }

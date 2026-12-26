@@ -22,9 +22,9 @@ function AskForm(props: { req: TemplateAsk }) {
   };
   const where = () => props.req.folder || `/ ${t("files-root")}`;
   return (
-    <Modal title={t("tpl-ask-title", { name: noteTitle(props.req.template) })} onClose={() => closeTemplateAsk(null)} class="modal-sm tpl-ask">
+    <Modal title={props.req.insert ? noteTitle(props.req.template) : t("tpl-ask-title", { name: noteTitle(props.req.template) })} onClose={() => closeTemplateAsk(null)} class="modal-sm tpl-ask">
       <form class="dialog-form" onSubmit={submit}>
-        <p class="muted sm" dir="auto">{t("tpl-ask-where", { folder: where() })}</p>
+        <Show when={!props.req.insert}><p class="muted sm" dir="auto">{t("tpl-ask-where", { folder: where() })}</p></Show>
         <Show when={props.req.askName}>
           <label class="tpl-field" for={`${uid}-name`}>
             <span>{t("prompt-note-name")}</span>
@@ -79,7 +79,7 @@ function AskForm(props: { req: TemplateAsk }) {
         </For>
         <div class="dialog-actions">
           <button type="button" class="btn" onClick={() => closeTemplateAsk(null)}>{t("action-cancel")}</button>
-          <button type="submit" class="btn primary">{t("action-create")}</button>
+          <button type="submit" class="btn primary">{t(props.req.insert ? "menu-insert" : "action-create")}</button>
         </div>
       </form>
     </Modal>

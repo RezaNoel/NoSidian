@@ -13,7 +13,8 @@ import { roleOfFolder } from "../state/pkm";
 import { pref } from "../state/prefs";
 import { keepInSidebar } from "../state/sidePanels";
 import { askConfirm, isMobile, setTitleEdit, toast } from "../state/ui";
-import { canMoveInto, contents, createNote, moveEntry, trashEntry, tree } from "../state/vault";
+import { canMoveInto, contents, createNote, moveEntry, trashEntry, tree, vault } from "../state/vault";
+import { noteUri } from "../lib/appUri";
 import { canPopOut, openInWindow } from "../state/windows";
 import { openMenu, type MenuItem } from "./ContextMenu";
 import { entryStyle } from "./EntryStyle";
@@ -62,6 +63,8 @@ export function moveMenu(paths: string[], at: Point = middle(), done?: (folder: 
 }
 
 export const copyText = (text: string): void => void navigator.clipboard?.writeText(text).then(() => toast(t("copied")), () => toast(t("menu-failed")));
+/** The address that opens the note from anywhere on this computer. */
+export const copyAppLink = (path: string): void => copyText(noteUri(vault()?.meta.name ?? "", path));
 export const copyFullPath = (path: string): void => void backend.absPath(path).then(copyText);
 
 /** Where else a note can be shown. */

@@ -3905,3 +3905,72 @@ history-clear-confirm = Verranno eliminate { $count } versioni precedenti di que
 history-clear-all = Elimina le versioni di tutte le note
 history-clear-all-confirm = Verranno eliminate tutte le versioni precedenti di questo vault. Le note restano.
 history-cleared = Versioni precedenti eliminate
+
+copy-app-link = Copia link a questa nota
+uri-no-vault = Su questo dispositivo non c'è un vault per { $name }
+uri-no-note = Non c'è una nota di nome { $name }
+uri-saved = Salvato in { $name }
+outside-title = Apri { $name }
+outside-body = Questo file non è in nessuno dei tuoi vault. Puoi copiarlo nel vault aperto o aprire la sua cartella come vault.
+outside-copy = Copia in questo vault
+outside-folder = Apri la sua cartella
+cmd-insert-template = Inserisci modello
+cmd-insert-date = Inserisci la data di oggi
+cmd-insert-time = Inserisci l'ora
+slash-time = Ora attuale
+pref-date-format = Formato data
+pref-time-format = Formato ora
+format-example = Esempio: { $text }
+import-apps = Importa da un'altra app
+obs-button = Riprendi le impostazioni di Obsidian
+obs-none = Questo vault non ha impostazioni di Obsidian da riprendere
+obs-title = Questo vault è stato usato con Obsidian
+obs-body = Scegli cosa portare. I file di Obsidian vengono solo letti, quindi puoi continuare a usarli entrambi.
+obs-settings = Impostazioni di editor e file
+obs-hotkeys = Scorciatoie da tastiera
+obs-bookmarks = Segnalibri
+obs-types = Tipi di proprietà
+obs-snippets = Frammenti CSS
+obs-count = { $count ->
+    [one] { $count } elemento
+   *[other] { $count } elementi
+}
+obs-plugins = Plugin che questo vault aveva in Obsidian: { $names }
+obs-skip = Non ora
+obs-apply = Portali
+obs-done = Impostazioni di Obsidian applicate
+pref-obsidian-links = Apri qui i link obsidian://
+pref-obsidian-links-hint = I link e i web clipper fatti per Obsidian aprono NoSidian. Se Obsidian è installato, avvialo una volta dopo aver disattivato questa opzione.
+imp-from = Dove sono le tue note?
+imp-csv = Tabella (CSV)
+imp-pages = Markdown, HTML o Word
+imp-how-notion = In Notion apri Settings, poi Export all workspace content, e scegli Markdown & CSV o HTML. Scegli qui il file .zip.
+imp-how-evernote = In Evernote su computer esporta ogni taccuino come ENEX. Scegli i file .enex.
+imp-how-onenote = In OneNote su Windows apri File, poi Export, e salva pagine o sezioni come Word (.docx) o pagina web in un file (.mht). Scegli quei file. I file .one non si possono leggere.
+imp-how-apple = In Note su Mac, iPhone o iPad esporta le note come Markdown, o salvale in HTML con un'app di esportazione. Scegli i file, la loro cartella o un .zip.
+imp-how-keep = Vai su takeout.google.com, scegli solo Keep e scarica l'esportazione. Scegli il file .zip.
+imp-how-roam = In Roam apri il menu •••, scegli Export All e poi JSON. Scegli il file .zip o .json.
+imp-how-logseq = Scegli la cartella del tuo grafo, quella con pages e journals, o un suo .zip.
+imp-how-csv = Ogni riga diventa una nota. La prima colonna dà il nome, le altre diventano proprietà.
+imp-how-pages = Scegli file, una cartella o un .zip. Bear, Craft, Joplin e molte altre app esportano in Markdown o HTML.
+imp-note = Tutto va in una nuova cartella. Le tue note non cambiano.
+imp-pick-files = Scegli file
+imp-pick-folder = Scegli una cartella
+imp-reading = Lettura dei file
+imp-writing = { $done } di { $total } salvati
+imp-done = { $count ->
+    [one] { $count } nota è ora nella cartella { $folder }
+   *[other] { $count } note sono ora nella cartella { $folder }
+}
+imp-none = In questi file non ci sono note
+imp-files = { $count ->
+    [one] { $count } allegato importato
+   *[other] { $count } allegati importati
+}
+imp-skipped = { $count ->
+    [one] { $count } file escluso
+   *[other] { $count } file esclusi
+}
+imp-more = Importa altro
+imp-folder = Importati
+imp-failed = Impossibile leggere questi file
