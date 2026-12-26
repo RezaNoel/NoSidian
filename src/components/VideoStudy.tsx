@@ -1,6 +1,7 @@
+import { dir, t, locale } from "../i18n"
 import {createSignal,createMemo,createEffect,For,Show,onMount,onCleanup,untrack} from "solid-js"
 import {Headphones,Plus,Repeat,Maximize,Settings,ChevronLeft,ChevronRight,Minimize,Bookmark,Pause,Play} from "lucide-solid"
-import {cardsEnabled,data,study,defaults,emptyTrack,profileFor,kinds,choices,choose,launch,initialTab,type Options,type Profile,type Clip,type Task} from "../state/videoStudy"
+import {cardsEnabled,data,study,defaults,practiceDefaults,emptyTrack,profileFor,kinds,choices,choose,launch,initialTab,type Options,type Profile,type Clip,type Task} from "../state/videoStudy"
 import {stamp,day,subtitles,identity,link,cueFinder,uid,type Video,type Cue} from "../core/videoStudy"
 import {activePath,contents,markdownPaths,createNote,openNote} from "../state/vault"
 import {loadAllNotes} from "../state/corpus"
@@ -11,14 +12,35 @@ import {backend} from "../backend"
 import {transport} from "./VideoPlayer"
 import "./videoStudy.css"
 
-const langs=["de","fa","en","hy","pt","fr","es","it","ar","tr","ru","ja","zh","ko","nl","sv"]
+const languageNames = new Map<string, Intl.DisplayNames>()
+function names() {
+ const code = locale()
+ if (!languageNames.has(code)) languageNames.set(code, new Intl.DisplayNames([code], { type: "language" }))
+ return languageNames.get(code)!
+}
+const langs=["ar", "de", "en", "es", "fa", "fr", "hi", "hy", "it", "ja", "ko", "nl", "pt", "ru", "sv", "tr", "zh"]
+const labels: Record<string, import("../i18n").MessageKey> = {
+  "متوجه نشدم": "lp-unclear",
+  "تلفظ": "lp-pronunciation",
+  "عبارت کاربردی": "lp-useful",
+  "مرور دوباره": "lp-again",
+  "پخش": "lp-play",
+  "قبلی": "lp-previous",
+  "بعدی": "lp-next",
+  "تکرار": "lp-repeat",
+  "حلقه": "lp-loop",
+  "ذخیره": "lp-save",
+  "صف": "lp-queue",
+  "ترجمه": "lp-translation",
+}
 const reasons=["متوجه نشدم","تلفظ","عبارت کاربردی","مرور دوباره"]
+// Existing vaults store shortcut and queue identifiers in Persian. Translate only the labels.
 const keys:Record<string,string>={"پخش":"Space","قبلی":"Alt+Left","بعدی":"Alt+Right","تکرار":"R","حلقه":"L","ذخیره":"S","صف":"Q","ترجمه":"T"}
 const conflict=(key:string)=>COMMANDS.some(c=>keyFor(c.id)===key)
 const binding=(label:string)=>{const k=data.keys[label]??keys[label];return k&&!conflict(k)?k:""}
 const copy=<T,>(v:T):T=>JSON.parse(JSON.stringify(v))
 function Languages(p:{o:Options,set:(v:Partial<Options>)=>void}){
- return <span class="vs-line" dir="ltr"><For each={["lang","meaning"] as const}>{k=><><Show when={k==="meaning"}>→</Show><select aria-label={k==="lang"?"زبان مقصد":"زبان معنی"} value={p.o[k]} onChange={e=>p.set({[k]:e.currentTarget.value})}><For each={langs}>{l=><option value={l}>{l}</option>}</For></select></>}</For></span>
+ return <span class="vs-line" dir="ltr"><For each={["lang","meaning"] as const}>{k=><><Show when={k==="meaning"}>→</Show><select aria-label={k==="lang"?t("lp-target"):t("lp-meaning-language")} value={p.o[k]} onChange={e=>p.set({[k]:e.currentTarget.value})}><For each={langs}>{l=><option value={l}>{names().of(l) || l}</option>}</For></select></>}</For></span>
 }
 export function VideoSettings(p:{video?:Video}){
  const [notice,msg]=createSignal("")
@@ -26,22 +48,22 @@ export function VideoSettings(p:{video?:Video}){
  const set=(v:Partial<Options>)=>study.update(d=>Object.assign(p.video?d.tracks[p.video.id].options:d.prefs,v))
  const profile=()=>data.profiles[o().lang]||profileFor(o().lang,p.video?.path||"")
  const change=(fn:(x:Profile)=>void)=>{const lang=o().lang,pf=copy(profile());fn(pf);study.update(d=>{d.profiles[lang]=pf})}
- return <div class="vs-settings" dir="rtl">
- <h3>تنظیمات تمرین زبان · {p.video?"همین ویدیو":"همهٔ ویدیوها"}</h3>
- <div class="vs-line"><Languages o={o()} set={set}/><button class="btn" onClick={()=>study.update(d=>{if(p.video)d.tracks[p.video.id].options={};else d.prefs={...defaults}})}>بازنشانی {p.video?"همین ویدیو":"عمومی"}</button>
+ return <div class="vs-settings" dir={dir()}>
+ <h3>{t("lp-settings")} {p.video?t("lp-this-video"):t("lp-all-videos")}</h3>
+ <div class="vs-line"><Languages o={o()} set={set}/><button class="btn" onClick={()=>study.update(d=>{if(p.video)d.tracks[p.video.id].options={};else d.prefs=practiceDefaults()})}>{t("lp-reset")} {p.video?t("lp-this-video"):t("lp-general")}</button>
  </div>
- <div class="vs-grid"><For each={Object.entries({resume:"ادامه از آخرین موقعیت",auto:"پخش خودکار",follow:"دنبال‌کردن جمله",after:"ادامه بعد از تمرین",quick:"ذخیره سریع",cards:"کارت خودکار",side:"متن سمت چپ"})}>{([k,l])=><label><input type="checkbox" checked={!!o()[k as keyof Options]} onChange={e=>set({[k]:e.currentTarget.checked})}/>{l}</label>}</For>
- <For each={Object.entries({speed:["سرعت",.25,2,.25],count:["تکرار (۰ پیوسته)",0,5,1],size:["اندازه متن",14,40,1],small:["ترجمه",12,36,1],pad:["حاشیه (ثانیه)",0,5,.1],factor:["ضریب فرصت صحبت",.5,2,.1],fixed:["مکث ثابت (۰ خودکار)",0,60,.5]} as const)}>{([k,[title,min,max,step]])=><label>{title}<input type="number" min={min} max={max} step={step} value={Number(o()[k as keyof Options])} onChange={e=>{if(e.currentTarget.validity.valid)set({[k]:+e.currentTarget.value})}}/></label>}</For></div>
- <h4>پروفایل زبان · {o().lang}</h4>
- <label>بانک واژگان<input dir="ltr" value={profile().folder} onChange={e=>change(x=>x.folder=e.currentTarget.value)}/></label>
- <label>تگ کارت<input dir="ltr" value={profile().tag} onChange={e=>change(x=>x.tag=e.currentTarget.value)}/></label>
- <label><input type="checkbox" checked={profile().numbered} onChange={e=>change(x=>x.numbered=e.currentTarget.checked)}/>نام‌گذاری شماره‌دار</label>
- <div class="vs-grid"><For each={kinds}>{(k,i)=><label>{k}<input dir="ltr" value={profile().dirs[i()]} onChange={e=>change(x=>x.dirs[i()]=e.currentTarget.value)}/></label>}</For></div>
- <details><summary>میان‌برهای عمومی</summary><div class="vs-grid"><For each={Object.keys(keys)}>{l=><label>{l}<input dir="ltr" readOnly value={binding(l)} onKeyDown={e=>{
+ <div class="vs-grid"><For each={Object.entries({resume:"lp-resume",auto:"lp-autoplay",follow:"lp-follow",after:"lp-after",quick:"lp-quick",cards:"lp-auto-card",side:"lp-left"} as const)}>{([k,l])=><label><input type="checkbox" checked={!!o()[k as keyof Options]} onChange={e=>set({[k]:e.currentTarget.checked})}/>{t(l)}</label>}</For>
+ <For each={Object.entries({speed:["lp-speed",.25,2,.25],count:["lp-repeat-zero",0,5,1],size:["lp-size",14,40,1],small:["lp-translation",12,36,1],pad:["lp-padding",0,5,.1],factor:["lp-factor",.5,2,.1],fixed:["lp-pause",0,60,.5]} as const)}>{([k,[title,min,max,step]])=><label>{t(title)}<input type="number" min={min} max={max} step={step} value={Number(o()[k as keyof Options])} onChange={e=>{if(e.currentTarget.validity.valid)set({[k]:+e.currentTarget.value})}}/></label>}</For></div>
+ <h4>{t("lp-profile")} {o().lang}</h4>
+ <label>{t("lp-vocab")}<input dir="ltr" value={profile().folder} onChange={e=>change(x=>x.folder=e.currentTarget.value)}/></label>
+ <label>{t("lp-card-tag")}<input dir="ltr" value={profile().tag} onChange={e=>change(x=>x.tag=e.currentTarget.value)}/></label>
+ <label><input type="checkbox" checked={profile().numbered} onChange={e=>change(x=>x.numbered=e.currentTarget.checked)}/>{t("lp-numbered")}</label>
+ <div class="vs-grid"><For each={kinds}>{(k,i)=><label>{t(k)}<input dir="ltr" value={profile().dirs[i()]} onChange={e=>change(x=>x.dirs[i()]=e.currentTarget.value)}/></label>}</For></div>
+ <details><summary>{t("lp-shortcuts")}</summary><div class="vs-grid"><For each={Object.keys(keys)}>{l=><label>{t(labels[l])}<input dir="ltr" readOnly value={binding(l)} onKeyDown={e=>{
  if(["Tab","Escape"].includes(e.key))return
  e.preventDefault();e.stopPropagation();const k=comboOf(e)
  if(!k)return
- if(conflict(k)||Object.keys(keys).some(a=>a!==l&&binding(a)===k))return msg("میان‌بر تکراری است")
+ if(conflict(k)||Object.keys(keys).some(a=>a!==l&&binding(a)===k))return msg(t("lp-conflict"))
  study.update(d=>{d.keys[l]=k==="Backspace"?"":k});msg("")
  }}/></label>}</For></div></details><p role="status">{notice()}</p></div>
 }
@@ -51,15 +73,15 @@ export function ListenCard(p:{clip:Clip,shown:boolean,skip:()=>void}){
  const c=p.clip
  const [requested,request]=createSignal(false)
  createEffect(()=>{if(player.ready()&&requested())untrack(()=>player.start(c,defaults,false,1))})
- return <div class="vs-listen" dir="rtl">
+ return <div class="vs-listen" dir={dir()}>
  <Show when={requested()}><player.Player id={c.video.id} rate={rate()}/></Show>
- <div class="vs-line"><button class="btn primary" onClick={()=>requested()?player.start(c,defaults,false,1):request(true)}>گوش بده</button>
- <button class="btn" disabled={!player.ready()} onClick={()=>player.start(c)}>تکرار</button>
- <select aria-label="سرعت" value={rate()} onChange={e=>speed(+e.currentTarget.value)}><For each={player.rates()}>{r=><option value={r}>{r}×</option>}</For></select>
- <button class="btn" onClick={p.skip}>رد شدن</button></div>
- <Show when={p.shown} fallback={<button class="btn" onClick={()=>setHint(true)}>{hint()?c.text[0]+" …":"راهنمای حرف اول"}</button>}>
+ <div class="vs-line"><button class="btn primary" onClick={()=>requested()?player.start(c,defaults,false,1):request(true)}>{t("lp-listen")}</button>
+ <button class="btn" disabled={!player.ready()} onClick={()=>player.start(c)}>{t("lp-repeat")}</button>
+ <select aria-label={t("lp-speed")} value={rate()} onChange={e=>speed(+e.currentTarget.value)}><For each={player.rates()}>{r=><option value={r}>{r}×</option>}</For></select>
+ <button class="btn" onClick={p.skip}>{t("lp-skip")}</button></div>
+ <Show when={p.shown} fallback={<button class="btn" onClick={()=>setHint(true)}>{hint()?c.text[0]+" …":t("lp-hint")}</button>}>
  <p dir="auto">{c.sentence.split(c.text)[0]}<mark>{c.text}</mark>{c.sentence.split(c.text).slice(1).join(c.text)}</p><p dir="auto">{c.tr} {c.example}</p>
- <button class="btn" onClick={()=>void backend.openUrl(link(c.video.id,c.a))}>لحظهٔ اصلی</button><Show when={c.note}><button class="btn" onClick={()=>{if(c.note)openNote(c.note)}}>واژه</button></Show></Show></div>
+ <button class="btn" onClick={()=>void backend.openUrl(link(c.video.id,c.a))}>{t("lp-original-time")}</button><Show when={c.note}><button class="btn" onClick={()=>{if(c.note)openNote(c.note)}}>{t("lp-word")}</button></Show></Show></div>
 }
 
 export function VideoStudy(){
@@ -74,15 +96,15 @@ function StudyDialog(){
  createEffect(()=>{if(activePath()!==path)choose([])})
  onMount(()=>dialog.showModal())
  onCleanup(()=>dialog.close())
- return <dialog class="vstudy" classList={{large:large()}} dir="rtl" ref={dialog} onCancel={e=>{e.preventDefault();if(large())expand(false);else choose([])}}>
- <Show when={choices().length===1?choices()[0]:null} keyed fallback={<div class="vs-settings"><h3>انتخاب ویدیو</h3><For each={choices()}>{v=><button class="btn" onClick={()=>choose([v])}>{v.title} · {v.id}</button>}</For><button class="btn" onClick={()=>choose([])}>بازگشت</button></div>}>
+ return <dialog class="vstudy" classList={{large:large()}} dir={dir()} ref={dialog} onCancel={e=>{e.preventDefault();if(large())expand(false);else choose([])}}>
+ <Show when={choices().length===1?choices()[0]:null} keyed fallback={<div class="vs-settings"><h3>{t("lp-choose")}</h3><For each={choices()}>{v=><button class="btn" onClick={()=>choose([v])}>{v.title} · {v.id}</button>}</For><button class="btn" onClick={()=>choose([])}>{t("lp-back")}</button></div>}>
  {v=><Studio v={v} tab={tab()} setTab={setTab} large={large()} expand={()=>expand(!large())}/>}</Show></dialog>
 }
 
 function Studio(p:{v:Video,tab:number,setTab:(t:number)=>void,large:boolean,expand:()=>void}){
  const v=p.v,id=v.id,player=transport()
  const track=()=>data.tracks[id]
- if(!track())study.update(d=>{d.tracks[id]=emptyTrack();if(v.path.includes("31 Deutsche"))d.tracks[id].options={lang:"de",meaning:"fa"}})
+ if(!track())study.update(d=>{d.tracks[id]=emptyTrack();if(v.path.includes("31 Deutsche"))d.tracks[id].options={lang:"de"}})
  const patch=(a:Partial<ReturnType<typeof emptyTrack>>)=>study.update(d=>Object.assign(d.tracks[id],a))
  const o=createMemo(()=>({...data.prefs,...track().options}))
  const set=(a:Partial<Options>)=>patch({options:{...oOverrides(),...a}})
@@ -116,13 +138,13 @@ function Studio(p:{v:Video,tab:number,setTab:(t:number)=>void,large:boolean,expa
  function changeRows(next:Cue[],fresh=false){
  const prev=copy(track());next.sort((x,y)=>x.a-y.a)
  patch({rows:next,version:uid(),...(fresh?{original:copy(next)}:{})})
- show("");info("متن به‌روز شد",()=>patch(prev))
+ show("");info(t("lp-updated"),()=>patch(prev))
  }
  function ingest(text:string,second=false){
- if(text.length>5000000)return info("فایل بزرگ است. آن را تقسیم کنید.")
+ if(text.length>5000000)return info(t("lp-large"))
  const cues=subtitles(text)
  if(!cues.length){
- if(second||text.includes("-->")||!text.trim()||text.startsWith("WEBVTT"))return info("زمان‌بندی معتبر نیست. فایل دیگری انتخاب کنید.")
+ if(second||text.includes("-->")||!text.trim()||text.startsWith("WEBVTT"))return info(t("lp-invalid-time"))
  const queue=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
  lines(queue.slice(1));range({...manual(),text:queue[0]});show("manual");return
  }
@@ -130,7 +152,7 @@ function Studio(p:{v:Video,tab:number,setTab:(t:number)=>void,large:boolean,expa
  else changeRows(cues,true)
  paste("")
  }
- async function read(file?:File,second=false){if(file)try{ingest(await file.text(),second)}catch{info("فایل خوانده نشد. دوباره انتخاب کنید.")}}
+ async function read(file?:File,second=false){if(file)try{ingest(await file.text(),second)}catch{info(t("lp-read-error"))}}
  function clip(c:Cue,full=c.text):Clip{
  return {...copy(c),id:uid(),sentence:full,video:copy(v),lang:o().lang,meaning:o().meaning,url:link(id,c.a),created:Date.now(),version:track().version}
  }
@@ -138,9 +160,9 @@ function Studio(p:{v:Video,tab:number,setTab:(t:number)=>void,large:boolean,expa
  const pending=()=>tasks().filter(x=>!x.done)
  const queued=(c:Cue,video=id)=>pending().some(q=>q.video.id===video&&q.a===c.a&&q.b===c.b)
  function enqueue(c=current(),tomorrow=false){
- if(queued(c))return info("این بازه در صف است")
+ if(queued(c))return info(t("lp-queued"))
  const q:Task={...clip(c),due:day(+tomorrow),reason:""}
- study.update(d=>d.queue.push(q));info(tomorrow?"برای فردا ثبت شد":"به صف افزوده شد",()=>study.update(d=>{d.queue=d.queue.filter(x=>x.id!==q.id)}))
+ study.update(d=>d.queue.push(q));info(tomorrow?t("lp-tomorrow-added"):t("lp-added"),()=>study.update(d=>{d.queue=d.queue.filter(x=>x.id!==q.id)}))
  }
  function save(input?:Clip,card=false,form=false){
  const s=selected(),x=input||clip(s||current(),s?.sentence)
@@ -152,15 +174,15 @@ function Studio(p:{v:Video,tab:number,setTab:(t:number)=>void,large:boolean,expa
  item.note=related?.note
  }
  if(cardsEnabled()&&(card||o().cards)){item.card="listen-"+item.id;item.deck=profile(item.lang).tag}
- if(form||(!o().quick&&!card&&!input)||prev&&!card){edit(item);show("word");if(prev)info("قبلاً ذخیره شده است");return}
+ if(form||(!o().quick&&!card&&!input)||prev&&!card){edit(item);show("word");if(prev)info(t("lp-already"));return}
  commit(item);select()
  }
  function commit(x:Clip){
- if(!x.text.trim()||x.a<0||x.b<=x.a)return info("عبارت و زمان را بررسی کنید")
+ if(!x.text.trim()||x.a<0||x.b<=x.a)return info(t("lp-check-time"))
  const old=data.clips.find(c=>c.id===x.id),before=old&&copy(old)
- if(data.clips.some(y=>y.id!==x.id&&identity(y.video.id,y)===identity(x.video.id,x)))return info("این عبارت قبلاً ثبت شده است")
+ if(data.clips.some(y=>y.id!==x.id&&identity(y.video.id,y)===identity(x.video.id,x)))return info(t("lp-duplicate"))
  study.update(d=>{const i=d.clips.findIndex(c=>c.id===x.id);const item={...copy(x),url:link(x.video.id,x.a)};if(i<0)d.clips.unshift(item);else d.clips[i]=item})
- info("ذخیره شد",()=>study.update(d=>{const i=d.clips.findIndex(c=>c.id===x.id);if(i>=0){if(before)d.clips[i]=before;else d.clips.splice(i,1)}}))
+ info(t("lp-saved"),()=>study.update(d=>{const i=d.clips.findIndex(c=>c.id===x.id);if(i>=0){if(before)d.clips[i]=before;else d.clips.splice(i,1)}}))
  show("");select()
  }
  function pick(){
@@ -198,7 +220,7 @@ function Studio(p:{v:Video,tab:number,setTab:(t:number)=>void,large:boolean,expa
  function remove(q:Task){
  const i=tasks().indexOf(q),prev=copy(q),session=[...data.session]
  study.update(d=>{d.queue.splice(i,1);d.session=d.session.filter(x=>x!==q.id)})
- info("حذف شد",()=>study.update(d=>{d.queue.splice(i,0,prev);d.session=session}))
+ info(t("lp-removed"),()=>study.update(d=>{d.queue.splice(i,0,prev);d.session=session}))
  }
  function hot(e:KeyboardEvent){
  if(e.key==="Escape"){
@@ -233,17 +255,17 @@ function Studio(p:{v:Video,tab:number,setTab:(t:number)=>void,large:boolean,expa
  const [busy,working]=createSignal(false)
  async function makeWord(){
  const c=editing()!,dir=folder(),stem=name().trim()
- if(!stem||busy()||/[\\/:*?"<>|]/.test(stem)||dir.split("/").some(x=>!x||/^\.+$/.test(x)))return info("نام یا پوشه معتبر نیست")
+ if(!stem||busy()||/[\\/:*?"<>|]/.test(stem)||dir.split("/").some(x=>!x||/^\.+$/.test(x)))return info(t("lp-invalid-name"))
  working(true)
  try{
  const safe=(s:string)=>s.replace(/[\r\n]/g," ").replace(/([\\`*_{}\[\]<>#|:])/g,"\\$1")
  const path=await createNote(stem,dir,"# "+safe(c.text)+"\n\n"+safe(c.tr||"")+"\n\n> "+safe(c.sentence)+"\n\n[▶ "+stamp(c.a)+"]("+c.url+") · [["+c.video.path.replace(/\.md$/i,"")+"]]\n",false)
- if(path)commit({...c,note:path});else info("ساخت انجام نشد. نام تکراری یا تعارض را بررسی کنید.")
+ if(path)commit({...c,note:path});else info(t("lp-create-error"))
  }finally{working(false)}
  }
 
  function times(c:Cue,fn:(r:Cue)=>void){
- return <div class="vs-line" dir="ltr"><For each={["a","b"] as const}>{k=><label>{k.toUpperCase()} <input aria-label={k==="a"?"شروع":"پایان"} type="number" min="0" step=".1" value={c[k]} onChange={e=>fn({...c,[k]:+e.currentTarget.value})}/><button class="btn" onClick={()=>fn({...c,[k]:+player.time().toFixed(2)})}>اکنون</button></label>}</For></div>
+ return <div class="vs-line" dir="ltr"><For each={["a","b"] as const}>{k=><label>{k.toUpperCase()} <input aria-label={k==="a"?t("lp-start"):t("lp-end")} type="number" min="0" step=".1" value={c[k]} onChange={e=>fn({...c,[k]:+e.currentTarget.value})}/><button class="btn" onClick={()=>fn({...c,[k]:+player.time().toFixed(2)})}>{t("lp-now")}</button></label>}</For></div>
  }
  const [split,cut]=createSignal(1)
 
@@ -254,135 +276,135 @@ function Studio(p:{v:Video,tab:number,setTab:(t:number)=>void,large:boolean,expa
  createEffect(()=>{if(player.ready()&&pendingSeek!==undefined){const t=pendingSeek;pendingSeek=undefined;player.seek(t)}})
  const [peek,peekAt]=createSignal("")
  return <div class="vs-root" ref={root} tabIndex={-1} onKeyDown={hot}>
- <header class="vs-line"><button class="btn" onClick={()=>choose([])}><ChevronRight/>بازگشت</button><strong dir="auto">{v.title}</strong>
- <Languages o={o()} set={set}/><button class="btn" aria-label="تنظیمات" onClick={()=>show("settings")}><Settings/></button><button class="btn" aria-label="تمرکز" onClick={p.expand}>{p.large?<Minimize/>:<Maximize/>}</button></header>
+ <header class="vs-line"><button class="btn" onClick={()=>choose([])}><ChevronRight/>{t("lp-back")}</button><strong dir="auto">{v.title}</strong>
+ <Languages o={o()} set={set}/><button class="btn" aria-label={t("lp-options")} onClick={()=>show("settings")}><Settings/></button><button class="btn" aria-label={t("lp-focus")} onClick={p.expand}>{p.large?<Minimize/>:<Maximize/>}</button></header>
  <div class="vs-body" classList={{swap:o().side}} style={{"--width":o().width+"%"}}>
  <section class="vs-player">
  <div hidden={collapsed()}><player.Player id={id} start={start} auto={o().auto} rate={o().speed}/></div>
  <div class="vs-line vs-controls">
- <button class="btn" aria-label="جمله قبلی" onClick={()=>navigate(-1)}><ChevronLeft/></button>
- <button class="btn primary" aria-label="پخش یا مکث" onClick={player.toggle}>{player.playing()?<Pause/>:<Play/>}<bdi>{stamp(player.time())}</bdi></button>
- <button class="btn" aria-label="جمله بعدی" onClick={()=>navigate(1)}><ChevronRight/></button>
- <button class="btn" onClick={()=>player.start(current(),o())}><Repeat/>تکرار</button>
- <select aria-label="تعداد تکرار" value={o().count} onChange={e=>set({count:+e.currentTarget.value})}><For each={[1,2,3,5,0]}>{n=><option value={n}>{n||"∞"}</option>}</For></select>
- <select aria-label="سرعت" value={o().speed} onChange={e=>set({speed:+e.currentTarget.value})}><For each={player.rates()}>{n=><option value={n}>{n}×</option>}</For></select>
- <button class="btn" title="گوش بده و تکرار کن" onClick={()=>player.start(current(),o(),true)}><Headphones/>تمرین تلفظ</button>
- <button class="btn" onClick={()=>enqueue()}><Plus/>صف تمرین</button>
- <button class="btn primary" onClick={()=>save()}><Bookmark/>ذخیره</button>
- <details class="vs-more"><summary class="btn" title="ابزارهای بیشتر" aria-label="ابزارهای بیشتر">•••</summary><div onClick={e=>{if((e.target as Element).closest("button"))e.currentTarget.parentElement?.removeAttribute("open")}}>
- <button class="btn" onClick={()=>enqueue(current(),true)}>تمرین فردا</button>
- <button class="btn" onClick={()=>{if(idx()>=0)range(current());show("manual")}}>بازهٔ دلخواه A–B</button>
- <button class="btn" onClick={()=>collapse(!collapsed())}>{collapsed()?"نمایش":"جمع"}</button>
- <button class="btn" onClick={()=>player.seek(0)}>از ابتدا</button></div></details>
+ <button class="btn" aria-label={t("lp-previous-line")} onClick={()=>navigate(-1)}><ChevronLeft/></button>
+ <button class="btn primary" aria-label={t("lp-toggle")} onClick={player.toggle}>{player.playing()?<Pause/>:<Play/>}<bdi>{stamp(player.time())}</bdi></button>
+ <button class="btn" aria-label={t("lp-next-line")} onClick={()=>navigate(1)}><ChevronRight/></button>
+ <button class="btn" onClick={()=>player.start(current(),o())}><Repeat/>{t("lp-repeat")}</button>
+ <select aria-label={t("lp-count")} value={o().count} onChange={e=>set({count:+e.currentTarget.value})}><For each={[1,2,3,5,0]}>{n=><option value={n}>{n||"∞"}</option>}</For></select>
+ <select aria-label={t("lp-speed")} value={o().speed} onChange={e=>set({speed:+e.currentTarget.value})}><For each={player.rates()}>{n=><option value={n}>{n}×</option>}</For></select>
+ <button class="btn" title={t("lp-shadow")} onClick={()=>player.start(current(),o(),true)}><Headphones/>{t("lp-speak")}</button>
+ <button class="btn" onClick={()=>enqueue()}><Plus/>{t("lp-practice-queue")}</button>
+ <button class="btn primary" onClick={()=>save()}><Bookmark/>{t("lp-save")}</button>
+ <details class="vs-more"><summary class="btn" title={t("lp-more")} aria-label={t("lp-more")}>•••</summary><div onClick={e=>{if((e.target as Element).closest("button"))e.currentTarget.parentElement?.removeAttribute("open")}}>
+ <button class="btn" onClick={()=>enqueue(current(),true)}>{t("lp-tomorrow")}</button>
+ <button class="btn" onClick={()=>{if(idx()>=0)range(current());show("manual")}}>{t("lp-range")}</button>
+ <button class="btn" onClick={()=>collapse(!collapsed())}>{collapsed()?t("lp-show"):t("lp-hide")}</button>
+ <button class="btn" onClick={()=>player.seek(0)}>{t("lp-restart")}</button></div></details>
  </div>
- <Show when={player.status()}><div class="vs-line" role="status">{player.status()}<button class="btn" onClick={player.stop}>توقف تمرین</button><button class="btn" onClick={()=>player.start(current(),o(),false,1)}>پخش مجدد</button></div></Show>
+ <Show when={player.status()}><div class="vs-line" role="status">{player.status()}<button class="btn" onClick={player.stop}>{t("lp-stop")}</button><button class="btn" onClick={()=>player.start(current(),o(),false,1)}>{t("lp-replay")}</button></div></Show>
  </section>
- <button class="vs-divider" aria-label="عرض ویدیو" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);dragging(true)}} onPointerUp={()=>dragging(false)} onLostPointerCapture={()=>dragging(false)} onPointerMove={e=>{
+ <button class="vs-divider" aria-label={t("lp-width")} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);dragging(true)}} onPointerUp={()=>dragging(false)} onLostPointerCapture={()=>dragging(false)} onPointerMove={e=>{
  if(!drag())return
  const r=root.getBoundingClientRect(),x=(e.clientX-r.left)/r.width
  set({width:Math.max(38,Math.min(70,(o().side?1-x:x)*100))})
  }} onKeyDown={e=>{if(["ArrowLeft","ArrowRight"].includes(e.key))set({width:Math.min(70,Math.max(38,o().width+(e.key==="ArrowRight"?2:-2)))})}}/>
  <section class="vs-side">
- <nav class="vs-line"><For each={["متن","ذخیره‌ها","صف تمرین"]}>{(t,i)=><button class="btn" aria-pressed={p.tab===i()} onClick={()=>{p.setTab(i());select();if(i()===2)player.stop();else begin(false)}}>{t} {i()===2?pending().length:""}</button>}</For></nav>
+ <nav class="vs-line"><For each={["lp-transcript","lp-saved-items","lp-practice-queue"] as const}>{(tabKey,i)=><button class="btn" aria-pressed={p.tab===i()} onClick={()=>{p.setTab(i());select();if(i()===2)player.stop();else begin(false)}}>{t(tabKey)} {i()===2?pending().length:""}</button>}</For></nav>
  <Show when={p.tab===0}>
- <Show when={rows().length} fallback={<div class="vs-scroll vs-empty"><Headphones/><h3>متن زمان‌دار را اضافه کنید</h3><p>برای شروع یک فایل زیرنویس انتخاب کنید یا زمان جمله را هنگام پخش ثبت کنید.</p>
- <label>ورود SRT یا VTT<input type="file" accept=".srt,.vtt,.txt" onChange={e=>void read(e.currentTarget.files?.[0])}/></label>
- <button class="btn primary" onClick={()=>show("import")}>چسباندن متن</button> <button class="btn" onClick={()=>show("manual")}>ثبت دستی بازه</button></div>}>
- <div class="vs-line"><input class="vs-search" type="search" placeholder="جست‌وجو در متن" aria-label="جست‌وجو در متن" dir="auto" value={query()} onInput={e=>{search(e.currentTarget.value);focusHit(0);if(query()){following(false);scroll(matches()[0])}}}/>
- <Show when={query()}>{matches().length} نتیجه <For each={[-1,1]}>{d=><button class="btn" disabled={!matches().length} onClick={()=>{focusHit((hit()+d+matches().length)%matches().length);scroll(matches()[hit()])}}>{d<0?"↑":"↓"}</button>}</For><button class="btn" disabled={!matches().length} onClick={()=>player.seek(shifted(rows()[matches()[hit()]]).a)}>پخش</button></Show>
- <select aria-label="نمای متن" value={o().mode} onChange={e=>set({mode:e.currentTarget.value})}><option value="tap">ترجمه با لمس</option><option value="target">متن اصلی</option><option value="both">دوزبانه</option><option value="hide">شنیداری</option></select>
- <button class="btn" onClick={()=>show("import")}>زیرنویس</button></div>
- <details class="vs-offset"><summary>هماهنگی زیرنویس</summary><div class="vs-line"><label>اختلاف زمان <input type="number" step=".1" value={track().shift} onInput={e=>patch({shift:+e.currentTarget.value})}/></label><button class="btn" onClick={()=>patch({shift:0})}>صفر</button></div></details><div class="vs-line">
- <Show when={!follow()}><button class="btn" onClick={()=>{following(true);scroll(idx())}}>رفتن به جمله‌ی فعلی</button></Show></div>
+ <Show when={rows().length} fallback={<div class="vs-scroll vs-empty"><Headphones/><h3>{t("lp-add-text")}</h3><p>{t("lp-add-hint")}</p>
+ <label>{t("lp-file")}<input type="file" accept=".srt,.vtt,.txt" onChange={e=>void read(e.currentTarget.files?.[0])}/></label>
+ <button class="btn primary" onClick={()=>show("import")}>{t("lp-paste")}</button> <button class="btn" onClick={()=>show("manual")}>{t("lp-manual")}</button></div>}>
+ <div class="vs-line"><input class="vs-search" type="search" placeholder={t("lp-search")} aria-label={t("lp-search")} dir="auto" value={query()} onInput={e=>{search(e.currentTarget.value);focusHit(0);if(query()){following(false);scroll(matches()[0])}}}/>
+ <Show when={query()}>{matches().length} {t("lp-results")} <For each={[-1,1]}>{d=><button class="btn" disabled={!matches().length} onClick={()=>{focusHit((hit()+d+matches().length)%matches().length);scroll(matches()[hit()])}}>{d<0?"↑":"↓"}</button>}</For><button class="btn" disabled={!matches().length} onClick={()=>player.seek(shifted(rows()[matches()[hit()]]).a)}>{t("lp-play")}</button></Show>
+ <select aria-label={t("lp-display")} value={o().mode} onChange={e=>set({mode:e.currentTarget.value})}><option value="tap">{t("lp-tap")}</option><option value="target">{t("lp-source")}</option><option value="both">{t("lp-both")}</option><option value="hide">{t("lp-audio")}</option></select>
+ <button class="btn" onClick={()=>show("import")}>{t("lp-subtitles")}</button></div>
+ <details class="vs-offset"><summary>{t("lp-sync")}</summary><div class="vs-line"><label>{t("lp-offset")} <input type="number" step=".1" value={track().shift} onInput={e=>patch({shift:+e.currentTarget.value})}/></label><button class="btn" onClick={()=>patch({shift:0})}>{t("lp-zero")}</button></div></details><div class="vs-line">
+ <Show when={!follow()}><button class="btn" onClick={()=>{following(true);scroll(idx())}}>{t("lp-current")}</button></Show></div>
  <div class="vs-scroll" ref={list} onWheel={()=>following(false)} onTouchMove={()=>following(false)} onPointerDown={e=>{if(e.target===list)following(false)}} onMouseUp={pick} onTouchEnd={()=>setTimeout(pick,50)} onKeyUp={pick}>
  <For each={rows()}>{(r,i)=><article classList={{live:i()===idx(),found:matches()[hit()]===i()}}>
  <div class="vs-line"><button class="btn" dir="ltr" onClick={()=>player.seek(shifted(r).a)}>{stamp(shifted(r).a)}</button>
- <button class="btn" aria-label="تکرار بازه" onClick={()=>player.start(shifted(r),o())}><Repeat/></button>
- <button class="btn" aria-label="افزودن به صف" onClick={()=>enqueue(shifted(r))}><Plus/></button>
- <button class="btn" aria-label="ویرایش جمله" onClick={()=>{revise(copy(r));cut(Math.max(1,Math.floor(r.text.length/2)));show("edit")}}>…</button>
- <Show when={o().mode==="tap"}><button class="btn" onClick={()=>peekAt(peek()===r.id?"":r.id)}>معنی</button></Show></div>
+ <button class="btn" aria-label={t("lp-repeat-range")} onClick={()=>player.start(shifted(r),o())}><Repeat/></button>
+ <button class="btn" aria-label={t("lp-enqueue")} onClick={()=>enqueue(shifted(r))}><Plus/></button>
+ <button class="btn" aria-label={t("lp-edit-line")} onClick={()=>{revise(copy(r));cut(Math.max(1,Math.floor(r.text.length/2)));show("edit")}}>…</button>
+ <Show when={o().mode==="tap"}><button class="btn" onClick={()=>peekAt(peek()===r.id?"":r.id)}>{t("lp-meaning")}</button></Show></div>
  <Show when={o().mode!=="hide"}><p dir="auto" data-cue={i()} tabIndex={0} role="button" style={{"font-size":o().size+"px"}} onClick={()=>{if(window.getSelection()?.isCollapsed)select({...shifted(r),sentence:r.text})}} onKeyDown={e=>{if(e.key==="Enter")select({...shifted(r),sentence:r.text})}}>{r.text}</p></Show>
- <Show when={o().mode==="both"||o().mode==="tap"&&peek()===r.id}><p dir="auto" style={{"font-size":o().small+"px"}}>{r.tr||"برای افزودن ترجمه، ویرایش جمله را باز کنید."}</p></Show>
+ <Show when={o().mode==="both"||o().mode==="tap"&&peek()===r.id}><p dir="auto" style={{"font-size":o().small+"px"}}>{r.tr||t("lp-edit-hint")}</p></Show>
  </article>}</For></div></Show></Show>
- <Show when={p.tab===1}><Show when={cardsEnabled()&&data.clips.some(c=>c.card&&c.video.id===id)}><button class="btn" onClick={()=>{player.stop();choose([]);startStudy("#"+(data.clips.find(c=>c.card&&c.video.id===id)?.deck||profile().tag).replace(/^#/,""));void openView("flashcards")}}>مرور شنیداری</button></Show><select aria-label="فیلتر ذخیره‌ها" onChange={e=>filterBy(e.currentTarget.value)}><For each={["همه","بدون معنی","بدون کارت","در صف"]}>{(s,i)=><option value={i()}>{s}</option>}</For></select>
- <div class="vs-scroll"><For each={data.clips.filter(c=>c.video.id===id&&[true,!c.tr,!c.card,queued(c)][+filter()])} fallback={<p>عبارتی ذخیره نشده است.</p>}>{c=><article>
+ <Show when={p.tab===1}><Show when={cardsEnabled()&&data.clips.some(c=>c.card&&c.video.id===id)}><button class="btn" onClick={()=>{player.stop();choose([]);startStudy("#"+(data.clips.find(c=>c.card&&c.video.id===id)?.deck||profile().tag).replace(/^#/,""));void openView("flashcards")}}>{t("lp-listening-review")}</button></Show><select aria-label={t("lp-filter")} onChange={e=>filterBy(e.currentTarget.value)}><For each={["lp-all","lp-no-meaning","lp-no-card","lp-in-queue"] as const}>{(s,i)=><option value={i()}>{t(s)}</option>}</For></select>
+ <div class="vs-scroll"><For each={data.clips.filter(c=>c.video.id===id&&[true,!c.tr,!c.card,queued(c)][+filter()])} fallback={<p>{t("lp-empty-saved")}</p>}>{c=><article>
  <strong dir="auto">{c.text}</strong><p dir="auto">{c.tr}</p>
- <div class="vs-line"><button class="btn" onClick={()=>jump(c)}>{stamp(c.a)}</button><button class="btn" onClick={()=>{edit(copy(c));show("word")}}>ویرایش</button><button class="btn" disabled={!!c.card||!cardsEnabled()} onClick={()=>save(c,true)}>{c.card?"کارت دارد":"ساخت کارت"}</button><button class="btn" onClick={()=>enqueue(c)}>+ صف</button></div></article>}</For></div></Show>
+ <div class="vs-line"><button class="btn" onClick={()=>jump(c)}>{stamp(c.a)}</button><button class="btn" onClick={()=>{edit(copy(c));show("word")}}>{t("lp-edit")}</button><button class="btn" disabled={!!c.card||!cardsEnabled()} onClick={()=>save(c,true)}>{c.card?t("lp-has-card"):t("lp-make-card")}</button><button class="btn" onClick={()=>enqueue(c)}>+ {t("lp-queue")}</button></div></article>}</For></div></Show>
  <Show when={p.tab===2}><div class="vs-scroll">
  <div class="vs-line">
- <select aria-label="زبان صف" value={lang()} onChange={e=>byLang(e.currentTarget.value)}><option value="">همه زبان‌ها</option><For each={[...new Set(tasks().map(q=>q.lang))]}>{l=><option>{l}</option>}</For></select>
- <select aria-label="ویدیو" value={film()} onChange={e=>byFilm(e.currentTarget.value)}><option value="">همه ویدیوها</option><For each={[...new Set(tasks().map(q=>q.video.id))]}>{l=><option value={l}>{tasks().find(q=>q.video.id===l)?.video.title}</option>}</For></select>
- <select aria-label="دلیل" value={reason()} onChange={e=>byReason(e.currentTarget.value)}><option value="">همه دلیل‌ها</option><For each={reasons}>{l=><option>{l}</option>}</For></select>
- <select aria-label="موعد" value={due()} onChange={e=>byDue(e.currentTarget.value)}><option value="">در انتظار</option><option value={day()}>تا امروز</option><option value={day(1)}>تا فردا</option><option value="done">تمام‌شده</option></select>
- <label><input type="checkbox" checked={old()} onChange={()=>oldest(!old())}/>قدیمی‌ترین</label>
- <button class="btn primary" onClick={()=>session()}>شروع تمرین</button></div>
+ <select aria-label={t("lp-queue-language")} value={lang()} onChange={e=>byLang(e.currentTarget.value)}><option value="">{t("lp-languages")}</option><For each={[...new Set(tasks().map(q=>q.lang))]}>{l=><option value={l}>{names().of(l) || l}</option>}</For></select>
+ <select aria-label={t("lp-video")} value={film()} onChange={e=>byFilm(e.currentTarget.value)}><option value="">{t("lp-videos-all")}</option><For each={[...new Set(tasks().map(q=>q.video.id))]}>{l=><option value={l}>{tasks().find(q=>q.video.id===l)?.video.title}</option>}</For></select>
+ <select aria-label={t("lp-reason")} value={reason()} onChange={e=>byReason(e.currentTarget.value)}><option value="">{t("lp-reasons")}</option><For each={reasons}>{l=><option value={l}>{t(labels[l])}</option>}</For></select>
+ <select aria-label={t("lp-due")} value={due()} onChange={e=>byDue(e.currentTarget.value)}><option value="">{t("lp-pending")}</option><option value={day()}>{t("lp-today")}</option><option value={day(1)}>{t("lp-by-tomorrow")}</option><option value="done">{t("lp-finished")}</option></select>
+ <label><input type="checkbox" checked={old()} onChange={()=>oldest(!old())}/>{t("lp-oldest")}</label>
+ <button class="btn primary" onClick={()=>session()}>{t("lp-begin")}</button></div>
  <Show when={active()}>{q=><article class="live"><strong>{q().video.title} · {stamp(q().a)}</strong>
- <div class="vs-line"><button class="btn" onClick={()=>{if(run())playTask(q());else session(true)}}>ادامه / دوباره</button><button class="btn" onClick={()=>finish()}>فهمیدم</button><button class="btn" onClick={()=>finish(day(1))}>بعداً · فردا</button><input aria-label="تاریخ بعدی" type="date" min={day()} onChange={e=>{if(e.currentTarget.value)finish(e.currentTarget.value)}}/></div></article>}</Show>
- <For each={queue()} fallback={<p>موردی برای تمرین نیست.</p>}>{q=><article><strong dir="auto">{q.video.title}</strong><p dir="auto">{q.text}</p>
- <small>{q.done?"تمام شد":"موعد "+q.due} · آخرین تمرین {q.last||"—"}</small>
+ <div class="vs-line"><button class="btn" onClick={()=>{if(run())playTask(q());else session(true)}}>{t("lp-continue")}</button><button class="btn" onClick={()=>finish()}>{t("lp-understood")}</button><button class="btn" onClick={()=>finish(day(1))}>{t("lp-later")}</button><input aria-label={t("lp-next-date")} type="date" min={day()} onChange={e=>{if(e.currentTarget.value)finish(e.currentTarget.value)}}/></div></article>}</Show>
+ <For each={queue()} fallback={<p>{t("lp-empty-queue")}</p>}>{q=><article><strong dir="auto">{q.video.title}</strong><p dir="auto">{q.text}</p>
+ <small>{q.done?t("lp-done"):t("lp-due")+" "+q.due} · {t("lp-last")} {q.last||"—"}</small>
  <div class="vs-line"><button class="btn" onClick={()=>jump(q)}>{stamp(q.a)}</button>
- <select aria-label="دلیل تمرین" value={q.reason} onChange={e=>{const val=e.currentTarget.value;study.update(d=>{d.queue.find(t=>q.id===t.id)!.reason=val})}}><option value="">دلیل اختیاری</option><For each={reasons}>{l=><option>{l}</option>}</For></select>
- <button class="btn" disabled={!cardsEnabled()} onClick={()=>save({...q,id:uid()},true)}>کارت</button>
+ <select aria-label={t("lp-practice-reason")} value={q.reason} onChange={e=>{const val=e.currentTarget.value;study.update(d=>{d.queue.find(t=>q.id===t.id)!.reason=val})}}><option value="">{t("lp-optional")}</option><For each={reasons}>{l=><option value={l}>{t(labels[l])}</option>}</For></select>
+ <button class="btn" disabled={!cardsEnabled()} onClick={()=>save({...q,id:uid()},true)}>{t("lp-card")}</button>
  <button class="btn" disabled={old()} onClick={()=>{const i=tasks().indexOf(q);if(i>0)study.update(d=>d.queue.splice(i-1,0,...d.queue.splice(i,1)))}}>↑</button>
- <button class="btn" onClick={()=>remove(q)}>حذف</button></div></article>}</For></div></Show>
+ <button class="btn" onClick={()=>remove(q)}>{t("lp-delete")}</button></div></article>}</For></div></Show>
  </section></div>
  <Show when={selected()}>{s=><footer class="vs-line"><strong dir="auto">{s().text}</strong>
- <button class="btn primary" onClick={()=>save()}>ذخیره</button><button class="btn" onClick={()=>save(undefined,false,true)}>معنی</button><button class="btn" onClick={()=>save(undefined,false,true)}>پیوند واژه</button><button class="btn" onClick={()=>save(undefined,true)}>ساخت کارت</button><button class="btn" onClick={()=>select()}>بستن</button></footer>}</Show>
+ <button class="btn primary" onClick={()=>save()}>{t("lp-save")}</button><button class="btn" onClick={()=>save(undefined,false,true)}>{t("lp-meaning")}</button><button class="btn" onClick={()=>save(undefined,false,true)}>{t("lp-link")}</button><button class="btn" onClick={()=>save(undefined,true)}>{t("lp-make-card")}</button><button class="btn" onClick={()=>select()}>{t("lp-close")}</button></footer>}</Show>
 
- <Show when={panel()}><div class="vs-sheet"><div class="vs-line"><button class="btn" onClick={()=>{show("");root.focus()}}>بستن</button></div>
+ <Show when={panel()}><div class="vs-sheet"><div class="vs-line"><button class="btn" onClick={()=>{show("");root.focus()}}>{t("lp-close")}</button></div>
  <Show when={panel()==="settings"}><VideoSettings video={v}/></Show>
- <Show when={panel()==="import"}><h3>ورود متن و ترجمه</h3>
- <label>زیرنویس اصلی<input type="file" accept=".srt,.vtt,.txt" onChange={e=>void read(e.currentTarget.files?.[0])}/></label>
- <label>ترجمه زمان‌دار<input type="file" accept=".srt,.vtt" onChange={e=>void read(e.currentTarget.files?.[0],true)}/></label>
- <textarea rows={6} dir="auto" aria-label="متن زیرنویس" placeholder="متن زمان‌دار یا هر جمله در یک خط" value={raw()} onInput={e=>paste(e.currentTarget.value)}/>
- <div class="vs-line"><button class="btn primary" onClick={()=>ingest(raw())}>وارد کردن</button><button class="btn" disabled={!track().original.length} onClick={()=>changeRows(copy(track().original))}>نسخه اصلی</button></div></Show>
- <Show when={panel()==="manual"}><h3>بازهٔ دستی · {stamp(player.time())}</h3>
- {times(manual(),range)}<textarea dir="auto" placeholder="عبارت یا جمله" value={manual().text} onInput={e=>range({...manual(),text:e.currentTarget.value})}/>
- <div class="vs-line"><button class="btn primary" onClick={player.toggle}>پخش / مکث</button>
- <button class="btn" disabled={manual().b<=manual().a} onClick={()=>player.start(manual(),o())}>تکرار</button>
- <button class="btn" disabled={manual().b<=manual().a} onClick={()=>player.start(manual(),o(),true)}>تلفظ</button>
- <button class="btn" disabled={manual().b<=manual().a} onClick={()=>enqueue(manual())}>+ صف</button>
- <button class="btn" disabled={manual().b<=manual().a||!manual().text.trim()} onClick={()=>{show("");save(clip(manual()))}}>ذخیره عبارت</button>
+ <Show when={panel()==="import"}><h3>{t("lp-import-title")}</h3>
+ <label>{t("lp-source-sub")}<input type="file" accept=".srt,.vtt,.txt" onChange={e=>void read(e.currentTarget.files?.[0])}/></label>
+ <label>{t("lp-timed")}<input type="file" accept=".srt,.vtt" onChange={e=>void read(e.currentTarget.files?.[0],true)}/></label>
+ <textarea rows={6} dir="auto" aria-label={t("lp-sub-text")} placeholder={t("lp-lines")} value={raw()} onInput={e=>paste(e.currentTarget.value)}/>
+ <div class="vs-line"><button class="btn primary" onClick={()=>ingest(raw())}>{t("lp-import")}</button><button class="btn" disabled={!track().original.length} onClick={()=>changeRows(copy(track().original))}>{t("lp-original")}</button></div></Show>
+ <Show when={panel()==="manual"}><h3>{t("lp-manual-title")} {stamp(player.time())}</h3>
+ {times(manual(),range)}<textarea dir="auto" placeholder={t("lp-sentence")} value={manual().text} onInput={e=>range({...manual(),text:e.currentTarget.value})}/>
+ <div class="vs-line"><button class="btn primary" onClick={player.toggle}>{t("lp-play-pause")}</button>
+ <button class="btn" disabled={manual().b<=manual().a} onClick={()=>player.start(manual(),o())}>{t("lp-repeat")}</button>
+ <button class="btn" disabled={manual().b<=manual().a} onClick={()=>player.start(manual(),o(),true)}>{t("lp-pronunciation")}</button>
+ <button class="btn" disabled={manual().b<=manual().a} onClick={()=>enqueue(manual())}>+ {t("lp-queue")}</button>
+ <button class="btn" disabled={manual().b<=manual().a||!manual().text.trim()} onClick={()=>{show("");save(clip(manual()))}}>{t("lp-save-phrase")}</button>
  <button class="btn primary" disabled={manual().b<=manual().a||!manual().text.trim()} onClick={()=>{
  changeRows([...copy(rows()),{...manual(),id:uid(),a:manual().a-track().shift,b:manual().b-track().shift}])
  const a=manual().b;range({id:uid(),a,b:a+5,text:plain()[0]||""});if(plain().length){lines(plain().slice(1));show("manual")}
- }}>افزودن به متن</button></div></Show>
+ }}>{t("lp-append")}</button></div></Show>
  <Show when={panel()==="edit"&&draft()}>{c=>{
  const index=()=>rows().findIndex(x=>x.id===c().id)
  function apply(action:string){
  const x=c(),all=copy(rows()),i=index()
- if(x.b<=x.a||!x.text.trim())return info("متن و بازه را بررسی کنید")
+ if(x.b<=x.a||!x.text.trim())return info(t("lp-check-range"))
  if(action==="merge"){const y=all[i+1];all.splice(i,2,{...x,b:Math.max(y.b,x.b),text:x.text+" "+y.text,tr:[x.tr,y.tr].filter(Boolean).join(" ")})}
  else if(action==="split"){const b=x.a+(x.b-x.a)*split()/x.text.length;all.splice(i,1,{...x,b,text:x.text.slice(0,split())},{...x,id:uid(),a:b,text:x.text.slice(split()),tr:""})}
  else all[i]=x
  changeRows(all)
  }
- return <><h3>ویرایش جمله</h3>{times(c(),revise)}
+ return <><h3>{t("lp-edit-line")}</h3>{times(c(),revise)}
  <textarea dir="auto" value={c().text} onInput={e=>revise({...c(),text:e.currentTarget.value})}/>
- <textarea dir="auto" placeholder="ترجمه" value={c().tr||""} onInput={e=>revise({...c(),tr:e.currentTarget.value})}/>
- <label>نقطه تقسیم<input type="range" min="1" max={c().text.length-1} value={split()} onInput={e=>cut(+e.currentTarget.value)}/></label>
+ <textarea dir="auto" placeholder={t("lp-translation")} value={c().tr||""} onInput={e=>revise({...c(),tr:e.currentTarget.value})}/>
+ <label>{t("lp-split-point")}<input type="range" min="1" max={c().text.length-1} value={split()} onInput={e=>cut(+e.currentTarget.value)}/></label>
  <p dir="auto">{c().text.slice(0,split())} | {c().text.slice(split())}</p>
- <div class="vs-line"><button class="btn primary" onClick={()=>apply("")}>ثبت تغییرات</button><button class="btn" disabled={index()+1>=rows().length} onClick={()=>apply("merge")}>اتصال به بعدی</button><button class="btn" disabled={split()>=c().text.length} onClick={()=>apply("split")}>تقسیم تقریبی</button></div></>
+ <div class="vs-line"><button class="btn primary" onClick={()=>apply("")}>{t("lp-apply")}</button><button class="btn" disabled={index()+1>=rows().length} onClick={()=>apply("merge")}>{t("lp-merge")}</button><button class="btn" disabled={split()>=c().text.length} onClick={()=>apply("split")}>{t("lp-split")}</button></div></>
  }}</Show>
  <Show when={panel()==="word"&&editing()}>{x=><>
- <h3>عبارت و واژگان</h3><p dir="auto">{x().sentence}</p>
- <label>عبارت<input dir="auto" value={x().text} onInput={e=>update({text:e.currentTarget.value})}/></label>
- <label>معنی<input dir="auto" value={x().tr||""} onInput={e=>update({tr:e.currentTarget.value})}/></label>
- <div class="vs-line"><button class="btn primary" onClick={()=>commit(x())}>ذخیره عبارت</button>
- <button disabled={!cardsEnabled()} class="btn" onClick={()=>commit({...x(),card:"listen-"+x().id,deck:profileName().tag})}>ذخیره و ساخت کارت</button></div>
+ <h3>{t("lp-vocabulary")}</h3><p dir="auto">{x().sentence}</p>
+ <label>{t("lp-phrase")}<input dir="auto" value={x().text} onInput={e=>update({text:e.currentTarget.value})}/></label>
+ <label>{t("lp-meaning")}<input dir="auto" value={x().tr||""} onInput={e=>update({tr:e.currentTarget.value})}/></label>
+ <div class="vs-line"><button class="btn primary" onClick={()=>commit(x())}>{t("lp-save-phrase")}</button>
+ <button disabled={!cardsEnabled()} class="btn" onClick={()=>commit({...x(),card:"listen-"+x().id,deck:profileName().tag})}>{t("lp-save-card")}</button></div>
  {times(x(),update)}
- <label>مثال شخصی<input dir="auto" value={x().example||""} onChange={e=>update({example:e.currentTarget.value})}/></label>
- <label>تگ‌ها<input dir="auto" value={x().tags||""} onChange={e=>update({tags:e.currentTarget.value})}/></label>
- <label>نوع واژه<select value={x().kind??6} onChange={e=>update({kind:+e.currentTarget.value})}><For each={kinds}>{(k,i)=><option value={i()}>{k}</option>}</For></select></label>
- <Show when={x().note}><button class="btn" disabled={!markdownPaths().includes(x().note!)} onClick={()=>{const path=x().note!;choose([]);openNote(path)}}>{markdownPaths().includes(x().note!)?"[["+x().note+"]]":"پیوند خراب · دوباره انتخاب کنید"}</button><button class="btn" onClick={()=>update({note:undefined})}>قطع پیوند</button></Show>
- <h4>پیوند به یادداشت موجود</h4>
+ <label>{t("lp-example")}<input dir="auto" value={x().example||""} onChange={e=>update({example:e.currentTarget.value})}/></label>
+ <label>{t("lp-tags")}<input dir="auto" value={x().tags||""} onChange={e=>update({tags:e.currentTarget.value})}/></label>
+ <label>{t("lp-kind")}<select value={x().kind??6} onChange={e=>update({kind:+e.currentTarget.value})}><For each={kinds}>{(k,i)=><option value={i()}>{t(k)}</option>}</For></select></label>
+ <Show when={x().note}><button class="btn" disabled={!markdownPaths().includes(x().note!)} onClick={()=>{const path=x().note!;choose([]);openNote(path)}}>{markdownPaths().includes(x().note!)?"[["+x().note+"]]":t("lp-broken")}</button><button class="btn" onClick={()=>update({note:undefined})}>{t("lp-unlink")}</button></Show>
+ <h4>{t("lp-existing")}</h4>
  <For each={vocabulary()}>{r=><article><button class="btn" onClick={()=>commit({...x(),note:r.path})}>{r.path.split("/").pop()}</button><p dir="auto">{contents[r.path]?.slice(0,160)}</p></article>}</For>
- <label>نام یادداشت تازه<input dir="auto" value={name()} onInput={e=>rename(e.currentTarget.value)}/></label><p dir="ltr">{folder()}/{name()}.md</p>
- <button class="btn" disabled={busy()} onClick={()=>void makeWord()}>ساخت یادداشت و پیوند</button>
- <h4>مثال‌های ذخیره‌شده</h4><For each={data.clips.filter(c=>c.lang===x().lang&&c.text.toLowerCase()===x().text.toLowerCase())}>{c=><article><button class="btn" onClick={()=>{show("");jump(c)}}>{stamp(c.a)} · {c.video.title}</button><p dir="auto">{c.sentence} · {c.tr}</p></article>}</For></>}</Show>
+ <label>{t("lp-new-name")}<input dir="auto" value={name()} onInput={e=>rename(e.currentTarget.value)}/></label><p dir="ltr">{folder()}/{name()}.md</p>
+ <button class="btn" disabled={busy()} onClick={()=>void makeWord()}>{t("lp-create")}</button>
+ <h4>{t("lp-examples")}</h4><For each={data.clips.filter(c=>c.lang===x().lang&&c.text.toLowerCase()===x().text.toLowerCase())}>{c=><article><button class="btn" onClick={()=>{show("");jump(c)}}>{stamp(c.a)} · {c.video.title}</button><p dir="auto">{c.sentence} · {c.tr}</p></article>}</For></>}</Show>
  </div></Show>
- <Show when={notice()}><div class="vs-toast" role="status">{notice()} <Show when={undo()}><button class="btn" onClick={()=>{undo()?.();msg("")}}>بازگردانی</button></Show></div></Show>
- <Show when={study.failed()}><div role="alert">ذخیره یا خواندن انجام نشد. دسترسی Vault را بررسی کنید.<button class="btn" onClick={()=>void study.retry()}>تلاش دوباره</button></div></Show>
+ <Show when={notice()}><div class="vs-toast" role="status">{notice()} <Show when={undo()}><button class="btn" onClick={()=>{undo()?.();msg("")}}>{t("lp-undo")}</button></Show></div></Show>
+ <Show when={study.failed()}><div role="alert">{t("lp-access")}<button class="btn" onClick={()=>void study.retry()}>{t("lp-retry")}</button></div></Show>
  </div>
 }
 export function practiceAt(video:Video,time:number,tab=0){

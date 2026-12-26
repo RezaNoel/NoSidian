@@ -678,7 +678,7 @@ export const ENTRIES: Entry[] = [
   e("templates", undefined, ["tpl-syntax"], () => <TemplateSyntax />, { tags: "templates syntax placeholders questions date title variables", wide: true }),
 
   // Features
-  e("features", Gauge, ["feature-sets", "feature-sets-hint", "field-experience", "experience-beginner", "experience-intermediate", "experience-advanced", "feature-set-custom"], () => <FeatureSets />, { tags: "level beginner advanced simple power user custom preset set modules", wide: true }),
+  e("features", Gauge, ["feature-sets", "view-language", "lp-hub-desc", "feature-sets-hint", "field-experience", "experience-beginner", "experience-intermediate", "experience-advanced", "feature-set-custom"], () => <FeatureSets />, { tags: "level beginner advanced simple power user custom preset set modules", wide: true }),
   e("features", Blocks, [...(Object.values(MODULE_LABEL) as MessageKey[]), ...FEATURES.map((f) => `module-desc-${f.id}` as MessageKey), "feature-search"], () => <FeatureList />, { tags: "modules features enable disable turn on off tools search filter sort group", wide: true }),
 
   // Calendar

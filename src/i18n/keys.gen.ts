@@ -3523,6 +3523,229 @@ export interface MessageArgs {
   "view-language": undefined;
   "ribbon-language": undefined;
   "module-desc-language": undefined;
+  "lp-unclear": undefined;
+  "lp-pronunciation": undefined;
+  "lp-useful": undefined;
+  "lp-again": undefined;
+  "lp-play": undefined;
+  "lp-previous": undefined;
+  "lp-next": undefined;
+  "lp-repeat": undefined;
+  "lp-loop": undefined;
+  "lp-save": undefined;
+  "lp-queue": undefined;
+  "lp-translation": undefined;
+  "lp-target": undefined;
+  "lp-meaning-language": undefined;
+  "lp-settings": undefined;
+  "lp-this-video": undefined;
+  "lp-all-videos": undefined;
+  "lp-reset": undefined;
+  "lp-general": undefined;
+  "lp-resume": undefined;
+  "lp-autoplay": undefined;
+  "lp-follow": undefined;
+  "lp-after": undefined;
+  "lp-quick": undefined;
+  "lp-auto-card": undefined;
+  "lp-left": undefined;
+  "lp-speed": undefined;
+  "lp-repeat-zero": undefined;
+  "lp-size": undefined;
+  "lp-padding": undefined;
+  "lp-factor": undefined;
+  "lp-pause": undefined;
+  "lp-profile": undefined;
+  "lp-vocab": undefined;
+  "lp-card-tag": undefined;
+  "lp-numbered": undefined;
+  "lp-shortcuts": undefined;
+  "lp-conflict": undefined;
+  "lp-listen": undefined;
+  "lp-skip": undefined;
+  "lp-hint": undefined;
+  "lp-original-time": undefined;
+  "lp-word": undefined;
+  "lp-choose": undefined;
+  "lp-back": undefined;
+  "lp-updated": undefined;
+  "lp-large": undefined;
+  "lp-invalid-time": undefined;
+  "lp-read-error": undefined;
+  "lp-queued": undefined;
+  "lp-tomorrow-added": undefined;
+  "lp-added": undefined;
+  "lp-already": undefined;
+  "lp-check-time": undefined;
+  "lp-duplicate": undefined;
+  "lp-saved": undefined;
+  "lp-removed": undefined;
+  "lp-invalid-name": undefined;
+  "lp-create-error": undefined;
+  "lp-start": undefined;
+  "lp-end": undefined;
+  "lp-now": undefined;
+  "lp-options": undefined;
+  "lp-focus": undefined;
+  "lp-previous-line": undefined;
+  "lp-toggle": undefined;
+  "lp-next-line": undefined;
+  "lp-count": undefined;
+  "lp-shadow": undefined;
+  "lp-speak": undefined;
+  "lp-practice-queue": undefined;
+  "lp-more": undefined;
+  "lp-tomorrow": undefined;
+  "lp-range": undefined;
+  "lp-show": undefined;
+  "lp-hide": undefined;
+  "lp-restart": undefined;
+  "lp-stop": undefined;
+  "lp-replay": undefined;
+  "lp-width": undefined;
+  "lp-transcript": undefined;
+  "lp-saved-items": undefined;
+  "lp-add-text": undefined;
+  "lp-add-hint": undefined;
+  "lp-file": undefined;
+  "lp-paste": undefined;
+  "lp-manual": undefined;
+  "lp-search": undefined;
+  "lp-results": undefined;
+  "lp-display": undefined;
+  "lp-tap": undefined;
+  "lp-source": undefined;
+  "lp-both": undefined;
+  "lp-audio": undefined;
+  "lp-subtitles": undefined;
+  "lp-sync": undefined;
+  "lp-offset": undefined;
+  "lp-zero": undefined;
+  "lp-current": undefined;
+  "lp-repeat-range": undefined;
+  "lp-enqueue": undefined;
+  "lp-edit-line": undefined;
+  "lp-meaning": undefined;
+  "lp-edit-hint": undefined;
+  "lp-listening-review": undefined;
+  "lp-filter": undefined;
+  "lp-all": undefined;
+  "lp-no-meaning": undefined;
+  "lp-no-card": undefined;
+  "lp-in-queue": undefined;
+  "lp-empty-saved": undefined;
+  "lp-edit": undefined;
+  "lp-has-card": undefined;
+  "lp-make-card": undefined;
+  "lp-queue-language": undefined;
+  "lp-languages": undefined;
+  "lp-video": undefined;
+  "lp-videos-all": undefined;
+  "lp-reason": undefined;
+  "lp-reasons": undefined;
+  "lp-due": undefined;
+  "lp-pending": undefined;
+  "lp-today": undefined;
+  "lp-by-tomorrow": undefined;
+  "lp-finished": undefined;
+  "lp-oldest": undefined;
+  "lp-begin": undefined;
+  "lp-continue": undefined;
+  "lp-understood": undefined;
+  "lp-later": undefined;
+  "lp-next-date": undefined;
+  "lp-empty-queue": undefined;
+  "lp-done": undefined;
+  "lp-last": undefined;
+  "lp-practice-reason": undefined;
+  "lp-optional": undefined;
+  "lp-card": undefined;
+  "lp-delete": undefined;
+  "lp-link": undefined;
+  "lp-close": undefined;
+  "lp-import-title": undefined;
+  "lp-source-sub": undefined;
+  "lp-timed": undefined;
+  "lp-sub-text": undefined;
+  "lp-lines": undefined;
+  "lp-import": undefined;
+  "lp-original": undefined;
+  "lp-manual-title": undefined;
+  "lp-sentence": undefined;
+  "lp-play-pause": undefined;
+  "lp-save-phrase": undefined;
+  "lp-append": undefined;
+  "lp-check-range": undefined;
+  "lp-split-point": undefined;
+  "lp-apply": undefined;
+  "lp-merge": undefined;
+  "lp-split": undefined;
+  "lp-vocabulary": undefined;
+  "lp-phrase": undefined;
+  "lp-save-card": undefined;
+  "lp-example": undefined;
+  "lp-tags": undefined;
+  "lp-kind": undefined;
+  "lp-broken": undefined;
+  "lp-unlink": undefined;
+  "lp-existing": undefined;
+  "lp-new-name": undefined;
+  "lp-create": undefined;
+  "lp-examples": undefined;
+  "lp-undo": undefined;
+  "lp-access": undefined;
+  "lp-retry": undefined;
+  "lp-round": undefined;
+  "lp-of": undefined;
+  "lp-not-ready": undefined;
+  "lp-your-turn": undefined;
+  "lp-seconds": undefined;
+  "lp-local": undefined;
+  "lp-offline": undefined;
+  "lp-load": undefined;
+  "lp-blocked": undefined;
+  "lp-private": undefined;
+  "lp-youtube-error": undefined;
+  "lp-press": undefined;
+  "lp-videos": undefined;
+  "lp-invalid-url": undefined;
+  "lp-write": undefined;
+  "lp-save-error": undefined;
+  "lp-enable": undefined;
+  "lp-preferences": undefined;
+  "lp-return": undefined;
+  "lp-phrases": undefined;
+  "lp-welcome": undefined;
+  "lp-intro": undefined;
+  "lp-url": undefined;
+  "lp-save-hint": undefined;
+  "lp-review": undefined;
+  "lp-queue-hint": undefined;
+  "lp-practice": undefined;
+  "lp-noun": undefined;
+  "lp-verb": undefined;
+  "lp-adjective": undefined;
+  "lp-preposition": undefined;
+  "lp-adverb": undefined;
+  "lp-conjunction": undefined;
+  "lp-listen-practice": undefined;
+  "lp-youtube": undefined;
+  "lp-missing": undefined;
+  "lp-find": undefined;
+  "lp-no-results": undefined;
+  "lp-resume-at": undefined;
+  "lp-hub-desc": undefined;
+  "lp-guide-start": undefined;
+  "lp-guide-save": undefined;
+  "lp-guide-review": undefined;
+  "hub-language": undefined;
+  "hub-language-desc": undefined;
+  "dash-sc-language": undefined;
+  "learn-cat-language": undefined;
+  "lp-guide-setup": undefined;
+  "lp-guide-repeat": undefined;
+  "lp-guide-cards": undefined;
+  "lp-guide-dashboard": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -7049,5 +7272,228 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "tpl-ask-tags",
   "view-language",
   "ribbon-language",
-  "module-desc-language"
+  "module-desc-language",
+  "lp-unclear",
+  "lp-pronunciation",
+  "lp-useful",
+  "lp-again",
+  "lp-play",
+  "lp-previous",
+  "lp-next",
+  "lp-repeat",
+  "lp-loop",
+  "lp-save",
+  "lp-queue",
+  "lp-translation",
+  "lp-target",
+  "lp-meaning-language",
+  "lp-settings",
+  "lp-this-video",
+  "lp-all-videos",
+  "lp-reset",
+  "lp-general",
+  "lp-resume",
+  "lp-autoplay",
+  "lp-follow",
+  "lp-after",
+  "lp-quick",
+  "lp-auto-card",
+  "lp-left",
+  "lp-speed",
+  "lp-repeat-zero",
+  "lp-size",
+  "lp-padding",
+  "lp-factor",
+  "lp-pause",
+  "lp-profile",
+  "lp-vocab",
+  "lp-card-tag",
+  "lp-numbered",
+  "lp-shortcuts",
+  "lp-conflict",
+  "lp-listen",
+  "lp-skip",
+  "lp-hint",
+  "lp-original-time",
+  "lp-word",
+  "lp-choose",
+  "lp-back",
+  "lp-updated",
+  "lp-large",
+  "lp-invalid-time",
+  "lp-read-error",
+  "lp-queued",
+  "lp-tomorrow-added",
+  "lp-added",
+  "lp-already",
+  "lp-check-time",
+  "lp-duplicate",
+  "lp-saved",
+  "lp-removed",
+  "lp-invalid-name",
+  "lp-create-error",
+  "lp-start",
+  "lp-end",
+  "lp-now",
+  "lp-options",
+  "lp-focus",
+  "lp-previous-line",
+  "lp-toggle",
+  "lp-next-line",
+  "lp-count",
+  "lp-shadow",
+  "lp-speak",
+  "lp-practice-queue",
+  "lp-more",
+  "lp-tomorrow",
+  "lp-range",
+  "lp-show",
+  "lp-hide",
+  "lp-restart",
+  "lp-stop",
+  "lp-replay",
+  "lp-width",
+  "lp-transcript",
+  "lp-saved-items",
+  "lp-add-text",
+  "lp-add-hint",
+  "lp-file",
+  "lp-paste",
+  "lp-manual",
+  "lp-search",
+  "lp-results",
+  "lp-display",
+  "lp-tap",
+  "lp-source",
+  "lp-both",
+  "lp-audio",
+  "lp-subtitles",
+  "lp-sync",
+  "lp-offset",
+  "lp-zero",
+  "lp-current",
+  "lp-repeat-range",
+  "lp-enqueue",
+  "lp-edit-line",
+  "lp-meaning",
+  "lp-edit-hint",
+  "lp-listening-review",
+  "lp-filter",
+  "lp-all",
+  "lp-no-meaning",
+  "lp-no-card",
+  "lp-in-queue",
+  "lp-empty-saved",
+  "lp-edit",
+  "lp-has-card",
+  "lp-make-card",
+  "lp-queue-language",
+  "lp-languages",
+  "lp-video",
+  "lp-videos-all",
+  "lp-reason",
+  "lp-reasons",
+  "lp-due",
+  "lp-pending",
+  "lp-today",
+  "lp-by-tomorrow",
+  "lp-finished",
+  "lp-oldest",
+  "lp-begin",
+  "lp-continue",
+  "lp-understood",
+  "lp-later",
+  "lp-next-date",
+  "lp-empty-queue",
+  "lp-done",
+  "lp-last",
+  "lp-practice-reason",
+  "lp-optional",
+  "lp-card",
+  "lp-delete",
+  "lp-link",
+  "lp-close",
+  "lp-import-title",
+  "lp-source-sub",
+  "lp-timed",
+  "lp-sub-text",
+  "lp-lines",
+  "lp-import",
+  "lp-original",
+  "lp-manual-title",
+  "lp-sentence",
+  "lp-play-pause",
+  "lp-save-phrase",
+  "lp-append",
+  "lp-check-range",
+  "lp-split-point",
+  "lp-apply",
+  "lp-merge",
+  "lp-split",
+  "lp-vocabulary",
+  "lp-phrase",
+  "lp-save-card",
+  "lp-example",
+  "lp-tags",
+  "lp-kind",
+  "lp-broken",
+  "lp-unlink",
+  "lp-existing",
+  "lp-new-name",
+  "lp-create",
+  "lp-examples",
+  "lp-undo",
+  "lp-access",
+  "lp-retry",
+  "lp-round",
+  "lp-of",
+  "lp-not-ready",
+  "lp-your-turn",
+  "lp-seconds",
+  "lp-local",
+  "lp-offline",
+  "lp-load",
+  "lp-blocked",
+  "lp-private",
+  "lp-youtube-error",
+  "lp-press",
+  "lp-videos",
+  "lp-invalid-url",
+  "lp-write",
+  "lp-save-error",
+  "lp-enable",
+  "lp-preferences",
+  "lp-return",
+  "lp-phrases",
+  "lp-welcome",
+  "lp-intro",
+  "lp-url",
+  "lp-save-hint",
+  "lp-review",
+  "lp-queue-hint",
+  "lp-practice",
+  "lp-noun",
+  "lp-verb",
+  "lp-adjective",
+  "lp-preposition",
+  "lp-adverb",
+  "lp-conjunction",
+  "lp-listen-practice",
+  "lp-youtube",
+  "lp-missing",
+  "lp-find",
+  "lp-no-results",
+  "lp-resume-at",
+  "lp-hub-desc",
+  "lp-guide-start",
+  "lp-guide-save",
+  "lp-guide-review",
+  "hub-language",
+  "hub-language-desc",
+  "dash-sc-language",
+  "learn-cat-language",
+  "lp-guide-setup",
+  "lp-guide-repeat",
+  "lp-guide-cards",
+  "lp-guide-dashboard"
 ];

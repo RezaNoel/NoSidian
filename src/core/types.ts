@@ -288,7 +288,7 @@ export interface DashboardShortcutItem {
   label: string;
   icon: FileIconId;
   color?: string;
-  actionType: 'note' | 'folder' | 'daily' | 'flashcards' | 'graph' | 'new-note' | 'projects' | 'media' | 'terminal';
+  actionType: 'note' | 'folder' | 'daily' | 'flashcards' | 'language' | 'graph' | 'new-note' | 'projects' | 'media' | 'terminal';
   target?: string;
 }
 

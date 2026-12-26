@@ -88,9 +88,9 @@ export function bindPrompts(note: typeof promptNote, folder: typeof promptFolder
 
 export const COMMANDS: Command[] = [
  {id:"language",label:"view-language",when:()=>moduleOn("language"),run:()=>void openView("language")},
- {id:"practice-video",when:()=>moduleOn("language"),label:"learn-video-title",text:()=>"تمرین زبان با ویدیوی یوتیوب",run:()=>{
+ {id:"practice-video",when:()=>moduleOn("language"),label:"lp-youtube",text:()=>t("lp-youtube"),run:()=>{
  const p=activePath()||"", list=videos(contents[p]||"",p,videoCursor())
- if(list.length) launch(list); else toast("در یادداشت فعلی بلوک vid یوتیوب پیدا نشد")
+ if(list.length) launch(list); else toast(t("lp-missing"))
  }},
   { id: "quick-switcher", label: "ribbon-quick-switcher", defaultKey: "Mod+O", run: () => setOverlay("switcher") },
   { id: "command-palette", label: "ribbon-command-palette", defaultKey: "Mod+P", run: () => setOverlay("palette") },

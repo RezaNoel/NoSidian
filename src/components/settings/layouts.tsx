@@ -61,7 +61,19 @@ const setModule = (id: ModuleId, v: boolean) => updateSettings((c) => {
 /** Custom: the features on differ from the chosen set's. */
 const isCustom = () => Object.keys(settings.moduleOverrides).some((k) => k !== "advanced-ribbon-tools");
 
-/** Three ready sets and Custom, which turns on by itself once a feature is changed by hand. */
+// Apply this kit on top of the current level so existing custom tools stay available.
+const practiceModules: ModuleId[] = ["daily-calendar", "pdf-support", "zen-focus", "dashboard", "flashcards", "language", "media-shelf"];
+const practicePreset = () => practiceModules.every(id => settings.moduleOverrides[id] === true);
+function enablePractice() {
+  updateSettings((c) => {
+    const overrides = { ...c.moduleOverrides };
+    for (const id of practiceModules) {
+      overrides[id] = true;
+    }
+    c.moduleOverrides = overrides;
+  });
+}
+
 export function FeatureSets() {
   const pick = (lv: ExperienceLevel) => updateSettings((c) => { c.experienceLevel = lv; c.moduleOverrides = {}; });
   const count = (lv: ExperienceLevel) => enabledModules(lv, {}).size - (enabledModules(lv, {}).has("advanced-ribbon-tools") ? 1 : 0);
@@ -76,8 +88,13 @@ export function FeatureSets() {
             <small>{t("feature-count", { count: count(lv) })}</small>
           </button>
         )}</For>
-        <button class="fset" role="radio" aria-checked={isCustom()} title={t("feature-set-custom-hint")}
-          onClick={() => { if (!isCustom()) document.querySelector<HTMLInputElement>(".feat-search input")?.focus(); }}>
+        <button class="fset" role="radio" aria-checked={isCustom() && practicePreset()} onClick={enablePractice}>
+          <LanguageIcon aria-hidden="true" />
+          <strong>{t("view-language")}</strong>
+          <small>{t("lp-hub-desc")}</small>
+        </button>
+        <button class="fset" role="radio" aria-checked={isCustom() && !practicePreset()} title={t("feature-set-custom-hint")}
+          onClick={() => { if (!isCustom() || practicePreset()) document.querySelector<HTMLInputElement>(".feat-search input")?.focus(); }}>
           <SlidersHorizontal aria-hidden="true" />
           <strong>{t("feature-set-custom")}</strong>
           <small>{isCustom() ? t("feature-count", { count: FEATURES.filter((f) => moduleOn(f.id)).length }) : t("feature-set-custom-hint")}</small>

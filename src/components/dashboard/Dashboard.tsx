@@ -50,11 +50,12 @@ const WIDGET_ICON: Record<DashboardWidgetType, IconC> = {
   meditation: Flower2, mood: Smile, habits: CircleCheck, sync: Cloud, boards: Shapes, bookmarks: BookmarkIcon,
 };
 const SHORTCUT_ICON: Record<DashboardShortcutItem["actionType"], IconC> = {
+  language: GraduationCap,
   note: FileText, folder: FolderOpen, daily: CalendarCheck, flashcards: Brain, graph: Network, "new-note": FilePlus2, projects: KanbanSquare, media: Clapperboard, terminal: SquareTerminal,
 };
-const HUB_ICON: Record<string, IconC> = { study: GraduationCap, writer: PenLine, developer: Code2 };
+const HUB_ICON: Record<string, IconC> = { language: GraduationCap, study: GraduationCap, writer: PenLine, developer: Code2 };
 
-const hubName = (h: DashboardConfig) => h.name || t(`hub-${h.templateId === "writer" || h.templateId === "developer" ? h.templateId : "study"}`);
+const hubName = (h: DashboardConfig) => h.name || (h.templateId === "language" ? t("view-language") : t(`hub-${h.templateId === "writer" || h.templateId === "developer" ? h.templateId : "study"}`));
 const widgetTitle = (w: DashboardWidget) =>
   w.title || (w.type === "plugin" && dev.state.scripts.find((p) => p.id === w.pluginId)?.name) || t(`widget-${w.type}`);
 
@@ -69,6 +70,7 @@ function runShortcut(s: DashboardShortcutItem) {
     case "note": if (s.target) openNote(s.target); break;
     case "daily": void openDailyNote(new Date()); break;
     case "new-note": void promptNewNote(); break;
+    case "language": void openView("language"); break;
     case "flashcards": void openView("flashcards"); break;
     case "graph": void openView("graph"); break;
     case "projects": void openView("projects"); break;
@@ -77,7 +79,7 @@ function runShortcut(s: DashboardShortcutItem) {
     case "folder": window.dispatchEvent(new CustomEvent("nosidian:reveal", { detail: s.target })); break;
   }
 }
-const SHORTCUT_TYPES: DashboardShortcutItem["actionType"][] = ["new-note", "daily", "flashcards", "graph", "projects", "media", "terminal", "note"];
+const SHORTCUT_TYPES: DashboardShortcutItem["actionType"][] = ["new-note", "daily", "language", "flashcards", "graph", "projects", "media", "terminal", "note"];
 
 /** Words written today: total words now minus the total at the first look today. */
 const wordsToday = createMemo(() => {

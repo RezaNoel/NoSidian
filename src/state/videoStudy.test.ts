@@ -1,3 +1,4 @@
+import { setLocale, locale, t } from "../i18n";
 import { describe, expect, it, vi } from "vitest";
 import { data, emptyTrack, moveStudy, study, videoCards, type Task } from "./videoStudy";
 import { flushAll } from "./flush";
@@ -26,7 +27,16 @@ describe("video practice persistence", () => {
     expect(data.queue[0].video.path).toBe("new.md");
     expect(data.tracks[task.video.id].pos).toBe(23);
     expect(data.clips[0]).toMatchObject({note:"renamed.md",a:4,b:8,version:"first"});
-    expect(videoCards()).toMatchObject([{id:"listen-word",question:"🎧 گوش بده",sourcePath:"new.md"}]);
+    const before = locale();
+    try {
+      setLocale("fa");
+      expect(videoCards()).toMatchObject([{id:"listen-word",question:"🎧 گوش بده",sourcePath:"new.md"}]);
+      setLocale("en");
+      expect(videoCards()[0].question).toContain(t("lp-listen"));
+      expect(videoCards()[0].question).not.toBe("🎧 گوش بده");
+    } finally {
+      setLocale(before);
+    }
   });
   it("retries the same snapshot after a write fails", async () => {
     const fail = vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => {throw new Error("quota")});

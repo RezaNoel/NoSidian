@@ -31,11 +31,21 @@ const ICONS: Record<string, Icon> = {
 };
 export const guideIcon = (name: string): Icon => ICONS[name] ?? Lightbulb;
 
-const text = (topic: GuideTopic) => guideText(topic, locale());
+const text = (topic: GuideTopic) => {
+  if (topic.cat !== "language" || locale() === "fa" || locale() === "en") return guideText(topic, locale());
+  switch (topic.id) {
+    case "language": return { title: t("view-language"), steps: [t("lp-guide-start"), t("lp-guide-save"), t("lp-guide-review")], tip: t("lp-hub-desc") }
+    case "practice-setup": return { title: t("lp-preferences"), steps: [t("lp-guide-setup")], tip: t("lp-profile") }
+    case "shadowing": return { title: t("lp-speak"), steps: [t("lp-guide-repeat")], tip: t("lp-shadow") }
+    case "listening": return { title: t("lp-listening-review"), steps: [t("lp-guide-cards")], tip: t("lp-queue-hint") }
+    case "hub-language": return { title: t("hub-language"), steps: [t("lp-guide-dashboard")], tip: t("lp-hub-desc") }
+    default: return guideText(topic, locale());
+  }
+};
 
 /** Words a topic can be found by, in English and Persian whatever the language. */
 export const guideSearchText = (topic: GuideTopic) =>
-  [topic.en.title, ...topic.en.steps, topic.en.tip ?? "", topic.fa.title, ...topic.fa.steps, topic.fa.tip ?? "", topic.cat]
+  [text(topic).title, ...text(topic).steps, t(`learn-cat-${topic.cat}` as MessageKey), topic.en.title, ...topic.en.steps, topic.en.tip ?? "", topic.fa.title, ...topic.fa.steps, topic.fa.tip ?? "", topic.cat]
     .join(" ").replace(/[{}[\]]/g, " ");
 
 /** Step text with {Icon} drawn as the icon and [Ctrl+X] as keys. */
