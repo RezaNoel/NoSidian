@@ -14,6 +14,7 @@ import {
   Sparkles, SpellCheck, SquareRadical, Trash2, User, Library as VaultIcon, Volume2, VolumeX, RefreshCw, Brackets, Type, Cake,
   ListChecks, Paperclip, Film, Link2, Superscript, Users, Network,
   AppWindow, LayoutGrid, Bookmark, Heading, Sun, Moon, Shapes, Flower2, ScrollText, Flame, Ban, ImagePlus, Pencil,
+  SquareTerminal, Scissors,
 } from "lucide-solid";
 import { pickAndCropImage } from "../ImageCropper";
 import { academiaCustomUrl, setAcademiaCustomImage } from "../Academia";
@@ -29,18 +30,18 @@ import { PKM_METHODS, activeRoles, autoNoteFolder, setRoleFolder, setupSystem, s
 import { roleIcon } from "../pkmIcons";
 import { Dynamic } from "solid-js/web";
 import { pref, setPref, type DefaultMode, type StartupScreen } from "../../state/prefs";
-import { setObsidianLinks } from "../../state/outside";
+import { saveClipper, setObsidianLinks } from "../../state/outside";
 import { inTauri } from "../../state/backend";
 import { commandById } from "../../state/commands";
 import { profile, updateProfile } from "../../state/workspace";
-import { askConfirm, setOverlay, toast } from "../../state/ui";
+import { askConfirm, isMobile, setOverlay, toast } from "../../state/ui";
 import { backend } from "../../backend";
 import { openTrash } from "../TrashDialog";
 import { tree } from "../../state/vault";
 import { personal, playStartSound } from "../../state/personal";
 import { academiaMix, academiaPrefs, type AcademiaPrefs, type AcademiaScene, type AcademiaSound, type AcademiaMode, THEMES, themeIsNew, type Density, type FocusProfile, type ModuleId, type RadiusScale, type ThemeId } from "../../state/types";
 import { Toggle, changeLanguage, changeTheme } from "../controls";
-import { CssSettings, SnippetSettings, McpSettings, PetSettings, PluginSettings, PrefToggle, ShellSettings, VaultTools } from "./advanced";
+import { CliSettings, CssSettings, SnippetSettings, McpSettings, PetSettings, PluginSettings, PrefToggle, ShellSettings, VaultTools } from "./advanced";
 import { CommunityPlugins, ThemeSettings } from "../PluginSettings";
 import { Hotkeys } from "./hotkeys";
 import { SPELL_LANGS, spellLangs } from "../spellcheck";
@@ -723,6 +724,11 @@ export const ENTRIES: Entry[] = [
   ...(inTauri() && /Windows|X11|Linux x86/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) ? [e("files", Link2, ["pref-obsidian-links", "pref-obsidian-links-hint"], () => (
     <Toggle label={t("pref-obsidian-links")} hint={t("pref-obsidian-links-hint")} checked={pref("obsidianLinks")} onChange={(v) => void setObsidianLinks(v)} />
   ), { tags: "obsidian links uri protocol url scheme" })] : []),
+  ...(isMobile() ? [] : [e("files", Scissors, ["clip-title", "clip-hint", "clip-save"], () => (
+    <Row label={t("clip-title")} hint={t("clip-hint")}>
+      {() => <button class="btn sm" onClick={() => void saveClipper()}>{t("clip-save")}</button>}
+    </Row>
+  ), { tags: "web clipper browser extension chrome edge firefox save page highlight obsidian" })]),
   e("files", EyeOff, ["pref-excluded", "pref-excluded-hint"], () => (
     <Row label={t("pref-excluded")} hint={t("pref-excluded-hint")}>
       {(id) => <textarea id={id} class="input" rows={4} dir="auto" value={pref("excluded")} onChange={(ev) => setPref("excluded", ev.currentTarget.value.split("\n").map((x) => x.trim()).filter(Boolean).join("\n"))} />}
@@ -787,6 +793,7 @@ export const ENTRIES: Entry[] = [
       <ShellSettings />
     </>
   ), { tags: "terminal shell command line console powershell" }),
+  e("advanced", SquareTerminal, ["cli-title", "cli-hint"], () => <CliSettings />, { tags: "cli command line terminal script automation obsidian shell", wide: true }),
   e("advanced", FolderOpen, ["dev-snippets", "dev-snippets-hint", "dev-snippets-folder"], () => <SnippetSettings />, { tags: "css js javascript snippets folder obsidian theme custom files on off", wide: true }),
   e("advanced", Brush, ["dev-css", "dev-css-enable"], () => <CssSettings />, { tags: "css style custom theme snippet", wide: true }),
   e("advanced", Blocks, ["dev-plugins", "dev-plugin-add"], () => <PluginSettings />, { tags: "plugins javascript scripts extensions", wide: true }),

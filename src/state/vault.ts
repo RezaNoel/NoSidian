@@ -551,10 +551,10 @@ const trashListeners: TrashListener[] = [];
 /** Run after a file or folder went to the trash, with a test for the removed paths. */
 export function onTrashed(fn: TrashListener): void { trashListeners.push(fn); }
 
-export async function trashEntry(path: string): Promise<void> {
+export async function trashEntry(path: string, to = pref("deleteTo")): Promise<void> {
   try {
     await flushUnder(path);
-    await backend.trash(path, pref("deleteTo"));
+    await backend.trash(path, to);
     const gone = (p: string) => p === path || p.startsWith(path + "/");
     updateProfile((p) => {
       p.openTabs = p.openTabs.filter((x) => !gone(x));

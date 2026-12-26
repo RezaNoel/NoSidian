@@ -95,6 +95,8 @@ export interface Prefs {
   historyKeep: number;
   /** nosidian:// aside, obsidian:// links open this app too. */
   obsidianLinks: boolean;
+  /** Answer the command line program. */
+  commandLine: boolean;
   /** How PDF pages are laid out: one below the other, or pairs that start with an odd or an even page. */
   pdfPages: "single" | "odd" | "even";
   /** The paper notes are printed and saved as PDF on. */
@@ -243,6 +245,7 @@ export const DEFAULT_PREFS: Prefs = {
   historyEvery: 5,
   historyKeep: 60,
   obsidianLinks: false,
+  commandLine: false,
   pdfPages: "single",
   obsidianTheme: "",
   printSize: "A4",

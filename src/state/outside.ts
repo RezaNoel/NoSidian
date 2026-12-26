@@ -29,7 +29,12 @@ async function toVault(want: string): Promise<boolean> {
   return !!(await openVaultAt(known.path));
 }
 
-const clip = async (p: Record<string, string>) => (isOn(p.clipboard) ? await navigator.clipboard.readText().catch(() => "") : p.content ?? "");
+/** The text a link brings, or null when it is on the clipboard and that cannot be read. */
+async function clip(p: Record<string, string>): Promise<string | null> {
+  if (!isOn(p.clipboard)) return p.content ?? "";
+  const text = await (inTauri() ? invoke<string>("clipboard_text").catch(() => navigator.clipboard.readText()) : navigator.clipboard.readText()).catch(() => null);
+  return text || p.content || null;
+}
 const wayOf = (p: Record<string, string>) => (p.paneType === "tab" ? "tab" : p.paneType === "split" ? "beside" : p.paneType === "window" ? "window" : undefined);
 
 async function show(path: string, p: Record<string, string>, frag = ""): Promise<void> {
@@ -70,6 +75,7 @@ export async function runUri({ action, params: p }: AppUri): Promise<void> {
     return;
   }
   const text = await clip(p);
+  if (text === null) { toast(t("uri-no-clipboard"), true); return; }
   if (action === "unique") {
     if (pref("pkmMethod") === "zettel" && !text) { await newZettel(""); return; }
     await createNote(zettelId(), newNoteFolder(), text, true, true);
@@ -137,4 +143,13 @@ export async function startOutside(): Promise<void> {
 /** Let obsidian:// links open this app, or give them back. */
 export async function setObsidianLinks(on: boolean): Promise<void> {
   try { await invoke("outside_links", { obsidian: on }); setPref("obsidianLinks", on); } catch { toast(t("menu-failed"), true); }
+}
+
+/** Save the browser extension, which comes with the app, where the person wants it. */
+export async function saveClipper(): Promise<void> {
+  try {
+    const zip = await fetch(`${import.meta.env.BASE_URL}nosidian-web-clipper.zip`);
+    if (!zip.ok) throw new Error(String(zip.status));
+    if (await backend.saveBytes("nosidian-web-clipper.zip", new Uint8Array(await zip.arrayBuffer()), "zip")) toast(t("clip-saved"));
+  } catch { toast(t("menu-failed"), true); }
 }

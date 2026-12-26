@@ -5,3 +5,5 @@ node_modules
 src-tauri/gen/
 *.log
 .DS_Store
+/clipper/dist
+/public/nosidian-web-clipper.zip

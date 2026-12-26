@@ -4083,3 +4083,16 @@ ob-mode-light = Chiaro
 ob-no-match = Nessun risultato
 
 ob-turn-on-here = Attivali qui
+
+cli-title = Riga di comando
+cli-hint = Usa il vault aperto da un terminale o da uno script. I comandi sono gli stessi di Obsidian.
+cli-desktop = La riga di comando fa parte dell'app desktop.
+cli-missing = Questa copia non include il programma da riga di comando. Lo trovi nell'installer.
+cli-install = Aggiungi al terminale
+cli-ready = Pronto. Apri un nuovo terminale per usarlo.
+
+clip-title = Web clipper
+clip-hint = Un'estensione del browser che salva pagine, selezioni ed evidenziazioni come note. Decomprimi il file, apri la pagina delle estensioni del browser, attiva la modalità sviluppatore e carica la cartella. Anche Obsidian Web Clipper funziona se i link obsidian:// si aprono qui.
+clip-save = Salva l'estensione
+clip-saved = L'estensione è stata salvata.
+uri-no-clipboard = Il testo è stato inviato tramite gli appunti, che non si sono potuti leggere. Copialo e riprova.

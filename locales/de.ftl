@@ -4083,3 +4083,16 @@ ob-mode-light = Hell
 ob-no-match = Nichts gefunden
 
 ob-turn-on-here = Hier einschalten
+
+cli-title = Befehlszeile
+cli-hint = Den offenen Tresor aus einem Terminal oder Skript nutzen. Die Befehle sind dieselben wie in Obsidian.
+cli-desktop = Die Befehlszeile gehört zur Desktop-App.
+cli-missing = Diese Kopie enthält das Befehlszeilenprogramm nicht. Das Installationsprogramm bringt es mit.
+cli-install = Zum Terminal hinzufügen
+cli-ready = Bereit. Zum Nutzen ein neues Terminal öffnen.
+
+clip-title = Web-Clipper
+clip-hint = Eine Browsererweiterung, die Seiten, Auswahlen und Markierungen als Notizen speichert. Datei entpacken, die Erweiterungsseite des Browsers öffnen, den Entwicklermodus einschalten und den Ordner laden. Der Obsidian Web Clipper geht auch, wenn obsidian://-Links hier geöffnet werden.
+clip-save = Erweiterung speichern
+clip-saved = Die Erweiterung ist gespeichert.
+uri-no-clipboard = Der Text kam über die Zwischenablage, die sich nicht lesen ließ. Bitte kopieren und erneut versuchen.

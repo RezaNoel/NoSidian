@@ -3919,6 +3919,17 @@ export interface MessageArgs {
   "ob-mode-light": undefined;
   "ob-no-match": undefined;
   "ob-turn-on-here": undefined;
+  "cli-title": undefined;
+  "cli-hint": undefined;
+  "cli-desktop": undefined;
+  "cli-missing": undefined;
+  "cli-install": undefined;
+  "cli-ready": undefined;
+  "clip-title": undefined;
+  "clip-hint": undefined;
+  "clip-save": undefined;
+  "clip-saved": undefined;
+  "uri-no-clipboard": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -7841,5 +7852,16 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "ob-mode-dark",
   "ob-mode-light",
   "ob-no-match",
-  "ob-turn-on-here"
+  "ob-turn-on-here",
+  "cli-title",
+  "cli-hint",
+  "cli-desktop",
+  "cli-missing",
+  "cli-install",
+  "cli-ready",
+  "clip-title",
+  "clip-hint",
+  "clip-save",
+  "clip-saved",
+  "uri-no-clipboard"
 ];

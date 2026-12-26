@@ -4012,3 +4012,16 @@ ob-mode-light = 浅色
 ob-no-match = 未找到结果
 
 ob-turn-on-here = 在此启用
+
+cli-title = 命令行
+cli-hint = 从终端或脚本中使用打开的工作库。命令与 Obsidian 相同。
+cli-desktop = 命令行是桌面应用的一部分。
+cli-missing = 此副本不含命令行程序。安装包中包含它。
+cli-install = 添加到终端
+cli-ready = 已就绪。打开新终端即可使用。
+
+clip-title = 网页剪藏
+clip-hint = 将网页、选中内容和高亮保存为笔记的浏览器扩展。解压文件，打开浏览器的扩展页面，开启开发者模式并加载该文件夹。如果 obsidian:// 链接在此打开，Obsidian Web Clipper 也能使用。
+clip-save = 保存扩展
+clip-saved = 扩展已保存。
+uri-no-clipboard = 文本通过剪贴板发送，但无法读取。请复制后重试。

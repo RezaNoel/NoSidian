@@ -4083,3 +4083,16 @@ ob-mode-light = Claro
 ob-no-match = No se encontró nada
 
 ob-turn-on-here = Activarlos aquí
+
+cli-title = Línea de comandos
+cli-hint = Usa la bóveda abierta desde una terminal o un script. Los comandos son los mismos que en Obsidian.
+cli-desktop = La línea de comandos forma parte de la aplicación de escritorio.
+cli-missing = Esta copia no incluye el programa de línea de comandos. El instalador sí lo trae.
+cli-install = Añadir a la terminal
+cli-ready = Listo. Abre una terminal nueva para usarlo.
+
+clip-title = Recortador web
+clip-hint = Una extensión del navegador que guarda páginas, selecciones y resaltados como notas. Descomprime el archivo, abre la página de extensiones del navegador, activa el modo de desarrollador y carga la carpeta. Obsidian Web Clipper también funciona si los enlaces obsidian:// se abren aquí.
+clip-save = Guardar la extensión
+clip-saved = La extensión se ha guardado.
+uri-no-clipboard = El texto se envió por el portapapeles, que no se pudo leer. Cópialo e inténtalo de nuevo.

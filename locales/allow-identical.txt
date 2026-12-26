@@ -371,3 +371,4 @@ de:print-size-tabloid
 it:print-size-tabloid
 tr:print-size-tabloid
 de:ob-sort-name
+it:clip-title

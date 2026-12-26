@@ -120,6 +120,7 @@ export function App() {
   // Vault sync between devices (off until chosen in Settings › Sync).
   createEffect(() => { if (!popPath && inWorkspace()) void import("./state/sync").then((m) => m.startVaultSync()); });
   createEffect(() => { if (!popPath && inWorkspace()) void import("./state/outside").then((m) => m.startOutside()); });
+  createEffect(() => { if (!popPath && inWorkspace() && pref("commandLine")) void import("./state/cli").then((m) => m.startCli()).catch(() => undefined); });
   createEffect(() => { if (inWorkspace() && pref("obsidianTheme")) void import("./state/obsidianThemes").then((m) => m.startThemes()); });
   // Obsidian plugins that are on in this vault.
   createEffect(on(() => (inWorkspace() ? vault()?.root : ""), (root) => { if (root) void import("./state/communityPlugins").then((m) => m.startPlugins()); }));

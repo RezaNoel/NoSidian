@@ -78,27 +78,9 @@ const obsidianKit = () => (kit ??= (async () => {
 const live = new Map<string, { plugin: Any; style?: HTMLStyleElement }>();
 export const runningPlugin = (id: string): Any => live.get(id)?.plugin;
 
-/** Run a script file and get the function it holds. The app's rules allow no other way to run text. */
-function runScript(code: string, id: string): Promise<(require: Any, module: Any, exports: Any) => void> {
-  return new Promise((resolve, reject) => {
-    const key = `__plugin_${Math.random().toString(36).slice(2)}`, w = window as Any;
-    const url = URL.createObjectURL(new Blob([`window[${JSON.stringify(key)}]=function(require,module,exports){${code}\n}\n//# sourceURL=plugin:${id}`], { type: "text/javascript" }));
-    const el = Object.assign(document.createElement("script"), { src: url });
-    let wrong = "";
-    const heard = (e: ErrorEvent) => { if (e.filename === url || e.filename === `plugin:${id}`) wrong = e.message; };
-    window.addEventListener("error", heard);
-    const done = () => {
-      window.removeEventListener("error", heard);
-      URL.revokeObjectURL(url);
-      el.remove();
-      const fn = w[key];
-      delete w[key];
-      if (fn) resolve(fn); else reject(new Error(wrong || "main.js"));
-    };
-    el.onload = el.onerror = done;
-    document.head.append(el);
-  });
-}
+/** Run a script file and get the function it holds. Plugins make functions from text themselves too, which the window's rules allow for this. */
+const runScript = (code: string, id: string): ((require: Any, module: Any, exports: Any) => void) =>
+  new Function("require", "module", "exports", `${code}\n//# sourceURL=plugin:${id}`) as (require: Any, module: Any, exports: Any) => void;
 
 const fail = (id: string, e: unknown) => { console.error(e); s.setErrors({ ...s.errors(), [id]: String((e as Error)?.message ?? e).slice(0, 300) }); };
 
@@ -118,7 +100,7 @@ export async function startPlugin(p: Installed): Promise<boolean> {
     const module: Any = { exports: {} };
     const files = await backend.filesUnder(dir);
     const at = (name: string) => files.find((f) => f === `${dir}/${name}`) ?? files.find((f) => f.endsWith(`/${name}`));
-    (await runScript(await readText(at("main.js")!), id))(load.requireFor(asked), module, module.exports);
+    runScript(await readText(at("main.js")!), id)(load.requireFor(asked), module, module.exports);
     const Main = module.exports.default ?? module.exports;
     if (typeof Main !== "function") throw new Error("main.js has no plugin");
     plugin = new Main(app, manifest);

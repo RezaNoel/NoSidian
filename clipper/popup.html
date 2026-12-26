@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="style.css"></head>
+  <body class="popup">
+    <p id="state" role="status"></p>
+    <form id="form" hidden>
+      <div class="top">
+        <select id="template" data-label="template"></select>
+        <button type="button" class="quiet" id="marker" data-text="highlight"></button>
+        <button type="button" class="quiet" id="settings" data-text="settings"></button>
+      </div>
+      <input id="name" dir="auto" data-label="note_name">
+      <details><summary data-text="properties"></summary><div id="props"></div></details>
+      <textarea id="text" dir="auto" rows="11" data-label="content"></textarea>
+      <div class="top">
+        <input id="folder" dir="auto" data-label="folder">
+        <select id="vault" data-label="vault"></select>
+      </div>
+      <button class="main" id="add" data-text="save"></button>
+    </form>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

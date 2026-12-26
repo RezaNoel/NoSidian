@@ -4126,3 +4126,16 @@ ob-mode-light = Light
 ob-no-match = Nothing found
 
 ob-turn-on-here = Turn them on here
+
+cli-title = Command line
+cli-hint = Use the open vault from a terminal or a script. The commands are the same as in Obsidian.
+cli-desktop = The command line is part of the desktop app.
+cli-missing = This copy came without the command line program. The installer has it.
+cli-install = Add to the terminal
+cli-ready = Ready. Open a new terminal to use it.
+
+clip-title = Web clipper
+clip-hint = A browser extension that saves pages, selections and highlights as notes. Unzip the file, open the extensions page of the browser, turn on developer mode and load the folder. The Obsidian Web Clipper works too when obsidian:// links open here.
+clip-save = Save the extension
+clip-saved = The extension is saved.
+uri-no-clipboard = The text was sent on the clipboard, which could not be read. Copy it and try again.

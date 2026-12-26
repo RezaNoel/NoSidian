@@ -4012,3 +4012,16 @@ ob-mode-light = 밝게
 ob-no-match = 결과가 없습니다
 
 ob-turn-on-here = 여기서 켜기
+
+cli-title = 명령줄
+cli-hint = 열린 보관함을 터미널이나 스크립트에서 사용합니다. 명령은 Obsidian과 같습니다.
+cli-desktop = 명령줄은 데스크톱 앱에 포함되어 있습니다.
+cli-missing = 이 사본에는 명령줄 프로그램이 없습니다. 설치 프로그램에 들어 있습니다.
+cli-install = 터미널에 추가
+cli-ready = 준비되었습니다. 새 터미널을 열어 사용하세요.
+
+clip-title = 웹 클리퍼
+clip-hint = 페이지, 선택 영역, 하이라이트를 노트로 저장하는 브라우저 확장 프로그램입니다. 파일 압축을 풀고 브라우저의 확장 프로그램 페이지에서 개발자 모드를 켠 뒤 폴더를 불러오세요. obsidian:// 링크가 여기서 열리면 Obsidian Web Clipper도 작동합니다.
+clip-save = 확장 프로그램 저장
+clip-saved = 확장 프로그램을 저장했습니다.
+uri-no-clipboard = 텍스트가 클립보드로 전달되었지만 읽을 수 없었습니다. 복사한 뒤 다시 시도하세요.

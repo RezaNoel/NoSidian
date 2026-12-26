@@ -4026,3 +4026,16 @@ ob-mode-light = Açık
 ob-no-match = Sonuç yok
 
 ob-turn-on-here = Burada aç
+
+cli-title = Komut satırı
+cli-hint = Açık kasayı bir terminalden veya betikten kullanın. Komutlar Obsidian ile aynıdır.
+cli-desktop = Komut satırı masaüstü uygulamasının parçasıdır.
+cli-missing = Bu kopyada komut satırı programı yok. Kurulum dosyasında bulunur.
+cli-install = Terminale ekle
+cli-ready = Hazır. Kullanmak için yeni bir terminal açın.
+
+clip-title = Web kırpıcı
+clip-hint = Sayfaları, seçimleri ve vurguları not olarak kaydeden bir tarayıcı uzantısı. Dosyayı açın, tarayıcının uzantılar sayfasında geliştirici modunu etkinleştirin ve klasörü yükleyin. obsidian:// bağlantıları burada açılıyorsa Obsidian Web Clipper da çalışır.
+clip-save = Uzantıyı kaydet
+clip-saved = Uzantı kaydedildi.
+uri-no-clipboard = Metin panoyla gönderildi ama okunamadı. Kopyalayıp yeniden deneyin.
