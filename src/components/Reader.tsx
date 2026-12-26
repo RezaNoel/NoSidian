@@ -6,6 +6,7 @@ import { createEffect, createMemo, on, onCleanup } from "solid-js";
 import { t } from "../i18n";
 import { renderMarkdown, resolveLink, toggleTask } from "../lib/markdown";
 import { blobUrl, fileKind, resolveAttachment } from "../lib/attachments";
+import { readerFolds, revealHeading } from "./headingFolds";
 import { pref } from "../state/prefs";
 import { settings } from "../state/settings";
 import { setZoomImage, toast } from "../state/ui";
@@ -33,6 +34,7 @@ function disposePlayers(root: HTMLElement) {
 export function scrollReaderTo(slug: string): boolean {
   const el = document.getElementById(`h-${slug}`);
   if (!el) return false;
+  revealHeading(el);
   el.scrollIntoView({ block: "start" });
   el.setAttribute("tabindex", "-1");
   el.focus({ preventScroll: true });
@@ -214,6 +216,9 @@ export function Reader(props: { path: string; source?: () => string; readOnly?: 
     ctxOf.set(el, { path: props.path, editable: !props.readOnly && !props.source, get: () => contents[props.path] ?? "", set: (v) => setContent(props.path, v) });
     enhance(el, props.path);
   })));
+  createEffect(on([html, () => pref("foldHeadings")], ([, enabled]) => {
+    queueMicrotask(() => { if (el) readerFolds(el, enabled); });
+  }));
   const onMove = (e: MouseEvent) => {
     const a = (e.target as HTMLElement).closest<HTMLElement>("a.wikilink[data-target]");
     const p = a ? resolveLink((a.dataset.target ?? "").split("#")[0], markdownPaths()) : null;
