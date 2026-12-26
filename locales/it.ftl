@@ -3662,3 +3662,11 @@ tpl-ask-tags = Tag
 view-language = Pratica linguistica
 ribbon-language = Pratica linguistica
 module-desc-language = Esercitati con video di YouTube, sottotitoli e schede di ascolto
+
+props-complex-hint = Valore annidato o su più righe. Modificalo nel testo della nota.
+link-place-missing = Questo punto non esiste nella nota: { $name }
+links-updated = Note con link aggiornati: { $count }
+pref-update-links = Aggiorna i link dopo aver rinominato o spostato
+pref-update-links-hint = I link al file continuano a funzionare in note, proprietà e tele.
+outside-conflict = Anche un'altra app ha modificato “{ $name }”. L'altra versione è conservata accanto.
+outside-app = altra app

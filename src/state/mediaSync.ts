@@ -273,16 +273,15 @@ export function syncEntryToNote(kind: MediaKind, entry: BookEntry | CinemaEntry)
     await ensureLoaded(path);
     const text = contents[path] ?? "";
     const { body } = parseFrontmatter(text);
-    // Keep values as written; "key:" followed by "- item" lines is read as a list so those items are not lost.
+    // Only the shelf's own fields are rewritten; the note's other properties keep their lines.
     const next: Record<string, string | string[]> = { ...parseFrontmatter(text).props };
-    for (const p of parseProps(text)) if (Array.isArray(p.value) && next[p.key] === "") next[p.key] = p.value.map((x) => (/[,[\]"]/.test(x) ? `"${x.replace(/"/g, "'")}"` : x));
     for (const [k, v] of Object.entries(fieldsOf(kind, entry))) {
       if (v === "" || (Array.isArray(v) && !v.length)) delete next[k];
       else next[k] = v;
     }
     let nextBody = writeSection(body, NOTE_HEADS[kind], entry.notes.trim());
     nextBody = writeSection(nextBody, QUOTE_HEADS[kind], quotesText(kind, entry));
-    const out = buildFrontmatter(next, nextBody.startsWith("\n") ? nextBody : `\n${nextBody}`);
+    const out = buildFrontmatter(next, nextBody.startsWith("\n") ? nextBody : `\n${nextBody}`, text);
     if (out !== text) setContent(path, out);
   }, 500));
 }

@@ -583,6 +583,7 @@ export const ENTRIES: Entry[] = [
       options={[{ value: "name", label: t("link-style-name") }, { value: "card", label: t("link-style-card") }]}
       onChange={(v) => setPref("linkStyle", v)} />
   ), { tags: "link wikilink preview card embed note title" }),
+  e("editor", Link2, ["pref-update-links", "pref-update-links-hint"], () => <PrefToggle k="autoUpdateLinks" label={t("pref-update-links")} hint={t("pref-update-links-hint")} />, { tags: "rename move link update wikilink" }),
   e("editor", Superscript, ["pref-footnotes", "pref-footnotes-hint", "footnotes-end", "footnotes-popup", "footnotes-both"], () => (
     <Select<"end" | "popup" | "both"> label={t("pref-footnotes")} hint={t("pref-footnotes-hint")} value={pref("footnoteMode")}
       options={[{ value: "both", label: t("footnotes-both") }, { value: "popup", label: t("footnotes-popup") }, { value: "end", label: t("footnotes-end") }]}

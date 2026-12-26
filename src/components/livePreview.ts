@@ -11,6 +11,7 @@ import { applyImgSpec, parseImgSpec, rewriteImage, type ImgSpec } from "../lib/i
 import { setZoomImage } from "../state/ui";
 import { openMenu } from "./ContextMenu";
 import { footnoteDefs, renderMarkdown, stripCode } from "../lib/markdown";
+import { blockIdOf } from "../lib/noteParts";
 import { pref } from "../state/prefs";
 import { t } from "../i18n";
 import { showFootnote } from "./footnotePop";
@@ -211,6 +212,10 @@ function inlineExtras(text: string, from: number, raw: boolean, out: Range<Decor
     out.push(linkMark.range(shown, end - 2));
     out.push(hide.range(end - 2, end));
   }
+  // Comments and block ids do not show in the reading view; here they are faint.
+  for (const m of text.matchAll(/%%(?:(?!%%).)*%%/g)) out.push(mark("cm-lp-quiet").range(from + m.index!, from + m.index! + m[0].length));
+  const id = blockIdOf(text);
+  if (id) out.push(mark("cm-lp-quiet").range(from + id[0].length, from + text.trimEnd().length));
   // <mark style="background: ...">text</mark>: coloured highlights.
   for (const m of text.matchAll(/<mark style="background(?:-color)?:\s*([^";<>]+);?">([^<\n]+)<\/mark>/g)) {
     const start = from + m.index!;
@@ -381,7 +386,7 @@ function build(view: EditorView, render: boolean): DecorationSet {
             if (marks.length >= 2) {
               const url = node.node.getChild("URL");
               out.push(hide.range(marks[0].from, marks[0].to));
-              out.push(Decoration.mark({ class: "cm-lp-url", attributes: url ? { "data-href": doc.sliceString(url.from, url.to) } : {} }).range(marks[0].to, marks[1].from));
+              out.push(Decoration.mark({ class: "cm-lp-url", attributes: url ? { "data-href": doc.sliceString(url.from, url.to).replace(/^<|>$/g, "") } : {} }).range(marks[0].to, marks[1].from));
               out.push(hide.range(marks[1].from, node.to));
             }
             return false;

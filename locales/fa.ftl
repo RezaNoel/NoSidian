@@ -3617,3 +3617,11 @@ tpl-ask-tags = تگ‌ها
 view-language = تمرین زبان
 ribbon-language = تمرین زبان
 module-desc-language = تمرین ویدیوهای یوتیوب با زیرنویس و کارت شنیداری
+
+props-complex-hint = مقدار تودرتو یا چندخطی. آن را در متن یادداشت ویرایش کنید.
+link-place-missing = این بخش در یادداشت نیست: { $name }
+links-updated = یادداشت‌هایی که پیوندشان اصلاح شد: { $count }
+pref-update-links = اصلاح پیوندها بعد از تغییر نام یا جابه‌جایی
+pref-update-links-hint = پیوندهای فایل در یادداشت‌ها، ویژگی‌ها و بوم‌ها درست می‌مانند.
+outside-conflict = «{ $name }» را برنامه دیگری هم تغییر داده بود. نسخه دیگر کنار آن نگه داشته شد.
+outside-app = برنامه دیگر

@@ -5,7 +5,7 @@ import { For, Match, Show, Switch, createMemo, createResource } from "solid-js";
 import { History, Link2, ListTree, Brain, Timer, ArrowUpRight, CircleDashed } from "lucide-solid";
 import { t } from "../i18n";
 import { rovingKeydown } from "../a11y/roving";
-import { headings, noteTitle } from "../lib/markdown";
+import { aliasesOf, headings, noteTitle } from "../lib/markdown";
 import { announce } from "../a11y/announcer";
 import { backend } from "../backend";
 import { linkMention } from "../lib/links";
@@ -15,7 +15,7 @@ import { isMobile, setDrawer } from "../state/ui";
 import type { Mention, NoteLinks, RightTab } from "../state/types";
 import { editorGotoLine, revealLine } from "./Editor";
 import { modeOf } from "./NoteView";
-import { scrollReaderTo } from "./Reader";
+import { followHref, scrollReaderTo } from "./Reader";
 import { HistoryPanel } from "./HistoryPanel";
 import { SrsPanel } from "./flashcards/SrsPanel";
 import { FocusPanel } from "./focus/FocusPanel";
@@ -37,8 +37,8 @@ const go = (path: string, line?: number) => {
 };
 
 async function linkIt(m: Mention, target: string) {
-  await ensureLoaded(m.path);
-  const next = linkMention(contents[m.path] ?? "", m.line, noteTitle(target));
+  await Promise.all([ensureLoaded(m.path), ensureLoaded(target)]);
+  const next = linkMention(contents[m.path] ?? "", m.line, noteTitle(target), aliasesOf(contents[target] ?? ""));
   if (next === null) return;
   setContent(m.path, next);
   announce(t("announce-linked", { name: noteTitle(m.path) }));
@@ -87,7 +87,7 @@ function LinksPanel(props: { path: string }) {
             <For each={out()}>
               {(o) => (
                 <li>
-                  <button class="list-row inline" classList={{ unresolved: !o.path }} onClick={() => (o.path ? go(o.path) : void createNote(o.target))} onContextMenu={(e) => o.path && noteItemMenu(e, o.path)}>
+                  <button class="list-row inline" classList={{ unresolved: !o.path }} onClick={() => (o.path ? go(o.path) : /\.md$/i.test(o.target) ? followHref(encodeURI(o.target), props.path) : void createNote(o.target))} onContextMenu={(e) => o.path && noteItemMenu(e, o.path)}>
                     {o.path ? <ArrowUpRight class="flip-rtl" aria-hidden="true" /> : <CircleDashed aria-hidden="true" />}
                     <span class="list-title" dir="auto">{o.target}</span>
                   </button>

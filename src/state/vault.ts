@@ -4,7 +4,7 @@ import { batch, createRoot, createSignal } from "solid-js";
 import { createStore, produce, reconcile } from "solid-js/store";
 import { backend } from "../backend";
 import { announce } from "../a11y/announcer";
-import { t } from "../i18n";
+import { t, tPlain } from "../i18n";
 import { noteTitle } from "../lib/markdown";
 import { loadProfile, profile, updateProfile } from "./workspace";
 import { toast } from "./ui";
@@ -13,6 +13,7 @@ import { loadVaultDocs } from "./persist";
 import { onFlush } from "./flush";
 import { pref } from "./prefs";
 import { isAppView, tabTitle } from "./views";
+import { merge3 } from "../core/merge";
 
 const SAVE_DELAY_MS = 500;
 
@@ -78,16 +79,87 @@ export async function refresh(): Promise<void> {
   bumpIndex();
 }
 
-/** Files changed on disk by sync: re-read the tree and the open notes, except
- * notes with edits that are not written yet (those win and sync next time). */
+/** Each loaded note's text as it was last read from or written to the disk. A
+ * file that says something else has been changed by another app since. */
+const onDisk = new Map<string, string>();
+
+/** Read loaded notes again and return those that changed. Notes with edits that
+ * are not written yet are left: their save joins both versions (see `save`). */
+async function reread(paths: string[]): Promise<string[]> {
+  const changed: string[] = [];
+  for (const p of paths) {
+    if (v.contents[p] === undefined || pendingText.has(p) || writing.has(p)) continue;
+    const before = v.contents[p];
+    const text = await backend.read(p).catch(() => null);
+    if (text === null || pendingText.has(p) || writing.has(p) || v.contents[p] !== before) continue;
+    onDisk.set(p, text);
+    if (text !== before) { v.setContents(p, text); changed.push(p); }
+  }
+  if (changed.length) bumpTexts();
+  return changed;
+}
+
+/** Files changed on disk by sync: re-read the tree and the open notes. */
 export async function reloadChanged(paths: string[]): Promise<void> {
   await refresh();
-  for (const p of paths) {
-    if (v.contents[p] === undefined || pendingText.has(p)) continue;
-    const text = await backend.read(p).catch(() => null);
-    if (text !== null && text !== v.contents[p]) v.setContents(p, text);
-  }
+  await reread(paths);
+}
+
+/** Forget notes that another app deleted or moved away, and close their tabs. */
+function dropGone(gone: (p: string) => boolean): void {
+  const lost = (p: string) => gone(p) && !pendingText.has(p) && !writing.has(p);
+  if (profile.openTabs.some(lost)) updateProfile((p) => {
+    p.openTabs = p.openTabs.filter((x) => !lost(x));
+    if (p.pinnedTabs) p.pinnedTabs = p.pinnedTabs.filter((x) => !lost(x));
+    if (p.activeTab && lost(p.activeTab)) p.activeTab = p.openTabs[0] ?? null;
+  });
+  v.setContents(produce((c) => { for (const k of Object.keys(c)) if (lost(k)) { delete c[k]; onDisk.delete(k); } }));
   bumpTexts();
+}
+
+/** Something in the vault folder changed; `exists` is false when it is gone now. */
+export interface OutsideChange { path: string; exists: boolean }
+
+/** Take in changes reported by the folder watcher. Our own saves are reported
+ * too; they match what is already known and cost one small read. */
+export async function noticeChanges(changes: OutsideChange[]): Promise<void> {
+  // A rename or move of our own is settled first, so it is not taken for someone else's.
+  await moving;
+  const root = vault()?.root;
+  if (!root) return;
+  const known = new Set([...tree.notes, ...(tree.files ?? [])].map((n) => n.path).concat(tree.folders));
+  const files = changes.filter((c) => c.exists).map((c) => c.path);
+  if (changes.some((c) => c.exists !== known.has(c.path))) {
+    await refresh();
+    if (vault()?.root !== root) return;
+    const now = new Set([...tree.notes, ...(tree.files ?? [])].map((n) => n.path));
+    const gone = changes.filter((c) => !c.exists).map((c) => c.path);
+    dropGone((p) => !now.has(p) && gone.some((g) => p === g || p.startsWith(`${g}/`)));
+    await reread(files);
+  } else if ((await reread(files)).length || files.some((p) => v.contents[p] === undefined)) bumpIndex(300);
+}
+
+/** Compare the whole vault folder with what is known: for phones, and for changes the watcher could not see. */
+export async function rescanVault(): Promise<void> {
+  await moving;
+  const root = vault()?.root;
+  if (!root) return;
+  const old = new Map([...tree.notes, ...(tree.files ?? [])].map((n) => [n.path, n]));
+  const next = await backend.scan().catch(() => null);
+  if (!next || vault()?.root !== root) return;
+  const all = [...next.notes, ...(next.files ?? [])];
+  const now = new Set(all.map((n) => n.path));
+  const added = all.filter((n) => !old.has(n.path)).map((n) => n.path);
+  const touched = all.filter((n) => { const o = old.get(n.path); return o && (o.modified !== n.modified || o.size !== n.size); }).map((n) => n.path);
+  const gone = [...old.keys()].filter((p) => !now.has(p));
+  if (!added.length && !touched.length && !gone.length && next.folders.length === tree.folders.length) return;
+  v.setTree(reconcile({ ...next, files: next.files ?? [] }));
+  if (gone.length) { const lost = new Set(gone); dropGone((p) => lost.has(p)); }
+  // Our own saves have a new time too, but their text is the one already known.
+  const loaded = new Set(touched.filter((p) => v.contents[p] !== undefined));
+  const news = [...added, ...gone, ...touched.filter((p) => !loaded.has(p)), ...(await reread([...loaded]))];
+  if (news.length) await backend.touchIndex?.(news).catch(() => undefined);
+  bumpIndex();
 }
 
 /** Load a note's text into memory (the editor, reader and outline use it). */
@@ -95,7 +167,7 @@ export async function ensureLoaded(path: string): Promise<void> {
   if (v.contents[path] !== undefined || !/\.(md|canvas)$/i.test(path)) return;
   const currentVault = vault();
   const text = await backend.read(path).catch(() => "");
-  if (vault() === currentVault && v.contents[path] === undefined) { v.setContents(path, text); bumpTexts(); }
+  if (vault() === currentVault && v.contents[path] === undefined) { onDisk.set(path, text); v.setContents(path, text); bumpTexts(); }
 }
 
 /** Load many notes' texts with one backend call and one store update. */
@@ -110,13 +182,14 @@ export async function ensureLoadedMany(paths: string[]): Promise<void> {
       ? await backend.readMany(part).catch(() => ({} as Record<string, string>))
       : Object.fromEntries(await Promise.all(part.map(async (p) => [p, await backend.read(p).catch(() => "")] as const)));
     if (vault() !== currentVault) return;
-    v.setContents(produce((c) => { for (const p of part) if (c[p] === undefined) c[p] = got[p] ?? ""; }));
+    v.setContents(produce((c) => { for (const p of part) if (c[p] === undefined) { c[p] = got[p] ?? ""; onDisk.set(p, c[p]); } }));
   }
   bumpTexts();
 }
 
 /** Leave the open vault (after its pending changes are written). */
 export function leaveVault(): void {
+  onDisk.clear();
   batch(() => {
     v.setVault(null);
     v.setContents(reconcile({}));
@@ -127,6 +200,7 @@ export function leaveVault(): void {
 
 /** Switch to a vault: load its profile, files and last open tabs. */
 export async function enterVault(next: Vault): Promise<void> {
+  onDisk.clear();
   batch(() => {
     v.setVault(next);
     v.setContents(reconcile({}));
@@ -188,21 +262,68 @@ const pendingText = new Map<string, string>();
 /** Saves already sent to the disk and not finished yet. */
 const writing = new Map<string, Promise<unknown>>();
 
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** Keep the version another app wrote as a file of its own, where the conflicts page finds it. */
+async function keepOther(path: string, text: string): Promise<void> {
+  const d = new Date();
+  const ext = path.match(/\.[^./]+$/)?.[0] ?? "";
+  const stem = path.slice(0, path.length - ext.length);
+  const when = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}${pad2(d.getMinutes())}`;
+  for (let i = 1; ; i++) {
+    try {
+      await backend.createNote(`${stem} (conflict ${when} ${tPlain("outside-app")}${i > 1 ? ` ${i}` : ""})${ext}`, text);
+      break;
+    } catch (e) {
+      // Without a copy the other version would be lost, so the save must not go on.
+      if ((e as { code?: string })?.code !== "already-exists" || i > 50) throw e;
+    }
+  }
+  toast(t("outside-conflict", { name: noteTitle(path) }), true);
+  void refresh();
+}
+
+/** Write `text`, taking in what another app wrote to the file since it was read. */
+async function save(path: string, text: string): Promise<string> {
+  const base = onDisk.get(path);
+  const disk = base === undefined ? null : await backend.read(path).catch(() => null);
+  let out = text;
+  if (disk !== null && disk !== base && disk !== text) {
+    // A canvas is one JSON document: joining its lines could break it.
+    const joined = /\.md$/i.test(path) ? merge3(base!, text, disk) : null;
+    // Words typed since this save began have to fit the joined text too.
+    const typed = v.contents[path] ?? text;
+    const shown = joined === null ? null : merge3(text, typed, joined);
+    if (joined === null || shown === null) await keepOther(path, disk);
+    else {
+      out = joined;
+      if (shown !== typed) v.setContents(path, shown);
+      if (pendingText.has(path)) pendingText.set(path, shown);
+      bumpTexts();
+    }
+  }
+  await backend.write(path, out);
+  onDisk.set(path, out);
+  return out;
+}
+
 async function writeNow(path: string): Promise<void> {
   clearTimeout(v.timers.get(path));
   v.timers.delete(path);
   const text = pendingText.get(path);
   if (text === undefined) return;
   pendingText.delete(path);
-  const done = backend.write(path, text);
+  // One save of a file at a time: each compares the disk with what the last one wrote.
+  const before = writing.get(path);
+  const done = (before ?? Promise.resolve()).then(() => save(path, text));
   const mine = done.catch(() => undefined);
   writing.set(path, mine);
   try {
-    await done;
+    const written = await done;
     const now = Date.now();
     v.setTree("notes", (n) => n.path === path, "modified", now);
     bumpIndex(400);
-    autoSnapshot(path, text, now);
+    autoSnapshot(path, written, now);
   } catch (e) {
     reportError(e);
   } finally {
@@ -268,6 +389,7 @@ export async function createNote(name: string, folder?: string, body?: string, o
   try {
     if (folder && !tree.folders.includes(folder)) await backend.createFolder(folder).catch(() => undefined);
     await backend.createNote(path, text);
+    onDisk.set(path, text);
     v.setContents(path, text);
     bumpTexts();
     await refresh();
@@ -294,11 +416,22 @@ export async function createFolder(name: string, parent?: string): Promise<void>
   }
 }
 
-/** Move or rename `from` to `to`, keeping tabs, stars and recents pointing at it. */
-async function relocate(from: string, to: string): Promise<boolean> {
+/** The rename or move that runs now; the next one waits for it and for its link updates. */
+let moving: Promise<unknown> = Promise.resolve();
+
+/** Move or rename `from` to `to`, keeping tabs, stars, recents and links pointing at it. */
+function relocate(from: string, to: string): Promise<boolean> {
+  const done = moving.then(() => relocateNow(from, to));
+  moving = done;
+  return done;
+}
+
+async function relocateNow(from: string, to: string): Promise<boolean> {
   if (to === from) return false;
   try {
+    const { fileSet, relinkVault } = await import("./relink");
     await flushUnder(from);
+    const was = fileSet();
     await backend.rename(from, to);
     const move = (p: string) => (p === from ? to : p.startsWith(from + "/") ? to + p.slice(from.length) : p);
     moveStudy(move);
@@ -315,6 +448,7 @@ async function relocate(from: string, to: string): Promise<boolean> {
       v.setContents(produce((c) => {
         for (const k of Object.keys(c)) if (move(k) !== k) { c[move(k)] = c[k]; delete c[k]; }
       }));
+      for (const [k, text] of [...onDisk]) if (move(k) !== k) { onDisk.set(move(k), text); onDisk.delete(k); }
       bumpTexts();
       updateProfile((p) => {
         p.openTabs = p.openTabs.map(move);
@@ -330,6 +464,8 @@ async function relocate(from: string, to: string): Promise<boolean> {
     for (const [p, text] of late) setContent(p, text);
     await refresh();
     window.dispatchEvent(new CustomEvent("nosidian:moved", { detail: { from, to } }));
+    // The file has moved whatever happens to the links.
+    await relinkVault(was, move).catch(reportError);
     return true;
   } catch (e) {
     reportError(e);
@@ -386,7 +522,7 @@ export async function trashEntry(path: string): Promise<void> {
       p.starred = p.starred.filter((x) => !gone(x));
       p.recent = p.recent.filter((r) => !gone(r.path));
     });
-    v.setContents(produce((c) => { for (const k of Object.keys(c)) if (gone(k)) delete c[k]; }));
+    v.setContents(produce((c) => { for (const k of Object.keys(c)) if (gone(k)) { delete c[k]; onDisk.delete(k); } }));
     bumpTexts();
     await refresh();
     for (const fn of trashListeners) void fn(gone);

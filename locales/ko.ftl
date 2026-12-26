@@ -3603,3 +3603,11 @@ tpl-ask-tags = 태그
 view-language = 언어 연습
 ribbon-language = 언어 연습
 module-desc-language = YouTube 동영상과 자막, 듣기 카드로 연습하세요
+
+props-complex-hint = 중첩되었거나 여러 줄인 값입니다. 노트 본문에서 편집하세요.
+link-place-missing = 노트에 이 위치가 없습니다: { $name }
+links-updated = 링크를 고친 노트: { $count }
+pref-update-links = 이름 변경이나 이동 후 링크 업데이트
+pref-update-links-hint = 노트, 속성, 캔버스에 있는 파일 링크가 계속 작동합니다.
+outside-conflict = 다른 앱에서도 “{ $name }”을(를) 변경했습니다. 다른 버전은 옆에 보관했습니다.
+outside-app = 다른 앱

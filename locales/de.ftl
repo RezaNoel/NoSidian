@@ -3662,3 +3662,11 @@ tpl-ask-tags = Schlagwörter
 view-language = Sprachtraining
 ribbon-language = Sprachtraining
 module-desc-language = Mit YouTube-Videos, Untertiteln und Hörkarten üben
+
+props-complex-hint = Verschachtelter oder mehrzeiliger Wert. Bearbeite ihn im Text der Notiz.
+link-place-missing = Diese Stelle gibt es in der Notiz nicht: { $name }
+links-updated = Notizen mit aktualisierten Links: { $count }
+pref-update-links = Links nach dem Umbenennen oder Verschieben anpassen
+pref-update-links-hint = Links zur Datei funktionieren weiter, in Notizen, Eigenschaften und Canvas-Dateien.
+outside-conflict = „{ $name }“ wurde auch von einer anderen App geändert. Die andere Fassung liegt daneben.
+outside-app = andere App

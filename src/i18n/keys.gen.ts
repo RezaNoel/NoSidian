@@ -3523,6 +3523,13 @@ export interface MessageArgs {
   "view-language": undefined;
   "ribbon-language": undefined;
   "module-desc-language": undefined;
+  "props-complex-hint": undefined;
+  "link-place-missing": { name: string | number };
+  "links-updated": { count: string | number };
+  "pref-update-links": undefined;
+  "pref-update-links-hint": undefined;
+  "outside-conflict": { name: string | number };
+  "outside-app": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -7049,5 +7056,12 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "tpl-ask-tags",
   "view-language",
   "ribbon-language",
-  "module-desc-language"
+  "module-desc-language",
+  "props-complex-hint",
+  "link-place-missing",
+  "links-updated",
+  "pref-update-links",
+  "pref-update-links-hint",
+  "outside-conflict",
+  "outside-app"
 ];

@@ -273,4 +273,6 @@ export interface OutgoingLink { target: string; path: string | null }
 export interface NoteLinks { backlinks: Mention[]; outgoing: OutgoingLink[]; unlinked: Mention[] }
 export interface TagCount { tag: string; count: number; paths: string[] }
 export interface IndexHeading { level: number; text: string; line: number }
+/** A note's other names (`aliases` in its properties). */
+export interface NoteAliases { path: string; aliases: string[] }
 export interface NoteSummary { path: string; words: number; backlinks: number; tags: string[]; headings: IndexHeading[]; /** Picture from the note's properties. */ cover?: string }

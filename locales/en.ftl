@@ -3705,3 +3705,11 @@ tpl-ask-tags = Tags
 view-language = Language practice
 ribbon-language = Language practice
 module-desc-language = Practice with YouTube subtitles and listening cards
+
+props-complex-hint = Nested or multi-line value. Edit it in the note's text.
+link-place-missing = No such place in the note: { $name }
+links-updated = Links updated in notes: { $count }
+pref-update-links = Update links after a rename or move
+pref-update-links-hint = Links to the file keep working, in notes, properties and canvases.
+outside-conflict = “{ $name }” was also changed by another app. The other version is kept beside it.
+outside-app = other app

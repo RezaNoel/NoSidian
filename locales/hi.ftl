@@ -3617,3 +3617,11 @@ tpl-ask-tags = टैग
 view-language = भाषा अभ्यास
 ribbon-language = भाषा अभ्यास
 module-desc-language = YouTube वीडियो, सबटाइटल और सुनने वाले कार्ड से अभ्यास करें
+
+props-complex-hint = यह मान कई स्तरों या पंक्तियों वाला है. इसे नोट के पाठ में बदलें.
+link-place-missing = नोट में यह जगह नहीं है: { $name }
+links-updated = जिन नोट्स के लिंक ठीक किए गए: { $count }
+pref-update-links = नाम बदलने या ले जाने पर लिंक ठीक करें
+pref-update-links-hint = नोट्स, गुणों और कैनवस में फ़ाइल के लिंक काम करते रहते हैं.
+outside-conflict = “{ $name }” को किसी दूसरे ऐप ने भी बदला था. दूसरा संस्करण उसके पास रखा गया है.
+outside-app = दूसरा ऐप

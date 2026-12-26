@@ -3617,3 +3617,11 @@ tpl-ask-tags = Etiketler
 view-language = Dil çalışması
 ribbon-language = Dil çalışması
 module-desc-language = YouTube videoları, altyazılar ve dinleme kartlarıyla pratik yapın
+
+props-complex-hint = İç içe veya çok satırlı değer. Notun metninde düzenleyin.
+link-place-missing = Notta böyle bir yer yok: { $name }
+links-updated = Bağlantıları güncellenen notlar: { $count }
+pref-update-links = Ad değişince veya taşınınca bağlantıları güncelle
+pref-update-links-hint = Dosyaya giden bağlantılar notlarda, özelliklerde ve tuvallerde çalışmaya devam eder.
+outside-conflict = “{ $name }” başka bir uygulama tarafından da değiştirilmiş. Diğer sürüm yanında saklandı.
+outside-app = başka uygulama

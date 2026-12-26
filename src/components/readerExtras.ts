@@ -11,13 +11,14 @@ import { contents, ensureLoaded, markdownPaths } from "../state/vault";
 import { openMenu, type MenuItem } from "./ContextMenu";
 import { parseEmbed } from "../lib/mediaEmbeds";
 import { applyImgSpec, rewriteImage, type ImgSpec } from "../lib/images";
+import { withoutComments } from "../lib/noteParts";
 import { setZoomImage } from "../state/ui";
 import { imageMenuItems } from "./imageMenu";
 
 type Ctx = { path: string; editable: boolean; get: () => string; set: (text: string) => void };
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const plain = (md: string) => md.replace(/^---\n[\s\S]*?\n---\n?/, "").replace(/```[\s\S]*?```/g, " ").replace(/!\[\[[^\]]*\]\]/g, " ")
+const plain = (md: string) => withoutComments(md).replace(/\s\^[A-Za-z0-9-]+$/gm, "").replace(/^---\n[\s\S]*?\n---\n?/, "").replace(/```[\s\S]*?```/g, " ").replace(/!\[\[[^\]]*\]\]/g, " ")
   .replace(/\[\[([^\]|]+)\|?([^\]]*)\]\]/g, (_, a: string, b: string) => b || a.split("/").pop()!).replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
   .replace(/^#+\s.*$/m, "").replace(/[#>*_`~=|-]/g, " ").replace(/\s+/g, " ").trim();
 

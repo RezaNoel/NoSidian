@@ -284,21 +284,26 @@ export function Properties(props: { path: string; readOnly?: boolean }) {
   };
   const typeMenu = (e: MouseEvent, i: number) => {
     const p = list()[i];
-    const cur = typeOf(p);
+    // A nested or multi-line value has no other type to turn into without losing its structure.
+    const cur = p.complex ? "text" : typeOf(p);
     const custom = !!propLooks.state[p.key];
     openMenu(e, [
-      ...TYPES.map((ty) => ({ label: t(`prop-type-${ty}`), icon: ICON[ty](), mark: ty === cur, run: () => setType(i, ty) })),
+      ...(p.complex ? [] : TYPES.map((ty) => ({ label: t(`prop-type-${ty}`), icon: ICON[ty](), mark: ty === cur, run: () => setType(i, ty) }))),
       ...(isPickType(cur) ? [{ label: t("props-options-edit"), icon: <Settings2 />, sep: true, run: () => void editOptions(p.key, cur === "tags") }] : []),
-      { label: t("props-icon-change"), icon: <Palette />, sep: !isPickType(cur), run: () => lookDlg[1]({ key: p.key, type: cur }) },
+      { label: t("props-icon-change"), icon: <Palette />, sep: !p.complex && !isPickType(cur), run: () => lookDlg[1]({ key: p.key, type: cur }) },
       ...(custom ? [{ label: t("props-icon-reset"), icon: <RotateCcw />, run: () => setLook(p.key, { icon: null, color: null }) }] : []),
     ]);
   };
+
+  /** Nested and multi-line values are shown as written; they are changed in the note itself. */
+  const complexValue = (p: Prop) => <span class="prop-value prop-complex" dir="auto" tabIndex={0} aria-label={`${t("props-value")}: ${p.key}`} title={t("props-complex-hint")}>{p.value}</span>;
 
   const editor = (p: Prop, i: number) => {
     const ty = typeOf(p);
     const flat = Array.isArray(p.value) ? p.value.join(", ") : p.value;
     const label = `${t("props-value")}: ${p.key}`;
     const setRaw = (v: Prop["value"]) => update(i, { value: v });
+    if (p.complex) return complexValue(p);
     return (
       <Switch fallback={<input class="prop-value input" value={flat} aria-label={label} dir="auto" onChange={(e) => setRaw(e.currentTarget.value)} />}>
         <Match when={ty === "checkbox"}><label class="prop-value prop-check"><input type="checkbox" checked={/^true$/i.test(flat)} aria-label={label} onChange={(e) => setRaw(e.currentTarget.checked ? "true" : "false")} /></label></Match>
@@ -323,6 +328,7 @@ export function Properties(props: { path: string; readOnly?: boolean }) {
   };
 
   const viewer = (p: Prop) => {
+    if (p.complex) return complexValue(p);
     const ty = typeOf(p);
     const flat = Array.isArray(p.value) ? p.value.join(", ") : p.value;
     return (

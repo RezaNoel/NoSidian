@@ -219,7 +219,7 @@ pub fn asset_delete(state: State<'_, AppState>, name: String) -> CmdResult<()> {
 
 // ---------- Index: search, tags, links ----------
 
-use nosidian_core::index::{NoteLinks, NoteSummary, SearchHit, SearchSort, TagCount, VaultIndex};
+use nosidian_core::index::{NoteAliases, NoteLinks, NoteSummary, SearchHit, SearchSort, TagCount, VaultIndex};
 
 /// Run `f` on the active vault's index, building it first if needed.
 fn with_index<T>(state: &State<'_, AppState>, f: impl FnOnce(&VaultIndex) -> T) -> CmdResult<T> {
@@ -232,10 +232,17 @@ fn with_index<T>(state: &State<'_, AppState>, f: impl FnOnce(&VaultIndex) -> T) 
 }
 
 /// Update the index for changed paths (no-op if it hasn't been built yet).
-fn touch_index(state: &State<'_, AppState>, root: &std::path::Path, paths: &[&str]) {
+pub(crate) fn touch_index(state: &State<'_, AppState>, root: &std::path::Path, paths: &[&str]) {
     if let Ok(mut guard) = state.index.lock() {
         if let Some((r, idx)) = guard.as_mut() {
             if r == root {
+                // Many at once (a branch switch, an unpacked archive): one full read is cheaper.
+                if paths.len() > 200 {
+                    if let Ok(fresh) = VaultIndex::build(root) {
+                        *idx = fresh;
+                    }
+                    return;
+                }
                 for p in paths {
                     idx.refresh_path(root, p);
                 }
@@ -251,6 +258,19 @@ pub fn index_rebuild(state: State<'_, AppState>) -> CmdResult<usize> {
     let n = idx.len();
     *state.index.lock().map_err(internal)? = Some((root, idx));
     Ok(n)
+}
+
+/// Read again files that changed without the app.
+#[tauri::command(async)]
+pub fn index_touch(state: State<'_, AppState>, paths: Vec<String>) -> CmdResult<()> {
+    let root = active_root(&state)?;
+    touch_index(&state, &root, &paths.iter().map(String::as_str).collect::<Vec<_>>());
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn index_aliases(state: State<'_, AppState>) -> CmdResult<Vec<NoteAliases>> {
+    with_index(&state, |i| i.aliases())
 }
 
 #[tauri::command(async)]

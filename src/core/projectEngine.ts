@@ -136,7 +136,7 @@ export function updateNoteFrontmatterMetadata(
     else delete nextProps.depends_on;
   }
 
-  return buildFrontmatter(nextProps, body);
+  return buildFrontmatter(nextProps, body, content);
 }
 
 /**

@@ -1,5 +1,6 @@
 // Link analysis for the context panel: backlinks, outgoing links, unlinked mentions.
-import { noteTitle, resolveLink, splitFrontMatter, stripCode, wikilinks } from "./markdown";
+import { aliasesOf, noteTitle, splitFrontMatter, stripCode } from "./markdown";
+import { noteLinks } from "./noteLinks";
 
 export interface Mention { path: string; snippet: string }
 export interface Outgoing { target: string; path: string | null }
@@ -10,48 +11,47 @@ function lineAround(text: string, index: number): string {
   return text.slice(start, end < 0 ? undefined : end).trim().slice(0, 160);
 }
 
-export function backlinks(path: string, contents: Record<string, string>, paths: string[]): Mention[] {
+export function backlinks(path: string, contents: Record<string, string>, paths: string[], aliases?: Map<string, string>): Mention[] {
   const out: Mention[] = [];
   for (const p of paths) {
     if (p === path) continue;
     const src = contents[p] ?? "";
-    for (const m of stripCode(src).matchAll(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]/g)) {
-      if (resolveLink(m[1].trim(), paths) === path) {
-        out.push({ path: p, snippet: lineAround(src, m.index ?? 0) });
-        break;
-      }
-    }
+    const hit = noteLinks(src, p, paths, aliases).find((l) => l.path === path);
+    if (hit) out.push({ path: p, snippet: lineAround(src, hit.at) });
   }
   return out;
 }
 
-export function outgoing(path: string, contents: Record<string, string>, paths: string[]): Outgoing[] {
-  return wikilinks(contents[path] ?? "").map((target) => ({ target, path: resolveLink(target, paths) }));
+export function outgoing(path: string, contents: Record<string, string>, paths: string[], aliases?: Map<string, string>): Outgoing[] {
+  const seen = new Set<string>();
+  return noteLinks(contents[path] ?? "", path, paths, aliases)
+    .filter((l) => !seen.has(l.target) && !!seen.add(l.target))
+    .map(({ target, path: to }) => ({ target, path: to }));
 }
 
-/** Notes that mention this note's title as plain text without linking to it. */
-export function unlinkedMentions(path: string, contents: Record<string, string>, paths: string[]): Mention[] {
-  const title = noteTitle(path);
-  if (title.length < 3) return [];
-  const linked = new Set(backlinks(path, contents, paths).map((m) => m.path));
-  const needle = title.toLocaleLowerCase();
+/** Notes that mention this note's title (or another of its names) as plain text without linking to it. */
+export function unlinkedMentions(path: string, contents: Record<string, string>, paths: string[], aliases?: Map<string, string>): Mention[] {
+  const needles = [noteTitle(path), ...aliasesOf(contents[path] ?? "")].filter((x) => x.length >= 3).map((x) => x.toLocaleLowerCase());
+  if (!needles.length) return [];
+  const linked = new Set(backlinks(path, contents, paths, aliases).map((m) => m.path));
   const out: Mention[] = [];
   for (const p of paths) {
     if (p === path || linked.has(p)) continue;
     const [, body] = splitFrontMatter(contents[p] ?? "");
     const plain = stripCode(body).replace(/\[\[[^\]]*\]\]/g, " ");
-    const at = plain.toLocaleLowerCase().indexOf(needle);
-    if (at >= 0) out.push({ path: p, snippet: lineAround(plain, at) });
+    const lower = plain.toLocaleLowerCase();
+    const at = needles.map((n) => lower.indexOf(n)).find((i) => i >= 0);
+    if (at !== undefined) out.push({ path: p, snippet: lineAround(plain, at) });
   }
   return out;
 }
 
-/** Turn the first plain mention of `title` on `line` of `path` into a wikilink. */
-export function linkMention(src: string, line: number, title: string): string | null {
+/** Turn the first plain mention of `title` (or of one of its other names) on `line` into a wikilink. */
+export function linkMention(src: string, line: number, title: string, aliases: string[] = []): string | null {
   const lines = src.split("\n");
   const text = lines[line];
   if (text === undefined) return null;
-  const esc = title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const esc = [title, ...aliases].map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
   // Skip text already inside [[...]] or `code`.
   const re = new RegExp(`\\[\\[[^\\]]*\\]\\]|\`[^\`]*\`|(?<![\\p{L}\\p{N}])(${esc})(?![\\p{L}\\p{N}])`, "giu");
   let done = false;

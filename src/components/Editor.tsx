@@ -23,7 +23,9 @@ import { bindTableTarget, openTableDialog } from "./TableDialog";
 import { embedDroppedFiles, hasOsFiles } from "../state/dropFiles";
 import { livePreview, sourceLines } from "./livePreview";
 import { rewriteImage, type ImgAlign } from "../lib/images";
-import { followLink } from "./Reader";
+import { followHref, followLink } from "./Reader";
+import { hrefTarget } from "../lib/markdown";
+import { noteAliases } from "../state/aliases";
 
 const highlight = HighlightStyle.define([
   // Heading size, face and colour come from the line classes (livePreview.ts) and the type style.
@@ -58,7 +60,7 @@ const theme = EditorView.theme({
 });
 
 /** Extensions driven by the editor preferences; reconfigured live. */
-function prefExtensions(): Extension[] {
+function prefExtensions(path: string): Extension[] {
   const size = pref("tabSize");
   return [
     pref("lineNumbers") ? [lineNumbers(), highlightActiveLineGutter()] : [],
@@ -68,7 +70,7 @@ function prefExtensions(): Extension[] {
     EditorView.contentAttributes.of({ spellcheck: String(pref("spellcheck")) }),
     pref("foldHeadings") ? [foldGutter(), keymap.of(foldKeymap)] : [],
     pref("autopairMarkdown") ? markdownPairs : [],
-    pref("livePreview") ? livePreview(followLink, (u) => void backend.openUrl(u)) : sourceLines,
+    pref("livePreview") ? livePreview((to) => followLink(to, path), (u) => (u.startsWith("#") || hrefTarget(u) ? followHref(u, path) : void backend.openUrl(u))) : sourceLines,
   ];
 }
 
@@ -90,6 +92,9 @@ function linkSource(ctx: CompletionContext) {
   const m = ctx.matchBefore(/\[\[[^\]\n]*$/);
   if (!m) return null;
   const options: Completion[] = markdownPaths().map((p) => ({ label: noteTitle(p), detail: p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : undefined, apply: `${noteTitle(p)}]]`, type: "text" }));
+  // Another name of a note: the link goes to the note and reads as that name.
+  const here = new Set(markdownPaths());
+  for (const n of noteAliases()) if (here.has(n.path)) for (const a of n.aliases) options.push({ label: a, detail: noteTitle(n.path), apply: `${noteTitle(n.path)}|${a}]]`, type: "text" });
   return { from: m.from + 2, options, validFor: /^[^\]\n]*$/ };
 }
 /** "@Name" suggests people from the people network and inserts a link to their note. */
@@ -438,7 +443,7 @@ export function Editor(props: { path: string }) {
           autocompletion({ override: [linkSource, peopleSource, tagSource, slashSource], icons: false }),
           EditorView.contentAttributes.of({ "aria-label": `${t("editor-label")}: ${noteTitle(props.path)}`, "aria-multiline": "true" }),
           theme,
-          prefsSlot.of(prefExtensions()),
+          prefsSlot.of(prefExtensions(props.path)),
           EditorView.updateListener.of((u) => {
             if (u.docChanged && !syncing) setContent(props.path, u.state.doc.toString());
             if (u.focusChanged && u.view.hasFocus) { activeView = u.view; activeViewPath = props.path; }
@@ -509,17 +514,24 @@ export function Editor(props: { path: string }) {
   };
 
   createEffect(() => {
-    const ext = prefExtensions();
+    const ext = prefExtensions(props.path);
     view?.dispatch({ effects: prefsSlot.reconfigure(ext) });
   });
 
   // Content changed outside the editor (e.g. file reloaded): sync it in.
   createEffect(() => {
     const text = contents[props.path] ?? "";
-    if (view && text !== view.state.doc.toString()) {
+    const doc = view?.state.doc.toString() ?? "";
+    if (view && text !== doc && text.replace(/\r\n?/g, "\n") !== doc) {
       // Text loaded or changed elsewhere: don't write it back to disk.
       syncing = true;
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
+      // Only the part that differs, so the cursor and the scroll position stay where they are.
+      const next = text.replace(/\r\n?/g, "\n");
+      let from = 0;
+      while (from < doc.length && from < next.length && doc[from] === next[from]) from++;
+      let end = 0;
+      while (end < doc.length - from && end < next.length - from && doc[doc.length - 1 - end] === next[next.length - 1 - end]) end++;
+      view.dispatch({ changes: { from, to: doc.length - end, insert: next.slice(from, next.length - end) } });
       syncing = false;
     }
     takePending();
@@ -551,6 +563,8 @@ export function syncReaderScroll(sc: HTMLElement) {
   const reader = sc.closest(".panes")?.querySelector<HTMLElement>("[data-sync=reader]");
   if (!reader) return;
   const max = sc.scrollHeight - sc.clientHeight;
-  const frac = max > 0 ? sc.scrollTop / max : 0;
+  // The editor also reports scrolling of the pane around it, while it has nothing to scroll itself.
+  if (max <= 0) return;
+  const frac = sc.scrollTop / max;
   reader.scrollTop = frac * (reader.scrollHeight - reader.clientHeight);
 }

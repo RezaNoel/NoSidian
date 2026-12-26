@@ -4,7 +4,7 @@
 //! quoted phrases and `-exclusions`), tag counts, backlinks, outgoing links,
 //! unlinked mentions and per-note explorer metadata.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -32,16 +32,45 @@ struct Entry {
     path_lower: String,
     /// Body lines (front matter removed), with their file line numbers.
     lines: Vec<(usize, String)>,
+    /// Front matter lines, from line 1 of the file.
+    props: Vec<String>,
     body_lower: String,
     /// Body with code and wikilinks blanked, lowercased: for unlinked mentions.
     prose_lower: String,
     tags: BTreeSet<String>,
-    /// Raw wikilink targets with the line they appear on.
-    links: Vec<(String, usize)>,
+    /// Links to other notes, from the text and the properties.
+    links: Vec<Link>,
+    /// Other names of the note (`aliases` in its properties), as written and folded.
+    aliases: Vec<(String, String)>,
     headings: Vec<Heading>,
     words: usize,
     /// Picture from the note's properties (cover, image, ...), shown beside its name.
     cover: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Link {
+    /// The note it names, without `#heading` or alias.
+    target: String,
+    line: usize,
+    /// A Markdown link, `[text](Folder/Note.md)`: its path starts at the note's own folder.
+    relative: bool,
+}
+
+/// A note's other names, for the UI's own link lookups.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NoteAliases {
+    pub path: String,
+    pub aliases: Vec<String>,
+}
+
+/// Every note by path, title and alias (all folded), so that resolving a
+/// link does not walk the whole vault.
+struct Lookup<'a> {
+    by_path: HashMap<&'a str, &'a str>,
+    by_title: HashMap<&'a str, &'a str>,
+    by_alias: HashMap<&'a str, &'a str>,
 }
 
 #[derive(Debug, Default)]
@@ -160,13 +189,103 @@ fn line_links(line: &str) -> Vec<String> {
         let after = &rest[start + 2..];
         let Some(end) = after.find("]]") else { break };
         let inner = &after[..end];
-        let target = inner.split(['|', '#']).next().unwrap_or("").trim();
+        // In a table the bar before an alias is written `\\|`.
+        let target = inner.split(['|', '#']).next().unwrap_or("").trim_end_matches('\\').trim();
         if !target.is_empty() && !target.contains('[') {
             out.push(target.to_string());
         }
         rest = &after[end + 2..];
     }
     out
+}
+
+/// `%20` and the like back to text.
+fn percent_decode(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        let hex = (bytes[i] == b'%').then(|| bytes.get(i + 1..i + 3)).flatten();
+        match hex.and_then(|h| std::str::from_utf8(h).ok()).and_then(|h| u8::from_str_radix(h, 16).ok()) {
+            Some(b) => {
+                out.push(b);
+                i += 3;
+            }
+            None => {
+                out.push(bytes[i]);
+                i += 1;
+            }
+        }
+    }
+    String::from_utf8(out).unwrap_or_else(|_| s.to_string())
+}
+
+/// Markdown links to notes in a (code-free) line: `[text](Folder/Note.md)`.
+/// Web addresses, pictures and other files are left out.
+fn line_md_links(line: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut from = 0;
+    while let Some(at) = line[from..].find("](").map(|i| i + from) {
+        from = at + 2;
+        let rest = line[from..].trim_start();
+        let dest = if let Some(r) = rest.strip_prefix('<') {
+            r.split('>').next().unwrap_or("")
+        } else {
+            let mut depth = 0;
+            let end = rest
+                .find(|c: char| match c {
+                    '(' => {
+                        depth += 1;
+                        false
+                    }
+                    ')' => {
+                        depth -= 1;
+                        depth < 0
+                    }
+                    _ => c.is_whitespace(),
+                })
+                .unwrap_or(rest.len());
+            &rest[..end]
+        };
+        // The `[` this link starts with, to tell a picture from a link.
+        let mut depth = 1;
+        let open = line[..at].char_indices().rev().find(|(_, c)| {
+            match c {
+                ']' => depth += 1,
+                '[' => depth -= 1,
+                _ => {}
+            }
+            depth == 0
+        });
+        let Some((open, _)) = open else { continue };
+        let path = dest.split('#').next().unwrap_or("");
+        let scheme = path.split_once(':').is_some_and(|(s, _)| s.starts_with(|c: char| c.is_ascii_alphabetic()) && s.chars().all(|c| c.is_ascii_alphanumeric() || "+.-".contains(c)));
+        if line[..open].ends_with('!') || path.is_empty() || path.starts_with("//") || path.starts_with('?') || scheme {
+            continue;
+        }
+        let path = percent_decode(path);
+        let ext = path.rsplit('/').next().unwrap_or("").rsplit_once('.').map(|(_, e)| e.to_lowercase());
+        let other_file = ext.is_some_and(|e| e != "md" && e != "markdown" && (1..=8).contains(&e.len()) && e.chars().all(|c| c.is_ascii_alphanumeric()));
+        if !path.trim().is_empty() && !other_file {
+            out.push(path);
+        }
+    }
+    out
+}
+
+/// `rel` as seen from `folder`, or `None` when it leaves the vault.
+fn join_path(folder: &str, rel: &str) -> Option<String> {
+    let mut parts: Vec<&str> = folder.split('/').filter(|p| !p.is_empty()).collect();
+    for part in rel.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop()?;
+            }
+            p => parts.push(p),
+        }
+    }
+    Some(parts.join("/"))
 }
 
 fn is_tag_char(c: char) -> bool {
@@ -196,34 +315,62 @@ fn line_tags(line: &str, out: &mut BTreeSet<String>) {
     }
 }
 
-/// Tags from front matter: `tags: [a, b]`, `tags: a, b` or a YAML list.
-fn front_matter_tags(fm: &str, out: &mut BTreeSet<String>) {
+/// Split `a, "b, c"` at the commas outside quotes.
+fn split_list(value: &str) -> Vec<String> {
+    let mut out = vec![String::new()];
+    let mut quote: Option<char> = None;
+    for c in value.chars() {
+        let last = out.last_mut().expect("never empty");
+        if quote == Some(c) {
+            quote = None;
+        } else if quote.is_none() && (c == '"' || c == '\'') && last.trim().is_empty() {
+            quote = Some(c);
+        } else if quote.is_none() && c == ',' {
+            out.push(String::new());
+            continue;
+        }
+        last.push(c);
+    }
+    out
+}
+
+/// Values of a front matter list under one of `keys`: `[a, b]`, `a, b` or
+/// `- a` lines.
+fn front_matter_list(fm: &str, keys: &[&str]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut add = |raw: &str| {
+        let t = raw.trim().trim_matches(['"', '\'']).trim();
+        if !t.is_empty() && !out.iter().any(|x| x == t) {
+            out.push(t.to_string());
+        }
+    };
     let mut in_list = false;
     for line in fm.lines() {
         let trimmed = line.trim();
         if in_list {
             if let Some(item) = trimmed.strip_prefix("- ") {
-                let t = item.trim().trim_matches(['"', '\'']).trim_start_matches('#');
-                if !t.is_empty() {
-                    out.insert(t.to_string());
-                }
+                add(item);
+                continue;
+            }
+            if trimmed.is_empty() || trimmed.starts_with('#') {
                 continue;
             }
             in_list = false;
         }
-        let Some(value) = trimmed.strip_prefix("tags:").or_else(|| trimmed.strip_prefix("tag:")) else { continue };
-        let value = value.trim();
+        let Some(value) = trimmed.split_once(':').filter(|(k, _)| keys.iter().any(|x| x.eq_ignore_ascii_case(k.trim()))).map(|(_, v)| v.trim()) else { continue };
         if value.is_empty() {
             in_list = true;
             continue;
         }
-        for t in value.trim_matches(['[', ']']).split(',') {
-            let t = t.trim().trim_matches(['"', '\'']).trim_start_matches('#');
-            if !t.is_empty() {
-                out.insert(t.to_string());
-            }
+        for t in split_list(value.strip_prefix('[').and_then(|v| v.strip_suffix(']')).unwrap_or(value)) {
+            add(&t);
         }
     }
+    out
+}
+
+fn front_matter_tags(fm: &str, out: &mut BTreeSet<String>) {
+    out.extend(front_matter_list(fm, &["tags", "tag"]).iter().map(|t| t.trim_start_matches('#').to_string()).filter(|t| !t.is_empty()));
 }
 
 const IMAGE_EXT: [&str; 8] = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".avif", ".bmp"];
@@ -300,6 +447,14 @@ fn analyze(meta: NoteMeta, src: &str) -> Entry {
     front_matter_tags(fm, &mut tags);
     let mut lines = Vec::new();
     let mut links = Vec::new();
+    let mut add_links = |line: &str, i: usize| {
+        links.extend(line_links(line).into_iter().map(|target| Link { target, line: i, relative: false }));
+        links.extend(line_md_links(line).into_iter().map(|target| Link { target, line: i, relative: true }));
+    };
+    // Links in the properties count like links in the text.
+    for (i, raw) in fm.lines().enumerate() {
+        add_links(raw, i + 1);
+    }
     let mut headings = Vec::new();
     let mut prose = String::new();
     let mut words = 0;
@@ -318,9 +473,7 @@ fn analyze(meta: NoteMeta, src: &str) -> Entry {
             continue;
         }
         let code_free = strip_inline_code(raw);
-        for target in line_links(&code_free) {
-            links.push((target, i));
-        }
+        add_links(&code_free, i);
         line_tags(&code_free, &mut tags);
         if let Some((level, text)) = heading_of(raw) {
             headings.push(Heading { level, text, line: i });
@@ -344,10 +497,12 @@ fn analyze(meta: NoteMeta, src: &str) -> Entry {
         title,
         meta,
         lines,
+        props: fm.lines().map(str::to_string).collect(),
         body_lower,
         prose_lower: prose,
         tags,
         links,
+        aliases: front_matter_list(fm, &["aliases", "alias"]).into_iter().map(|a| { let folded = fold(&a); (a, folded) }).collect(),
         headings,
         words,
         cover: front_matter_cover(fm),
@@ -485,6 +640,52 @@ fn parse_query(q: &str) -> Query {
     out
 }
 
+impl<'a> Lookup<'a> {
+    fn wiki(&self, target: &str) -> Option<&'a str> {
+        let t = fold(target.trim());
+        let t = t.strip_suffix(".md").unwrap_or(&t);
+        let name = t.rsplit('/').next().unwrap_or(t);
+        self.by_path.get(t).or_else(|| self.by_title.get(name)).or_else(|| self.by_alias.get(t)).copied()
+    }
+
+    /// The note `link` in the note at `from` opens.
+    fn link(&self, link: &Link, from: &str) -> Option<&'a str> {
+        if !link.relative {
+            return self.wiki(&link.target);
+        }
+        let folder = from.rsplit_once('/').map_or("", |(f, _)| f);
+        let at = |folder: &str| {
+            let p = fold(&join_path(folder, &link.target)?);
+            self.by_path.get(p.strip_suffix(".md").unwrap_or(&p)).copied()
+        };
+        let beside = if link.target.starts_with('/') { None } else { at(folder) };
+        beside.or_else(|| at("")).or_else(|| self.by_title.get(fold(&title_of(&link.target)).as_str()).copied())
+    }
+}
+
+impl Entry {
+    /// The text of a file line, also of one in the properties.
+    fn line(&self, line: usize) -> &str {
+        match self.lines.binary_search_by_key(&line, |(l, _)| *l) {
+            Ok(i) => &self.lines[i].1,
+            Err(_) => self.props.get(line.wrapping_sub(1)).map_or("", String::as_str),
+        }
+    }
+
+    /// Does the title or another name of the note contain `t`?
+    fn named(&self, t: &str) -> bool {
+        self.title_lower.contains(t) || self.aliases.iter().any(|(_, a)| a.contains(t))
+    }
+
+    /// Links that name a note. `[text](word)` without `.md` only counts when there is such a note.
+    fn note_links<'a>(&'a self, look: &'a Lookup<'a>) -> impl Iterator<Item = (&'a Link, Option<&'a str>)> {
+        self.links
+            .iter()
+            .map(|l| (l, look.link(l, &self.meta.path)))
+            .filter(|(l, to)| !l.relative || to.is_some() || l.target.to_lowercase().ends_with(".md"))
+    }
+}
+
 impl VaultIndex {
     /// Index every Markdown note in the vault.
     pub fn build(root: &Path) -> CoreResult<Self> {
@@ -548,20 +749,32 @@ impl VaultIndex {
         self.notes.retain(|p, _| p != rel && !p.starts_with(&prefix));
     }
 
-    /// Resolve a wikilink target: exact path (with or without `.md`), then by
-    /// title, preferring the shortest path like Obsidian does.
-    pub fn resolve(&self, target: &str) -> Option<&str> {
-        let t = fold(target.trim());
-        let t = t.strip_suffix(".md").unwrap_or(&t);
-        if let Some((p, _)) = self.notes.iter().find(|(_, e)| e.path_lower.strip_suffix(".md").unwrap_or(&e.path_lower) == t) {
-            return Some(p);
+    fn lookup(&self) -> Lookup<'_> {
+        let mut l = Lookup { by_path: HashMap::new(), by_title: HashMap::new(), by_alias: HashMap::new() };
+        for (p, e) in &self.notes {
+            l.by_path.entry(e.path_lower.strip_suffix(".md").unwrap_or(&e.path_lower)).or_insert(p);
+            // Several notes with one title: the shortest path wins, like in Obsidian.
+            l.by_title.entry(&e.title_lower).and_modify(|cur| if p.len() < cur.len() { *cur = p }).or_insert(p);
+            for (_, a) in &e.aliases {
+                l.by_alias.entry(a).or_insert(p);
+            }
         }
-        let name = t.rsplit('/').next().unwrap_or(t);
+        l
+    }
+
+    /// Resolve a wikilink target: exact path (with or without `.md`), then
+    /// title, then a note's other names.
+    pub fn resolve(&self, target: &str) -> Option<&str> {
+        self.lookup().wiki(target)
+    }
+
+    /// Notes that have other names, with those names.
+    pub fn aliases(&self) -> Vec<NoteAliases> {
         self.notes
             .iter()
-            .filter(|(_, e)| e.title_lower == name)
-            .min_by_key(|(p, _)| p.len())
-            .map(|(p, _)| p.as_str())
+            .filter(|(_, e)| !e.aliases.is_empty())
+            .map(|(p, e)| NoteAliases { path: p.clone(), aliases: e.aliases.iter().map(|(a, _)| a.clone()).collect() })
+            .collect()
     }
 
     pub fn search(&self, query: &str, sort: SearchSort, limit: usize) -> Vec<SearchHit> {
@@ -574,26 +787,26 @@ impl VaultIndex {
             if !q.tags.iter().all(|t| e.tags.iter().any(|x| fold(x) == *t || fold(x).starts_with(&format!("{t}/")))) {
                 continue;
             }
-            if !q.title.iter().all(|t| e.title_lower.contains(t.as_str())) {
+            if !q.title.iter().all(|t| e.named(t)) {
                 continue;
             }
             if !q.path.iter().all(|t| e.path_lower.contains(t.as_str())) {
                 continue;
             }
-            if q.excluded.iter().any(|t| e.title_lower.contains(t.as_str()) || e.body_lower.contains(t.as_str())) {
+            if q.excluded.iter().any(|t| e.named(t) || e.body_lower.contains(t.as_str())) {
                 continue;
             }
             let mut score = 1u32;
             let mut ok = true;
             for term in &q.terms {
-                let in_title = e.title_lower.contains(term.as_str());
+                let in_title = e.named(term);
                 let count = e.body_lower.matches(term.as_str()).count();
                 if !in_title && count == 0 {
                     ok = false;
                     break;
                 }
                 if in_title {
-                    score += 20 + if e.title_lower == *term { 30 } else { 0 };
+                    score += 20 + if e.title_lower == *term || e.aliases.iter().any(|(_, a)| a == term) { 30 } else { 0 };
                 }
                 if e.headings.iter().any(|h| fold(&h.text).contains(term.as_str())) {
                     score += 6;
@@ -623,7 +836,7 @@ impl VaultIndex {
                 if !q.tags.iter().all(|t| e.tags.iter().any(|x| fold(x) == *t)) || !q.path.iter().all(|t| e.path_lower.contains(t.as_str())) {
                     continue;
                 }
-                let words: BTreeSet<&str> = e.title_lower.split(|c: char| !c.is_alphanumeric()).chain(e.body_lower.split(|c: char| !c.is_alphanumeric())).filter(|w| !w.is_empty()).collect();
+                let words: BTreeSet<&str> = e.title_lower.split(|c: char| !c.is_alphanumeric()).chain(e.aliases.iter().flat_map(|(_, a)| a.split(|c: char| !c.is_alphanumeric()))).chain(e.body_lower.split(|c: char| !c.is_alphanumeric())).filter(|w| !w.is_empty()).collect();
                 let mut found: Vec<&str> = Vec::new();
                 let all = q.terms.iter().all(|term| {
                     let budget = typo_budget(term);
@@ -669,45 +882,48 @@ impl VaultIndex {
         out
     }
 
-    fn backlinks_of(&self, path: &str) -> Vec<Mention> {
+    fn backlinks_of(&self, path: &str, look: &Lookup) -> Vec<Mention> {
         let mut out = Vec::new();
         for (p, e) in &self.notes {
             if p == path {
                 continue;
             }
-            if let Some((_, line)) = e.links.iter().find(|(t, _)| self.resolve(t) == Some(path)) {
-                let text = e.lines.iter().find(|(l, _)| l == line).map(|(_, t)| t.as_str()).unwrap_or("");
-                out.push(Mention { path: p.clone(), line: *line, snippet: snippet(text) });
+            if let Some((link, _)) = e.note_links(look).find(|(_, to)| *to == Some(path)) {
+                out.push(Mention { path: p.clone(), line: link.line, snippet: snippet(e.line(link.line)) });
             }
         }
         out
     }
 
     pub fn links(&self, path: &str) -> NoteLinks {
-        let backlinks = self.backlinks_of(path);
+        let look = self.lookup();
+        let backlinks = self.backlinks_of(path, &look);
         let mut seen = BTreeSet::new();
         let outgoing = self
             .notes
             .get(path)
             .map(|e| {
-                e.links
-                    .iter()
-                    .filter(|(t, _)| seen.insert(t.clone()))
-                    .map(|(t, _)| Outgoing { target: t.clone(), path: self.resolve(t).map(str::to_string) })
+                e.note_links(&look)
+                    .filter(|(l, _)| seen.insert(l.target.clone()))
+                    .map(|(l, to)| Outgoing { target: l.target.clone(), path: to.map(str::to_string) })
                     .collect()
             })
             .unwrap_or_default();
         let mut unlinked = Vec::new();
         if let Some(me) = self.notes.get(path) {
-            let needle = &me.title_lower;
-            if needle.chars().count() >= 3 {
-                let linked: BTreeSet<&str> = backlinks.iter().map(|m| m.path.as_str()).collect();
-                for (p, e) in &self.notes {
-                    if p == path || linked.contains(p.as_str()) || !e.prose_lower.contains(needle.as_str()) {
-                        continue;
-                    }
-                    if let Some((line, text)) = e.lines.iter().find(|(_, t)| fold(&strip_inline_code(t)).contains(needle.as_str()) && !fold(t).contains(&format!("[[{needle}"))) {
+            let needles: Vec<&str> = std::iter::once(me.title_lower.as_str())
+                .chain(me.aliases.iter().map(|(_, a)| a.as_str()))
+                .filter(|n| n.chars().count() >= 3)
+                .collect();
+            let linked: BTreeSet<&str> = backlinks.iter().map(|m| m.path.as_str()).collect();
+            for (p, e) in &self.notes {
+                if p == path || linked.contains(p.as_str()) {
+                    continue;
+                }
+                for needle in needles.iter().filter(|n| e.prose_lower.contains(**n)) {
+                    if let Some((line, text)) = e.lines.iter().find(|(_, t)| fold(&strip_inline_code(t)).contains(needle) && !fold(t).contains(&format!("[[{needle}"))) {
                         unlinked.push(Mention { path: p.clone(), line: *line, snippet: snippet(text) });
+                        break;
                     }
                 }
             }
@@ -717,13 +933,12 @@ impl VaultIndex {
 
     /// Words, backlink counts, tags and headings for every note.
     pub fn summaries(&self) -> Vec<NoteSummary> {
-        let mut back: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+        let look = self.lookup();
+        let mut back: HashMap<&str, BTreeSet<&str>> = HashMap::new();
         for (p, e) in &self.notes {
-            for (t, _) in &e.links {
-                if let Some(target) = self.resolve(t) {
-                    if target != p {
-                        back.entry(target).or_default().insert(p.as_str());
-                    }
+            for target in e.links.iter().filter_map(|l| look.link(l, p)) {
+                if target != p {
+                    back.entry(target).or_default().insert(p.as_str());
                 }
             }
         }
@@ -796,6 +1011,44 @@ mod tests {
         ]);
         assert_eq!(l.backlinks, vec![Mention { path: "Notes/Ideas.md".into(), line: 1, snippet: "Back to [[Welcome]]. Rust ideas here.".into() }]);
         assert_eq!(l.unlinked.iter().map(|m| m.path.as_str()).collect::<Vec<_>>(), vec!["Journal.md"]);
+    }
+
+    #[test]
+    fn aliases_name_a_note_in_links_and_search() {
+        let idx = VaultIndex::from_sources([
+            (meta("People/Reza.md", 1), "---\naliases: [\"Noel, R\", RN]\n---\nHi\n"),
+            (meta("Work/AI.md", 1), "---\nalias:\n  - هوش مصنوعي\n# more\n  - Machine mind\n---\n"),
+            (meta("Log.md", 1), "Met [[noel, r]] about [[هوش مصنوعی]].\n"),
+            (meta("Plain.md", 1), "The machine mind is here.\n"),
+        ]);
+        assert_eq!(idx.resolve("RN"), Some("People/Reza.md"));
+        assert_eq!(idx.links("Work/AI.md").backlinks[0].path, "Log.md");
+        assert_eq!(idx.links("Work/AI.md").unlinked[0].path, "Plain.md");
+        assert_eq!(idx.search("\"noel, r\"", SearchSort::Relevance, 10)[0].path, "People/Reza.md");
+        assert_eq!(idx.search("title:mind", SearchSort::Relevance, 10)[0].path, "Work/AI.md");
+        assert_eq!(idx.aliases()[0], NoteAliases { path: "People/Reza.md".into(), aliases: vec!["Noel, R".into(), "RN".into()] });
+    }
+
+    #[test]
+    fn markdown_and_property_links_count() {
+        let idx = VaultIndex::from_sources([
+            (meta("A/One.md", 1), "---\nup: \"[[Hub]]\"\n---\n[two](Two%20b.md#Part) ![pic](Two%20b.md) [web](https://x.org/Hub.md) [x](word) [f](a.pdf)\n"),
+            (meta("A/Two b.md", 1), "[up](../Hub.md) and [gone](<No such.md>)\n"),
+            (meta("Hub.md", 1), "| a |\n|---|\n| [[Two b\\|2]] |\n"),
+            (meta("Two b.md", 1), "\n"),
+        ]);
+        let hub = idx.links("Hub.md");
+        assert_eq!(hub.backlinks.iter().map(|m| (m.path.as_str(), m.line, m.snippet.as_str())).collect::<Vec<_>>(), vec![
+            ("A/One.md", 1, "up: \"[[Hub]]\""),
+            ("A/Two b.md", 0, "[up](../Hub.md) and [gone](<No such.md>)"),
+        ]);
+        assert_eq!(hub.outgoing[0].path.as_deref(), Some("Two b.md"));
+        assert_eq!(idx.links("A/One.md").outgoing, vec![
+            Outgoing { target: "Hub".into(), path: Some("Hub.md".into()) },
+            Outgoing { target: "Two b.md".into(), path: Some("A/Two b.md".into()) },
+        ]);
+        assert_eq!(idx.links("A/Two b.md").outgoing[1], Outgoing { target: "No such.md".into(), path: None });
+        assert_eq!(idx.summaries().iter().find(|n| n.path == "Hub.md").unwrap().backlinks, 2);
     }
 
     #[test]

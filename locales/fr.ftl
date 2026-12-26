@@ -3662,3 +3662,11 @@ tpl-ask-tags = Étiquettes
 view-language = Pratique des langues
 ribbon-language = Pratique des langues
 module-desc-language = Pratiquez avec des vidéos YouTube, des sous-titres et des cartes audio
+
+props-complex-hint = Valeur imbriquée ou sur plusieurs lignes. Modifiez-la dans le texte de la note.
+link-place-missing = Cet endroit n'existe pas dans la note : { $name }
+links-updated = Notes dont les liens ont été mis à jour : { $count }
+pref-update-links = Mettre à jour les liens après un renommage ou un déplacement
+pref-update-links-hint = Les liens vers le fichier restent valides dans les notes, les propriétés et les canevas.
+outside-conflict = « { $name } » a aussi été modifié par une autre application. L'autre version est conservée à côté.
+outside-app = autre application

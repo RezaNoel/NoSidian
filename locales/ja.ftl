@@ -3603,3 +3603,11 @@ tpl-ask-tags = タグ
 view-language = 語学練習
 ribbon-language = 語学練習
 module-desc-language = YouTube の動画、字幕、リスニングカードで練習できます
+
+props-complex-hint = 入れ子または複数行の値です。ノートの本文で編集してください。
+link-place-missing = ノートにこの場所はありません: { $name }
+links-updated = リンクを更新したノート: { $count }
+pref-update-links = 名前の変更や移動のあとにリンクを更新
+pref-update-links-hint = ノート、プロパティ、キャンバス内のファイルへのリンクがそのまま使えます。
+outside-conflict = 「{ $name }」は別のアプリでも変更されていました。もう一方の版を隣に残しました。
+outside-app = 別のアプリ

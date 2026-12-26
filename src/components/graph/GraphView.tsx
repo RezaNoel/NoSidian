@@ -6,8 +6,8 @@ import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMou
 import { ChevronDown, File, Folder, Link2, ListFilter, Maximize, Palette, Pause, PinOff, Play, RotateCcw, Settings2, Shuffle, Waypoints, X, ZoomIn, ZoomOut } from "lucide-solid";
 import { t } from "../../i18n";
 import { DEFAULT_GRAPH_SETTINGS, GRAPH_PALETTE_PRESETS, computeNodeGroupKey, resolveNoteCreationTimestamp } from "../../core/graphPrefs";
-import { extractTags, extractWikilinks } from "../../core/markdown";
-import { indexNoteLinks } from "../../core/knowledge";
+import { extractTags } from "../../core/markdown";
+import { indexNoteLinks, linkedPaths } from "../../core/knowledge";
 import { DEFAULT_LINK_FIELDS, MEDIA_FIELDS, PEOPLE_FIELDS, fieldKey, noteKind, type NodeKind, addManualLink, addRelated, hasRelated, linkKey, readFieldLinks, removeManualLink, removeRelated, sharedValues, type ManualLink } from "../../core/graphEntities";
 import type { GraphSettings, Note } from "../../core/types";
 import { corpus, loadAllNotes } from "../../state/corpus";
@@ -96,6 +96,7 @@ export default function GraphView() {
     const allNotes = notes();
     const spread = untrack(() => settings.appearance.lowPowerMode) ? Math.max(200, Math.sqrt(allNotes.length) * 18) : 200;
     const resolve = resolveLink();
+    const paths = allNotes.map((n) => n.path);
     const byPath = new Map<string, N>();
     const nodes: N[] = [];
     const edges: E[] = [];
@@ -108,13 +109,12 @@ export default function GraphView() {
     const tagNodes = new Map<string, N>();
     for (const n of allNotes) {
       const a = byPath.get(n.path)!;
-      for (const target of extractWikilinks(n.content)) {
-        const hit = resolve(target);
-        if (!hit || hit.path === n.path) continue;
-        const key = [n.path, hit.path].sort().join("\u0000");
+      for (const to of linkedPaths(n, resolve, paths)) {
+        if (to === n.path) continue;
+        const key = [n.path, to].sort().join("\u0000");
         if (seen.has(key)) continue;
         seen.add(key);
-        const b = byPath.get(hit.path)!;
+        const b = byPath.get(to)!;
         edges.push({ a, b }); a.deg++; b.deg++;
       }
       if (g().showTags) for (const tag of extractTags(n)) {

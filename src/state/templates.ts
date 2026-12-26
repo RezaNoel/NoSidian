@@ -129,7 +129,7 @@ export function closeTemplateAsk(r: TemplateAnswers | null): void {
 export function propFields(src: string): PropField[] {
   const out: PropField[] = [];
   for (const p of parseProps(src)) {
-    if (!isPickType(typeOf(p))) continue;
+    if (p.complex || !isPickType(typeOf(p))) continue;
     const vals = (Array.isArray(p.value) ? p.value : p.value.split(",")).map((v) => v.trim()).filter(Boolean);
     if (vals.some((v) => v.includes("{{"))) continue;
     out.push({ key: p.key, tags: typeOf(p) === "tags", initial: vals, inTemplate: true });

@@ -7,7 +7,9 @@
 // Every page is `<slug>/index.html` and every link is relative, so the site
 // works at a domain root, under a sub-path (user.github.io/repo/) and on
 // plain FTP hosts without rewrite rules.
-import { renderMarkdown, resolveLink, slugify, splitFrontMatter, stats, stripCode } from "../../lib/markdown";
+import { findAnchor, sectionOf, splitTarget } from "../../lib/anchors";
+import { aliasesOf, aliasMap, hrefTarget, renderMarkdown, resolveHref, resolveLink, slugify, splitFrontMatter, stats, stripCode } from "../../lib/markdown";
+import { isNoteTarget } from "../../lib/noteLinks";
 import { getProp } from "../../lib/frontmatter";
 import type { SiteComponent, SiteConfig } from "./config";
 import { fill, isRtl, siteWords, websiteWords } from "./words";
@@ -155,6 +157,7 @@ export function buildSite(input: SiteInput): SiteBuild {
     });
   }
   const notePaths = [...pages.keys()];
+  const aliases = aliasMap([...pages.values()].map((p) => ({ path: p.path, aliases: aliasesOf(p.src) })));
 
   // 2. Attachments: copied on first use, under their own (slugged) path.
   const fileSet = input.files;
@@ -185,9 +188,11 @@ export function buildSite(input: SiteInput): SiteBuild {
   };
 
   const pageOf = (target: string): Page | null => {
-    const p = resolveLink(target, notePaths);
+    const p = resolveLink(target, notePaths, aliases);
     return p ? pages.get(p) ?? null : null;
   };
+  /** Where a link's `#heading` or `#^block` part is on its page. */
+  const hashOf = (page: Page, frag: string) => (frag ? `#${findAnchor(page.src, frag)?.id ?? `h-${slugify(frag.replace(/^\^/, ""))}`}` : "");
 
   // 3. Render each note and rewrite its links for the site.
   const renderBody = (page: Page, depth: number, nested: number): string => {
@@ -197,9 +202,8 @@ export function buildSite(input: SiteInput): SiteBuild {
     const href = (slug: string, hash = "") => up(depth) + pageUrl(slug) + hash;
     for (const a of [...frag.querySelectorAll<HTMLAnchorElement>("a.wikilink")]) {
       const raw = a.getAttribute("data-target") ?? "";
-      const [name, frag2] = raw.split("#");
-      const hash = frag2 ? "#h-" + slugify(frag2.replace(/^\^/, "")) : "";
-      if (!name.trim()) { a.setAttribute("href", hash || "#"); a.className = "internal"; a.removeAttribute("data-target"); continue; }
+      const { name, frag: part } = splitTarget(raw);
+      if (!name) { a.setAttribute("href", hashOf(page, part) || "#"); a.className = "internal"; a.removeAttribute("data-target"); continue; }
       const target = pageOf(name);
       if (!target) {
         const span = document.createElement("span");
@@ -209,7 +213,7 @@ export function buildSite(input: SiteInput): SiteBuild {
         continue;
       }
       if (nested === 0) page.links.add(target.path);
-      a.setAttribute("href", href(target.slug, hash));
+      a.setAttribute("href", href(target.slug, hashOf(target, part)));
       a.className = "internal";
       a.setAttribute("data-slug", target.slug);
       a.removeAttribute("data-target");
@@ -221,13 +225,13 @@ export function buildSite(input: SiteInput): SiteBuild {
         if (/^https?:/i.test(h)) { a.setAttribute("target", "_blank"); a.setAttribute("rel", "noopener"); a.classList.add("external"); }
         continue;
       }
-      const [pathPart, hashPart] = h.split("#");
-      let decoded = pathPart;
-      try { decoded = decodeURIComponent(pathPart); } catch { /* keep as written */ }
-      const target = /\.md$/i.test(decoded) || !/\.\w+$/.test(decoded) ? pageOf(decoded) : null;
+      const to = hrefTarget(h);
+      const decoded = to?.path ?? h;
+      const at = to && isNoteTarget(decoded) ? resolveHref(decoded, page.path, notePaths) : null;
+      const target = at ? pages.get(at) : null;
       if (target) {
         if (nested === 0) page.links.add(target.path);
-        a.setAttribute("href", href(target.slug, hashPart ? "#h-" + slugify(hashPart) : ""));
+        a.setAttribute("href", href(target.slug, hashOf(target, to!.frag)));
         a.className = "internal";
         a.setAttribute("data-slug", target.slug);
         continue;
@@ -245,8 +249,8 @@ export function buildSite(input: SiteInput): SiteBuild {
       const target = el.getAttribute("data-embed") ?? "";
       const size = el.getAttribute("data-size") ?? "";
       const alt = el.getAttribute("data-alt") ?? size;
-      const name = target.split("#")[0];
-      const asset = assetOf(name, page.path);
+      const { name, frag: part } = splitTarget(target);
+      const asset = name ? assetOf(name, page.path) : null;
       let node: string;
       if (asset && IMAGE.test(name)) {
         const m = /^(\d+)(?:x(\d+))?$/.exec(size);
@@ -257,11 +261,13 @@ export function buildSite(input: SiteInput): SiteBuild {
       else if (asset && /\.pdf$/i.test(name)) node = `<iframe class="pdf" src="${esc(up(depth) + asset)}" title="${esc(name)}" loading="lazy"></iframe>`;
       else if (asset) node = `<a href="${esc(up(depth) + asset)}" download>${esc(name.split("/").pop()!)}</a>`;
       else {
-        const inner = pageOf(name);
-        if (inner && nested < 1 && inner !== page) {
+        const inner = name ? pageOf(name) : page;
+        // `#heading` or `#^block` embeds only that part.
+        const src = inner && nested < 1 && (part || inner !== page) ? sectionOf(inner.src, part) : null;
+        if (inner && src !== null) {
           if (nested === 0) page.links.add(inner.path);
-          const body = renderBody(inner, depth, nested + 1);
-          node = `<blockquote class="transclude"><a class="transclude-title internal" href="${esc(href(inner.slug))}" data-slug="${esc(inner.slug)}">${esc(inner.title)}</a>${body}</blockquote>`;
+          const body = renderBody({ ...inner, src }, depth, nested + 1);
+          node = `<blockquote class="transclude"><a class="transclude-title internal" href="${esc(href(inner.slug, hashOf(inner, part)))}" data-slug="${esc(inner.slug)}">${esc(inner.title)}</a>${body}</blockquote>`;
         } else if (inner) node = `<a class="internal" href="${esc(href(inner.slug))}" data-slug="${esc(inner.slug)}">${esc(inner.title)}</a>`;
         else node = `<span class="broken">${esc(name)}</span>`;
       }

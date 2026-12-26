@@ -11,6 +11,7 @@ import { noteTitle } from "../lib/markdown";
 import { COMMANDS, commandLabel, formatCombo, keyFor } from "../state/commands";
 import { profile } from "../state/workspace";
 import { setOverlay } from "../state/ui";
+import { noteAliases } from "../state/aliases";
 import { createNote, openNote, tree } from "../state/vault";
 import { newNoteFolder } from "../state/pkm";
 import { Modal } from "./Modal";
@@ -111,13 +112,20 @@ export function QuickSwitcher() {
     const ordered = q.trim()
       ? notes
       : [...notes].sort((a, b) => (recent.get(a) ?? 1e9) - (recent.get(b) ?? 1e9) || noteTitle(a).localeCompare(noteTitle(b)));
-    const hits = rank(ordered, q, noteTitle, 60).map(({ item, match }): Row => ({
-      id: item,
-      label: noteTitle(item),
-      detail: folderOf(item) || undefined,
+    // Each note by its title and by its other names; the name that fits best is the one shown.
+    const names = ordered.map((path) => ({ path, alias: "" }));
+    if (q.trim()) {
+      const here = new Set(notes);
+      for (const n of noteAliases()) if (here.has(n.path)) for (const alias of n.aliases) names.push({ path: n.path, alias });
+    }
+    const listed = new Set<string>();
+    const hits = rank(names, q, (n) => n.alias || noteTitle(n.path), 120).filter(({ item }) => !listed.has(item.path) && !!listed.add(item.path)).slice(0, 60).map(({ item, match }): Row => ({
+      id: item.path,
+      label: item.alias || noteTitle(item.path),
+      detail: item.alias ? noteTitle(item.path) : folderOf(item.path) || undefined,
       match,
       icon: <FileText />,
-      run: () => openNote(item),
+      run: () => openNote(item.path),
     }));
     // Notes whose text (not only their name) matches, below the name matches.
     const qq = q.trim();

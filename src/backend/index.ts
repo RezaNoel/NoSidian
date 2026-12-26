@@ -4,6 +4,7 @@
 import { inTauri } from "../state/backend";
 import {
   defaultProfile,
+  type NoteAliases,
   type NoteLinks,
   type NoteSummary,
   type SearchHit,
@@ -43,7 +44,13 @@ export interface VaultBackend {
   tags(): Promise<TagCount[]>;
   links(path: string): Promise<NoteLinks>;
   summaries(): Promise<NoteSummary[]>;
+  /** Notes that have other names, with those names. */
+  aliases(): Promise<NoteAliases[]>;
   rebuildIndex(): Promise<number>;
+  /** Read files again that changed without the app (index only). */
+  touchIndex?(paths: string[]): Promise<void>;
+  /** Watch the open vault for changes by other apps; false where that is not possible. */
+  watchVault?(onChange: (e: OutsideEvent) => void): Promise<boolean>;
   /** Feature documents in `.nosidian/<name>.json` (null when missing). */
   storeRead<T = unknown>(name: string): Promise<T | null>;
   storeWrite(name: string, value: unknown): Promise<void>;
@@ -94,12 +101,17 @@ export interface VaultBackend {
   mcpRespond(id: number, body: string): Promise<void>;
 }
 
+/** Paths that changed in the vault at `root`, or `many` when there are too many to list. */
+export interface OutsideEvent { root: string; changes: { path: string; exists: boolean }[]; many: boolean }
+
 export interface Snapshot { ts: number; size: number }
 
 async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   const { invoke } = await import("@tauri-apps/api/core");
   return invoke<T>(cmd, args);
 }
+
+let stopWatching: (() => void) | undefined;
 
 const tauriBackend: VaultBackend = {
   openSampleVault: () => invoke("open_sample_vault"),
@@ -134,7 +146,15 @@ const tauriBackend: VaultBackend = {
   tags: () => invoke("index_tags"),
   links: (path) => invoke("index_links", { path }),
   summaries: () => invoke("index_summaries"),
+  aliases: () => invoke("index_aliases"),
   rebuildIndex: () => invoke("index_rebuild"),
+  touchIndex: (paths) => invoke("index_touch", { paths }),
+  async watchVault(onChange) {
+    const { listen } = await import("@tauri-apps/api/event");
+    stopWatching?.();
+    stopWatching = await listen<OutsideEvent>("vault-changed", (e) => onChange(e.payload));
+    return invoke<boolean>("vault_watch");
+  },
   storeRead: (name) => invoke("store_read", { name }),
   storeWrite: (name, value) => invoke("store_write", { name, value }),
   appStoreRead: (name) => invoke("app_store_read", { name }),

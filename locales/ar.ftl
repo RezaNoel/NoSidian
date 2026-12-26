@@ -3634,3 +3634,11 @@ tpl-ask-tags = الوسوم
 view-language = تدريب اللغة
 ribbon-language = تدريب اللغة
 module-desc-language = تدرّب بمقاطع يوتيوب والترجمة وبطاقات الاستماع
+
+props-complex-hint = قيمة متداخلة أو متعددة الأسطر. عدّلها في نص الملاحظة.
+link-place-missing = لا يوجد هذا الموضع في الملاحظة: { $name }
+links-updated = ملاحظات حُدّثت روابطها: { $count }
+pref-update-links = تحديث الروابط بعد إعادة التسمية أو النقل
+pref-update-links-hint = تبقى روابط الملف صالحة في الملاحظات والخصائص واللوحات.
+outside-conflict = غيّر تطبيق آخر «{ $name }» أيضًا. حُفظت النسخة الأخرى بجانبها.
+outside-app = تطبيق آخر

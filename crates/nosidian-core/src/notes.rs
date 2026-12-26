@@ -109,6 +109,14 @@ fn to_rel(root: &Path, abs: &Path) -> Option<String> {
     Some(parts.join("/"))
 }
 
+/// The vault path of a file or folder the app shows, or `None` for one it
+/// leaves out (the app's own data, hidden folders, anything outside the vault).
+pub fn visible_rel(root: &Path, abs: &Path) -> Option<String> {
+    let rel = to_rel(root, abs)?;
+    let hidden = |s: &str| s.starts_with('.') || HIDDEN_DIRS.contains(&s);
+    (!rel.is_empty() && !rel.split('/').any(hidden)).then_some(rel)
+}
+
 fn ms(t: std::io::Result<std::time::SystemTime>) -> Option<u64> {
     t.ok()?.duration_since(UNIX_EPOCH).ok().map(|d| d.as_millis() as u64)
 }

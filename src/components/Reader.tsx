@@ -4,12 +4,15 @@ import {videoBody} from "../core/videoStudy"
 // embeds (images, audio, video, notes, PDFs), zoomable images and tags.
 import { createEffect, createMemo, on, onCleanup } from "solid-js";
 import { t } from "../i18n";
-import { renderMarkdown, resolveLink, toggleTask } from "../lib/markdown";
+import { findAnchor, sectionOf, splitTarget } from "../lib/anchors";
+import { folderOf, hrefTarget, joinPath, linkName, renderMarkdown, resolveHref, resolveLink, toggleTask } from "../lib/markdown";
+import { isNoteTarget } from "../lib/noteLinks";
+import "../state/aliases";
 import { blobUrl, fileKind, resolveAttachment } from "../lib/attachments";
 import { pref } from "../state/prefs";
 import { settings } from "../state/settings";
 import { setZoomImage, toast } from "../state/ui";
-import { contents, createNote, ensureLoaded, markdownPaths, openNote, setContent, tree } from "../state/vault";
+import { activePath, contents, createNote, ensureLoaded, markdownPaths, openNote, setContent, tree } from "../state/vault";
 import { openPdfAt } from "../state/pdf";
 import { Properties } from "./Properties";
 import { mountPlayer } from "./MediaPlayer";
@@ -30,10 +33,20 @@ function disposePlayers(root: HTMLElement) {
   players.delete(root);
 }
 
-export function scrollReaderTo(slug: string): boolean {
-  const el = document.getElementById(`h-${slug}`);
-  if (!el) return false;
+export const scrollReaderTo = (slug: string): boolean => scrollReaderToId(`h-${slug}`);
+
+/** Scroll the reading view to a heading (`h-...`) or a block (`b-...`). */
+function scrollReaderToId(id: string): boolean {
+  // The same heading can also stand in an embedded note; the note's own wins.
+  const all = [...document.querySelectorAll<HTMLElement>(`.reader [id="${CSS.escape(id)}"]`)];
+  const at = all.find((x) => !x.closest(".note-embed")) ?? all[0];
+  if (!at) return false;
+  // A block's id sits at its end; an id on a line of its own comes after its block.
+  const el = !at.classList.contains("block-id") ? at
+    : at.tagName === "DIV" ? (at.previousElementSibling as HTMLElement | null) ?? at
+    : at.closest<HTMLElement>("li, p, td, blockquote, h1, h2, h3, h4, h5, h6") ?? at;
   el.scrollIntoView({ block: "start" });
+  if (el !== at) flash(el);
   el.setAttribute("tabindex", "-1");
   el.focus({ preventScroll: true });
   return true;
@@ -74,22 +87,28 @@ async function renderEmbeds(root: HTMLElement, from: string, depth: number, top:
     const target = el.dataset.embed ?? "";
     const kind = fileKind(target.split("#")[0]);
     if (!kind) {
-      const path = resolveLink(target.split("#")[0], markdownPaths());
-      if (!path || depth > 0) {
+      const { name, frag } = splitTarget(target);
+      const path = name ? resolveLink(name, markdownPaths()) : from;
+      if (path) await ensureLoaded(path);
+      // `#heading` or `#^block` embeds only that part.
+      const part = path && depth === 0 ? sectionOf(contents[path] ?? "", frag) : null;
+      if (!path || part === null) {
         el.innerHTML = `<a class="wikilink" href="#"></a>`;
         el.firstElementChild!.setAttribute("data-target", target);
         el.firstElementChild!.textContent = target;
         continue;
       }
-      await ensureLoaded(path);
       const box = document.createElement("div");
       box.className = "note-embed markdown-body";
-      box.innerHTML = renderMarkdown(contents[path] ?? "");
+      box.dataset.path = path;
+      box.innerHTML = renderMarkdown(part);
+      // These boxes belong to the other note, so they are not ticked from here.
+      for (const cb of box.querySelectorAll<HTMLInputElement>("input.task-box")) cb.disabled = true;
       const head = document.createElement("a");
       head.className = "note-embed-title wikilink";
       head.href = "#";
-      head.dataset.target = path;
-      head.textContent = path.replace(/\.md$/i, "");
+      head.dataset.target = frag ? `${path}#${frag}` : path;
+      head.textContent = path.replace(/\.md$/i, "") + (frag ? ` › ${linkName(`#${frag}`)}` : "");
       box.prepend(head);
       el.replaceWith(box);
       await renderEmbeds(box, path, depth + 1, top);
@@ -169,9 +188,52 @@ function enhance(root: HTMLElement, path: string) {
   void renderEmbeds(root, path, 0).then(() => renderMermaid(root));
 }
 
-/** Open a wikilink target: notes, `file.pdf#page=3`, or create a missing note. */
-export function followLink(target: string) {
-  const [name, frag] = target.split("#");
+/** Show the heading or block `frag` names in a note that is open, in whichever view it has. */
+async function showAnchor(path: string, frag: string): Promise<void> {
+  await ensureLoaded(path);
+  const at = findAnchor(contents[path] ?? "", frag);
+  if (!at) { toast(t("link-place-missing", { name: linkName(`#${frag}`) })); return; }
+  const [{ modeOf }, { revealLine }] = await Promise.all([import("./NoteView"), import("./Editor")]);
+  const mode = modeOf(path);
+  if (mode === "editor" || mode === "split") revealLine(path, at.line);
+  if (mode !== "reader" && mode !== "split") return;
+  // Side by side, the editor's own scrolling moves the reading view along first.
+  if (mode === "split") await new Promise((r) => setTimeout(r, 250));
+  // The reading view may still be rendering the note.
+  for (let i = 0; i < 20 && activePath() === path; i++) {
+    if (scrollReaderToId(at.id)) return;
+    await new Promise((r) => setTimeout(r, 60));
+  }
+}
+
+/** Open a Markdown link's destination in the vault, written in the note at `from`. */
+export function followHref(href: string, from: string): void {
+  if (href.startsWith("#")) {
+    let frag = href.slice(1);
+    try { frag = decodeURIComponent(frag); } catch { /* keep as written */ }
+    if (frag) void showAnchor(from, frag);
+    return;
+  }
+  const to = hrefTarget(href);
+  if (!to) return;
+  if (!isNoteTarget(to.path)) { followLink(`${resolveAttachment(joinPath(folderOf(from), to.path) ?? to.path, from) ?? to.path}${to.frag ? `#${to.frag}` : ""}`, from); return; }
+  const path = resolveHref(to.path, from, markdownPaths());
+  if (path) {
+    openNote(path);
+    if (to.frag) void showAnchor(path, to.frag);
+  } else if (/\.md$/i.test(to.path)) followLink((to.path.startsWith("/") ? null : joinPath(folderOf(from), to.path)) ?? to.path.replace(/^\/+/, ""), from);
+}
+
+/** Open a wikilink target: notes, `file.pdf#page=3`, a heading or block, or create a missing note. */
+export function followLink(target: string, from: string | null = activePath()) {
+  const { name, frag } = splitTarget(target);
+  // [[#Heading]] points into the note it is written in.
+  if (!name) {
+    if (!frag || !from) return;
+    if (activePath() !== from) openNote(from);
+    void showAnchor(from, frag);
+    return;
+  }
   if (/\.pdf$/i.test(name)) {
     const path = resolveAttachment(name);
     if (path) openPdfAt(path, Number(/page=(\d+)/.exec(frag ?? "")?.[1] ?? 1));
@@ -194,7 +256,7 @@ export function followLink(target: string) {
   const path = resolveLink(name, markdownPaths());
   if (path) {
     openNote(path);
-    if (frag) setTimeout(() => scrollReaderTo(frag.toLowerCase().trim().replace(/\s+/g, "-")), 120);
+    if (frag) void showAnchor(path, frag);
   } else void createNote(name.split("/").pop()!, name.includes("/") ? name.slice(0, name.lastIndexOf("/")) : undefined);
 }
 
@@ -208,6 +270,8 @@ function flash(item: HTMLElement) {
 export function Reader(props: { path: string; source?: () => string; readOnly?: boolean }) {
   let el!: HTMLElement;
   const text = () => (props.source ? props.source() : contents[props.path] ?? "");
+  /** The note an element is written in: this one, or the one embedded around it. */
+  const noteAt = (x: HTMLElement) => x.closest<HTMLElement>(".note-embed")?.dataset.path ?? props.path;
   const html = createMemo(() => renderMarkdown(text(), { breaks: !pref("strictBreaks") }));
   createEffect(on(html, () => queueMicrotask(() => {
     if (!el) return;
@@ -215,9 +279,12 @@ export function Reader(props: { path: string; source?: () => string; readOnly?: 
     enhance(el, props.path);
   })));
   const onMove = (e: MouseEvent) => {
-    const a = (e.target as HTMLElement).closest<HTMLElement>("a.wikilink[data-target]");
-    const p = a ? resolveLink((a.dataset.target ?? "").split("#")[0], markdownPaths()) : null;
-    if (p) hoverRow(e, p); else leaveRow();
+    const a = (e.target as HTMLElement).closest<HTMLElement>("a.wikilink[data-target], a[href]:not([data-target])");
+    const wiki = a?.dataset.target;
+    const to = !a ? null : wiki !== undefined ? splitTarget(wiki) : hrefTarget(a.getAttribute("href") ?? "");
+    const here = a ? noteAt(a) : props.path;
+    const p = !to ? null : "name" in to ? (to.name ? resolveLink(to.name, markdownPaths()) : here) : isNoteTarget(to.path) ? resolveHref(to.path, here, markdownPaths()) : null;
+    if (p) hoverRow(e, p, to!.frag); else leaveRow();
   };
   onCleanup(() => { closeFootnote(); if (el) disposePlayers(el); });
   const dir = () => "auto" as const;
@@ -263,7 +330,8 @@ export function Reader(props: { path: string; source?: () => string; readOnly?: 
     }
     if (a.dataset.target !== undefined) {
       e.preventDefault();
-      followLink(a.dataset.target);
+      // The title of an embedded note is a link of the note around it, but it always names its note.
+      followLink(a.dataset.target, noteAt(a));
       return;
     }
     // External links open in the system browser, never inside the app window.
@@ -276,8 +344,9 @@ export function Reader(props: { path: string; source?: () => string; readOnly?: 
       e.preventDefault();
       const abs = decodeURIComponent(href.replace(/^file:\/+/i, ""));
       void backend.openExternalFile(/^[a-z]:/i.test(abs) ? abs : `/${abs}`).catch(() => toast(t("embed-missing", { name: abs.split(/[\\/]/).pop() ?? abs }), true));
-    } else if (href.startsWith("#")) {
+    } else if (href.startsWith("#") || hrefTarget(href)) {
       e.preventDefault();
+      followHref(href, noteAt(a));
     }
   };
   const onKey = (e: KeyboardEvent) => {

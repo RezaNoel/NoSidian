@@ -3603,3 +3603,11 @@ tpl-ask-tags = 标签
 view-language = 语言练习
 ribbon-language = 语言练习
 module-desc-language = 使用 YouTube 视频、字幕和听力卡片练习语言
+
+props-complex-hint = 嵌套或多行的值。请在笔记正文中编辑。
+link-place-missing = 笔记中没有这个位置：{ $name }
+links-updated = 已更新链接的笔记：{ $count }
+pref-update-links = 重命名或移动后更新链接
+pref-update-links-hint = 笔记、属性和画布中指向该文件的链接会继续有效。
+outside-conflict = “{ $name }”也被其他应用修改过。另一个版本已保存在旁边。
+outside-app = 其他应用

@@ -81,6 +81,49 @@ export function diffLines(a: string, b: string): Segment[] {
   return out;
 }
 
+interface Hunk { start: number; end: number; lines: string[] }
+/** Changed runs of `next` against `base`, as line ranges of the base. */
+function hunks(base: string, next: string): Hunk[] {
+  const out: Hunk[] = [];
+  let at = 0;
+  for (const s of diffLines(base, next)) {
+    if (s.kind === "same") { at += s.lines.length; continue; }
+    out.push({ start: at, end: at + s.ours.length, lines: s.theirs });
+    at += s.ours.length;
+  }
+  return out;
+}
+
+/**
+ * Both sets of changes made to `base`, together. Null when they touch the same
+ * or neighbouring lines, where only a person can tell what the text should be.
+ */
+export function merge3(base: string, ours: string, theirs: string): string | null {
+  if (ours === theirs || base === theirs) return ours;
+  if (base === ours) return theirs;
+  // The editor writes plain line ends, other apps may not.
+  if (/\r\n/.test(base + ours + theirs)) return merge3Lines(...([base, ours, theirs].map((x) => x.replace(/\r\n/g, "\n")) as [string, string, string]));
+  return merge3Lines(base, ours, theirs);
+}
+
+function merge3Lines(base: string, ours: string, theirs: string): string | null {
+  const lines = base.split("\n");
+  const a = hunks(base, ours);
+  const b = hunks(base, theirs);
+  const out: string[] = [];
+  let at = 0;
+  const put = (h: Hunk) => { out.push(...lines.slice(at, h.start), ...h.lines); at = h.end; };
+  while (a.length || b.length) {
+    const [x, y] = [a[0], b[0]];
+    if (x && y && x.start <= y.end && y.start <= x.end) {
+      if (x.start !== y.start || x.end !== y.end || x.lines.join("\n") !== y.lines.join("\n")) return null;
+      put(x); a.shift(); b.shift();
+    } else if (!y || (x && x.start < y.start)) put(a.shift()!);
+    else put(b.shift()!);
+  }
+  return [...out, ...lines.slice(at)].join("\n");
+}
+
 /** For each changed block: keep ours, theirs, both (either order) or neither. */
 export type Pick = "ours" | "theirs" | "both" | "both-theirs-first" | "none";
 

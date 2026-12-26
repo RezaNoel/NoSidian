@@ -1,3 +1,4 @@
+import { patchRaw } from '../lib/yamlBlocks';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import hljs from 'highlight.js/lib/common';
@@ -45,17 +46,20 @@ export function parseFrontmatter(content: string): ParsedFrontmatter {
   return { props, body: safeContent.slice(match[0].length), rawYaml: yaml };
 }
 
+/** Front matter and body as one text. With `src` (the note as it was), only the properties that differ from it are rewritten. */
 export function buildFrontmatter(
   props: Record<string, string | string[]>,
-  body: string
+  body: string,
+  src = ''
 ): string {
-  const entries = Object.entries(props).filter(([k]) => k.trim());
-  if (!entries.length) return body;
-  const lines = entries.map(([k, v]) => {
-    if (Array.isArray(v)) return `${k}: [${v.join(', ')}]`;
-    return `${k}: ${v}`;
-  });
-  return `---\n${lines.join('\n')}\n---\n${body}`;
+  const { props: old, rawYaml } = parseFrontmatter(src);
+  const changes = new Map<string, string | string[] | null>();
+  for (const k of Object.keys(old)) if (!(k in props)) changes.set(k, null);
+  for (const [k, v] of Object.entries(props)) {
+    if (k.trim() && JSON.stringify(old[k]) !== JSON.stringify(v)) changes.set(k, v);
+  }
+  const lines = patchRaw(rawYaml ? rawYaml.split(/\r?\n/) : [], changes);
+  return lines.some(l => l.trim()) ? `---\n${lines.join('\n')}\n---\n${body}` : body;
 }
 
 export function extractTags(note: Pick<Note, 'content'> | string): string[] {
@@ -114,7 +118,7 @@ export function toggleCheckboxInMarkdown(content: string, taskIndex: number, che
     }
     return m;
   });
-  return buildFrontmatter(props, updatedBody);
+  return buildFrontmatter(props, updatedBody, content);
 }
 
 const CALLOUT_LABELS: Record<string, string> = {

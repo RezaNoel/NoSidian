@@ -15,15 +15,15 @@ import {
   anchor, boardBounds, boardToMarkdown, center, colorValue, contains, isCard, newId, parseBoard, penPath, PRESET_COLORS, segDist,
   serializeBoard, simplify, type Board, type BoardEdge, type BoardNode, type Box, type Side,
 } from "../../core/canvasDoc";
-import { noteTitle, renderMarkdown, resolveLink } from "../../lib/markdown";
+import { noteTitle, renderMarkdown } from "../../lib/markdown";
 import { blobUrl, fileKind } from "../../lib/attachments";
 import { paintAttrs, saveSvgAs, svgToPng, SVG_PROLOG } from "../../lib/svgExport";
 import { shareImage } from "../../backend/share";
 import { backend } from "../../backend";
-import { contents, createNote, ensureLoaded, markdownPaths, openNote, refresh, setContent, tree } from "../../state/vault";
+import { contents, createNote, ensureLoaded, openNote, refresh, setContent, tree } from "../../state/vault";
 import { askText, isMobile, toast } from "../../state/ui";
 import { openMenu } from "../ContextMenu";
-import { followLink } from "../Reader";
+import { followHref, followLink } from "../Reader";
 
 type Tool = "select" | "hand" | "pen" | "eraser" | "rect" | "ellipse" | "diamond" | "arrow" | "line" | "text" | "card";
 const SHAPES: Tool[] = ["rect", "ellipse", "diamond", "line"];
@@ -828,10 +828,10 @@ export default function CanvasView(props: { path: string }) {
           if (!a) return;
           e.preventDefault(); e.stopPropagation();
           const href = a.getAttribute("href") ?? "";
-          const wiki = a.getAttribute("data-wikilink") ?? a.dataset.href;
-          if (wiki) followLink(wiki);
+          const wiki = a.dataset.target;
+          if (wiki) followLink(wiki, props.path);
           else if (/^https?:/i.test(href)) void backend.openUrl(href);
-          else { const target = resolveLink(decodeURIComponent(href), markdownPaths()); if (target) openNote(target); }
+          else followHref(href, props.path);
         }} />
     );
   }

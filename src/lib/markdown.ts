@@ -2,6 +2,10 @@
 import { Marked } from "marked";
 import DOMPurify from "dompurify";
 import { cssWidth, parseImgSpec } from "./images";
+import { anchorBlockIds, blankComments, blockIdOf, stripCode, withoutComments } from "./noteParts";
+import { parseList } from "./yamlBlocks";
+
+export { stripCode };
 
 export interface Heading { level: number; text: string; line: number; slug: string }
 
@@ -16,33 +20,32 @@ export function slugify(s: string): string {
   return s.toLowerCase().trim().replace(/[^\p{L}\p{N}\s-]/gu, "").replace(/\s+/g, "-");
 }
 
+/** A heading as it reads: link names instead of link targets, no tags or marks. */
+const readsAs = (s: string) => s
+  .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target: string, label?: string) => label ?? linkName(target))
+  .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+  .replace(/<[^>]+>/g, "");
+
 /** ATX headings outside fenced code blocks, with 0-based source line numbers. */
 export function headings(src: string): Heading[] {
   const out: Heading[] = [];
   let fence = false;
-  const lines = src.split("\n");
+  const lines = blankComments(src).split("\n");
   const [, , start] = splitFrontMatter(src);
   for (let i = start; i < lines.length; i++) {
     const l = lines[i];
     if (/^\s*(```|~~~)/.test(l)) fence = !fence;
     if (fence) continue;
-    const m = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(l);
-    if (m) out.push({ level: m[1].length, text: m[2], line: i, slug: slugify(m[2]) });
+    const m = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(blockIdOf(l)?.[0].trimEnd() || l);
+    if (m) out.push({ level: m[1].length, text: m[2], line: i, slug: slugify(readsAs(m[2])) });
   }
   return out;
-}
-
-/** Blank out fenced code blocks and inline code (keeping line positions). */
-export function stripCode(src: string): string {
-  return src
-    .replace(/^(\s*)(```|~~~)[\s\S]*?^\s*\2.*$/gm, (m) => m.replace(/[^\n]/g, " "))
-    .replace(/`[^`\n]*`/g, (m) => " ".repeat(m.length));
 }
 
 /** `[[Target]]`, `[[Target|Alias]]`, `[[Target#Heading]]` targets. */
 export function wikilinks(src: string): string[] {
   const out = new Set<string>();
-  for (const m of stripCode(src).matchAll(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]/g)) out.add(m[1].trim());
+  for (const m of stripCode(src).matchAll(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]/g)) out.add(m[1].replace(/\\$/, "").trim());
   return [...out];
 }
 
@@ -50,9 +53,34 @@ export function noteTitle(path: string): string {
   return path.split("/").pop()!.replace(/\.(md|markdown|canvas)$/i, "");
 }
 
-/** Resolve a wikilink target to a vault path (exact path, then by title). */
-export function resolveLink(target: string, paths: string[]): string | null {
-  const t = target.replace(/\.md$/i, "").toLowerCase();
+/** Other names of notes (`aliases` in their properties), lower case, to their paths. */
+let knownAliases = new Map<string, string>();
+export const setLinkAliases = (m: Map<string, string>): void => { knownAliases = m; };
+export const linkAliases = (): Map<string, string> => knownAliases;
+
+/** The other names a note gives itself in its properties. */
+export function aliasesOf(src: string): string[] {
+  const [fm] = splitFrontMatter(src);
+  return /^alias(es)?\s*:/im.test(fm) ? parseList(fm, /^alias(es)?$/i) : [];
+}
+
+/** Alias to path for many notes; the first note that uses a name keeps it. */
+export function aliasMap(notes: Iterable<{ path: string; aliases: string[] }>): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const n of notes) for (const a of n.aliases) if (!out.has(a.toLowerCase())) out.set(a.toLowerCase(), n.path);
+  return out;
+}
+
+/** Resolve a wikilink target to a vault path: exact path, then title, then a note's other names. */
+export function resolveLink(target: string, paths: string[], aliases = knownAliases): string | null {
+  const t = target.trim().replace(/\.md$/i, "").toLowerCase();
+  const found = byName(t, paths);
+  if (found) return found;
+  const other = aliases.get(t);
+  return other !== undefined && paths.includes(other) ? other : null;
+}
+
+function byName(t: string, paths: string[]): string | null {
   // The same path list is often used for many links (backlinks of a note
   // scan every link in the vault): look those up in maps instead of
   // searching the whole list each time.
@@ -67,6 +95,37 @@ export function resolveLink(target: string, paths: string[]): string | null {
     paths.find((p) => noteTitle(p).toLowerCase() === t.split("/").pop()) ??
     null
   );
+}
+
+/** `Folder/./a/../b` relative to a folder, or null when it leaves the vault. */
+export function joinPath(folder: string, rel: string): string | null {
+  const out = folder ? folder.split("/") : [];
+  for (const part of rel.split("/")) {
+    if (part === "" || part === ".") continue;
+    if (part === "..") { if (!out.length) return null; out.pop(); } else out.push(part);
+  }
+  return out.join("/");
+}
+export const folderOf = (path: string): string => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
+
+/** A Markdown link's destination when it points into the vault, decoded; null for web addresses and the like. */
+export function hrefTarget(href: string): { path: string; frag: string } | null {
+  if (!href || /^([a-z][a-z0-9+.-]*:|\/\/|#|\?)/i.test(href)) return null;
+  const i = href.indexOf("#");
+  const dec = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
+  const path = dec(i < 0 ? href : href.slice(0, i));
+  return path.trim() ? { path, frag: i < 0 ? "" : dec(href.slice(i + 1)) } : null;
+}
+
+/** The note a Markdown link opens: beside the note it is in, then from the top of the vault, then by name. */
+export function resolveHref(target: string, from: string, paths: string[]): string | null {
+  const key = (p: string) => p.replace(/\.md$/i, "").toLowerCase();
+  const rel = target.startsWith("/") ? null : joinPath(folderOf(from), target);
+  const maps = linkMaps.get(paths) ?? buildLinkMaps(paths);
+  const top = joinPath("", target);
+  return (rel !== null ? maps.byPath.get(key(rel)) : undefined)
+    ?? (top !== null ? maps.byPath.get(key(top)) : undefined)
+    ?? maps.byTitle.get(key(target.split("/").pop()!)) ?? null;
 }
 
 interface LinkMaps { byPath: Map<string, string>; byTitle: Map<string, string> }
@@ -104,6 +163,8 @@ export function tagsOf(src: string): string[] {
 const safeDecode = (s: string) => { try { return decodeURI(s); } catch { return s; } };
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
+const unescapeHtml = (s: string) => s.replace(/&(amp|lt|gt|quot|#39);/g, (_, e: string) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" })[e]!);
+
 // KaTeX and highlight.js are loaded once and used synchronously by the renderer.
 import katex from "katex";
 import hljs from "highlight.js/lib/common";
@@ -128,9 +189,10 @@ let taskCounter = 0;
 
 /** Display name for a link target: last path part, no .md, "Note > Heading" for fragments. */
 export function linkName(target: string): string {
-  const [name, frag] = target.trim().split("#");
+  const [name, ...frags] = target.trim().split("#");
   const base = name.split("/").pop()!.replace(/\.md$/i, "") || name;
-  return frag ? `${base} › ${frag.replace(/^\^/, "")}` : base;
+  // [[#Heading]] in the same note reads as the heading alone.
+  return [base, ...frags.map((f) => f.trim().replace(/^\^/, ""))].filter(Boolean).join(" › ");
 }
 
 const marked = new Marked({ gfm: true, breaks: false });
@@ -277,7 +339,7 @@ marked.use({
     heading({ tokens, depth }) {
       const text = this.parser.parseInline(tokens);
       const plain = text.replace(/<[^>]+>/g, "");
-      return `<h${depth} id="h-${slugify(plain)}" dir="auto">${text}</h${depth}>\n`;
+      return `<h${depth} id="h-${slugify(unescapeHtml(plain))}" dir="auto">${text}</h${depth}>\n`;
     },
     paragraph({ tokens }) {
       return `<p dir="auto">${this.parser.parseInline(tokens)}</p>\n`;
@@ -325,7 +387,8 @@ marked.use({
 
 /** Render Markdown to sanitized HTML (math, callouts, code, tasks, embeds, footnotes). */
 export function renderMarkdown(src: string, opts: { breaks?: boolean } = {}): string {
-  const [, body] = splitFrontMatter(src);
+  const [, text] = splitFrontMatter(src);
+  const body = anchorBlockIds(withoutComments(text));
   taskCounter = 0;
   const outer = fn;
   fn = newFootnotes();
@@ -374,7 +437,7 @@ export function footnoteDefs(src: string): Map<string, string> {
 /** Line numbers (0-based) of task list items, in document order. */
 export function taskLines(src: string): number[] {
   const out: number[] = [];
-  const lines = src.split("\n");
+  const lines = blankComments(src).split("\n");
   const [, , start] = splitFrontMatter(src);
   let fence = false;
   for (let i = start; i < lines.length; i++) {

@@ -43,7 +43,7 @@ export function usedValues(key: string, tags = false): string[] {
     const text = contents[path];
     if (!text || !text.startsWith("---") || !text.includes(needle)) continue;
     for (const p of parseProps(text)) {
-      if (p.key !== key) continue;
+      if (p.key !== key || p.complex) continue;
       const vals = Array.isArray(p.value) ? p.value : p.value.split(",");
       for (const raw of vals) {
         const v = clean(raw, tags);

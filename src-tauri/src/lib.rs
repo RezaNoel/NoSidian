@@ -11,6 +11,7 @@ mod github;
 mod sync;
 mod site;
 mod site_check;
+mod watch;
 
 use std::sync::Mutex;
 
@@ -38,6 +39,7 @@ pub fn run() {
     builder
         .manage(bridge::McpBridge::default())
         .manage(google::Google::default())
+        .manage(watch::VaultWatch::default())
         .manage(sync::SyncRunner::default())
         .manage(github::GitHub::default())
         .setup(|app| {
@@ -74,6 +76,9 @@ pub fn run() {
             commands::asset_read,
             commands::asset_delete,
             commands::index_rebuild,
+            commands::index_touch,
+            commands::index_aliases,
+            watch::vault_watch,
             commands::index_search,
             commands::index_tags,
             commands::index_links,
