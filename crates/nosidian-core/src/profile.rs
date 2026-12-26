@@ -56,6 +56,7 @@ pub enum RightTab {
     #[default]
     Links,
     Outline,
+    Footnotes,
     Focus,
     History,
     Srs,

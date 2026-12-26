@@ -23,6 +23,32 @@ export interface Prefs {
   autopair: boolean;
   tabSize: number;
   spellcheck: boolean;
+  /** Dictionaries of the app's own spell check ("en,fa"); "" uses the system's. */
+  spellLangs: string;
+  /** Words added to the dictionary, one per line. */
+  spellWords: string;
+  /** Files and folders left out of search and suggestions, one path or /pattern/ per line. */
+  excluded: string;
+  /** Commands kept on top of the palette, comma-separated. */
+  pinnedCommands: string;
+  /** Commands run from the palette lately, newest first. */
+  recentCommands: string;
+  /** Backlinks shown under the note. */
+  backlinksInNote: boolean;
+  /** Vim keys in the editor. */
+  vimMode: boolean;
+  /** Text pasted from web pages becomes Markdown. */
+  pasteHtml: boolean;
+  /** Tab writes a tab character instead of spaces. */
+  indentTabs: boolean;
+  /** Thin lines that show how deep a line is indented. */
+  indentGuides: boolean;
+  /** Direction of lines without letters, and the side the editor starts from. */
+  noteDirection: "auto" | "ltr" | "rtl";
+  /** Ctrl and the mouse wheel change the text size. */
+  wheelZoom: boolean;
+  /** Typeface for code ("" = the app's). */
+  codeFont: string;
   strictBreaks: boolean;
   fontSize: number;
   /** Editor typeface: "" uses the interface font; otherwise a stored font value. */
@@ -53,6 +79,8 @@ export interface Prefs {
   smartLists: boolean;
   autoUpdateLinks: boolean;
   useWikilinks: boolean;
+  /** How a link to a file names it: shortest clear name, path from the note's folder, or path in the vault. */
+  linkFormat: "shortest" | "relative" | "absolute";
   historyAuto: boolean;
   /** Allow the terminal to run real shell commands (Advanced; off by default). */
   systemShell: boolean;
@@ -154,6 +182,19 @@ export const DEFAULT_PREFS: Prefs = {
   autopair: true,
   tabSize: 4,
   spellcheck: false,
+  spellLangs: "",
+  spellWords: "",
+  excluded: "",
+  pinnedCommands: "",
+  recentCommands: "",
+  backlinksInNote: false,
+  vimMode: false,
+  pasteHtml: true,
+  indentTabs: false,
+  indentGuides: true,
+  noteDirection: "auto",
+  wheelZoom: true,
+  codeFont: "",
   strictBreaks: false,
   fontSize: 15,
   editorFont: "",
@@ -178,6 +219,7 @@ export const DEFAULT_PREFS: Prefs = {
   smartLists: true,
   autoUpdateLinks: true,
   useWikilinks: true,
+  linkFormat: "shortest",
   historyAuto: true,
   systemShell: false,
   petFloating: true,
@@ -238,6 +280,8 @@ const ENUMS: Partial<Record<keyof Prefs, readonly string[]>> = {
   editorDefaultMode: ["editor", "split", "reader", "mindmap", "kanban"],
   terminalShell: ["powershell", "cmd", "bash", "sh"],
   linkStyle: ["name", "card"],
+  linkFormat: ["shortest", "relative", "absolute"],
+  noteDirection: ["auto", "ltr", "rtl"],
   footnoteMode: ["end", "popup", "both"],
   attachmentMode: ["copy", "move", "link"],
   pkmMethod: ["none", "para", "zettel", "gtd", "ace"],
@@ -291,6 +335,8 @@ export function applyPrefsToDocument(root: HTMLElement = document.documentElemen
   root.style.setProperty("--editor-font-size", `${pref("fontSize")}px`);
   applyTypeStyle(pref("typeStyle"), root, pref("noteStyleMix"));
   root.style.setProperty("--font-editor", pref("editorFont") ? resolveUiFontStack(pref("editorFont")) : "var(--font-note, var(--font-ui))");
+  if (pref("codeFont")) root.style.setProperty("--font-mono", resolveUiFontStack(pref("codeFont")));
+  else root.style.removeProperty("--font-mono");
   root.style.setProperty("--editor-line-height", String(pref("lineHeight")));
   root.style.setProperty("--editor-max-width", pref("readableLine") ? `${pref("lineWidth")}px` : "none");
 }

@@ -1,6 +1,7 @@
 // Note composer, workspaces and web addresses against the in-memory vault.
 import { beforeAll, describe, expect, it } from "vitest";
 import { backend } from "../backend";
+import "./commands";
 import { flushAll } from "./flush";
 import { mergeNote } from "./noteComposer";
 import { setPref } from "./prefs";

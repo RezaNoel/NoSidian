@@ -76,9 +76,9 @@ export const SECTION_GROUPS: Partial<Record<TabId, Group[]>> = {
   ],
   editor: [
     { heading: "sgrp-view", keys: ["editor-default-mode", "pref-live-preview", "pref-scroll-sync", "pref-fold-headings", "pref-format-bar", "pref-show-properties", "pref-props-reader", "editor-line-numbers"] },
-    { heading: "sgrp-text", keys: ["editor-typeface", "editor-font-size", "editor-line-height", "editor-readable"] },
-    { heading: "sgrp-typing", keys: ["editor-autopair", "editor-spellcheck", "editor-strict-breaks", "editor-tab-size"] },
-    { heading: "sgrp-embeds", keys: ["pref-youtube-style", "pref-link-style", "pref-update-links"] },
+    { heading: "sgrp-text", keys: ["editor-typeface", "editor-font-size", "pref-wheel-zoom", "pref-code-font", "editor-line-height", "editor-readable", "pref-direction"] },
+    { heading: "sgrp-typing", keys: ["editor-autopair", "editor-spellcheck", "spell-langs", "pref-paste-html", "editor-strict-breaks", "editor-tab-size", "pref-indent-tabs", "pref-indent-guides", "pref-vim"] },
+    { heading: "sgrp-embeds", keys: ["pref-youtube-style", "pref-link-style", "pref-link-format", "pref-wikilinks", "pref-update-links"] },
     { heading: "sgrp-selection", keys: ["selcard-settings"] },
   ],
   you: [

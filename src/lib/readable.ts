@@ -1,8 +1,7 @@
 // A web page as something to read and keep: the article's text without the
 // site around it, and that text as Markdown. Loaded only when it is used.
 import { Readability } from "@mozilla/readability";
-// @ts-expect-error the package has no types; `gfm` is a turndown plugin.
-import { gfm } from "@joplin/turndown-plugin-gfm";
+import { gfm } from "@truto/turndown-plugin-gfm";
 import DOMPurify from "dompurify";
 import TurndownService from "turndown";
 import { isoDate } from "./dates";

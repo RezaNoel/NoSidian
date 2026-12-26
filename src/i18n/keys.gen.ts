@@ -3769,6 +3769,171 @@ export interface MessageArgs {
   "base-unknown-layout": { type: string | number };
   "base-filter-failed": undefined;
   "base-empty": undefined;
+  "embed-open-browser": undefined;
+  "link-not-created": undefined;
+  "pref-link-format": undefined;
+  "pref-link-format-hint": undefined;
+  "link-format-shortest": undefined;
+  "link-format-relative": undefined;
+  "link-format-absolute": undefined;
+  "pref-wikilinks": undefined;
+  "pref-wikilinks-hint": undefined;
+  "find-title": undefined;
+  "find-replace-title": undefined;
+  "find-count": { at: string | number; count: string | number };
+  "find-case": undefined;
+  "find-word": undefined;
+  "find-regex": undefined;
+  "find-prev": undefined;
+  "find-next": undefined;
+  "find-replace": undefined;
+  "find-replace-with": undefined;
+  "find-replace-all": undefined;
+  "fmt-h4": undefined;
+  "fmt-h5": undefined;
+  "fmt-h6": undefined;
+  "slash-h4": undefined;
+  "slash-h5": undefined;
+  "slash-h6": undefined;
+  "fmt-body": undefined;
+  "fmt-math-inline": undefined;
+  "fmt-clear": undefined;
+  "callout-fold": undefined;
+  "callout-type": undefined;
+  "link-copy-heading": undefined;
+  "link-copy-block": undefined;
+  "menu-paste-plain": undefined;
+  "menu-paragraph": undefined;
+  "menu-insert": undefined;
+  "menu-search-selection": undefined;
+  "task-state": undefined;
+  "task-todo": undefined;
+  "task-done": undefined;
+  "task-half": undefined;
+  "task-cancelled": undefined;
+  "task-forwarded": undefined;
+  "task-important": undefined;
+  "task-question": undefined;
+  "spell-none": undefined;
+  "spell-add": undefined;
+  "spell-load-failed": undefined;
+  "spell-langs": undefined;
+  "spell-langs-hint": undefined;
+  "spell-system": undefined;
+  "spell-words": undefined;
+  "spell-words-hint": undefined;
+  "note-rename": undefined;
+  "cmd-toggle-reader": undefined;
+  "cmd-toggle-live": undefined;
+  "live-on": undefined;
+  "live-off": undefined;
+  "cmd-text-bigger": undefined;
+  "cmd-text-smaller": undefined;
+  "cmd-text-reset": undefined;
+  "cmd-fold-all": undefined;
+  "cmd-unfold-all": undefined;
+  "cmd-fold-more": undefined;
+  "cmd-fold-less": undefined;
+  "cmd-fold-toggle": undefined;
+  "cmd-cursor-up": undefined;
+  "cmd-cursor-down": undefined;
+  "cmd-paste-plain": undefined;
+  "cmd-copy-place": undefined;
+  "table-row-copy": undefined;
+  "table-row-up": undefined;
+  "table-row-down": undefined;
+  "table-col-copy": undefined;
+  "table-col-back": undefined;
+  "table-col-forth": undefined;
+  "table-drag-row": undefined;
+  "table-drag-col": undefined;
+  "pref-paste-html": undefined;
+  "pref-paste-html-hint": undefined;
+  "pref-vim": undefined;
+  "pref-vim-hint": undefined;
+  "pref-indent-tabs": undefined;
+  "pref-indent-guides": undefined;
+  "pref-wheel-zoom": undefined;
+  "pref-code-font": undefined;
+  "pref-direction": undefined;
+  "pref-direction-hint": undefined;
+  "direction-auto": undefined;
+  "direction-ltr": undefined;
+  "direction-rtl": undefined;
+  "prop-type-datetime": undefined;
+  "props-open-day": undefined;
+  "props-filter": undefined;
+  "props-none": undefined;
+  "props-find-notes": undefined;
+  "prop-rename": undefined;
+  "prop-rename-title": { name: string | number; title: string | number };
+  "tag-rename": undefined;
+  "tag-rename-title": { name: string | number; tag: string | number };
+  "tags-nested": undefined;
+  "vault-edit-none": undefined;
+  "props-convert": undefined;
+  "action-convert": undefined;
+  "vault-edit-count": { count: string | number };
+  "vault-edit-done": { count: string | number };
+  "search-options": undefined;
+  "search-context": undefined;
+  "search-collapse": undefined;
+  "search-star": undefined;
+  "search-unstar": undefined;
+  "search-copy": undefined;
+  "search-copy-lines": undefined;
+  "search-recent": undefined;
+  "search-recent-clear": undefined;
+  "search-more": undefined;
+  "search-all-lines": undefined;
+  "search-show-lines": { name: string | number };
+  "search-op-path": undefined;
+  "search-op-file": undefined;
+  "search-op-tag": undefined;
+  "search-op-line": undefined;
+  "search-op-block": undefined;
+  "search-op-section": undefined;
+  "search-op-task": undefined;
+  "search-op-task-todo": undefined;
+  "search-op-task-done": undefined;
+  "search-op-content": undefined;
+  "search-op-case": undefined;
+  "search-op-prop": undefined;
+  "search-op-or": undefined;
+  "search-op-regex": undefined;
+  "search-in-folder": undefined;
+  "star-folder": undefined;
+  "star-folder-off": undefined;
+  "star-heading": undefined;
+  "star-block": undefined;
+  "star-graph": undefined;
+  "star-added": undefined;
+  "star-removed": undefined;
+  "star-missing": { name: string | number };
+  "star-new-group": undefined;
+  "star-ungroup": undefined;
+  "star-move-to": { name: string | number };
+  "palette-pin": undefined;
+  "palette-unpin": undefined;
+  "cmd-random-note": undefined;
+  "cmd-panel-links": undefined;
+  "cmd-panel-outline": undefined;
+  "cmd-panel-footnotes": undefined;
+  "tab-footnotes": undefined;
+  "footnotes-none": undefined;
+  "footnote-no-text": undefined;
+  "footnote-unused": undefined;
+  "footnote-edit": undefined;
+  "links-filter": undefined;
+  "links-here-unlinked": undefined;
+  "links-in-note": undefined;
+  "outline-filter": undefined;
+  "outline-collapse": undefined;
+  "outline-expand": undefined;
+  "outline-up": undefined;
+  "outline-down": undefined;
+  "outline-copy": undefined;
+  "outline-moved": { name: string | number };
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -7541,5 +7706,170 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "base-new-item",
   "base-unknown-layout",
   "base-filter-failed",
-  "base-empty"
+  "base-empty",
+  "embed-open-browser",
+  "link-not-created",
+  "pref-link-format",
+  "pref-link-format-hint",
+  "link-format-shortest",
+  "link-format-relative",
+  "link-format-absolute",
+  "pref-wikilinks",
+  "pref-wikilinks-hint",
+  "find-title",
+  "find-replace-title",
+  "find-count",
+  "find-case",
+  "find-word",
+  "find-regex",
+  "find-prev",
+  "find-next",
+  "find-replace",
+  "find-replace-with",
+  "find-replace-all",
+  "fmt-h4",
+  "fmt-h5",
+  "fmt-h6",
+  "slash-h4",
+  "slash-h5",
+  "slash-h6",
+  "fmt-body",
+  "fmt-math-inline",
+  "fmt-clear",
+  "callout-fold",
+  "callout-type",
+  "link-copy-heading",
+  "link-copy-block",
+  "menu-paste-plain",
+  "menu-paragraph",
+  "menu-insert",
+  "menu-search-selection",
+  "task-state",
+  "task-todo",
+  "task-done",
+  "task-half",
+  "task-cancelled",
+  "task-forwarded",
+  "task-important",
+  "task-question",
+  "spell-none",
+  "spell-add",
+  "spell-load-failed",
+  "spell-langs",
+  "spell-langs-hint",
+  "spell-system",
+  "spell-words",
+  "spell-words-hint",
+  "note-rename",
+  "cmd-toggle-reader",
+  "cmd-toggle-live",
+  "live-on",
+  "live-off",
+  "cmd-text-bigger",
+  "cmd-text-smaller",
+  "cmd-text-reset",
+  "cmd-fold-all",
+  "cmd-unfold-all",
+  "cmd-fold-more",
+  "cmd-fold-less",
+  "cmd-fold-toggle",
+  "cmd-cursor-up",
+  "cmd-cursor-down",
+  "cmd-paste-plain",
+  "cmd-copy-place",
+  "table-row-copy",
+  "table-row-up",
+  "table-row-down",
+  "table-col-copy",
+  "table-col-back",
+  "table-col-forth",
+  "table-drag-row",
+  "table-drag-col",
+  "pref-paste-html",
+  "pref-paste-html-hint",
+  "pref-vim",
+  "pref-vim-hint",
+  "pref-indent-tabs",
+  "pref-indent-guides",
+  "pref-wheel-zoom",
+  "pref-code-font",
+  "pref-direction",
+  "pref-direction-hint",
+  "direction-auto",
+  "direction-ltr",
+  "direction-rtl",
+  "prop-type-datetime",
+  "props-open-day",
+  "props-filter",
+  "props-none",
+  "props-find-notes",
+  "prop-rename",
+  "prop-rename-title",
+  "tag-rename",
+  "tag-rename-title",
+  "tags-nested",
+  "vault-edit-none",
+  "props-convert",
+  "action-convert",
+  "vault-edit-count",
+  "vault-edit-done",
+  "search-options",
+  "search-context",
+  "search-collapse",
+  "search-star",
+  "search-unstar",
+  "search-copy",
+  "search-copy-lines",
+  "search-recent",
+  "search-recent-clear",
+  "search-more",
+  "search-all-lines",
+  "search-show-lines",
+  "search-op-path",
+  "search-op-file",
+  "search-op-tag",
+  "search-op-line",
+  "search-op-block",
+  "search-op-section",
+  "search-op-task",
+  "search-op-task-todo",
+  "search-op-task-done",
+  "search-op-content",
+  "search-op-case",
+  "search-op-prop",
+  "search-op-or",
+  "search-op-regex",
+  "search-in-folder",
+  "star-folder",
+  "star-folder-off",
+  "star-heading",
+  "star-block",
+  "star-graph",
+  "star-added",
+  "star-removed",
+  "star-missing",
+  "star-new-group",
+  "star-ungroup",
+  "star-move-to",
+  "palette-pin",
+  "palette-unpin",
+  "cmd-random-note",
+  "cmd-panel-links",
+  "cmd-panel-outline",
+  "cmd-panel-footnotes",
+  "tab-footnotes",
+  "footnotes-none",
+  "footnote-no-text",
+  "footnote-unused",
+  "footnote-edit",
+  "links-filter",
+  "links-here-unlinked",
+  "links-in-note",
+  "outline-filter",
+  "outline-collapse",
+  "outline-expand",
+  "outline-up",
+  "outline-down",
+  "outline-copy",
+  "outline-moved"
 ];

@@ -166,6 +166,37 @@ fn front_matter(src: &str) -> (&str, usize) {
     ("", 0)
 }
 
+/// Words in a line. Chinese and Japanese put no spaces between words, so each character counts there;
+/// an apostrophe or a zero-width non-joiner inside a word does not split it.
+fn count_words(line: &str) -> usize {
+    let mut words = 0;
+    let mut inside = false;
+    let mut joined = false;
+    for c in line.chars() {
+        if matches!(c, '\u{3041}'..='\u{30ff}' | '\u{3400}'..='\u{4dbf}' | '\u{4e00}'..='\u{9fff}' | '\u{f900}'..='\u{faff}' | '\u{20000}'..='\u{3134f}') && c.is_alphanumeric() {
+            words += 1;
+            inside = false;
+        } else if c.is_alphanumeric() {
+            if !inside {
+                words += 1;
+            }
+            inside = true;
+        } else if inside && !joined && matches!(c, '\'' | '’' | '\u{200c}') {
+            joined = true;
+            continue;
+        } else if !is_mark(c) {
+            inside = false;
+        }
+        joined = false;
+    }
+    words
+}
+
+/// Vowel signs and other marks written on a letter (Arabic, Persian, Hindi).
+fn is_mark(c: char) -> bool {
+    matches!(c, '\u{300}'..='\u{36f}' | '\u{64b}'..='\u{65f}' | '\u{670}' | '\u{900}'..='\u{903}' | '\u{93a}'..='\u{94f}')
+}
+
 /// Blank out inline code spans in a line (keeps length in chars).
 fn strip_inline_code(line: &str) -> String {
     let mut out = String::with_capacity(line.len());
@@ -478,7 +509,7 @@ fn analyze(meta: NoteMeta, src: &str) -> Entry {
         if let Some((level, text)) = heading_of(raw) {
             headings.push(Heading { level, text, line: i });
         }
-        words += code_free.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).count();
+        words += count_words(&code_free);
         // Drop link brackets' contents so linked titles don't count as unlinked mentions.
         let mut plain = code_free.clone();
         while let (Some(s), Some(e)) = (plain.find("[["), plain.find("]]")) {
@@ -650,10 +681,15 @@ impl<'a> Lookup<'a> {
 
     /// The note `link` in the note at `from` opens.
     fn link(&self, link: &Link, from: &str) -> Option<&'a str> {
-        if !link.relative {
-            return self.wiki(&link.target);
-        }
         let folder = from.rsplit_once('/').map_or("", |(f, _)| f);
+        if !link.relative {
+            // `[[../Other/Note]]` starts at the note's own folder.
+            let near = link.target.starts_with("./") || link.target.starts_with("../");
+            return match near.then(|| join_path(folder, &link.target)).flatten() {
+                Some(path) => self.wiki(&path),
+                None => self.wiki(&link.target),
+            };
+        }
         let at = |folder: &str| {
             let p = fold(&join_path(folder, &link.target)?);
             self.by_path.get(p.strip_suffix(".md").unwrap_or(&p)).copied()
@@ -775,6 +811,22 @@ impl VaultIndex {
             .filter(|(_, e)| !e.aliases.is_empty())
             .map(|(p, e)| NoteAliases { path: p.clone(), aliases: e.aliases.iter().map(|(a, _)| a.clone()).collect() })
             .collect()
+    }
+
+    /// Names that links use for notes that do not exist yet, in order of name.
+    pub fn unresolved(&self) -> Vec<String> {
+        let look = self.lookup();
+        let mut out: BTreeMap<String, String> = BTreeMap::new();
+        for e in self.notes.values() {
+            for (l, to) in e.note_links(&look) {
+                let ext = l.target.rsplit('/').next().unwrap_or("").rsplit_once('.').map(|(_, x)| x);
+                let file = ext.is_some_and(|x| (1..=8).contains(&x.len()) && x.chars().all(|c| c.is_ascii_alphanumeric()));
+                if to.is_none() && !l.relative && !file && !l.target.starts_with('.') {
+                    out.entry(fold(&l.target)).or_insert_with(|| l.target.clone());
+                }
+            }
+        }
+        out.into_values().collect()
     }
 
     pub fn search(&self, query: &str, sort: SearchSort, limit: usize) -> Vec<SearchHit> {
@@ -1052,6 +1104,16 @@ mod tests {
     }
 
     #[test]
+    fn relative_wikilinks_and_missing_notes() {
+        let idx = VaultIndex::from_sources([
+            (meta("A/Plan.md", 1), "[[../B/Plan]] [[Not yet]] [[pic.png]]\n"),
+            (meta("B/Plan.md", 1), "[[not yet]] [[./Plan]] [[Other/New one#x|n]]\n"),
+        ]);
+        assert_eq!(idx.links("A/Plan.md").outgoing[0].path.as_deref(), Some("B/Plan.md"));
+        assert_eq!(idx.unresolved(), vec!["Not yet".to_string(), "Other/New one".to_string()]);
+    }
+
+    #[test]
     fn search_operators_and_sorting() {
         let idx = sample();
         let paths = |q: &str, s| idx.search(q, s, 10).into_iter().map(|h| h.path).collect::<Vec<_>>();
@@ -1085,5 +1147,13 @@ mod tests {
         let idx = VaultIndex::build(dir.path()).unwrap();
         assert_eq!(idx.len(), notes::SAMPLE_NOTES.len());
         assert!(!idx.links("Welcome to NoSidian.md").backlinks.is_empty());
+    }
+
+    #[test]
+    fn words_in_every_script() {
+        assert_eq!(count_words("Don't stop, it's 3 pm"), 5);
+        assert_eq!(count_words("می\u{200c}خواهم بروم"), 2);
+        assert_eq!(count_words("今天天气 is good"), 6);
+        assert_eq!(count_words("ひらがな"), 4);
     }
 }

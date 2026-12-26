@@ -14,6 +14,7 @@ import { Suspense, lazy } from "solid-js";
 const ZenStudioPage = lazy(() => import("./components/focus/ZenStudio"));
 import { vault } from "./state/vault";
 import { BannerSettings } from "./components/Banner";
+import { installTextZoom } from "./components/editorKit";
 import { ContextMenu, installContextMenuGuard, installSelectEnhancer } from "./components/ContextMenu";
 import { installUiSounds } from "./state/uiSound";
 import { installActivityTracking } from "./state/activity";
@@ -77,6 +78,7 @@ export function App() {
   installComposerMenu();
   onCleanup(installHistoryButtons());
   installContextMenuGuard();
+  installTextZoom();
   installSelectEnhancer();
   installUiSounds();
   installActivityTracking();

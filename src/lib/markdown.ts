@@ -4,8 +4,12 @@ import DOMPurify from "dompurify";
 import { cssWidth, parseImgSpec } from "./images";
 import { anchorBlockIds, blankComments, blockIdOf, stripCode, withoutComments } from "./noteParts";
 import { parseList } from "./yamlBlocks";
+import { framedPage, isEmbedUrl } from "./mediaEmbeds";
+import { calloutName, calloutType } from "./callouts";
+import { emojiColor } from "./highlights";
 
 export { stripCode };
+export { CALLOUTS } from "./callouts";
 
 export interface Heading { level: number; text: string; line: number; slug: string }
 
@@ -145,9 +149,17 @@ function buildLinkMaps(paths: string[]): LinkMaps {
 }
 
 export interface Stats { words: number; chars: number; minutes: number }
+const CJK = "\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}";
+const LETTERS = `(?:(?![${CJK}])[\\p{L}\\p{N}\\p{M}])+`;
+const WORD = new RegExp(`[${CJK}]|${LETTERS}(?:['’\\u200c]${LETTERS})*`, "gu");
+/** Words in a text. Chinese and Japanese put no spaces between words, so each character counts there. */
+export function countWords(text: string): number {
+  return (text.match(WORD) ?? []).length;
+}
+
 export function stats(src: string): Stats {
   const [, body] = splitFrontMatter(src);
-  const words = (body.match(/[\p{L}\p{N}]+/gu) ?? []).length;
+  const words = countWords(body);
   return { words, chars: body.length, minutes: Math.max(1, Math.round(words / 220)) };
 }
 
@@ -176,16 +188,6 @@ function mathHtml(tex: string, display: boolean): string {
     return `<code>${escapeHtml(tex)}</code>`;
   }
 }
-
-/** Known callout types and the icon class used for each. */
-export const CALLOUTS = ["note", "abstract", "info", "todo", "tip", "important", "success", "question", "warning", "failure", "danger", "bug", "example", "quote"] as const;
-const CALLOUT_ALIAS: Record<string, string> = {
-  summary: "abstract", tldr: "abstract", hint: "tip", check: "success", done: "success",
-  help: "question", faq: "question", caution: "warning", attention: "warning", fail: "failure", missing: "failure",
-  error: "danger", cite: "quote",
-};
-
-let taskCounter = 0;
 
 /** Display name for a link target: last path part, no .md, "Note > Heading" for fragments. */
 export function linkName(target: string): string {
@@ -259,11 +261,13 @@ marked.use({
       start: (src: string) => src.indexOf("=="),
       tokenizer(this: { lexer: { inlineTokens(s: string): unknown[] } }, src: string) {
         const m = /^==(?!\s)([^=\n]+?)==/.exec(src);
-        if (m) return { type: "mark", raw: m[0], tokens: this.lexer.inlineTokens(m[1]) };
-        return undefined;
+        if (!m) return undefined;
+        const color = emojiColor(m[1]);
+        return { type: "mark", raw: m[0], color: color?.color, tokens: this.lexer.inlineTokens(m[1].slice(color?.length ?? 0)) };
       },
       renderer(this: { parser: { parseInline(t: unknown[]): string } }, tok: unknown) {
-        return `<mark>${this.parser.parseInline((tok as unknown as { tokens: unknown[] }).tokens)}</mark>`;
+        const m = tok as unknown as { tokens: unknown[]; color?: string };
+        return `<mark${m.color ? ` class="hl-${m.color}"` : ""}>${this.parser.parseInline(m.tokens)}</mark>`;
       },
     },
     {
@@ -347,6 +351,8 @@ marked.use({
     code({ text, lang }) {
       const language = (lang ?? "").trim().split(/\s+/)[0].toLowerCase();
       if (language === "mermaid") return `<div class="mermaid-block" data-mermaid="${encodeURIComponent(text)}"></div>\n`;
+      // Notes that match a search; elsewhere (an export, the site) the search itself shows.
+      if (language === "query") return `<div class="query-block" data-query="${encodeURIComponent(text.trim())}"><pre><code>${escapeHtml(text)}</code></pre></div>\n`;
       let body: string;
       try {
         body = language && hljs.getLanguage(language) ? hljs.highlight(text, { language, ignoreIllegals: true }).value : escapeHtml(text);
@@ -356,12 +362,13 @@ marked.use({
       return `<div class="code-block" dir="ltr"><div class="code-head"><span class="code-lang">${escapeHtml(language)}</span><button type="button" class="code-copy" data-copy></button></div><pre><code class="hljs">${body}</code></pre></div>\n`;
     },
     checkbox({ checked }) {
-      return `<input type="checkbox" class="task-box" data-task="${taskCounter++}"${checked ? " checked" : ""}> `;
+      return `<input type="checkbox" class="task-box"${checked ? " checked" : ""}> `;
     },
     image({ href, title, text }) {
       const local = !/^(https?:|data:|blob:)/i.test(href);
       const t = title ? ` title="${escapeHtml(title)}"` : "";
       if (local) return `<span class="embed" data-embed="${escapeHtml(safeDecode(href))}" data-alt="${escapeHtml(text)}"></span>`;
+      if (isEmbedUrl(href)) return `<a class="url-embed" href="${escapeHtml(href)}">${escapeHtml(href)}</a>`;
       // `![alt|center|300](https://...)`: size and alignment from the alt text.
       const spec = parseImgSpec(text);
       const style = [spec.width ? `width:${cssWidth(spec.width)}` : "", spec.height && !spec.width?.endsWith("%") ? `height:${spec.height}px;object-fit:cover` : ""].filter(Boolean).join(";");
@@ -372,8 +379,8 @@ marked.use({
       const m = /^<p dir="auto">\[!([\w-]+)\]([+-]?)[ \t]*([^\n<]*)(?:<br>\n?|\n|(?=<\/p>))/.exec(inner);
       if (!m) return `<blockquote dir="auto">${inner}</blockquote>\n`;
       const raw = m[1].toLowerCase();
-      const type = (CALLOUTS as readonly string[]).includes(raw) ? raw : CALLOUT_ALIAS[raw] ?? "note";
-      const title = m[3].trim() || raw.charAt(0).toUpperCase() + raw.slice(1);
+      const type = calloutType(raw);
+      const title = m[3].trim() || calloutName(raw);
       let rest = inner.slice(m[0].length);
       rest = rest.startsWith("</p>") ? rest.slice(4) : `<p dir="auto">${rest}`;
       const body = rest.trim() ? `<div class="callout-body">${rest}</div>` : "";
@@ -389,16 +396,36 @@ marked.use({
 export function renderMarkdown(src: string, opts: { breaks?: boolean } = {}): string {
   const [, text] = splitFrontMatter(src);
   const body = anchorBlockIds(withoutComments(text));
-  taskCounter = 0;
   const outer = fn;
   fn = newFootnotes();
   try {
     let html = marked.parse(body, { async: false, breaks: opts.breaks ?? false }) as string;
     html += footnoteSection(opts.breaks ?? false);
+    html = taskStates(framePlaces(html));
     return DOMPurify.sanitize(html, { ADD_ATTR: ["data-target", "dir", "target"], ADD_TAGS: ["details", "summary"] });
   } finally {
     fn = outer;
   }
+}
+
+/** Every task gets its number in the note and its state: `[ ]`, `[x]`, and any other mark such as `[/]` or `[-]`, which counts as ticked like in Obsidian. */
+function taskStates(html: string): string {
+  let n = 0;
+  return html.replace(/<li>(<p dir="auto">)?(?:<input type="checkbox" class="task-box"( checked)?>|\[(&(?:#\d+|[a-z]+);|[^\s[\]&])\](?= ))/g, (_, p: string | undefined, checked: string | undefined, mark: string | undefined) => {
+    const state = mark ?? (checked ? "x" : " ");
+    return `<li class="task-list-item" data-task="${state}">${p ?? ""}<input type="checkbox" class="task-box" data-task="${n++}"${mark ? ` data-state="${mark}"` : ""}${state === " " ? "" : " checked"}>`;
+  });
+}
+
+/** `<iframe>`s written in the note, as places for a view to put the page in; elsewhere they read as a link. */
+function framePlaces(html: string): string {
+  return html.replace(/<iframe\b((?:"[^"]*"|'[^']*'|[^'">])*)>(?:[^<]*<\/iframe\s*>)?/gi, (_, attrs: string) => {
+    const get = (name: string) => { const m = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, "i").exec(attrs); return m ? unescapeHtml(m[1] ?? m[2] ?? m[3]) : ""; };
+    const page = framedPage(get("src"));
+    if (!page) return "";
+    const size = (v: string) => (/^\d+(?:%|px)?$/.test(v.trim()) ? v.trim() : "");
+    return `<span class="web-embed" data-src="${escapeHtml(page.href)}" data-width="${size(get("width"))}" data-height="${size(get("height"))}"><a href="${escapeHtml(page.href)}">${escapeHtml(get("title") || page.hostname)}</a></span>`;
+  });
 }
 
 // ---------- Footnotes ----------
@@ -442,7 +469,7 @@ export function taskLines(src: string): number[] {
   let fence = false;
   for (let i = start; i < lines.length; i++) {
     if (/^\s*(```|~~~)/.test(lines[i])) fence = !fence;
-    if (!fence && /^(?:\s*>)*\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]/.test(lines[i])) out.push(i);
+    if (!fence && /^(?:\s*>)*\s*(?:[-*+]|\d+[.)])\s+\[[^[\]]\]\s/.test(`${lines[i]} `)) out.push(i);
   }
   return out;
 }
@@ -452,7 +479,7 @@ export function toggleTask(src: string, n: number, checked: boolean): string {
   const line = taskLines(src)[n];
   if (line === undefined) return src;
   const lines = src.split("\n");
-  lines[line] = lines[line].replace(/\[[ xX]\]/, checked ? "[x]" : "[ ]");
+  lines[line] = lines[line].replace(/\[[^[\]]\]/, checked ? "[x]" : "[ ]");
   return lines.join("\n");
 }
 

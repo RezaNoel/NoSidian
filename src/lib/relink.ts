@@ -3,6 +3,7 @@
 // nowhere) is rewritten; headings, block ids, aliases and sizes stay.
 import { folderOf, joinPath, noteTitle, resolveLink } from "./markdown";
 import { linkSpans, type LinkSpan } from "./noteLinks";
+import { fromTop, relativePath } from "./linkText";
 
 /** The vault's files at one moment: Markdown notes, and everything else. */
 export interface FileSet { notes: string[]; files: string[]; aliases: Map<string, string> }
@@ -32,7 +33,8 @@ function at(l: Lookup, path: string | null): string | null {
 const beside = (l: Lookup, target: string, from: string) => (target.startsWith("/") ? null : at(l, joinPath(folderOf(from), target)));
 
 /** What a wikilink or embed opens: a file by its full name, else a note. */
-function openWiki(l: Lookup, target: string, from: string): string | null {
+function openWiki(l: Lookup, written: string, from: string): string | null {
+  const target = fromTop(written, from);
   const k = target.replace(/^\.\//, "").toLowerCase();
   const file = isNote(k) ? null : l.exact.get(k) ?? l.byName.get(k.split("/").pop()!);
   if (file && !isNote(file)) {
@@ -51,25 +53,20 @@ const NO_ALIASES = new Map<string, string>();
 function wikiText(l: Lookup, target: string, to: string, from: string): string {
   const end = isNote(target) || !isNote(to) ? "" : ".md";
   const full = end ? bare(to) : to;
+  if (/^\.\.?\//.test(target)) {
+    const rel = relativePath(folderOf(from), full);
+    return rel.startsWith("../") ? rel : `./${rel}`;
+  }
   if (target.includes("/")) return full;
   // The name alone, unless another file has it too.
   const name = isNote(to) ? noteTitle(to) + (end ? "" : ".md") : to.split("/").pop()!;
   return openWiki(l, name, from) === to ? name : full;
 }
 
-/** `to` as seen from a folder: `../Other/Note.md`. */
-function relative(folder: string, to: string): string {
-  const a = folder ? folder.split("/") : [];
-  const b = to.split("/");
-  let i = 0;
-  while (i < a.length && i < b.length - 1 && a[i] === b[i]) i++;
-  return [...a.slice(i).map(() => ".."), ...b.slice(i)].join("/");
-}
-
 function hrefText(src: string, s: LinkSpan, before: Lookup, to: string, oldFrom: string, from: string): string {
   const raw = src.slice(s.start, s.end);
   const fromTop = s.target.startsWith("/") || (!beside(before, s.target, oldFrom) && s.target.includes("/") && !!at(before, joinPath("", s.target)));
-  let path = fromTop ? to : relative(folderOf(from), to);
+  let path = fromTop ? to : relativePath(folderOf(from), to);
   if (s.target.startsWith("/")) path = `/${path}`;
   else if (s.target.startsWith("./") && !path.startsWith("../")) path = `./${path}`;
   if (isNote(to) && !isNote(s.target)) path = bare(path);
@@ -92,8 +89,10 @@ export function relinkText(src: string, oldFrom: string, from: string, before: L
     let text: string;
     if (s.kind === "wiki") {
       // A link that spells out a folder has to spell out the new one.
-      const stale = to !== was && s.target.includes("/") && at(after, s.target.replace(/^\.\//, "")) !== to;
-      if (!stale && openWiki(after, s.target, from) === to) continue;
+      const stale = to !== was && s.target.includes("/") && !/^\.\.?\//.test(s.target) && at(after, s.target.replace(/^\.\//, "")) !== to;
+      // So does one written from the note's own folder.
+      const off = /^\.\.?\//.test(s.target) && at(before, fromTop(s.target, oldFrom)) === was && at(after, fromTop(s.target, from)) !== to;
+      if (!stale && !off && openWiki(after, s.target, from) === to) continue;
       text = wikiText(after, s.target, to, from);
     } else {
       const now = beside(after, s.target, from) ?? at(after, joinPath("", s.target));

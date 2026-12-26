@@ -274,6 +274,11 @@ pub fn index_aliases(state: State<'_, AppState>) -> CmdResult<Vec<NoteAliases>> 
 }
 
 #[tauri::command(async)]
+pub fn index_unresolved(state: State<'_, AppState>) -> CmdResult<Vec<String>> {
+    with_index(&state, |i| i.unresolved())
+}
+
+#[tauri::command(async)]
 pub fn index_search(state: State<'_, AppState>, query: String, sort: Option<SearchSort>, limit: Option<usize>) -> CmdResult<Vec<SearchHit>> {
     with_index(&state, |i| i.search(&query, sort.unwrap_or_default(), limit.unwrap_or(100)))
 }

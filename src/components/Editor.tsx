@@ -2,18 +2,23 @@
 // lines get their own direction, and the theme follows the app tokens.
 import { createEffect, createRoot, onCleanup, onMount } from "solid-js";
 import { peoplePaths } from "../state/people";
-import { Compartment, EditorSelection, EditorState, type Extension } from "@codemirror/state";
+import { Compartment, EditorSelection, EditorState, Prec, type Extension } from "@codemirror/state";
 import { autocompletion, closeBrackets, closeBracketsKeymap, type Completion, type CompletionContext } from "@codemirror/autocomplete";
 import { foldGutter, foldKeymap, indentUnit } from "@codemirror/language";
 import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, placeholder } from "@codemirror/view";
-import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import { addCursorAbove, addCursorBelow, defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
-import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
-import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
+import { HighlightStyle, syntaxHighlighting, syntaxTree } from "@codemirror/language";
+import { findNext, findPrevious, getSearchQuery, highlightSelectionMatches, openSearchPanel, closeSearchPanel, replaceAll, replaceNext, search, searchKeymap, SearchQuery, setSearchQuery } from "@codemirror/search";
+import { findAll, type FindQuery } from "../lib/findText";
+import type { Finder } from "./FindBar";
+import { folding, foldEverything, foldLevel, htmlToMarkdown, indentGuides, manyCursors, toggleFoldHere, unfoldEverything } from "./editorKit";
+import { openEditorMenu, pastePlain } from "./editorMenu";
+import { ownSpellcheck, ownSpelling } from "./spellcheck";
 import { tags as tg } from "@lezer/highlight";
 import { t, type MessageKey } from "../i18n";
 import { noteTitle } from "../lib/markdown";
-import { contents, markdownPaths, setContent, indexRev, tree } from "../state/vault";
+import { contents, setContent, indexRev } from "../state/vault";
 import { backend } from "../backend";
 import { formatDailyName } from "../lib/dates";
 import { createResource } from "solid-js";
@@ -21,12 +26,15 @@ import { pref, setPref } from "../state/prefs";
 import { toast } from "../state/ui";
 import { bindTableTarget, openTableDialog } from "./TableDialog";
 import { embedDroppedFiles, hasOsFiles } from "../state/dropFiles";
-import { livePreview, sourceLines } from "./livePreview";
+import { foldClosedCallouts, livePreview, sourceLines } from "./livePreview";
 import { rewriteImage, type ImgAlign } from "../lib/images";
 import { followHref, followLink } from "./Reader";
 import { hrefTarget } from "../lib/markdown";
-import { noteAliases } from "../state/aliases";
 import { openWebLink } from "../state/webViewer";
+import { fileKind } from "../lib/attachments";
+import { linkSource } from "./linkComplete";
+import { cssClassesOf } from "../lib/vaultEdit";
+import { linkTo } from "../state/linkText";
 
 const highlight = HighlightStyle.define([
   // Heading size, face and colour come from the line classes (livePreview.ts) and the type style.
@@ -67,12 +75,23 @@ function prefExtensions(path: string): Extension[] {
     pref("lineNumbers") ? [lineNumbers(), highlightActiveLineGutter()] : [],
     pref("autopair") ? [closeBrackets(), keymap.of(closeBracketsKeymap)] : [],
     EditorState.tabSize.of(size),
-    indentUnit.of(" ".repeat(size)),
-    EditorView.contentAttributes.of({ spellcheck: String(pref("spellcheck")) }),
+    indentUnit.of(pref("indentTabs") ? "\t" : " ".repeat(size)),
+    EditorView.contentAttributes.of({ spellcheck: String(pref("spellcheck") && !ownSpelling()), ...(pref("noteDirection") === "auto" ? {} : { dir: pref("noteDirection") }) }),
+    ownSpelling() ? ownSpellcheck : [],
+    pref("indentGuides") ? indentGuides : [],
     pref("foldHeadings") ? [foldGutter(), keymap.of(foldKeymap)] : [],
     pref("autopairMarkdown") ? markdownPairs : [],
-    pref("livePreview") ? livePreview((to) => followLink(to, path), (u) => (u.startsWith("#") || hrefTarget(u) ? followHref(u, path) : void openWebLink(u))) : sourceLines,
+    pref("livePreview") ? livePreview(path, (to) => followLink(to, path), openUrlFrom(path)) : sourceLines,
   ];
+}
+const openUrlFrom = (path: string) => (u: string) => { if (u.startsWith("#") || hrefTarget(u)) followHref(u, path); else void openWebLink(u); };
+
+/** Vim keys, loaded only for people who use them. */
+async function vimKeys(): Promise<Extension> {
+  const { Vim, vim } = await import("@replit/codemirror-vim");
+  const { flushAll } = await import("../state/flush");
+  Vim.defineEx("write", "w", () => void flushAll());
+  return Prec.highest(vim({ status: true }));
 }
 
 /** Wrap `**`, `==`, `~~` and `` ` `` around the selection when typed with text selected. */
@@ -89,15 +108,6 @@ const markdownPairs = EditorView.inputHandler.of((view, from, to, text) => {
 // ---------- Autocomplete: [[links]], #tags and /commands ----------
 const tagStore = createRoot(() => createResource(() => indexRev() + 1, () => backend.tags().catch(() => []), { initialValue: [] })[0]);
 
-function linkSource(ctx: CompletionContext) {
-  const m = ctx.matchBefore(/\[\[[^\]\n]*$/);
-  if (!m) return null;
-  const options: Completion[] = markdownPaths().map((p) => ({ label: noteTitle(p), detail: p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : undefined, apply: `${noteTitle(p)}]]`, type: "text" }));
-  // Another name of a note: the link goes to the note and reads as that name.
-  const here = new Set(markdownPaths());
-  for (const n of noteAliases()) if (here.has(n.path)) for (const a of n.aliases) options.push({ label: a, detail: noteTitle(n.path), apply: `${noteTitle(n.path)}|${a}]]`, type: "text" });
-  return { from: m.from + 2, options, validFor: /^[^\]\n]*$/ };
-}
 /** "@Name" suggests people from the people network and inserts a link to their note. */
 function peopleSource(ctx: CompletionContext) {
   const m = ctx.matchBefore(/(?:^|\s)@[\p{L}\p{N}_ .-]*$/u);
@@ -118,12 +128,12 @@ function tagSource(ctx: CompletionContext) {
   return { from, options: tagStore().map((x) => ({ label: x.tag, detail: String(x.count), type: "keyword" })), validFor: /^[\p{L}\p{N}_/-]*$/u };
 }
 const SLASH: [string, string][] = [
-  ["h1", "# "], ["h2", "## "], ["h3", "### "], ["list", "- "], ["numbered", "1. "], ["task", "- [ ] "], ["quote", "> "],
+  ["h1", "# "], ["h2", "## "], ["h3", "### "], ["h4", "#### "], ["h5", "##### "], ["h6", "###### "], ["list", "- "], ["numbered", "1. "], ["task", "- [ ] "], ["quote", "> "],
   ["callout", "> [!note] "], ["code", "```\n\n```"], ["math", "$$\n\n$$"], ["mermaid", "```mermaid\ngraph TD\n  A --> B\n```"],
   ["divider", "---\n"], ["card", " :: "], ["cloze", "==text=="],
 ];
 function slashSource(ctx: CompletionContext) {
-  const m = ctx.matchBefore(/(?:^|\s)\/[\w-]*$/);
+  const m = ctx.matchBefore(/(?:^|\s)\/[\p{L}\p{N}\p{M}_-]*(?: [\p{L}\p{N}\p{M}_-]+)*$/u);
   if (!m) return null;
   const from = m.from + m.text.indexOf("/");
   const options: Completion[] = [
@@ -133,19 +143,27 @@ function slashSource(ctx: CompletionContext) {
       view.dispatch({ changes: { from, to, insert: "" } });
       openTableDialog();
     } },
+    // Then every command of the app that can run here.
+    ...slashCommands().map((c): Completion => ({
+      label: `/${c.label}`, detail: c.key, type: "function", boost: -50,
+      apply: (view, _c, a, b) => { view.dispatch({ changes: { from: a, to: b, insert: "" } }); c.run(); },
+    })),
   ];
-  return { from, options, validFor: /^\/[\w-]*$/ };
+  return { from, options, validFor: /^\/[\p{L}\p{N}\p{M}_ -]*$/u };
 }
+/** The app's commands for the "/" menu, given by the command list (which imports this file). */
+let slashCommands: () => { label: string; key: string; run: () => void }[] = () => [];
+export const bindSlashCommands = (fn: typeof slashCommands): void => { slashCommands = fn; };
 
 // ---------- Formatting commands (toolbar, palette, shortcuts) ----------
-export type FormatKind = "bold" | "italic" | "strike" | "highlight" | "code" | "comment" | "link" | "wikilink" | "h1" | "h2" | "h3" | "list" | "numbered" | "task" | "toggle-task" | "quote" | "codeblock" | "math" | "table" | "callout" | "divider" | "footnote";
+export type FormatKind = "bold" | "italic" | "strike" | "highlight" | "code" | "comment" | "link" | "wikilink" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "list" | "numbered" | "task" | "toggle-task" | "quote" | "codeblock" | "math" | "table" | "callout" | "divider" | "footnote" | "math-inline" | "clear";
 const WRAP: Partial<Record<FormatKind, [string, string]>> = {
-  bold: ["**", "**"], italic: ["*", "*"], strike: ["~~", "~~"], code: ["`", "`"], comment: ["%%", "%%"], link: ["[", "](url)"], wikilink: ["[[", "]]"],
+  bold: ["**", "**"], italic: ["*", "*"], strike: ["~~", "~~"], code: ["`", "`"], comment: ["%%", "%%"], "math-inline": ["$", "$"], link: ["[", "](url)"], wikilink: ["[[", "]]"],
 };
-const PREFIX: Partial<Record<FormatKind, string>> = { h1: "# ", h2: "## ", h3: "### ", list: "- ", numbered: "1. ", task: "- [ ] ", quote: "> ", callout: "> [!note] " };
+const PREFIX: Partial<Record<FormatKind, string>> = { h1: "# ", h2: "## ", h3: "### ", h4: "#### ", h5: "##### ", h6: "###### ", list: "- ", numbered: "1. ", task: "- [ ] ", quote: "> ", callout: "> [!note] " };
 const BLOCK: Partial<Record<FormatKind, string>> = { codeblock: "```\n$\n```", math: "$$\n$\n$$", divider: "\n---\n$" };
 /** The block markers a line can start with (after its indent). */
-const LINE_PREFIX = /^(#{1,6} |[-*+] \[[ xX]\] |[-*+] |\d+\. |> \[![\w-]+\][+-]? ?|> )/;
+const LINE_PREFIX = /^(#{1,6} |[-*+] \[[^[\]]\] |[-*+] |\d+\. |> \[![\w-]+\][+-]? ?|> )/;
 
 /** Selected line numbers, each once. */
 function selectedLines(view: EditorView): number[] {
@@ -166,6 +184,7 @@ export function applyFormat(kind: FormatKind): boolean {
   if (kind === "highlight") return applyHighlight();
   if (kind === "table") { openTableDialog(); return true; }
   if (kind === "footnote") return insertFootnote(view);
+  if (kind === "clear") return clearFormat(view);
   const wrap = WRAP[kind], prefix = PREFIX[kind], block = BLOCK[kind];
   if (wrap) {
     view.dispatch(view.state.changeByRange((r) => {
@@ -187,7 +206,7 @@ export function applyFormat(kind: FormatKind): boolean {
       const line = view.state.doc.line(n);
       const indent = /^\s*/.exec(line.text)![0];
       const rest = line.text.slice(indent.length);
-      const box = /^[-*+] \[([ xX])\] /.exec(rest);
+      const box = /^[-*+] \[([^[\]])\] /.exec(rest);
       if (box) return { from: line.from + indent.length + 3, to: line.from + indent.length + 4, insert: box[1] === " " ? "x" : " " };
       const cur = LINE_PREFIX.exec(rest)?.[0] ?? "";
       return { from: line.from + indent.length, to: line.from + indent.length + cur.length, insert: "- [ ] " };
@@ -210,6 +229,30 @@ export function applyFormat(kind: FormatKind): boolean {
     const [a, b] = block.split("$");
     view.dispatch({ changes: { from: r.from, to: r.to, insert: a + sel + b }, selection: { anchor: r.from + a.length, head: r.from + a.length + sel.length } });
   }
+  view.focus();
+  return true;
+}
+
+/** Make the selected lines headings of a level; 0 makes them plain text. */
+export function setHeading(level: number): boolean {
+  const view = activeView;
+  if (!view) return false;
+  dispatchLineChanges(view, selectedLines(view).map((n) => {
+    const line = view.state.doc.line(n);
+    const cur = LINE_PREFIX.exec(line.text)?.[0] ?? "";
+    return { from: line.from, to: line.from + cur.length, insert: level ? `${"#".repeat(level)} ` : "" };
+  }));
+  view.focus();
+  return true;
+}
+
+/** Take bold, italic, highlight and the like off the selection. */
+function clearFormat(view: EditorView): boolean {
+  view.dispatch(view.state.changeByRange((r) => {
+    const text = view.state.sliceDoc(r.from, r.to);
+    const insert = text.replace(/<\/?(?:mark|u|b|i|em|strong|s|del|ins|span|font|sub|sup|small)\b[^>]*>/gi, "").replace(/(\*\*\*|\*\*|~~|==|\+\+|%%|`)(?=\S)([^\n]*?\S)\1/g, "$2").replace(/(?<![\p{L}\p{N}\\])([*_]{1,2})(?=\S)([^\n]*?\S)\1(?![\p{L}\p{N}])/gu, "$2");
+    return { changes: { from: r.from, to: r.to, insert }, range: EditorSelection.range(r.from, r.from + insert.length) };
+  }));
   view.focus();
   return true;
 }
@@ -386,19 +429,8 @@ export function replaceInEditor(path: string, at: { from: number; to: number }, 
 /** Set by the file list when a note or file is dragged. */
 const TREE_DRAG = "application/x-nosidian-path";
 
-/**
- * A link to `target` for a note at `from`: [[Name]] for notes (with the
- * folder when two notes share the name), ![[file]] for images and PDFs.
- */
-export function internalLink(target: string, _from: string): string {
-  const name = target.split("/").pop()!;
-  const isNote = /\.md$/i.test(target);
-  const bare = isNote ? name.replace(/\.md$/i, "") : name;
-  const clash = tree.notes.filter((n) => n.path.split("/").pop()!.toLowerCase() === name.toLowerCase()).length > 1;
-  const ref = clash ? (isNote ? target.replace(/\.md$/i, "") : target) : bare;
-  const embed = /\.(png|jpe?g|gif|webp|svg|avif|bmp|pdf|mp3|wav|ogg|m4a|mp4|webm|mov)$/i.test(name);
-  return `${embed ? "!" : ""}[[${ref}]]`;
-}
+/** A link to `target` for a note at `from`; pictures, players and PDFs are embedded. */
+export const internalLink = (target: string, from: string): string => linkTo(target, from, { embed: !!fileKind(target) });
 
 export const videoCursor=()=>activeView?.state.selection.main.head;
 let activeView: EditorView | null = null;
@@ -412,6 +444,57 @@ export function editorGotoLine(line: number): boolean {
   return true;
 }
 
+/** Run something on the editor in use; false when there is none. */
+export function withEditor(run: (view: EditorView) => unknown): boolean {
+  if (!activeView?.dom.isConnected) return false;
+  run(activeView);
+  return true;
+}
+export const editorCommands = {
+  foldAll: () => withEditor(foldEverything),
+  unfoldAll: () => withEditor(unfoldEverything),
+  foldMore: () => withEditor((v) => foldLevel(v, true)),
+  foldLess: () => withEditor((v) => foldLevel(v, false)),
+  foldToggle: () => withEditor(toggleFoldHere),
+  cursorUp: () => withEditor(addCursorAbove),
+  cursorDown: () => withEditor(addCursorBelow),
+  pastePlain: () => withEditor(pastePlain),
+  copyPlace: () => withEditor((v) => { if (activeViewPath) void import("./editorMenu").then((m) => m.copyPlaceLink(activeViewPath!, v.state.doc.lineAt(v.state.selection.main.head).number - 1)); }),
+};
+
+/** The find bar's hold on the editor. */
+export function editorFinder(): Finder | null {
+  const view = activeView;
+  if (!view?.dom.isConnected) return null;
+  let q: FindQuery | null = null;
+  const result = () => {
+    const all = q ? findAll(view.state.doc.toString(), q) : [];
+    const { from, to } = view.state.selection.main;
+    return { at: all.findIndex(([a, b]) => a === from && b === to) + 1, count: all.length };
+  };
+  const spec = (x: FindQuery) => new SearchQuery({ search: x.text, replace: x.replace, caseSensitive: x.matchCase, regexp: x.regex, wholeWord: x.word, literal: true });
+  return {
+    set(next) {
+      const only = q && { ...q, replace: "" }, now = { ...next, replace: "" };
+      const same = JSON.stringify(only) === JSON.stringify(now);
+      q = next;
+      openSearchPanel(view);
+      const query = spec(next);
+      if (!query.eq(getSearchQuery(view.state))) view.dispatch({ effects: setSearchQuery.of(query) });
+      // Go to the first match from where the cursor is.
+      if (!same && query.valid && result().at === 0) {
+        const all = findAll(view.state.doc.toString(), next);
+        const hit = all.find(([a]) => a >= view.state.selection.main.from) ?? all[0];
+        if (hit) view.dispatch({ selection: { anchor: hit[0], head: hit[1] }, effects: EditorView.scrollIntoView(hit[0], { y: "center" }) });
+      }
+      return result();
+    },
+    step(by) { (by > 0 ? findNext : findPrevious)(view); return result(); },
+    replace(all) { (all ? replaceAll : replaceNext)(view); return result(); },
+    close() { closeSearchPanel(view); },
+  };
+}
+
 /** Line to reveal once the editor for `path` has its text (search results). */
 let pending: { path: string; line: number; offset?: number } | null = null;
 export function revealLine(path: string, line: number): void {
@@ -419,7 +502,13 @@ export function revealLine(path: string, line: number): void {
   if (activeView && activeViewPath === path && activeView.state.doc.length > 0) {
     pending = null;
     editorGotoLine(line);
+    return;
   }
+  void Promise.all([import("./NoteView"), import("./Reader")]).then(([v, r]) => {
+    if (v.modeOf(path) !== "reader") return;
+    if (pending?.path === path) pending = null;
+    void r.revealLineInReader(path, line);
+  });
 }
 
 /** Put the cursor at a character offset once the editor for `path` has its text ({{cursor}} in templates). */
@@ -443,6 +532,7 @@ export function Editor(props: { path: string }) {
   let host!: HTMLDivElement;
   let view: EditorView | undefined;
   const prefsSlot = new Compartment();
+  const vimSlot = new Compartment();
   let syncing = false;
 
   onMount(() => {
@@ -452,7 +542,12 @@ export function Editor(props: { path: string }) {
         doc: contents[props.path] ?? "",
         extensions: [
           history(),
+          vimSlot.of([]),
           drawSelection(),
+          manyCursors,
+          folding,
+          // The app's own find bar shows the search; this panel only keeps its marks on.
+          search({ createPanel: () => ({ dom: Object.assign(document.createElement("div"), { hidden: true }) }) }),
           highlightActiveLine(),
           highlightSelectionMatches(),
           EditorView.lineWrapping,
@@ -460,9 +555,9 @@ export function Editor(props: { path: string }) {
           // Setext headings off: YAML front matter's closing --- would turn the last key into a heading.
           markdown({ base: markdownLanguage, extensions: { remove: ["SetextHeading"] } }),
           syntaxHighlighting(highlight),
-          keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
+          keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap.filter((k) => !/^(Mod-f|Escape)$/.test(k.key ?? "")), indentWithTab]),
           placeholder(t("editor-label")),
-          autocompletion({ override: [linkSource, peopleSource, tagSource, slashSource], icons: false }),
+          autocompletion({ override: [linkSource(() => props.path), peopleSource, tagSource, slashSource], icons: false }),
           EditorView.contentAttributes.of({ "aria-label": `${t("editor-label")}: ${noteTitle(props.path)}`, "aria-multiline": "true" }),
           theme,
           prefsSlot.of(prefExtensions(props.path)),
@@ -471,6 +566,12 @@ export function Editor(props: { path: string }) {
             if (u.focusChanged && u.view.hasFocus) { activeView = u.view; activeViewPath = props.path; }
           }),
           EditorView.domEventHandlers({
+            contextmenu: (e, v) => {
+              const el = e.target as HTMLElement;
+              if (e.shiftKey || el.closest(".cm-lp-table, .cm-lp-imgbox img, input")) return false;
+              void openEditorMenu(e, v, props.path, { note: (to) => followLink(to, props.path), url: openUrlFrom(props.path) });
+              return true;
+            },
             scroll: (_e, v) => { syncReaderScroll(v.scrollDOM); },
             // Files from the system: save them under attachments/ and embed them where they land.
             dragover: (e, v) => {
@@ -507,14 +608,22 @@ export function Editor(props: { path: string }) {
               if (!e.dataTransfer?.files.length) return false;
               e.preventDefault();
               const at = v.posAtCoords({ x: e.clientX, y: e.clientY }) ?? v.state.selection.main.head;
-              void insertFiles(v, e.dataTransfer.files, at);
+              void insertFiles(v, e.dataTransfer.files, at, props.path);
               return true;
             },
             paste: (e, v) => {
               const files = e.clipboardData?.files;
+              const html = e.clipboardData?.getData("text/html") ?? "";
+              const text = e.clipboardData?.getData("text/plain") ?? "";
+              // Text copied from a page: keep its links, lists and headings. Code editors put HTML there too, for their colours.
+              if (html && text && pref("pasteHtml") && !/data-vscode|vscode-editor|<meta name="?Generator"? content="?Cocoa/i.test(html) && !insideCode(v)) {
+                e.preventDefault();
+                void htmlToMarkdown(html).catch(() => null).then((md) => v.dispatch(v.state.replaceSelection(md ?? text), { userEvent: "input.paste", scrollIntoView: true }));
+                return true;
+              }
               if (!files?.length) return false;
               e.preventDefault();
-              void insertFiles(v, files, v.state.selection.main.head);
+              void insertFiles(v, files, v.state.selection.main.head, props.path);
               return true;
             },
           }),
@@ -523,6 +632,7 @@ export function Editor(props: { path: string }) {
     });
     activeView = view;
     activeViewPath = props.path;
+    if (view.state.doc.length) foldClosedCallouts(view);
     takePending();
   });
 
@@ -540,6 +650,11 @@ export function Editor(props: { path: string }) {
     view?.dispatch({ effects: prefsSlot.reconfigure(ext) });
   });
 
+  createEffect(() => {
+    if (!pref("vimMode")) { view?.dispatch({ effects: vimSlot.reconfigure([]) }); return; }
+    void vimKeys().then((ext) => { if (view?.dom.isConnected && pref("vimMode")) view.dispatch({ effects: vimSlot.reconfigure(ext) }); });
+  });
+
   // Content changed outside the editor (e.g. file reloaded): sync it in.
   createEffect(() => {
     const text = contents[props.path] ?? "";
@@ -555,6 +670,7 @@ export function Editor(props: { path: string }) {
       while (end < doc.length - from && end < next.length - from && doc[doc.length - 1 - end] === next[next.length - 1 - end]) end++;
       view.dispatch({ changes: { from, to: doc.length - end, insert: next.slice(from, next.length - end) } });
       syncing = false;
+      if (!doc) foldClosedCallouts(view);
     }
     takePending();
   });
@@ -564,11 +680,17 @@ export function Editor(props: { path: string }) {
     view?.destroy();
   });
 
-  return <div ref={host} class="editor-host" />;
+  return <div ref={host} class={`editor-host ${cssClassesOf(contents[props.path] ?? "").join(" ")}`} />;
 }
 
-async function insertFiles(v: EditorView, files: FileList, at: number) {
-  const md = await embedDroppedFiles(Array.from(files));
+/** Is the cursor in a code block, where pasted text stays as it is? */
+function insideCode(v: EditorView): boolean {
+  for (let n: ReturnType<ReturnType<typeof syntaxTree>["resolveInner"]> | null = syntaxTree(v.state).resolveInner(v.state.selection.main.head, -1); n; n = n.parent) if (/^(FencedCode|CodeBlock|InlineCode)$/.test(n.name)) return true;
+  return false;
+}
+
+async function insertFiles(v: EditorView, files: FileList, at: number, path: string) {
+  const md = await embedDroppedFiles(Array.from(files), path);
   if (!md) return;
   const line = v.state.doc.lineAt(Math.min(at, v.state.doc.length));
   // Put embeds on their own line so they render as a block.

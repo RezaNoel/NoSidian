@@ -1,3 +1,4 @@
+import { fromTop } from '../lib/linkText';
 import { aliasesOf, resolveHref } from '../lib/markdown';
 import { isNoteTarget, linkSpans } from '../lib/noteLinks';
 import { noteBaseName, parseFrontmatter } from './markdown';
@@ -57,7 +58,7 @@ function linksOf(note: Note) {
 export function linkedPaths(note: Note, resolve: (target: string) => Note | undefined, paths: string[]): string[] {
   const out = new Set<string>();
   for (const l of linksOf(note)) {
-    const to = l.md ? resolveHref(l.target, note.path, paths) : resolve(l.target)?.path;
+    const to = l.md ? resolveHref(l.target, note.path, paths) : resolve(fromTop(l.target, note.path))?.path;
     if (to) out.add(to);
   }
   return [...out];

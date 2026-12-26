@@ -364,3 +364,8 @@ it:base-layout
 pt-BR:module-bases
 pt-BR:base-file-backlinks
 pt-BR:base-layout
+
+fr:task-question
+de:spell-system
+de:search-op-tag
+it:search-op-tag

@@ -4,13 +4,13 @@ import {videoBody} from "../core/videoStudy"
 // embeds (images, audio, video, notes, PDFs), zoomable images and tags.
 import { createEffect, createMemo, on, onCleanup } from "solid-js";
 import { t } from "../i18n";
-import { findAnchor, sectionOf, splitTarget } from "../lib/anchors";
-import { folderOf, hrefTarget, joinPath, linkName, renderMarkdown, resolveHref, resolveLink, toggleTask } from "../lib/markdown";
+import { blocksOf, findAnchor, sectionOf, splitTarget } from "../lib/anchors";
+import { headings, folderOf, hrefTarget, joinPath, linkName, renderMarkdown, resolveHref, resolveLink, toggleTask } from "../lib/markdown";
 import { isNoteTarget } from "../lib/noteLinks";
 import "../state/aliases";
 import { blobUrl, fileKind, resolveAttachment } from "../lib/attachments";
 import { pref } from "../state/prefs";
-import { settings } from "../state/settings";
+import { settings, themeIsLight } from "../state/settings";
 import { setZoomImage, toast } from "../state/ui";
 import { activePath, contents, createNote, ensureLoaded, markdownPaths, openNote, setContent, tree } from "../state/vault";
 import { openPdfAt } from "../state/pdf";
@@ -23,7 +23,12 @@ import { backend } from "../backend";
 import { hoverRow, leaveRow } from "./HoverPreview";
 import { parseImgSpec } from "../lib/images";
 import { closeFootnote, showFootnote } from "./footnotePop";
-import { audioEmbeds, linkCards, makeResizable, tableTools, youtubeEmbeds } from "./readerExtras";
+import { audioEmbeds, linkCards, makeResizable, tableTools, tweetEmbeds, webEmbeds, youtubeEmbeds } from "./readerExtras";
+import { mountPdf, mountQuery, canvasPicture } from "./embeds";
+import { openMenu } from "./ContextMenu";
+import { cssClassesOf } from "../lib/vaultEdit";
+import { fromTop } from "../lib/linkText";
+import { drawCalloutIcons } from "../lib/callouts";
 
 type ReaderCtx = { path: string; editable: boolean; get: () => string; set: (text: string) => void };
 const ctxOf = new WeakMap<HTMLElement, ReaderCtx>();
@@ -54,14 +59,13 @@ function scrollReaderToId(id: string): boolean {
   return true;
 }
 
-const LIGHT = new Set(["paper-daylight", "warm-parchment"]);
 let mermaidSeq = 0;
 
 async function renderMermaid(root: HTMLElement) {
   const blocks = [...root.querySelectorAll<HTMLElement>(".mermaid-block[data-mermaid]:not([data-done])")];
   if (!blocks.length) return;
   const { default: mermaid } = await import("mermaid");
-  mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: LIGHT.has(settings.appearance.theme) ? "default" : "dark", fontFamily: "inherit" });
+  mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: themeIsLight(settings.appearance) ? "default" : "dark", fontFamily: "inherit" });
   for (const el of blocks) {
     el.dataset.done = "1";
     const src = decodeURIComponent(el.dataset.mermaid ?? "");
@@ -70,6 +74,8 @@ async function renderMermaid(root: HTMLElement) {
       el.innerHTML = svg;
       el.setAttribute("role", "img");
       el.setAttribute("aria-label", src.split("\n")[0].slice(0, 120));
+      // Nodes with the class `internal-link` open the note they name.
+      for (const n of el.querySelectorAll<SVGElement>("svg .node.internal-link")) n.dataset.target = n.textContent?.trim() ?? "";
     } catch (e) {
       el.innerHTML = "";
       const pre = document.createElement("pre");
@@ -121,8 +127,12 @@ async function renderBaseBlocks(root: HTMLElement, path: string) {
   });
 }
 
-/** Fill `<span class="embed">` placeholders. Note embeds render one level deep. */
-async function renderEmbeds(root: HTMLElement, from: string, depth: number, top: HTMLElement = root) {
+/** Notes inside notes stop here, like in Obsidian. */
+const MAX_NESTED = 5;
+
+/** Fill `<span class="embed">` places. `around` is what the embed stands in already, so a note that embeds itself ends. */
+async function renderEmbeds(root: HTMLElement, from: string, around: string[] = [], top: HTMLElement = root) {
+  const mounted = (unmount: () => void) => { const list = players.get(top) ?? []; list.push(unmount); players.set(top, list); };
   // Which embed of the same file each one is, so a change goes to the right one in the note.
   const seen = new Map<string, number>();
   for (const el of [...root.querySelectorAll<HTMLElement>("span.embed:not([data-done])")]) {
@@ -130,12 +140,22 @@ async function renderEmbeds(root: HTMLElement, from: string, depth: number, top:
     const target = el.dataset.embed ?? "";
     const kind = fileKind(target.split("#")[0]);
     if (/\.base(#|$)/i.test(target) && basesOn()) { await embedBase(el, target, from, top); continue; }
+    if (/\.canvas$/i.test(target.split("#")[0])) {
+      const want = fromTop(target.split("#")[0].trim(), from).replace(/^\.\//, "").toLowerCase();
+      const boards = tree.notes.filter((n) => n.kind === "canvas").map((n) => n.path);
+      const path = boards.find((p) => p.toLowerCase() === want) ?? boards.find((p) => p.split("/").pop()!.toLowerCase() === want.split("/").pop());
+      const pic = path ? await canvasPicture(path, parseImgSpec(el.dataset.size ?? "")) : null;
+      if (pic) el.replaceWith(pic);
+      else { el.className = "embed missing"; el.textContent = path ? t("canvas-empty-export") : t("embed-missing", { name: target }); }
+      continue;
+    }
     if (!kind) {
       const { name, frag } = splitTarget(target);
-      const path = name ? resolveLink(name, markdownPaths()) : from;
+      const path = name ? resolveLink(fromTop(name, from), markdownPaths()) : from;
       if (path) await ensureLoaded(path);
       // `#heading` or `#^block` embeds only that part.
-      const part = path && depth === 0 ? sectionOf(contents[path] ?? "", frag) : null;
+      const key = `${path}#${frag}`;
+      const part = path && around.length < MAX_NESTED && !around.includes(key) ? sectionOf(contents[path] ?? "", frag) : null;
       if (!path || part === null) {
         el.innerHTML = `<a class="wikilink" href="#"></a>`;
         el.firstElementChild!.setAttribute("data-target", target);
@@ -155,7 +175,8 @@ async function renderEmbeds(root: HTMLElement, from: string, depth: number, top:
       head.textContent = path.replace(/\.md$/i, "") + (frag ? ` › ${linkName(`#${frag}`)}` : "");
       box.prepend(head);
       el.replaceWith(box);
-      await renderEmbeds(box, path, depth + 1, top);
+      if (around.length < MAX_NESTED) webParts(box, path, mounted);
+      await renderEmbeds(box, path, [...around, key], top);
       await renderMermaid(box);
       continue;
     }
@@ -166,13 +187,11 @@ async function renderEmbeds(root: HTMLElement, from: string, depth: number, top:
       continue;
     }
     if (kind === "pdf") {
-      const page = /#page=(\d+)/.exec(target)?.[1];
-      const a = document.createElement("a");
-      a.className = "wikilink pdf-link";
-      a.href = "#";
-      a.dataset.target = page ? `${path}#page=${page}` : path;
-      a.textContent = `${path.split("/").pop()}${page ? ` · ${t("media-page", { page })}` : ""}`;
-      el.replaceWith(a);
+      const at = (key: string) => Number(new RegExp(`[#&]${key}=(\\d+)`).exec(target)?.[1]) || undefined;
+      const box = document.createElement("div");
+      box.className = "pdf-embed";
+      el.replaceWith(box);
+      mounted(mountPdf(box, path, at("page") ?? 1, at("height")));
       continue;
     }
     // Size and alignment: `![[pic|center|300]]`, or the alt text of `![alt|300](pic)`.
@@ -190,13 +209,12 @@ async function renderEmbeds(root: HTMLElement, from: string, depth: number, top:
         img.className = "zoomable";
         img.tabIndex = 0;
         const ctx = root === top ? ctxOf.get(top) : undefined;
+        if (/#(.*&)?invert\b/i.test(target)) img.classList.add("img-invert");
         node = makeResizable(img, target, ctx, spec, nth);
       } else {
         node = document.createElement("div");
         node.className = "media-embed";
-        const list = players.get(top) ?? [];
-        list.push(mountPlayer(node, kind, url, path.split("/").pop()!));
-        players.set(top, list);
+        mounted(mountPlayer(node, kind, url, path.split("/").pop()!));
       }
       el.replaceWith(node);
     } catch {
@@ -206,19 +224,28 @@ async function renderEmbeds(root: HTMLElement, from: string, depth: number, top:
   }
 }
 
-function enhance(root: HTMLElement, path: string) {
+/** Searches, web pages and players in a rendered note. */
+function webParts(root: HTMLElement, path: string, mounted: (unmount: () => void) => void) {
+  for (const el of root.querySelectorAll<HTMLElement>(".query-block[data-query]")) mounted(mountQuery(el, decodeURIComponent(el.dataset.query ?? ""), path));
+  webEmbeds(root);
+  drawCalloutIcons(root);
+  youtubeEmbeds(root);
+  audioEmbeds(root);
+  tweetEmbeds(root);
+}
+
+function enhance(root: HTMLElement, path: string): Promise<void> {
   disposePlayers(root);
   disposeBases(root);
   void renderBaseBlocks(root, path);
   const ctx = ctxOf.get(root);
-  linkCards(root);
+  linkCards(root, path);
   for(const block of root.querySelectorAll(".code-block")){
    if(block.querySelector(".code-lang")?.textContent?.trim()!=="vid")continue
    const v=videoBody(block.querySelector("code")?.textContent||"",path)
    if(v)block.querySelector(".code-head")?.append(practiceButton(v))
   }
-  youtubeEmbeds(root);
-  audioEmbeds(root);
+  webParts(root, path, (unmount) => { const list = players.get(root) ?? []; list.push(unmount); players.set(root, list); });
   if (ctx) tableTools(root, ctx);
   for (const b of root.querySelectorAll<HTMLButtonElement>(".code-copy")) {
     b.textContent = t("action-copy");
@@ -231,7 +258,35 @@ function enhance(root: HTMLElement, path: string) {
   for (const cb of root.querySelectorAll<HTMLInputElement>("input.task-box")) {
     cb.setAttribute("aria-label", cb.parentElement?.textContent?.trim().slice(0, 80) ?? "");
   }
-  void renderEmbeds(root, path, 0).then(() => renderMermaid(root));
+  return renderEmbeds(root, path, [`${path}#`]).then(() => renderMermaid(root));
+}
+
+/** Render a piece of Markdown from the note at `path` into `el`, with its embeds and links working; returns how to take it down. */
+export function renderFragment(el: HTMLElement, md: string, path: string): () => void {
+  let gone = false;
+  el.innerHTML = renderMarkdown(md);
+  for (const cb of el.querySelectorAll<HTMLInputElement>("input.task-box")) cb.disabled = true;
+  el.addEventListener("click", (e) => { if (!zoomFrom(e)) clickLink(e, (x) => x.closest<HTMLElement>(".note-embed")?.dataset.path ?? path); });
+  void enhance(el, path).then(() => { if (gone) disposePlayers(el); });
+  return () => { gone = true; disposePlayers(el); };
+}
+
+const lettersOf = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+/** Scroll the reading view to the part a source line was written as. */
+export async function revealLineInReader(path: string, line: number): Promise<void> {
+  await ensureLoaded(path);
+  const src = contents[path] ?? "";
+  const head = headings(src).filter((h) => h.line <= line).pop();
+  const want = lettersOf((src.split("\n")[line] ?? "").replace(/\]\([^)]*\)|\[\[[^\]|]*\|/g, "")).slice(0, 60);
+  for (let i = 0; i < 20 && activePath() === path; i++) {
+    const parts = [...document.querySelectorAll<HTMLElement>("#note-view .reader :is(p, li, h1, h2, h3, h4, h5, h6, td, th, pre, dt, dd)")];
+    const hits = want ? parts.filter((x) => lettersOf(x.textContent ?? "").includes(want)) : [];
+    // The innermost one: a list item also holds the items under it.
+    const hit = hits.find((x) => !hits.some((y) => y !== x && x.contains(y)));
+    if (hit) { hit.scrollIntoView({ block: "center" }); flash(hit); return; }
+    if (parts.length && (!head || scrollReaderTo(head.slug))) return;
+    await new Promise((r) => setTimeout(r, 60));
+  }
 }
 
 /** Show the heading or block `frag` names in a note that is open, in whichever view it has. */
@@ -272,7 +327,8 @@ export function followHref(href: string, from: string): void {
 
 /** Open a wikilink target: notes, `file.pdf#page=3`, a heading or block, or create a missing note. */
 export function followLink(target: string, from: string | null = activePath()) {
-  const { name, frag } = splitTarget(target);
+  const { name: written, frag } = splitTarget(target);
+  const name = from ? fromTop(written, from) : written;
   // [[#Heading]] points into the note it is written in.
   if (!name) {
     if (!frag || !from) return;
@@ -310,6 +366,54 @@ export function followLink(target: string, from: string | null = activePath()) {
   } else void createNote(name.split("/").pop()!, name.includes("/") ? name.slice(0, name.lastIndexOf("/")) : undefined);
 }
 
+/** A click on a picture in rendered text shows it large. */
+function zoomFrom(e: MouseEvent): boolean {
+  const img = e.target as HTMLImageElement;
+  if (!img.matches("img.zoomable")) return false;
+  setZoomImage({ src: img.src, alt: img.alt });
+  return true;
+}
+
+/** A click in rendered text: copy a code block, or follow the link it is on. `noteAt` names the note an element is written in. */
+function clickLink(e: MouseEvent, noteAt: (x: HTMLElement) => string): void {
+  const target = e.target as HTMLElement;
+  const copy = target.closest<HTMLButtonElement>(".code-copy");
+  if (copy) {
+    const code = copy.closest(".code-block")?.querySelector("code")?.textContent ?? "";
+    void navigator.clipboard?.writeText(code).then(() => toast(t("copied")));
+    return;
+  }
+  const node = target.closest<HTMLElement>(".mermaid-block .internal-link[data-target]");
+  if (node) { followLink(node.dataset.target!, noteAt(node)); return; }
+  const a = target.closest("a");
+  if (!a) return;
+  if (a.dataset.tag !== undefined) {
+    e.preventDefault();
+    window.dispatchEvent(new CustomEvent("nosidian:search", { detail: `#${a.dataset.tag}` }));
+    return;
+  }
+  if (a.dataset.target !== undefined) {
+    e.preventDefault();
+    // The title of an embedded note is a link of the note around it, but it always names its note.
+    followLink(a.dataset.target, noteAt(a));
+    return;
+  }
+  // External links open in the system browser, never inside the app window.
+  const href = a.getAttribute("href") ?? "";
+  if (/^https?:/i.test(href)) {
+    e.preventDefault();
+    void openWebLink(href);
+  } else if (/^file:/i.test(href)) {
+    // A file linked where it is, outside the vault.
+    e.preventDefault();
+    const abs = decodeURIComponent(href.replace(/^file:\/+/i, ""));
+    void backend.openExternalFile(/^[a-z]:/i.test(abs) ? abs : `/${abs}`).catch(() => toast(t("embed-missing", { name: abs.split(/[\\/]/).pop() ?? abs }), true));
+  } else if (href.startsWith("#") || hrefTarget(href)) {
+    e.preventDefault();
+    followHref(href, noteAt(a));
+  }
+}
+
 /** Briefly mark a footnote the reader jumped to. */
 function flash(item: HTMLElement) {
   item.classList.remove("fn-flash");
@@ -333,10 +437,11 @@ export function Reader(props: { path: string; source?: () => string; readOnly?: 
     const wiki = a?.dataset.target;
     const to = !a ? null : wiki !== undefined ? splitTarget(wiki) : hrefTarget(a.getAttribute("href") ?? "");
     const here = a ? noteAt(a) : props.path;
-    const p = !to ? null : "name" in to ? (to.name ? resolveLink(to.name, markdownPaths()) : here) : isNoteTarget(to.path) ? resolveHref(to.path, here, markdownPaths()) : null;
+    const p = !to ? null : "name" in to ? (to.name ? resolveLink(fromTop(to.name, here), markdownPaths()) : here) : isNoteTarget(to.path) ? resolveHref(to.path, here, markdownPaths()) : null;
     if (p) hoverRow(e, p, to!.frag); else leaveRow();
   };
   onCleanup(() => { closeFootnote(); if (el) { disposePlayers(el); disposeBases(el); } });
+  const css = createMemo(() => cssClassesOf(text()).join(" "));
   const dir = () => "auto" as const;
 
   const onClick = (e: MouseEvent) => {
@@ -361,43 +466,8 @@ export function Reader(props: { path: string; source?: () => string; readOnly?: 
       r?.focus();
       return;
     }
-    if (target.matches("img.zoomable")) {
-      setZoomImage({ src: (target as HTMLImageElement).src, alt: (target as HTMLImageElement).alt });
-      return;
-    }
-    const copy = target.closest<HTMLButtonElement>(".code-copy");
-    if (copy) {
-      const code = copy.closest(".code-block")?.querySelector("code")?.textContent ?? "";
-      void navigator.clipboard?.writeText(code).then(() => toast(t("copied")));
-      return;
-    }
-    const a = target.closest("a");
-    if (!a) return;
-    if (a.dataset.tag !== undefined) {
-      e.preventDefault();
-      window.dispatchEvent(new CustomEvent("nosidian:search", { detail: `#${a.dataset.tag}` }));
-      return;
-    }
-    if (a.dataset.target !== undefined) {
-      e.preventDefault();
-      // The title of an embedded note is a link of the note around it, but it always names its note.
-      followLink(a.dataset.target, noteAt(a));
-      return;
-    }
-    // External links open in the system browser, never inside the app window.
-    const href = a.getAttribute("href") ?? "";
-    if (/^https?:/i.test(href)) {
-      e.preventDefault();
-      void openWebLink(href);
-    } else if (/^file:/i.test(href)) {
-      // A file linked where it is, outside the vault.
-      e.preventDefault();
-      const abs = decodeURIComponent(href.replace(/^file:\/+/i, ""));
-      void backend.openExternalFile(/^[a-z]:/i.test(abs) ? abs : `/${abs}`).catch(() => toast(t("embed-missing", { name: abs.split(/[\\/]/).pop() ?? abs }), true));
-    } else if (href.startsWith("#") || hrefTarget(href)) {
-      e.preventDefault();
-      followHref(href, noteAt(a));
-    }
+    if (zoomFrom(e)) return;
+    clickLink(e, noteAt);
   };
   const onKey = (e: KeyboardEvent) => {
     const target = e.target as HTMLElement;
@@ -405,6 +475,33 @@ export function Reader(props: { path: string; source?: () => string; readOnly?: 
       e.preventDefault();
       setZoomImage({ src: (target as HTMLImageElement).src, alt: (target as HTMLImageElement).alt });
     }
+  };
+  // Right-click: links to the heading or block under the pointer.
+  const onContext = (e: MouseEvent) => {
+    const target = e.target as HTMLElement;
+    if (props.source || target.closest(".note-embed, img, input, .cm-editor, .table-tools, [contenteditable=true]") || e.defaultPrevented) return;
+    const place = target.closest<HTMLElement>("h1, h2, h3, h4, h5, h6, li, p, td, th, blockquote, .callout, .code-block, .math-block");
+    const src = contents[props.path] ?? "";
+    let line = -1;
+    if (place && /^H\d$/.test(place.tagName)) line = findAnchor(src, place.textContent ?? "")?.line ?? -1;
+    else if (place) {
+      const bare = (s: string) => s.toLowerCase().replace(/\[\[[^\]|]*\||\]\([^)]*\)/g, "").replace(/[^\p{L}\p{N}]/gu, "");
+      const box = place.closest<HTMLElement>("table, .callout, blockquote, .code-block") ?? place;
+      const own = [...box.childNodes].filter((n) => !/^(UL|OL)$/.test(n.nodeName)).map((n) => n.textContent ?? "").join(" ");
+      const want = bare(box.classList.contains("code-block") ? box.querySelector("code")?.textContent ?? "" : own);
+      if (want) line = blocksOf(src).find((b) => { const x = bare(b.text); return x === want || x.includes(want) || (x.length > 12 && want.includes(x)); })?.line ?? -1;
+    }
+    const sel = window.getSelection()?.toString() ?? "";
+    const link = target.closest<HTMLElement>("a[data-target]");
+    const at = { clientX: e.clientX, clientY: e.clientY };
+    if (line < 0 && !sel && !link) return;
+    e.preventDefault();
+    e.stopPropagation();
+    void import("./editorMenu").then((m) => openMenu(at, [
+      ...(link ? [{ label: t("menu-open"), run: () => followLink(link.dataset.target!, props.path) }] : []),
+      ...(sel ? [{ label: t("menu-copy"), run: () => document.execCommand("copy") }, { label: t("menu-search-selection"), run: () => window.dispatchEvent(new CustomEvent("nosidian:search", { detail: sel.trim().split("\n")[0] })) }] : []),
+      ...(line >= 0 ? [{ label: m.placeLinkLabel(props.path, line), run: () => m.copyPlaceLink(props.path, line) }] : []),
+    ]));
   };
   const onChange = (e: Event) => {
     const cb = e.target as HTMLInputElement;
@@ -421,7 +518,7 @@ export function Reader(props: { path: string; source?: () => string; readOnly?: 
   const onDrop = async (e: DragEvent) => {
     if (!canDrop(e) || !e.dataTransfer?.files.length) return;
     e.preventDefault();
-    const md = await embedDroppedFiles(Array.from(e.dataTransfer.files));
+    const md = await embedDroppedFiles(Array.from(e.dataTransfer.files), props.path);
     if (!md) return;
     const cur = contents[props.path] ?? "";
     setContent(props.path, `${cur}${cur && !cur.endsWith("\n") ? "\n" : ""}\n${md}\n`);
@@ -429,7 +526,7 @@ export function Reader(props: { path: string; source?: () => string; readOnly?: 
   return (
     <div class="reader-wrap" onDragOver={onDragOver} onDrop={(e) => void onDrop(e)}>
       {pref("propsInReader") && !props.source && <Properties path={props.path} readOnly />}
-      <article ref={el} class="reader markdown-body" classList={{ "fn-popup-only": pref("footnoteMode") === "popup" }} dir={dir()} aria-label={t("mode-reader")} innerHTML={html()} onClick={onClick} onKeyDown={onKey} onChange={onChange} onMouseMove={onMove} onMouseLeave={leaveRow} tabIndex={0} />
+      <article ref={el} class={`reader markdown-body ${css()}`} classList={{ "fn-popup-only": pref("footnoteMode") === "popup" }} dir={dir()} aria-label={t("mode-reader")} innerHTML={html()} onClick={onClick} onContextMenu={onContext} onKeyDown={onKey} onChange={onChange} onMouseMove={onMove} onMouseLeave={leaveRow} tabIndex={0} />
     </div>
   );
 }

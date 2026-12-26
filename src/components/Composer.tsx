@@ -2,7 +2,7 @@
 // end, Shift+Enter at the start, Ctrl+Enter makes a new note), then confirm a
 // merge, since it moves a note to the trash.
 import { For, Show, createMemo, createSignal, createUniqueId } from "solid-js";
-import { FilePlus, FileText, Scissors } from "lucide-solid";
+import { Combine, FilePlus, FileText } from "lucide-solid";
 import { t } from "../i18n";
 import { rank } from "../lib/fuzzy";
 import { folderOf, noteTitle } from "../lib/markdown";
@@ -11,16 +11,16 @@ import { nameFor } from "../lib/compose";
 import { askExtract, askExtractHeading, canCompose, composerAsk, extractText, mergeIntoNew, mergeNote, setComposerAsk, type ComposerAsk, type Place } from "../state/noteComposer";
 import { markdownPaths } from "../state/vault";
 import { profile } from "../state/workspace";
-import { addEditorMenu } from "./ContextMenu";
 import { selectedText } from "./Editor";
+import { editorMenuExtras } from "./editorMenu";
 import { Modal } from "./Modal";
 
 /** "Extract..." in the note editor's right-click menu. */
 export function installComposerMenu(): void {
-  addEditorMenu(() => (canCompose() ? [
+  editorMenuExtras.push(() => (canCompose() ? [
     selectedText()?.text.trim()
-      ? { label: t("composer-extract"), icon: <Scissors />, sep: true, run: askExtract }
-      : { label: t("composer-extract-heading"), icon: <Scissors />, sep: true, run: askExtractHeading },
+      ? { label: t("composer-extract"), icon: <Combine />, run: askExtract }
+      : { label: t("composer-extract-heading"), icon: <Combine />, run: askExtractHeading },
   ] : []));
 }
 

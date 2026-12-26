@@ -8,7 +8,7 @@ import { TypeStylePicker } from "./noteStyle";
 import { FEATURES, FeatureList, FeatureSets, FocusLayouts, applyFocusLayout } from "./layouts";
 import { For, Index, Show, type JSX } from "solid-js";
 import {
-  AlignJustify, ArrowDownUp, Blocks, BookOpenCheck, Brush, CalendarDays, CaseSensitive, Columns2, Contrast, Droplets,
+  AlignJustify, ArrowDownUp, Blocks, ClipboardPaste, BookOpenCheck, Brush, CalendarDays, CaseSensitive, Columns2, Contrast, Droplets,
   Eye, FileClock, Files, FilePlus, FileText, FolderOpen, Gauge, Hand, Image, Keyboard, Languages, LayoutPanelLeft, ListOrdered,
   MessageSquareText, Monitor, Music2, Palette, PanelTop, PartyPopper, Play, Plus, Rocket, RotateCcw, Ruler, ScanEye,
   Sparkles, SpellCheck, SquareRadical, Trash2, User, Library as VaultIcon, Volume2, VolumeX, RefreshCw, Brackets, Type, Cake,
@@ -38,6 +38,7 @@ import { academiaMix, academiaPrefs, type AcademiaPrefs, type AcademiaScene, typ
 import { Toggle, changeLanguage, changeTheme } from "../controls";
 import { CssSettings, SnippetSettings, McpSettings, PetSettings, PluginSettings, PrefToggle, ShellSettings, VaultTools } from "./advanced";
 import { Hotkeys } from "./hotkeys";
+import { SPELL_LANGS, spellLangs } from "../spellcheck";
 import { CalendarSettings } from "./calendar";
 import { SelectionCardSettings } from "./translate";
 import { UpdateSettings, WhatsNewSettings } from "../UpdateBanner";
@@ -568,6 +569,14 @@ export const ENTRIES: Entry[] = [
     <Row label={t("editor-typeface")}>{() => <FontPicker label={t("editor-typeface")} allowDefault value={pref("editorFont")} onChange={(v) => setPref("editorFont", v)} />}</Row>
   ), { tags: "font typeface family typography face writing", wide: true }),
   e("editor", Type, ["editor-font-size"], () => <Range label={t("editor-font-size")} value={pref("fontSize")} min={11} max={26} step={1} show={(v) => `${v}px`} onChange={(v) => setPref("fontSize", v)} />, { tags: "text size bigger smaller zoom" }),
+  e("editor", Type, ["pref-wheel-zoom"], () => <PrefToggle k="wheelZoom" label={t("pref-wheel-zoom")} />, { tags: "zoom wheel ctrl size text" }),
+  e("editor", Type, ["pref-code-font", "font-app-default"], () => (
+    <Row label={t("pref-code-font")}>{() => <FontPicker label={t("pref-code-font")} allowDefault value={pref("codeFont")} onChange={(v) => setPref("codeFont", v)} />}</Row>
+  ), { tags: "code monospace font typeface" }),
+  e("editor", Languages, ["pref-direction", "pref-direction-hint", "direction-auto", "direction-ltr", "direction-rtl"], () => (
+    <Select<"auto" | "ltr" | "rtl"> label={t("pref-direction")} hint={t("pref-direction-hint")} value={pref("noteDirection")}
+      options={(["auto", "ltr", "rtl"] as const).map((v) => ({ value: v, label: t(`direction-${v}`) }))} onChange={(v) => setPref("noteDirection", v)} />
+  ), { tags: "rtl ltr right to left direction persian arabic" }),
   e("editor", AlignJustify, ["editor-line-height"], () => <Range label={t("editor-line-height")} value={pref("lineHeight")} min={1.2} max={2.4} step={0.1} show={(v) => v.toFixed(1)} onChange={(v) => setPref("lineHeight", v)} />, { tags: "spacing leading lines" }),
   e("editor", Ruler, ["editor-readable", "editor-readable-hint", "editor-line-width"], () => (
     <>
@@ -588,6 +597,12 @@ export const ENTRIES: Entry[] = [
       options={[{ value: "name", label: t("link-style-name") }, { value: "card", label: t("link-style-card") }]}
       onChange={(v) => setPref("linkStyle", v)} />
   ), { tags: "link wikilink preview card embed note title" }),
+  e("editor", Link2, ["pref-link-format", "pref-link-format-hint", "link-format-shortest", "link-format-relative", "link-format-absolute"], () => (
+    <Select<"shortest" | "relative" | "absolute"> label={t("pref-link-format")} hint={t("pref-link-format-hint")} value={pref("linkFormat")}
+      options={[{ value: "shortest", label: t("link-format-shortest") }, { value: "relative", label: t("link-format-relative") }, { value: "absolute", label: t("link-format-absolute") }]}
+      onChange={(v) => setPref("linkFormat", v)} />
+  ), { tags: "new link format path relative absolute shortest obsidian" }),
+  e("editor", Link2, ["pref-wikilinks", "pref-wikilinks-hint"], () => <PrefToggle k="useWikilinks" label={t("pref-wikilinks")} hint={t("pref-wikilinks-hint")} />, { tags: "wikilink markdown link brackets obsidian" }),
   e("editor", Link2, ["pref-update-links", "pref-update-links-hint"], () => <PrefToggle k="autoUpdateLinks" label={t("pref-update-links")} hint={t("pref-update-links-hint")} />, { tags: "rename move link update wikilink" }),
   e("editor", Superscript, ["pref-footnotes", "pref-footnotes-hint", "footnotes-end", "footnotes-popup", "footnotes-both"], () => (
     <Select<"end" | "popup" | "both"> label={t("pref-footnotes")} hint={t("pref-footnotes-hint")} value={pref("footnoteMode")}
@@ -607,7 +622,28 @@ export const ENTRIES: Entry[] = [
   ), { tags: "brackets quotes close pair wrap" }),
   e("editor", Languages, ["selcard-settings", "selcard-button", "selcard-provider", "selcard-key", "selcard-target"], () => <SelectionCardSettings />, { tags: "flashcard card selection select word phrase translate translation google deepl key vocabulary ترجمه فلشکارت", wide: true }),
   e("editor", SpellCheck, ["editor-spellcheck"], () => <Toggle label={t("editor-spellcheck")} checked={pref("spellcheck")} onChange={(v) => setPref("spellcheck", v)} />, { tags: "spelling typo check" }),
+  e("editor", SpellCheck, ["spell-langs", "spell-langs-hint", "spell-words", "spell-words-hint"], () => (
+    <div class="stack">
+      <div class="set-block-head"><span>{t("spell-langs")}</span></div>
+      <p class="hint">{t("spell-langs-hint")}</p>
+      <div class="chips" role="group" aria-label={t("spell-langs")}>
+        <button class="chip" aria-pressed={!spellLangs().length} onClick={() => setPref("spellLangs", "")}>{t("spell-system")}</button>
+        <For each={SPELL_LANGS}>{(l) => (
+          <button class="chip" lang={l.id} aria-pressed={spellLangs().includes(l.id)} onClick={() => { const on = spellLangs(); setPref("spellLangs", (on.includes(l.id) ? on.filter((x) => x !== l.id) : [...on, l.id]).join(",")); if (!pref("spellcheck")) setPref("spellcheck", true); }}>{l.name}</button>
+        )}</For>
+      </div>
+      <Show when={spellLangs().length}>
+        <Row label={t("spell-words")} hint={t("spell-words-hint")}>
+          {(id) => <textarea id={id} class="input" rows={4} dir="auto" value={pref("spellWords")} onChange={(ev) => setPref("spellWords", ev.currentTarget.value.split("\n").map((x) => x.trim()).filter(Boolean).join("\n"))} />}
+        </Row>
+      </Show>
+    </div>
+  ), { tags: "spelling dictionary language words add typo", wide: true }),
+  e("editor", ClipboardPaste, ["pref-paste-html", "pref-paste-html-hint"], () => <PrefToggle k="pasteHtml" label={t("pref-paste-html")} hint={t("pref-paste-html-hint")} />, { tags: "paste html markdown web convert clipboard" }),
+  e("editor", Keyboard, ["pref-vim", "pref-vim-hint"], () => <PrefToggle k="vimMode" label={t("pref-vim")} hint={t("pref-vim-hint")} />, { tags: "vim vi modal keys keybindings" }),
   e("editor", SquareRadical, ["editor-strict-breaks"], () => <Toggle label={t("editor-strict-breaks")} checked={pref("strictBreaks")} onChange={(v) => setPref("strictBreaks", v)} />, { tags: "line break newline markdown" }),
+  e("editor", Keyboard, ["pref-indent-tabs"], () => <PrefToggle k="indentTabs" label={t("pref-indent-tabs")} />, { tags: "tab spaces indent" }),
+  e("editor", AlignJustify, ["pref-indent-guides"], () => <PrefToggle k="indentGuides" label={t("pref-indent-guides")} />, { tags: "indentation guides lines" }),
   e("editor", Keyboard, ["editor-tab-size"], () => (
     <Select<string> label={t("editor-tab-size")} value={String(pref("tabSize"))} options={["2", "4", "8"].map((v) => ({ value: v, label: v }))} onChange={(v) => setPref("tabSize", Number(v))} />
   ), { tags: "indent spaces tab" }),

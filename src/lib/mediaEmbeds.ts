@@ -54,3 +54,22 @@ export function parseEmbed(raw: string, autoplay = false): Embed | null {
   }
   return null;
 }
+
+/** The id of a YouTube video in its address (watch page, short link or player). */
+export const YOUTUBE = /^https?:\/\/(?:www\.|m\.|music\.)?(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/i;
+const TWEET = /^https?:\/\/(?:www\.|mobile\.)?(?:twitter|x)\.com\/\w+\/status(?:es)?\/(\d+)/i;
+export const tweetId = (url: string): string | null => TWEET.exec(url)?.[1] ?? null;
+
+/** Is this address something to play or show, not a picture (`![](https://youtu.be/...)`)? */
+export const isEmbedUrl = (url: string): boolean => YOUTUBE.test(url) || !!tweetId(url) || !!parseEmbed(url);
+
+/** A page an `<iframe>` in a note may show: any https address outside this app and this device. */
+export function framedPage(raw: string): URL | null {
+  let u: URL;
+  try { u = new URL(raw.trim().replace(/^\/\//, "https://")); } catch { return null; }
+  const host = u.hostname.toLowerCase();
+  if (u.protocol !== "https:" || host === "localhost" || host.endsWith(".localhost") || /^[\d.]+$/.test(host) || host.startsWith("[")) return null;
+  return u;
+}
+/** What a framed page may do: run and sign in to itself, but not take over the app's window. */
+export const FRAME_SANDBOX = "allow-scripts allow-same-origin allow-forms allow-presentation";

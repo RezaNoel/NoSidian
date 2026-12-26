@@ -1,8 +1,9 @@
 // Quick switcher (find or create a note) and command palette. Both are a
 // combobox over a listbox: type to filter, arrows to move, Enter to run.
 import { For, Show, createMemo, createSignal, createUniqueId, type JSX } from "solid-js";
-import { FilePlus, FileText, Terminal, TextSearch } from "lucide-solid";
-import { backend } from "../backend";
+import { Clock, FilePlus, FileText, Pin, PinOff, Terminal, TextSearch } from "lucide-solid";
+import { pref, setPref } from "../state/prefs";
+import { isExcluded, searchVault } from "../state/search";
 import type { SearchHit } from "../state/types";
 import { revealLine } from "./Editor";
 import { t } from "../i18n";
@@ -16,7 +17,7 @@ import { createNote, openNote, tree } from "../state/vault";
 import { newNoteFolder } from "../state/pkm";
 import { Modal } from "./Modal";
 
-interface Row { id: string; label: string; detail?: string; match?: FuzzyResult; icon: JSX.Element; hint?: string; run: () => unknown }
+interface Row { id: string; label: string; detail?: string; match?: FuzzyResult; icon: JSX.Element; hint?: string; run: () => unknown; /** Kept on top of the list; undefined for rows that cannot be. */ pinned?: boolean; pin?: () => void }
 
 function Marked(props: { text: string; indices?: number[] }) {
   const set = () => new Set(props.indices ?? []);
@@ -83,6 +84,7 @@ function PaletteList(props: { title: string; placeholder: string; rows: (q: stri
                 <span class="palette-label" dir="auto"><Marked text={r.label} indices={r.match?.indices} /></span>
                 <Show when={r.detail}><span class="palette-detail" dir="auto">{r.detail}</span></Show>
               </span>
+              <Show when={r.pin}><button class="icon-btn xs palette-pin" tabIndex={-1} aria-pressed={r.pinned} title={t(r.pinned ? "palette-unpin" : "palette-pin")} aria-label={t(r.pinned ? "palette-unpin" : "palette-pin")} onClick={(e) => { e.stopPropagation(); r.pin!(); }}><Show when={r.pinned} fallback={<Pin />}><PinOff /></Show></button></Show>
               <Show when={r.hint}><kbd class="kbd">{r.hint}</kbd></Show>
             </li>
           )}
@@ -99,7 +101,7 @@ let textTimer: ReturnType<typeof setTimeout> | undefined;
 function searchText(q: string) {
   clearTimeout(textTimer);
   if (q.length < 3 || textHits().q === q) return;
-  textTimer = setTimeout(() => void backend.search(q, "relevance", 12).then((hits) => setTextHits({ q, hits })).catch(() => undefined), 160);
+  textTimer = setTimeout(() => void searchVault(q, { limit: 12 }).then((hits) => setTextHits({ q, hits })).catch(() => undefined), 160);
 }
 
 export function QuickSwitcher() {
@@ -118,6 +120,8 @@ export function QuickSwitcher() {
       const here = new Set(notes);
       for (const n of noteAliases()) if (here.has(n.path)) for (const alias of n.aliases) names.push({ path: n.path, alias });
     }
+    // Files left out of search come last.
+    names.sort((a, b) => Number(isExcluded(a.path)) - Number(isExcluded(b.path)));
     const listed = new Set<string>();
     const hits = rank(names, q, (n) => n.alias || noteTitle(n.path), 120).filter(({ item }) => !listed.has(item.path) && !!listed.add(item.path)).slice(0, 60).map(({ item, match }): Row => ({
       id: item.path,
@@ -146,16 +150,28 @@ export function QuickSwitcher() {
   return <PaletteList title={t("ribbon-quick-switcher")} placeholder={t("switcher-placeholder")} rows={rows} onShiftEnter={create} hint={t("switcher-hint")} />;
 }
 
+const idsOf = (key: "pinnedCommands" | "recentCommands") => pref(key).split(",").filter(Boolean);
+
 export function CommandPalette() {
-  const rows = (q: string): Row[] =>
-    rank(COMMANDS.filter((c) => c.id !== "command-palette" && (!c.when || c.when())), q, (c) => commandLabel(c), 80).map(({ item, match }) => ({
+  const rows = (q: string): Row[] => {
+    const pinned = idsOf("pinnedCommands"), recent = idsOf("recentCommands");
+    const list = COMMANDS.filter((c) => c.id !== "command-palette" && (!c.when || c.when()));
+    // Pinned commands first, then the ones used lately, then the rest.
+    const place = (id: string) => (pinned.includes(id) ? pinned.indexOf(id) - 1000 : recent.includes(id) ? recent.indexOf(id) - 500 : 0);
+    if (!q.trim()) list.sort((a, b) => place(a.id) - place(b.id));
+    return rank(list, q, (c) => commandLabel(c), q.trim() ? 80 : 400).map(({ item, match }) => ({
       id: item.id,
       label: commandLabel(item),
       match,
-      icon: <Terminal />,
+      icon: pinned.includes(item.id) ? <Pin /> : recent.includes(item.id) ? <Clock /> : <Terminal />,
       hint: formatCombo(keyFor(item.id)) || undefined,
-      run: item.run,
+      pinned: pinned.includes(item.id),
+      pin: () => setPref("pinnedCommands", (pinned.includes(item.id) ? pinned.filter((x) => x !== item.id) : [...pinned, item.id]).join(",")),
+      run: () => {
+        setPref("recentCommands", [item.id, ...recent.filter((x) => x !== item.id)].slice(0, 6).join(","));
+        return item.run();
+      },
     }));
+  };
   return <PaletteList title={t("ribbon-command-palette")} placeholder={t("palette-placeholder")} rows={rows} />;
 }
-

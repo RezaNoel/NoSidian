@@ -2,7 +2,7 @@
 // screenshots; the real app always uses the Rust backend.
 import { defaultProfile, type Vault, type VaultTree, type WorkspaceProfile } from "../state/types";
 import type { VaultBackend } from "./index";
-import { memoryAliases, memoryLinks, memorySearch, memorySummaries, memoryTags } from "./memoryIndex";
+import { memoryAliases, memoryLinks, memorySearch, memorySummaries, memoryTags, memoryUnresolved } from "./memoryIndex";
 
 const samples = import.meta.glob("../../sample-vault/**/*.md", {
   query: "?raw",
@@ -173,6 +173,7 @@ export const memoryBackend: VaultBackend = {
   async aliases() {
     return memoryAliases(need().files);
   },
+  async unresolved() { return memoryUnresolved(need().files); },
   async rebuildIndex() {
     return Object.keys(need().files).length;
   },

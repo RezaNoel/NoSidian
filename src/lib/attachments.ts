@@ -3,6 +3,7 @@
 import { createResource, createRoot } from "solid-js";
 import { backend } from "../backend";
 import { indexRev, tree } from "../state/vault";
+import { fromTop } from "./linkText";
 
 const store = createRoot(() => {
   const [list, { refetch }] = createResource(() => indexRev() + 1, () => backend.attachments().catch(() => [] as string[]), { initialValue: [] });
@@ -31,8 +32,13 @@ const MIME: Record<string, string> = {
 
 /** Resolve an embed target (name, relative or vault path) to a vault path. */
 export function resolveAttachment(target: string, from?: string): string | null {
-  const clean = target.split("#")[0].replace(/^\.\//, "").trim();
+  const written = target.split("#")[0].trim();
   const all = [...attachmentList(), ...tree.notes.filter((n) => n.kind === "pdf").map((n) => n.path)];
+  if (from !== undefined && /^\.\.?\//.test(written)) {
+    const near = fromTop(written, from);
+    if (all.includes(near)) return near;
+  }
+  const clean = written.replace(/^\.\//, "");
   if (all.includes(clean)) return clean;
   if (from?.includes("/")) {
     const rel = `${from.slice(0, from.lastIndexOf("/"))}/${clean}`;

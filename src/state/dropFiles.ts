@@ -2,7 +2,7 @@
 // into the vault. Used by the file tree and by notes.
 import { backend } from "../backend";
 import { t } from "../i18n";
-import { refresh } from "./vault";
+import { activePath, refresh } from "./vault";
 import { pref } from "./prefs";
 import { toast } from "./ui";
 
@@ -39,9 +39,9 @@ export async function copyDroppedFiles(files: FileList | File[], folder: string,
 export const attachFolder = () => pref("attachmentFolder").trim().replace(/^\/+|\/+$/g, "");
 
 /** Markdown that embeds (media, PDFs) or links (anything else) a vault file. */
-export async function attachmentMarkdown(paths: string[]): Promise<string> {
-  const { fileKind } = await import("../lib/attachments");
-  return paths.map((p) => (fileKind(p) ? `![[${p}]]` : `[${p.split("/").pop()}](<${p}>)`)).join("\n");
+export async function attachmentMarkdown(paths: string[], from = activePath() ?? ""): Promise<string> {
+  const [{ fileKind }, { linkTo }] = await Promise.all([import("../lib/attachments"), import("./linkText")]);
+  return paths.map((p) => (fileKind(p) ? linkTo(p, from, { embed: true }) : `[${p.split("/").pop()}](<${p}>)`)).join("\n");
 }
 
 /**
@@ -73,7 +73,7 @@ export async function attachFromComputer(): Promise<string> {
  * embeds them: images, audio, video and PDFs as `![[...]]`, anything else as
  * a link.
  */
-export async function embedDroppedFiles(files: FileList | File[]): Promise<string> {
+export async function embedDroppedFiles(files: FileList | File[], from?: string): Promise<string> {
   const { reloadAttachments } = await import("../lib/attachments");
   const named = Array.from(files).map((f, i) =>
     // Pasted screenshots come in as "image.png"; give them a dated name.
@@ -81,5 +81,5 @@ export async function embedDroppedFiles(files: FileList | File[]): Promise<strin
   );
   const paths = await copyDroppedFiles(named, attachFolder(), true);
   if (paths.length) await reloadAttachments();
-  return attachmentMarkdown(paths);
+  return attachmentMarkdown(paths, from);
 }

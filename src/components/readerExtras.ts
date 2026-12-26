@@ -3,13 +3,14 @@
 // Markdown, so the file stays the source of truth.
 import { t } from "../i18n";
 import { noteTitle, resolveLink } from "../lib/markdown";
+import { fromTop } from "../lib/linkText";
 import { editTable, findTables, type MdTable } from "../lib/tables";
 import { backend } from "../backend";
 import { pref } from "../state/prefs";
 import { attachFromComputer } from "../state/dropFiles";
 import { contents, ensureLoaded, markdownPaths } from "../state/vault";
 import { openMenu, type MenuItem } from "./ContextMenu";
-import { parseEmbed } from "../lib/mediaEmbeds";
+import { FRAME_SANDBOX, YOUTUBE, framedPage, parseEmbed, tweetId } from "../lib/mediaEmbeds";
 import { applyImgSpec, rewriteImage, type ImgSpec } from "../lib/images";
 import { withoutComments } from "../lib/noteParts";
 import { setZoomImage } from "../state/ui";
@@ -30,14 +31,21 @@ function alone(el: Element): HTMLElement | null {
   return p;
 }
 
+/** What a link that stands for something to play or show is swapped for, or null when it stays a link: the address alone on a line, or `![](address)`. */
+function embedPlace(a: HTMLAnchorElement, href: string): HTMLElement | null {
+  const p = alone(a);
+  if (a.classList.contains("url-embed")) return p ?? a;
+  return p && a.textContent!.trim().replace(/\/$/, "") === href.replace(/\/$/, "") ? p : null;
+}
+
 // ---------- Link cards ----------
 
-export function linkCards(root: HTMLElement): void {
+export function linkCards(root: HTMLElement, from: string): void {
   if (pref("linkStyle") !== "card") return;
   for (const a of [...root.querySelectorAll<HTMLAnchorElement>("a.wikilink[data-target]:not(.note-embed-title):not(.pdf-link)")]) {
     const p = alone(a);
     if (!p) continue;
-    const path = resolveLink((a.dataset.target ?? "").split("#")[0], markdownPaths());
+    const path = resolveLink(fromTop((a.dataset.target ?? "").split("#")[0], from), markdownPaths());
     if (!path) continue;
     const card = document.createElement("a");
     card.className = "wikilink link-card";
@@ -55,18 +63,17 @@ export function linkCards(root: HTMLElement): void {
 
 // ---------- YouTube ----------
 
-const YT = /^https?:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/i;
 const ytInfo = new Map<string, Promise<{ title: string; author: string } | null>>();
 const PLAY = `<svg viewBox="0 0 68 48" aria-hidden="true"><path d="M66.5 7.7a8.5 8.5 0 0 0-6-6C55.2.3 34 .3 34 .3s-21.2 0-26.5 1.4a8.5 8.5 0 0 0-6 6C.1 13 .1 24 .1 24s0 11 1.4 16.3a8.5 8.5 0 0 0 6 6C12.8 47.7 34 47.7 34 47.7s21.2 0 26.5-1.4a8.5 8.5 0 0 0 6-6C67.9 35 67.9 24 67.9 24s0-11-1.4-16.3z" fill="#f00"/><path d="M45 24 27 14v20z" fill="#fff"/></svg>`;
 
 export function youtubeEmbeds(root: HTMLElement): void {
   for (const a of [...root.querySelectorAll<HTMLAnchorElement>("a[href]")]) {
     const href = a.getAttribute("href") ?? "";
-    const m = YT.exec(href);
+    const m = YOUTUBE.exec(href);
     if (!m) continue;
-    const p = alone(a);
     // Only bare links (the URL itself as the text) become players; [text](url) stays a link.
-    if (!p || a.textContent!.trim().replace(/\/$/, "") !== href.replace(/\/$/, "")) continue;
+    const p = embedPlace(a, href);
+    if (!p) continue;
     const id = m[1];
     const start = /[?&]t=(\d+)/.exec(href)?.[1];
     const card = pref("youtubeStyle") === "card";
@@ -108,8 +115,8 @@ export function audioEmbeds(root: HTMLElement): void {
   for (const a of [...root.querySelectorAll<HTMLAnchorElement>("a[href]")]) {
     const href = a.getAttribute("href") ?? "";
     if (!/^https?:/i.test(href)) continue;
-    const p = alone(a);
-    if (!p || a.textContent!.trim().replace(/\/$/, "") !== href.replace(/\/$/, "")) continue;
+    const p = embedPlace(a, href);
+    if (!p) continue;
     const embed = parseEmbed(href);
     if (!embed) continue;
     const box = document.createElement("div");
@@ -126,6 +133,66 @@ export function audioEmbeds(root: HTMLElement): void {
     meta.innerHTML = `<span class="audio-embed-service">${esc(embed.service)}</span><a class="audio-embed-link" href="${esc(href)}">${esc(t("embed-open-in-app", { name: embed.service }))}</a>`;
     box.append(frame, meta);
     p.replaceWith(box);
+  }
+}
+
+// ---------- Web pages and posts ----------
+
+/** A framed page with a line under it that opens the page in the browser. */
+function frameBox(src: string, href: string, name: string): { box: HTMLElement; frame: HTMLIFrameElement } {
+  const box = document.createElement("div");
+  box.className = "audio-embed web-frame";
+  const frame = document.createElement("iframe");
+  frame.src = src;
+  frame.title = name;
+  frame.loading = "lazy";
+  frame.setAttribute("sandbox", FRAME_SANDBOX);
+  frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+  frame.allowFullscreen = true;
+  frame.referrerPolicy = "strict-origin-when-cross-origin";
+  const meta = document.createElement("div");
+  meta.className = "audio-embed-meta";
+  meta.innerHTML = `<span class="audio-embed-service" dir="auto">${esc(name)}</span><a class="audio-embed-link" href="${esc(href)}">${esc(t("embed-open-browser"))}</a>`;
+  box.append(frame, meta);
+  return { box, frame };
+}
+
+const cssSize = (v: string) => (/^\d+$/.test(v) ? `${v}px` : v);
+
+/** `<iframe src="https://...">` in a note. Players the app knows keep their own look. */
+export function webEmbeds(root: HTMLElement): void {
+  for (const el of [...root.querySelectorAll<HTMLElement>("span.web-embed[data-src]")]) {
+    const page = framedPage(el.dataset.src ?? "");
+    const a = el.querySelector("a");
+    if (!page || !a) continue;
+    if (YOUTUBE.test(page.href)) { a.className = "url-embed"; continue; }
+    const { box, frame } = frameBox(page.href, page.href, a.textContent || page.hostname);
+    const h = el.dataset.height ?? "";
+    if (el.dataset.width) box.style.inlineSize = cssSize(el.dataset.width);
+    // A height in percent has nothing to measure against in a note.
+    frame.style.blockSize = h && !h.endsWith("%") ? cssSize(h) : "420px";
+    (alone(el) ?? el).replaceWith(box);
+  }
+}
+
+/** `![](https://x.com/name/status/...)`: the post, as tall as it needs to be. */
+export function tweetEmbeds(root: HTMLElement): void {
+  for (const a of [...root.querySelectorAll<HTMLAnchorElement>("a.url-embed")]) {
+    const href = a.getAttribute("href") ?? "";
+    const id = tweetId(href);
+    if (!id) continue;
+    const { box, frame } = frameBox(`https://platform.twitter.com/embed/Tweet.html?id=${id}&dnt=true&theme=${document.documentElement.dataset.scheme ?? "dark"}`, href, "X");
+    box.classList.add("tweet-embed");
+    frame.style.blockSize = "420px";
+    const onSize = (e: MessageEvent) => {
+      if (!box.isConnected) { if (sized) window.removeEventListener("message", onSize); return; }
+      if (e.source !== frame.contentWindow || e.origin !== "https://platform.twitter.com") return;
+      const h = Number((e.data as { "twttr.embed"?: { params?: { height?: number }[] } })?.["twttr.embed"]?.params?.[0]?.height);
+      if (h > 0) { sized = true; frame.style.blockSize = `${Math.min(2000, Math.ceil(h))}px`; }
+    };
+    let sized = false;
+    window.addEventListener("message", onSize);
+    embedPlace(a, href)?.replaceWith(box);
   }
 }
 

@@ -26,6 +26,10 @@ export function themeIsNight(a: Appearance): boolean {
   return false;
 }
 
+/** True when the theme in use is a light one. */
+export const themeIsLight = (a: Appearance): boolean =>
+  a.theme === "paper-daylight" || a.theme === "warm-parchment" || ((a.theme === "christmas" || a.theme === "dark-academia") && !themeIsNight(a));
+
 const store = createRoot(() => {
   const [config, setConfig] = createStore<AppConfig>(defaultConfig());
   let loaded = false;
@@ -92,6 +96,7 @@ export function applyToDocument(cfg: AppConfig, root: HTMLElement = document.doc
   const acc = cfg.accessibility;
   root.dataset.lowPower = String(!!a.lowPowerMode);
   root.dataset.theme = a.theme;
+  root.dataset.scheme = themeIsLight(a) ? "light" : "dark";
   root.dataset.themePack = a.lowPowerMode || a.themeExtras === false ? "off" : "on";
   root.dataset.themeNight = String(themeIsNight(a));
   applyAcademia(a, root);

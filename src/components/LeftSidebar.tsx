@@ -1,25 +1,24 @@
 // Left sidebar: section tabs (files, recent, search with tags, starred, calendar).
-import { For, Match, Show, Switch, createMemo, createResource, createSignal, onCleanup } from "solid-js";
-import { ArrowLeft, ArrowRight, ArrowUpDown, Calendar, ChevronRight, Clock, Files, FolderOpen, Hash, RotateCcw, Search, Star, Tags } from "lucide-solid";
+import { For, Match, Show, Switch, createMemo } from "solid-js";
+import { ArrowLeft, ArrowRight, Calendar, Clock, Files, FolderOpen, RotateCcw, Search, Star } from "lucide-solid";
 import { openMenu } from "./ContextMenu";
 import { locale, t } from "../i18n";
 import { rovingKeydown } from "../a11y/roving";
-import { noteTitle } from "../lib/markdown";
-import { backend } from "../backend";
 import { relativeTime } from "../lib/tree";
-import { activePath, indexRev, openNote, tree } from "../state/vault";
+import { tree } from "../state/vault";
 import { profile, updateProfile } from "../state/workspace";
-import { isMobile, setDrawer } from "../state/ui";
-import type { LeftTab, SearchHit, SearchSort, TagCount } from "../state/types";
-import { revealLine } from "./Editor";
+import { isMobile } from "../state/ui";
+import type { LeftTab } from "../state/types";
 import { CalendarPanel } from "./Calendar";
+import { NoteLink } from "./listParts";
+import { SearchPanel, setSearchMode } from "./SearchPanel";
+import { StarredPanel } from "./StarredPanel";
 import { FileTree } from "./FileTree";
 import { VaultFooter } from "./VaultFooter";
-import { noteItemMenu, recentExtras, tagMenu } from "./itemMenus";
+import { recentExtras } from "./itemMenus";
 import type { MenuItem } from "./ContextMenu";
 import { VaultBanner } from "./Banner";
 import { hasTitleBar } from "./TitleBar";
-import { hoverRow, leaveRow } from "./HoverPreview";
 
 const TABS: { id: LeftTab; icon: typeof Files; label: () => string }[] = [
   { id: "files", icon: FolderOpen, label: () => t("tab-files") },
@@ -81,23 +80,6 @@ function stripTabs(): LeftTab[] {
   return [...topTabs(), ...(isMobile() || !profile.panels.ribbon ? (["calendar"] as LeftTab[]) : [])];
 }
 
-const open = (path: string) => {
-  openNote(path);
-  if (isMobile()) setDrawer("none");
-};
-
-function NoteLink(props: { path: string; meta?: string; snippet?: string; extra?: MenuItem[] }) {
-  return (
-    <li>
-      <button class="list-row" classList={{ active: activePath() === props.path }} onClick={() => open(props.path)} onContextMenu={(e) => noteItemMenu(e, props.path, props.extra)} onMouseMove={(e) => hoverRow(e, props.path)} onMouseLeave={leaveRow}>
-        <span class="list-title" dir="auto">{noteTitle(props.path)}</span>
-        <Show when={props.meta}><span class="list-meta">{props.meta}</span></Show>
-        <Show when={props.snippet}><span class="list-snippet" dir="auto">{props.snippet}</span></Show>
-      </button>
-    </li>
-  );
-}
-
 function RecentPanel() {
   const items = createMemo(() => {
     const exists = new Set(tree.notes.map((n) => n.path));
@@ -108,194 +90,6 @@ function RecentPanel() {
       <div class="panel-head"><h2 class="section-title">{t("tab-recent")}</h2></div>
       <Show when={items().length} fallback={<p class="empty">{t("links-none")}</p>}>
         <ul class="list"><For each={items()}>{(r) => <NoteLink path={r.path} meta={relativeTime(r.openedAt, locale())} extra={recentExtras(r.path)} />}</For></ul>
-      </Show>
-    </div>
-  );
-}
-
-const SEARCH_SORTS: SearchSort[] = ["relevance", "title", "modified"];
-const [searchQuery, setSearchQuery] = createSignal("");
-const [searchSort, setSearchSort] = createSignal<SearchSort>("relevance");
-/** The search panel shows note search or the vault's tags. */
-const [searchMode, setSearchMode] = createSignal<"notes" | "tags">("notes");
-// Tag clicks in notes, the dashboard and the graph search the vault for that tag.
-if (typeof window !== "undefined") window.addEventListener("nosidian:search", (e) => {
-  setSearchQuery((e as CustomEvent<string>).detail);
-  setSearchMode("notes");
-  updateProfile((p) => { p.panels.left = true; p.leftTab = "search"; });
-});
-
-/** Highlight query terms inside a matched line. */
-function Highlighted(props: { text: string; terms: string[] }) {
-  const parts = createMemo(() => {
-    const terms = props.terms.filter(Boolean).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-    if (!terms.length) return [props.text];
-    // With one capture group, odd indices are the matches.
-    return props.text.split(new RegExp(`(${terms.join("|")})`, "iu"));
-  });
-  return <For each={parts()}>{(p, i) => (i() % 2 ? <mark>{p}</mark> : <>{p}</>)}</For>;
-}
-
-/** Plain words of a query, for highlighting (operators and exclusions dropped). */
-function queryTerms(q: string): string[] {
-  const out: string[] = [];
-  for (const m of q.matchAll(/"([^"]+)"|(\S+)/g)) {
-    const raw = m[1] ?? m[2];
-    if (m[2] && (raw.startsWith("-") || raw.startsWith("#") || /^(tag|path):/i.test(raw))) continue;
-    out.push(raw.replace(/^title:/i, ""));
-  }
-  return out;
-}
-
-function SearchPanel() {
-  const [debounced, setDebounced] = createSignal(searchQuery());
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const onInput = (v: string) => {
-    setSearchQuery(v);
-    clearTimeout(timer);
-    timer = setTimeout(() => setDebounced(v), 140);
-  };
-  onCleanup(() => clearTimeout(timer));
-  const [results] = createResource(
-    () => ({ q: debounced().trim(), sort: searchSort(), rev: indexRev() }),
-    ({ q, sort }) => (q ? backend.search(q, sort, 100) : Promise.resolve([] as SearchHit[])),
-    { initialValue: [] },
-  );
-  const terms = createMemo(() => queryTerms(debounced()));
-  const go = (path: string, line?: number) => {
-    open(path);
-    if (line !== undefined) revealLine(path, line);
-  };
-  return (
-    <div class="panel">
-      <div class="panel-head">
-        <h2 class="section-title">{t("tab-search")}</h2>
-      </div>
-      <SearchModeSwitch />
-      <Show when={searchMode() === "notes"} fallback={<TagsPanel embedded />}>
-      <div class="panel-pad search-bar">
-        <input id="search-input" class="input" type="search" placeholder={t("search-placeholder")} aria-label={t("tab-search")} aria-describedby="search-help"
-          value={searchQuery()} onInput={(e) => onInput(e.currentTarget.value)} dir="auto" autofocus />
-        <SortButton value={searchSort()} options={SEARCH_SORTS.map((s) => ({ value: s, label: t(`search-sort-${s}`) }))} onChange={setSearchSort} />
-      </div>
-      <p id="search-help" class="hint panel-pad">{t("search-help")}</p>
-      <Show when={debounced().trim()}>
-        <p class="sr-only" role="status">{results.loading ? "" : results().length ? t("status-results", { count: results().length }) : t("no-results")}</p>
-        <Show when={results().length} fallback={<Show when={!results.loading}><p class="empty">{t("no-results")}</p></Show>}>
-          <ul class="list search-results">
-            <For each={results()}>
-              {(r) => (
-                <li class="search-hit">
-                  <button class="list-row" classList={{ active: activePath() === r.path }} onClick={() => go(r.path, r.matches[0]?.line)} onContextMenu={(e) => noteItemMenu(e, r.path)}>
-                    <span class="list-title" dir="auto"><Highlighted text={r.title} terms={terms()} /></span>
-                    <Show when={r.path.includes("/")}><span class="list-meta" dir="auto">{r.path.slice(0, r.path.lastIndexOf("/"))}</span></Show>
-                  </button>
-                  <Show when={r.matches.length}>
-                    <ul class="line-matches">
-                      <For each={r.matches.slice(0, 4)}>
-                        {(m) => (
-                          <li>
-                            <button class="line-match" onClick={() => go(r.path, m.line)}>
-                              <span class="line-no">{m.line + 1}</span>
-                              <span class="list-snippet" dir="auto"><Highlighted text={m.text} terms={terms()} /></span>
-                            </button>
-                          </li>
-                        )}
-                      </For>
-                    </ul>
-                  </Show>
-                </li>
-              )}
-            </For>
-          </ul>
-        </Show>
-      </Show>
-      </Show>
-    </div>
-  );
-}
-
-/** Sort order as a small button beside the search field, so the field keeps its width. */
-function SortButton<T extends string>(props: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
-  const current = () => props.options.find((o) => o.value === props.value)?.label ?? "";
-  return (
-    <button class="icon-btn sort-btn" title={`${t("search-sort-label")}: ${current()}`} aria-label={`${t("search-sort-label")}: ${current()}`} aria-haspopup="menu"
-      onClick={(e) => {
-        const r = e.currentTarget.getBoundingClientRect();
-        openMenu({ clientX: r.left, clientY: r.bottom + 4 }, props.options.map((o) => ({ label: o.label, mark: o.value === props.value, run: () => props.onChange(o.value) })), { anchorTop: r.top - 4 });
-      }}>
-      <ArrowUpDown />
-    </button>
-  );
-}
-
-/** Notes or tags, at the top of the search panel. */
-function SearchModeSwitch() {
-  return (
-    <div class="segmented search-mode" role="radiogroup" aria-label={t("tab-search")}>
-      <button role="radio" aria-checked={searchMode() === "notes"} title={t("search-mode-notes")} onClick={() => setSearchMode("notes")}><Search /><span class="seg-label">{t("search-mode-notes")}</span></button>
-      <button role="radio" aria-checked={searchMode() === "tags"} title={t("tab-tags")} onClick={() => setSearchMode("tags")}><Tags /><span class="seg-label">{t("tab-tags")}</span></button>
-    </div>
-  );
-}
-
-type TagSort = "count" | "name";
-const TAG_PAGE = 40;
-
-/** Tags as a searchable list; each tag opens in place to show its notes, so the list never grows above the notes you are looking at. */
-function TagsPanel(props: { embedded?: boolean }) {
-  const [open, setOpen] = createSignal<string | null>(null);
-  const [q, setQ] = createSignal("");
-  const [sort, setSort] = createSignal<TagSort>("count");
-  const [all, setAll] = createSignal(false);
-  const [tags] = createResource(() => indexRev() + 1, () => backend.tags(), { initialValue: [] as TagCount[] });
-  const max = createMemo(() => tags().reduce((m, x) => Math.max(m, x.count), 1));
-  const list = createMemo(() => {
-    const s = q().trim().replace(/^#/, "").toLowerCase();
-    const xs = tags().filter((x) => !s || x.tag.toLowerCase().includes(s));
-    return [...xs].sort((a, b) => (sort() === "count" ? b.count - a.count || a.tag.localeCompare(b.tag) : a.tag.localeCompare(b.tag)));
-  });
-  const shown = () => (all() || q().trim() ? list() : list().slice(0, TAG_PAGE));
-  return (
-    <div classList={{ panel: !props.embedded }}>
-      <Show when={!props.embedded}><div class="panel-head"><h2 class="section-title">{t("tab-tags")}</h2><span class="muted sm">{tags().length}</span></div></Show>
-      <Show when={tags().length} fallback={<p class="empty">{t("no-tags")}</p>}>
-        <div class="panel-pad search-bar">
-          <input class="input" type="search" dir="auto" placeholder={t("tags-filter")} aria-label={t("tags-filter")} value={q()} onInput={(e) => setQ(e.currentTarget.value)} />
-          <SortButton value={sort()} options={[{ value: "count" as TagSort, label: t("tags-sort-count") }, { value: "name" as TagSort, label: t("tags-sort-name") }]} onChange={setSort} />
-        </div>
-        <ul class="tag-list">
-          <For each={shown()} fallback={<li class="empty">{t("no-results")}</li>}>
-            {(tag) => (
-              <li>
-                <button class="tag-row" aria-expanded={open() === tag.tag} onClick={() => setOpen(open() === tag.tag ? null : tag.tag)} onContextMenu={(e) => tagMenu(e, tag.tag)}>
-                  <ChevronRight class="tag-caret flip-rtl" aria-hidden="true" />
-                  <Hash aria-hidden="true" />
-                  <span class="tag-name" dir="auto">{tag.tag}</span>
-                  <span class="tag-bar" aria-hidden="true"><span style={{ width: `${Math.max(8, (tag.count / max()) * 100)}%` }} /></span>
-                  <span class="count">{tag.count}</span>
-                </button>
-                <Show when={open() === tag.tag}>
-                  <ul class="list tag-notes"><For each={tag.paths}>{(p) => <NoteLink path={p} />}</For></ul>
-                </Show>
-              </li>
-            )}
-          </For>
-        </ul>
-        <Show when={!all() && !q().trim() && list().length > TAG_PAGE}>
-          <button class="btn sm ghost tag-more" onClick={() => setAll(true)}>{t("tags-show-all", { n: list().length })}</button>
-        </Show>
-      </Show>
-    </div>
-  );
-}
-
-function StarredPanel() {
-  return (
-    <div class="panel">
-      <div class="panel-head"><h2 class="section-title">{t("tab-starred")}</h2></div>
-      <Show when={profile.starred.length} fallback={<p class="empty">{t("no-starred")}</p>}>
-        <ul class="list"><For each={profile.starred}>{(p) => <NoteLink path={p} />}</For></ul>
       </Show>
     </div>
   );

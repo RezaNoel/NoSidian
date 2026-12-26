@@ -99,10 +99,6 @@ function close(refocus = true) {
   if (refocus) s?.opener?.focus?.();
 }
 
-/** More items for the note editor's right-click menu, set by the features that act on the selection. */
-const editorItems: (() => MenuItem[])[] = [];
-export function addEditorMenu(items: () => MenuItem[]): void { editorItems.push(items); }
-
 /** Menu for a text field or the note editor. */
 function textMenu(target: HTMLElement): MenuItem[] {
   const sel = window.getSelection()?.toString() ?? "";
@@ -118,7 +114,6 @@ function textMenu(target: HTMLElement): MenuItem[] {
       void navigator.clipboard?.readText?.().then((txt) => document.execCommand("insertText", false, txt)).catch(() => document.execCommand("paste"));
     } },
     { label: t("menu-select-all"), icon: <TextSelect />, sep: true, run: () => { focus(); if (field) field.select(); else document.execCommand("selectAll"); } },
-    ...(target.closest(".cm-content") && !field ? editorItems.flatMap((f) => f()) : []),
   ];
 }
 
@@ -126,8 +121,10 @@ function textMenu(target: HTMLElement): MenuItem[] {
 export function installContextMenuGuard(): void {
   window.addEventListener("contextmenu", (e) => {
     if (e.defaultPrevented) return;
-    e.preventDefault();
     const el = e.target as HTMLElement | null;
+    // With Shift, places to write in show the system's menu, which has the system's spelling suggestions.
+    if (e.shiftKey && el?.closest("input, textarea, [contenteditable]")) return;
+    e.preventDefault();
     if (!el) return;
     if (el.closest("input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), textarea, [contenteditable], .cm-editor")) {
       openMenu(e, textMenu(el));

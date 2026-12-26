@@ -99,3 +99,6 @@ export function toast(text: string, error = false): void {
 /** Note shown as a full-screen slide deck, if any. */
 export const slidesFor = ui.slides;
 export const setSlidesFor = ui.setSlides;
+
+/** The note whose title should turn into a field (the "rename" command). */
+export const [titleEdit, setTitleEdit] = createSignal<string | null>(null);

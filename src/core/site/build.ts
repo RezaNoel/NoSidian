@@ -7,6 +7,8 @@
 // Every page is `<slug>/index.html` and every link is relative, so the site
 // works at a domain root, under a sub-path (user.github.io/repo/) and on
 // plain FTP hosts without rewrite rules.
+import { FRAME_SANDBOX, YOUTUBE, parseEmbed } from "../../lib/mediaEmbeds";
+import { fromTop } from "../../lib/linkText";
 import { findAnchor, sectionOf, splitTarget } from "../../lib/anchors";
 import { aliasesOf, aliasMap, hrefTarget, renderMarkdown, resolveHref, resolveLink, slugify, splitFrontMatter, stats, stripCode } from "../../lib/markdown";
 import { isNoteTarget } from "../../lib/noteLinks";
@@ -169,7 +171,7 @@ export function buildSite(input: SiteInput): SiteBuild {
   const fileByLower = new Map(fileSet.map((f) => [f.toLowerCase(), f]));
   const copied = new Map<string, string>();
   const assetOf = (target: string, from: string): string | null => {
-    const clean = decodeURIComponent(target.split("#")[0].split("|")[0]).trim().replace(/^\.\//, "");
+    const clean = fromTop(decodeURIComponent(target.split("#")[0].split("|")[0]).trim(), from);
     const dir = from.includes("/") ? from.slice(0, from.lastIndexOf("/") + 1) : "";
     const found = fileByLower.get((dir + clean).toLowerCase()) ?? fileByLower.get(clean.toLowerCase()) ?? byName.get(clean.split("/").pop()!.toLowerCase());
     if (!found) return null;
@@ -187,8 +189,8 @@ export function buildSite(input: SiteInput): SiteBuild {
     return out;
   };
 
-  const pageOf = (target: string): Page | null => {
-    const p = resolveLink(target, notePaths, aliases);
+  const pageOf = (target: string, from: string): Page | null => {
+    const p = resolveLink(fromTop(target, from), notePaths, aliases);
     return p ? pages.get(p) ?? null : null;
   };
   /** Where a link's `#heading` or `#^block` part is on its page. */
@@ -204,7 +206,7 @@ export function buildSite(input: SiteInput): SiteBuild {
       const raw = a.getAttribute("data-target") ?? "";
       const { name, frag: part } = splitTarget(raw);
       if (!name) { a.setAttribute("href", hashOf(page, part) || "#"); a.className = "internal"; a.removeAttribute("data-target"); continue; }
-      const target = pageOf(name);
+      const target = pageOf(name, page.path);
       if (!target) {
         const span = document.createElement("span");
         span.className = "broken";
@@ -261,7 +263,7 @@ export function buildSite(input: SiteInput): SiteBuild {
       else if (asset && /\.pdf$/i.test(name)) node = `<iframe class="pdf" src="${esc(up(depth) + asset)}" title="${esc(name)}" loading="lazy"></iframe>`;
       else if (asset) node = `<a href="${esc(up(depth) + asset)}" download>${esc(name.split("/").pop()!)}</a>`;
       else {
-        const inner = name ? pageOf(name) : page;
+        const inner = name ? pageOf(name, page.path) : page;
         // `#heading` or `#^block` embeds only that part.
         const src = inner && nested < 1 && (part || inner !== page) ? sectionOf(inner.src, part) : null;
         if (inner && src !== null) {
@@ -274,6 +276,22 @@ export function buildSite(input: SiteInput): SiteBuild {
       const holder = document.createElement("template");
       holder.innerHTML = node;
       el.replaceWith(holder.content);
+    }
+    for (const el of [...frag.querySelectorAll<HTMLElement>("span.web-embed, a.url-embed")]) {
+      const url = el.getAttribute("data-src") ?? el.getAttribute("href") ?? "";
+      const video = YOUTUBE.exec(url)?.[1];
+      const src = video ? `https://www.youtube-nocookie.com/embed/${video}` : parseEmbed(url)?.src ?? (el.matches("a") ? "" : url);
+      if (!src) continue;
+      const frame = document.createElement("iframe");
+      frame.setAttribute("src", src);
+      frame.setAttribute("title", el.textContent ?? "");
+      frame.setAttribute("loading", "lazy");
+      frame.setAttribute("allowfullscreen", "");
+      frame.setAttribute("sandbox", `${FRAME_SANDBOX} allow-popups`);
+      const w = el.getAttribute("data-width") || "100%", h = el.getAttribute("data-height") || String(parseEmbed(url)?.height ?? 360);
+      const px = (v: string) => (/^\d+$/.test(v) ? `${v}px` : v);
+      frame.setAttribute("style", `border:0;max-width:100%;width:${px(w)};height:${px(h)}`);
+      el.replaceWith(frame);
     }
     for (const box of frag.querySelectorAll("input.task-box")) box.setAttribute("disabled", "");
     const div = document.createElement("div");
@@ -456,7 +474,7 @@ ${cfg.head}
     const v = u.trim();
     if (!v || /^([a-z]+:|#|\/\/)/i.test(v)) return v || "#";
     if (v === "/") return up(depth);
-    const target = pageOf(v.replace(/^\//, ""));
+    const target = pageOf(v.replace(/^\//, ""), "");
     if (target) return up(depth) + pageUrl(target.slug);
     return up(depth) + v.replace(/^\//, "");
   };
@@ -527,7 +545,7 @@ ${bodyEnd(s)}
       imageUrl: (v, depth) => imageUrl(v, depth),
       renderMd: (src, depth) => renderBody({ path: "", slug: "", title: "", src, body: src, tags: [], date: 0, description: "", links: new Set(), html: "", text: "", minutes: 0 }, depth, 1),
       noteHtml: (name, depth) => {
-        const target = pageOf(name);
+        const target = pageOf(name, "");
         if (!target) return null;
         return depth === depthOf(target.slug) ? target.html : renderBody(target, depth, 1);
       },

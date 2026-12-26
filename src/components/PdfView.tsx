@@ -4,7 +4,8 @@
 import { For, Show, createEffect, createSignal, on, onCleanup, onMount } from "solid-js";
 import { BookmarkPlus, Brain, ChevronLeft, ChevronRight, Eraser, Highlighter, Link2, MousePointer2, MoveHorizontal, PanelLeft, PenLine, Quote, Search, Type, ZoomIn, ZoomOut } from "lucide-solid";
 import { PageAnnots, PdfTools, colorMenu, highlightSelection, markAt, marksOf, removeMark, type PdfTool } from "./PdfAnnots";
-import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
+import type { PDFDocumentProxy } from "pdfjs-dist";
+import { drawPage, loadPdfjs } from "../lib/pdfjs";
 import { t } from "../i18n";
 import { backend } from "../backend";
 import { announce } from "../a11y/announcer";
@@ -15,15 +16,6 @@ import { appendCard, cardsPath } from "../state/srs";
 
 type Tint = "none" | "dark" | "sepia";
 interface OutlineItem { title: string; page: number; depth: number }
-
-let pdfjsReady: Promise<typeof import("pdfjs-dist")> | null = null;
-function loadPdfjs() {
-  pdfjsReady ??= Promise.all([import("pdfjs-dist"), import("pdfjs-dist/build/pdf.worker.min.mjs?url")]).then(([lib, worker]) => {
-    lib.GlobalWorkerOptions.workerSrc = worker.default;
-    return lib;
-  });
-  return pdfjsReady;
-}
 
 const notesPathFor = (path: string) => `${path.replace(/\.pdf$/i, "")} ${t("pdf-notes-suffix")}.md`;
 
@@ -93,23 +85,8 @@ export function PdfView(props: { path: string }) {
     if (!pdf || !host || rendered.get(n) === scale()) return;
     const s = scale();
     rendered.set(n, s);
-    const p: PDFPageProxy = await pdf.getPage(n);
-    const vp = p.getViewport({ scale: s });
-    const ratio = window.devicePixelRatio || 1;
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.floor(vp.width * ratio);
-    canvas.height = Math.floor(vp.height * ratio);
-    canvas.style.width = `${vp.width}px`;
-    canvas.style.height = `${vp.height}px`;
-    canvas.setAttribute("aria-hidden", "true");
-    await p.render({ canvas, viewport: p.getViewport({ scale: s * ratio }) }).promise.catch(() => undefined);
+    await drawPage(pdf, n, s, host, () => rendered.get(n) !== s);
     if (rendered.get(n) !== s) return;
-    const layer = document.createElement("div");
-    layer.className = "textLayer";
-    host.style.setProperty("--total-scale-factor", String(s));
-    host.replaceChildren(canvas, layer);
-    const lib = await loadPdfjs();
-    await new lib.TextLayer({ textContentSource: p.streamTextContent(), container: layer, viewport: vp }).render().catch(() => undefined);
     markHits(n);
   }
 
