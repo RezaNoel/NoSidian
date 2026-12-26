@@ -459,7 +459,7 @@ export async function createFolder(name: string, parent?: string): Promise<void>
 let moving: Promise<unknown> = Promise.resolve();
 
 /** Move or rename `from` to `to`, keeping tabs, stars, recents and links pointing at it. */
-function relocate(from: string, to: string): Promise<boolean> {
+export function relocate(from: string, to: string): Promise<boolean> {
   const done = moving.then(() => relocateNow(from, to));
   moving = done;
   return done;

@@ -1,3 +1,4 @@
+import { hooks, readingRev } from "../obsidian/hooks";
 import {practiceButton} from "./practiceButton"
 import {videoBody} from "../core/videoStudy"
 // Rendered Markdown: math, callouts, code with copy, Mermaid, task toggles,
@@ -214,7 +215,7 @@ export function enhance(root: HTMLElement, path: string): Promise<void> {
   for (const cb of root.querySelectorAll<HTMLInputElement>("input.task-box")) {
     cb.setAttribute("aria-label", cb.parentElement?.textContent?.trim().slice(0, 80) ?? "");
   }
-  return renderEmbeds(root, path, [`${path}#`]).then(() => renderMermaid(root));
+  return renderEmbeds(root, path, [`${path}#`]).then(() => renderMermaid(root)).then(() => hooks.process?.(root, path));
 }
 
 /** Render a piece of Markdown from the note at `path` into `el`, with its embeds and links working; returns how to take it down. */
@@ -225,6 +226,19 @@ export function renderFragment(el: HTMLElement, md: string, path: string): () =>
   el.addEventListener("click", (e) => { if (!zoomFrom(e)) clickLink(e, (x) => x.closest<HTMLElement>(".note-embed")?.dataset.path ?? path); });
   void enhance(el, path).then(() => { if (gone) disposePlayers(el); });
   return () => { gone = true; disposePlayers(el); };
+}
+
+/** The same for a plugin, which gets the finished parts and not the box they were made in. */
+export async function renderInto(el: HTMLElement, md: string, path: string): Promise<() => void> {
+  const box = document.createElement("div");
+  box.innerHTML = renderMarkdown(md);
+  await enhance(box, path);
+  el.append(...box.childNodes);
+  if (!el.dataset.links) {
+    el.dataset.links = "on";
+    el.addEventListener("click", (e) => { if (!e.defaultPrevented && !zoomFrom(e)) { e.stopPropagation(); clickLink(e, (x) => x.closest<HTMLElement>(".note-embed")?.dataset.path ?? path); } });
+  }
+  return () => disposePlayers(box);
 }
 
 const lettersOf = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -378,7 +392,8 @@ export function Reader(props: { path: string; source?: () => string; readOnly?: 
   const text = () => (props.source ? props.source() : contents[props.path] ?? "");
   /** The note an element is written in: this one, or the one embedded around it. */
   const noteAt = (x: HTMLElement) => x.closest<HTMLElement>(".note-embed")?.dataset.path ?? props.path;
-  const html = createMemo(() => renderMarkdown(text(), { breaks: !pref("strictBreaks") }));
+  // The mark at the end makes the page new when plugins that change it come or go.
+  const html = createMemo(() => renderMarkdown(text(), { breaks: !pref("strictBreaks") }) + (readingRev() ? `<!--${readingRev()}-->` : ""));
   createEffect(on(html, () => queueMicrotask(() => {
     if (!el) return;
     ctxOf.set(el, { path: props.path, editable: !props.readOnly && !props.source, get: () => contents[props.path] ?? "", set: (v) => setContent(props.path, v) });

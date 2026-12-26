@@ -5,6 +5,7 @@ import {videoCursor} from "../components/Editor"
 // Command registry shared by the command palette, the hotkeys settings tab and
 // the global keyboard handler. Shortcuts are stored as "Mod+Shift+K", where
 // Mod is Ctrl on Windows/Linux and Cmd on macOS.
+import { hooks } from "../obsidian/hooks";
 import { t, type MessageKey } from "../i18n";
 import { announce } from "../a11y/announcer";
 import { backend } from "../backend";
@@ -231,6 +232,8 @@ export const COMMANDS: Command[] = [
   { id: "import-files", label: "import-files", run: () => void importIntoVault() },
   { id: "import-apps", label: "import-apps", run: async () => (await import("../components/ImportDialog")).openImport() },
   { id: "obsidian-settings", label: "obs-button", run: async () => (await import("../components/ObsidianDialog")).askObsidian() },
+  { id: "browse-plugins", label: "ob-browse", run: async () => (await import("../components/PluginSettings")).openStore("plugins") },
+  { id: "browse-themes", label: "ob-browse-themes", run: async () => (await import("../components/PluginSettings")).openStore("themes") },
   { id: "export-pdf", label: "export-print", when: hasNote, run: async () => (await import("../components/PrintDialog")).openPrint(activePath()!) },
   { id: "export-backup", label: "export-backup", run: () => void exportBackup() },
   { id: "export-standalone", label: "export-standalone", run: () => void exportStandalone() },
@@ -365,6 +368,7 @@ export function setRecording(on: boolean): void {
 
 export function handleGlobalKey(e: KeyboardEvent): boolean {
   if (document.querySelector("dialog.vstudy[open]") || recording || e.defaultPrevented || e.isComposing) return false;
+  if (hooks.key?.(e)) return true;
   const combo = comboOf(e);
   if (!combo || (!combo.includes("+") && !/^F\d+$/.test(combo))) return false;
   const matches = COMMANDS.filter((c) => keysFor(c.id).includes(combo) && (!c.when || c.when()));

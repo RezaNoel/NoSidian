@@ -1,6 +1,7 @@
 // The editor's right-click menu: spelling, links, formatting, callouts, tasks.
 import type { EditorView } from "@codemirror/view";
 import { BookPlus, ClipboardPaste, ClipboardType, Copy, ExternalLink, Heading, Link, ListPlus, MessageSquareQuote, Pilcrow, Scissors, Search, SpellCheck, SquareCheck, Star, TextSelect, Type } from "lucide-solid";
+import { pluginMenu } from "../obsidian/hooks";
 import { t, type MessageKey } from "../i18n";
 import { blocksOf, idInsert, newBlockId } from "../lib/anchors";
 import { CALLOUTS, calloutName, calloutType } from "../lib/callouts";
@@ -118,7 +119,7 @@ export async function openEditorMenu(e: MouseEvent, view: EditorView, path: stri
     { label: placeLinkLabel(path, line.number - 1), icon: <Link />, sep: true, disabled: !line.text.trim(), run: () => copyPlaceLink(path, line.number - 1) },
     { label: starPlaceLabel(path, line.number - 1), icon: <Star />, disabled: !line.text.trim(), run: () => starPlace(path, line.number - 1) },
     ...(sel.trim() ? [{ label: t("menu-search-selection"), icon: <Search />, run: () => window.dispatchEvent(new CustomEvent("nosidian:search", { detail: sel.trim().split("\n")[0] })) }] : []),
-    ...editorMenuExtras.flatMap((fn) => fn(view, path)).map((x, i) => (i === 0 ? { ...x, sep: true } : x)),
+    ...[...editorMenuExtras.flatMap((fn) => fn(view, path)), ...pluginMenu("editor", [path])].map((x, i) => (i === 0 ? { ...x, sep: true } : x)),
   ];
   openMenu(at, items);
 }

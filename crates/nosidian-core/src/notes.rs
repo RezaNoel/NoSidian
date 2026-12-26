@@ -71,14 +71,20 @@ pub struct VaultTree {
     pub files: Vec<FileMeta>,
 }
 
+/// Where plugins and themes for Obsidian are kept, with the data they save.
+pub const PLUGIN_DIR: &str = ".nosidian/obsidian/";
+
 /// Validate a vault-relative path and return its absolute location.
+///
+/// The app's own folder is off limits, but for the part that holds plugins and
+/// themes made for Obsidian: those are files like any other.
 pub fn resolve(root: &Path, rel: &str) -> CoreResult<PathBuf> {
     let rel = rel.trim().trim_end_matches('/');
     if rel.is_empty() || rel.starts_with('/') || rel.contains('\\') || rel.contains('\0') {
         return Err(CoreError::InvalidPath(rel.to_string()));
     }
     let p = Path::new(rel);
-    let mut first = true;
+    let mut first = !rel.starts_with(PLUGIN_DIR);
     for c in p.components() {
         match c {
             Component::Normal(s) => {
@@ -330,9 +336,10 @@ mod tests {
         let r = Path::new("/v");
         assert!(resolve(r, "a/b.md").is_ok());
         assert!(resolve(r, "یادداشت.md").is_ok());
-        for bad in ["", "../x.md", "a/../../x.md", "/etc/passwd", ".nosidian/vault.json", "a\\b.md", "a/b?.md", "C:/x.md", "a /b.md"] {
+        for bad in [".nosidian/obsidian", ".nosidian/obsidian/../vault.json", "", "../x.md", "a/../../x.md", "/etc/passwd", ".nosidian/vault.json", "a\\b.md", "a/b?.md", "C:/x.md", "a /b.md"] {
             assert!(resolve(r, bad).is_err(), "{bad} should be rejected");
         }
+        assert!(resolve(r, ".nosidian/obsidian/plugins/x/main.js").is_ok());
     }
 
     #[test]

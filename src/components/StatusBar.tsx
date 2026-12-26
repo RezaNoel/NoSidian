@@ -1,9 +1,10 @@
 // Status bar: language, theme, backlinks, counts and save state.
-import { Show, createMemo, createResource } from "solid-js";
+import { For, Show, createMemo, createResource } from "solid-js";
 import { Brain, Check, Cloud, CloudOff, GitMerge, Globe, LoaderCircle, Palette, RefreshCw } from "lucide-solid";
 import { groupConflicts } from "../core/merge";
 import { openView } from "../state/views";
 import { t } from "../i18n";
+import { pluginStatus } from "../obsidian/hooks";
 import { languageInfo } from "../i18n/languages";
 import { stats } from "../lib/markdown";
 import { backend } from "../backend";
@@ -41,6 +42,7 @@ export function StatusBar() {
         <Palette aria-hidden="true" />{t(`theme-${settings.appearance.theme}`)}
       </button>
       <span class="status-spacer" />
+      <For each={pluginStatus()}>{(el) => <>{el}</>}</For>
       <Show when={s()}>
         {(st) => (
           <>

@@ -494,6 +494,13 @@ export const cloudBackend: VaultBackend = {
   async attachments() {
     return [...need().files.keys()].filter((p) => !hidden(p) && !/\.(md|markdown)$/i.test(p)).sort();
   },
+  async filesUnder(folder) { return [...need().files.keys()].filter((p) => p.startsWith(`${folder}/`)); },
+  /** The browser asks by itself, so sites that do not allow it stay out of reach. */
+  async webRequest(req) {
+    const r = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body === undefined ? undefined : Uint8Array.from(atob(req.body), (c) => c.charCodeAt(0)) });
+    const { bytesTo64 } = await import("../lib/base64");
+    return { status: r.status, headers: Object.fromEntries(r.headers), body: bytesTo64(new Uint8Array(await r.arrayBuffer())) };
+  },
   async fileRead(path) { return bytesOf(need(), path); },
   async fileWrite(path, data) {
     validate(path);

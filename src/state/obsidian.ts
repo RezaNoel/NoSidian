@@ -55,6 +55,7 @@ export async function findObsidian(): Promise<Found | null> {
       const on = new Set(want);
       if (on.has("settings")) {
         for (const [k, v] of prefs) setPref(k, v);
+        if (typeof appearance?.cssTheme === "string" && appearance.cssTheme) setPref("obsidianTheme", appearance.cssTheme);
         if (accent) updateSettings((c) => { c.appearance.accent = accent; });
       }
       if (on.has("hotkeys")) setPref("hotkeys", { ...pref("hotkeys"), ...keys });

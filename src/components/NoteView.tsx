@@ -26,6 +26,8 @@ import { openPrint } from "./PrintDialog";
 import { exportHtml, exportMarkdown } from "../state/export";
 import { NoteBacklinks } from "./LinksPanel";
 import { focusedPane, manyPanes } from "../state/panes";
+import { fileViews, hooks, pluginEditor } from "../obsidian/hooks";
+import { PluginFileView } from "./PluginPane";
 import { fileItems, linkedItems, openElsewhere } from "./noteActions";
 import { openMenu, type MenuItem } from "./ContextMenu";
 import { siteMenuItems } from "./siteMenu";
@@ -148,6 +150,8 @@ export function NoteBody(props: { path: string; pane: string }) {
   // A sidebar is too narrow for two columns.
   const mode = () => { const m = modeOf(path); return side && m === "split" ? "editor" : m; };
   const editing = () => mode() === "editor" || mode() === "split";
+  // A plugin can show a file its own way.
+  const pluginView = createMemo(() => (pluginEditor() && fileViews() ? hooks.fileView?.(path) ?? null : null));
   return (
     <>
       <header class="note-header">
@@ -171,6 +175,7 @@ export function NoteBody(props: { path: string; pane: string }) {
           <Show when={(!hasTitleBar() || manyPanes()) && !isMobile() && !side}><Show when={manyPanes()} fallback={<ModeSwitch path={path} />}><ModeButton path={path} /></Show></Show>
         </Show>
       </header>
+      <Show when={!pluginView()} fallback={<Show when={pluginView()} keyed>{(type) => <PluginFileView type={type} path={path} />}</Show>}>
       <Show when={!isOtherFile(path)} fallback={<FileView path={path} />}>
       <Show when={/\.(pdf|canvas)$/i.test(path)} fallback={
         <>
@@ -197,6 +202,7 @@ export function NoteBody(props: { path: string; pane: string }) {
             <CanvasView path={path} />
           </Show>
         </Show>
+      </Show>
       </Show>
       </Show>
     </>

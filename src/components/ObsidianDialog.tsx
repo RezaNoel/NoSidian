@@ -1,6 +1,7 @@
 // "This vault comes from Obsidian": what can be taken over from its settings.
 import { For, Show, createEffect, createSignal, on } from "solid-js";
 import { t } from "../i18n";
+import { openSettings } from "./settings/SettingsWindow";
 import { OBSIDIAN_PARTS, findObsidian, obsidianSeen, type Found, type ObsidianPart } from "../state/obsidian";
 import { overlay, toast } from "../state/ui";
 import { vault } from "../state/vault";
@@ -41,7 +42,7 @@ function Offer(props: { found: Found }) {
           <Toggle label={t(`obs-${p}`)} hint={t("obs-count", { count: props.found.parts[p]! })} checked={parts().includes(p)} onChange={(v) => setParts((cur) => (v ? [...cur, p] : cur.filter((x) => x !== p)))} />
         )}</For>
       </div>
-      <Show when={props.found.plugins.length}><p class="muted sm" dir="auto">{t("obs-plugins", { names: props.found.plugins.join(", ") })}</p></Show>
+      <Show when={props.found.plugins.length}><p class="muted sm" dir="auto">{t("obs-plugins", { names: props.found.plugins.join(", ") })} <button class="link-btn" onClick={() => { close(); openSettings("community"); }}>{t("ob-turn-on-here")}</button></p></Show>
       <div class="modal-actions">
         <button class="btn" onClick={close}>{t("obs-skip")}</button>
         <button class="btn primary" disabled={!parts().length} onClick={() => void apply()}>{t("obs-apply")}</button>

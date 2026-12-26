@@ -2,6 +2,7 @@
 // obsidian:// links from a browser, a script or another note.
 import { backend } from "../backend";
 import { inTauri } from "./backend";
+import { hooks } from "../obsidian/hooks";
 import { t } from "../i18n";
 import { addToNote } from "../lib/addText";
 import { isOn, parseAppUri, vaultOfPath, type AppUri } from "../lib/appUri";
@@ -112,6 +113,8 @@ export async function openFile(path: string): Promise<void> {
 
 let busy: Promise<void> = Promise.resolve();
 export function runRequest(request: string): Promise<void> {
+  const other = parseAppUri(request, true);
+  if (other && hooks.protocol?.(other.action, other.params)) return busy;
   const uri = parseAppUri(request);
   busy = busy.then(() => (uri ? runUri(uri) : /^[a-z]+:\/\//i.test(request) ? undefined : openFile(request))).catch(() => toast(t("menu-failed"), true));
   return busy;

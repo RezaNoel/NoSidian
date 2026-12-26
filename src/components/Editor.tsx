@@ -14,6 +14,7 @@ import { findAll, type FindQuery } from "../lib/findText";
 import type { Finder } from "./FindBar";
 import { folding, foldEverything, foldLevel, indentGuides, manyCursors, toggleFoldHere, unfoldEverything } from "./editorKit";
 import { htmlToMarkdown } from "../lib/htmlToMarkdown";
+import { pluginEditor } from "../obsidian/hooks";
 import { openEditorMenu, pastePlain } from "./editorMenu";
 import { ownSpellcheck, ownSpelling } from "./spellcheck";
 import { tags as tg } from "@lezer/highlight";
@@ -39,7 +40,7 @@ import { linkSource } from "./linkComplete";
 import { cssClassesOf } from "../lib/vaultEdit";
 import { linkTo } from "../state/linkText";
 
-const highlight = HighlightStyle.define([
+export const highlight = HighlightStyle.define([
   // Heading size, face and colour come from the line classes (livePreview.ts) and the type style.
   { tag: [tg.heading1, tg.heading2, tg.heading3, tg.heading4, tg.heading5, tg.heading6], fontWeight: "inherit", color: "inherit" },
   { tag: tg.strong, fontWeight: "700" },
@@ -51,7 +52,7 @@ const highlight = HighlightStyle.define([
   { tag: tg.quote, color: "var(--text-secondary)" },
 ]);
 
-const theme = EditorView.theme({
+export const editorTheme = EditorView.theme({
   "&": { height: "100%", backgroundColor: "transparent", color: "var(--text-primary)", fontSize: "calc(var(--editor-font-size) * var(--note-scale, 1))" },
   // The pane around the editor scrolls (so the properties above the text scroll with it).
   ".cm-scroller": { fontFamily: "var(--font-editor)", lineHeight: "var(--editor-line-height)", overflow: "visible" },
@@ -528,6 +529,7 @@ export function Editor(props: { path: string }) {
   let view: EditorView | undefined;
   const prefsSlot = new Compartment();
   const vimSlot = new Compartment();
+  const pluginSlot = new Compartment();
   let syncing = false;
 
   onMount(() => {
@@ -554,8 +556,9 @@ export function Editor(props: { path: string }) {
           placeholder(t("editor-label")),
           autocompletion({ override: [linkSource(() => props.path), peopleSource, tagSource, slashSource], icons: false }),
           EditorView.contentAttributes.of({ "aria-label": `${t("editor-label")}: ${noteTitle(props.path)}`, "aria-multiline": "true" }),
-          theme,
+          editorTheme,
           prefsSlot.of(prefExtensions(props.path)),
+          pluginSlot.of([]),
           EditorView.updateListener.of((u) => {
             if (u.docChanged && !syncing) setContent(props.path, u.state.doc.toString());
             if (u.focusChanged && u.view.hasFocus) { activeView = u.view; activeViewPath = props.path; }
@@ -644,6 +647,12 @@ export function Editor(props: { path: string }) {
   createEffect(() => {
     const ext = prefExtensions(props.path);
     view?.dispatch({ effects: prefsSlot.reconfigure(ext) });
+  });
+
+  // Extensions of Obsidian plugins; one that CodeMirror cannot take leaves the editor as it was.
+  createEffect(() => {
+    const make = pluginEditor();
+    try { view?.dispatch({ effects: pluginSlot.reconfigure(make(props.path)) }); } catch (e) { console.error(e); }
   });
 
   createEffect(() => {

@@ -83,7 +83,7 @@ export const memoryBackend: VaultBackend = {
     const notes = Object.entries(s.files)
       .map(([path, f]) => ({ path, kind: path.endsWith(".pdf") ? ("pdf" as const) : path.endsWith(".canvas") ? ("canvas" as const) : ("markdown" as const), size: f.content.length, modified: f.modified, created: f.created }))
       .sort((a, b) => a.path.localeCompare(b.path));
-    const files = [...bins].filter(([p]) => !s.files[p]).map(([path, b]) => ({ path, size: b.length, modified: 0, created: 0 })).sort((a, b) => a.path.localeCompare(b.path));
+    const files = [...bins].filter(([p]) => !s.files[p] && !p.startsWith(".")).map(([path, b]) => ({ path, size: b.length, modified: 0, created: 0 })).sort((a, b) => a.path.localeCompare(b.path));
     return { notes, folders: [...s.folders].sort(), files };
   },
   async read(path) {
@@ -239,7 +239,7 @@ export const memoryBackend: VaultBackend = {
     if (path === undefined) history.clear(); else history.delete(path);
   },
   async attachments() {
-    return [...bins.keys()];
+    return [...bins.keys()].filter((p) => !p.startsWith("."));
   },
   async fileRead(path) {
     const b = bins.get(path);
@@ -248,8 +248,16 @@ export const memoryBackend: VaultBackend = {
     if (!f) throw { code: "not-found", detail: path };
     return new TextEncoder().encode(f.content);
   },
-  async fileWrite(path) {
-    throw { code: "io", detail: path };
+  async fileWrite(path, data) {
+    need();
+    bins.set(path, Uint8Array.from(atob(data), (c) => c.charCodeAt(0)));
+  },
+  async filesUnder(folder) { return [...new Set([...bins.keys(), ...Object.keys(need().files)])].filter((p) => p.startsWith(`${folder}/`)); },
+  /** The browser asks by itself, so sites that do not allow it stay out of reach. */
+  async webRequest(req) {
+    const r = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body === undefined ? undefined : Uint8Array.from(atob(req.body), (c) => c.charCodeAt(0)) });
+    const { bytesTo64 } = await import("../lib/base64");
+    return { status: r.status, headers: Object.fromEntries(r.headers), body: bytesTo64(new Uint8Array(await r.arrayBuffer())) };
   },
   async fileAdd(folder, name, data) {
     need();

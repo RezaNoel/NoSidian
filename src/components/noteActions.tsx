@@ -2,6 +2,7 @@
 // delete, copy its path, show it elsewhere.
 import { Dynamic } from "solid-js/web";
 import { AppWindow, Copy, CopyPlus, ExternalLink, Folder, FolderInput, FolderSearch, Link2, ListTree, PanelRight, Pencil, SplitSquareHorizontal, SplitSquareVertical, Trash2, Waypoints } from "lucide-solid";
+import { pluginMenu } from "../obsidian/hooks";
 import { t, tPlain } from "../i18n";
 import { backend } from "../backend";
 import { setProp } from "../lib/frontmatter";
@@ -89,6 +90,7 @@ export function fileItems(path: string, at?: Point): MenuItem[] {
     { label: t("tab-copy-path"), icon: <Copy />, run: () => copyText(path) },
     ...(canOpenExternally() ? [{ label: t("file-open-default"), icon: <ExternalLink />, run: () => void openInDefaultApp(path) }] : []),
     ...(inTauri() && !isMobile() ? [{ label: t("menu-reveal-os"), icon: <FolderSearch />, run: () => void backend.revealInOs(path).catch(() => toast(t("menu-failed"))) }] : []),
+    ...pluginMenu("file", [path]).map((x, i) => (i ? x : { ...x, sep: true })),
     { label: t("action-delete"), icon: <Trash2 />, danger: true, sep: true, run: () => void confirmTrash([path]) },
   ];
 }

@@ -2,6 +2,7 @@
 // (no #, **, [[ ]] or list dashes, headings at their reading size) except the
 // lines the cursor or selection is on, which show their raw Markdown for
 // editing. With the editor not focused, the whole note reads as rendered.
+import { hooks } from "../obsidian/hooks";
 import { syntaxTree } from "@codemirror/language";
 import { Facet, RangeSetBuilder, StateField, type EditorState, type Range, type Text } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType } from "@codemirror/view";
@@ -588,8 +589,8 @@ function blockPreviews(state: EditorState): DecorationSet {
       if (node.name !== "FencedCode") return;
       const first = doc.lineAt(node.from), last = doc.lineAt(node.to);
       code.push([first.from, last.to]);
-      const lang = /^(?:```|~~~)\s*(query|mermaid)\s*$/i.exec(first.text)?.[1].toLowerCase();
-      if (lang && last.number > first.number) show(first.from, last.to, `cm-lp-${lang}`);
+      const lang = /^(?:`{3,}|~{3,})\s*([\w+#.-]+)/.exec(first.text)?.[1].toLowerCase() ?? "";
+      if ((lang === "query" || lang === "mermaid" || hooks.drawsCode?.(lang)) && last.number > first.number) show(first.from, last.to, `cm-lp-${lang}`);
       return false;
     },
   });
@@ -607,7 +608,7 @@ function blockPreviews(state: EditorState): DecorationSet {
 }
 const liveBlocks = StateField.define<DecorationSet>({
   create: blockPreviews,
-  update: (v, tr) => (tr.docChanged || tr.selection || syntaxTree(tr.startState) !== syntaxTree(tr.state) ? blockPreviews(tr.state) : v),
+  update: (v, tr) => (tr.docChanged || tr.selection || tr.reconfigured || syntaxTree(tr.startState) !== syntaxTree(tr.state) ? blockPreviews(tr.state) : v),
   provide: (f) => EditorView.decorations.from(f),
 });
 

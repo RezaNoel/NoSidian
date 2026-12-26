@@ -144,6 +144,7 @@ pub fn run() {
             commands::open_external_file,
             commands::youtube_info,
             commands::page_fetch,
+            commands::web_request,
             commands::translate_fetch,
             commands::stream_resolve,
             updates::update_latest_release,

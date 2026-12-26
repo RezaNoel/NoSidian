@@ -4,6 +4,7 @@ import { ErrorBoundary, Match, Show, Suspense, Switch, lazy, type JSX } from "so
 import { noteTitle } from "../lib/markdown";
 import { lastNote } from "../state/panes";
 import { t } from "../i18n";
+import { PluginPaneView } from "./PluginPane";
 import { viewOf } from "../state/views";
 import { closeTab } from "../state/vault";
 import { setZenPage } from "../state/ui";
@@ -63,6 +64,7 @@ export function AppViewHost(props: { path: string }) {
       <ErrorBoundary fallback={(err, retry) => <ViewLoadError err={err} retry={retry} />}>
       <Suspense fallback={<p class="empty">{t("loading")}</p>}>
         <Switch>
+          <Match when={viewOf(props.path).startsWith("plugin:")}><PluginPaneView type={props.path.slice(11)} /></Match>
           <Match when={viewOf(props.path) === "start"}><StartPage /></Match>
           <Match when={viewOf(props.path) === "dashboard"}><Dashboard /></Match>
           <Match when={viewOf(props.path) === "graph"}><GraphView /></Match>

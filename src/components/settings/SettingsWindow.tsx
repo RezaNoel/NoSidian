@@ -18,7 +18,7 @@ const [tab, setTab] = createSignal<CategoryId>("appearance");
 const [mobileDetail, setMobileDetail] = createSignal(false);
 /** Bring a section's heading into view once its category is showing. */
 function revealSection(id: string): void {
-  requestAnimationFrame(() => document.getElementById(`ssec-${id}`)?.scrollIntoView({ block: "start" }));
+  requestAnimationFrame(() => { const el = document.getElementById(`ssec-${id}`); if (el) el.closest(".settings-scroll")!.scrollTop += el.getBoundingClientRect().top - el.closest(".settings-scroll")!.getBoundingClientRect().top; });
 }
 /** Open settings at a category or at any section (old tab names work too). */
 export function openSettings(at?: TabId | CategoryId | string): void {

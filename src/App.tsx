@@ -13,6 +13,7 @@ import { isMobile, overlay, setOverlay, setZenPage, toasts, zenPage } from "./st
 import { APP_LINK, openAppLink } from "./state/appLinks";
 import { Suspense, lazy } from "solid-js";
 import { ImportDialog } from "./components/ImportDialog";
+import { CommunityDialogs } from "./components/PluginSettings";
 import { PrintDialog } from "./components/PrintDialog";
 import { ObsidianDialog } from "./components/ObsidianDialog";
 import { TrashDialog } from "./components/TrashDialog";
@@ -119,6 +120,9 @@ export function App() {
   // Vault sync between devices (off until chosen in Settings › Sync).
   createEffect(() => { if (!popPath && inWorkspace()) void import("./state/sync").then((m) => m.startVaultSync()); });
   createEffect(() => { if (!popPath && inWorkspace()) void import("./state/outside").then((m) => m.startOutside()); });
+  createEffect(() => { if (inWorkspace() && pref("obsidianTheme")) void import("./state/obsidianThemes").then((m) => m.startThemes()); });
+  // Obsidian plugins that are on in this vault.
+  createEffect(on(() => (inWorkspace() ? vault()?.root : ""), (root) => { if (root) void import("./state/communityPlugins").then((m) => m.startPlugins()); }));
   createEffect(() => { if (inWorkspace()) void import("./state/watch").then((m) => m.startVaultWatch()); });
   // The companion notices a new theme (not the one the app opened with).
   createEffect(on(() => settings.appearance.theme, () => petEvent("theme"), { defer: true }));
@@ -219,6 +223,7 @@ export function App() {
       <Lightbox />
       <TrashDialog />
       <PrintDialog />
+      <CommunityDialogs />
       <Show when={!popPath}><ObsidianDialog /><ImportDialog /></Show>
       <Dialogs />
       <TemplateDialog />

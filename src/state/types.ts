@@ -190,7 +190,7 @@ export type ViewMode = "editor" | "split" | "reader" | "mindmap" | "kanban";
 /** Panels that come with the app. A sidebar can also show the other's panels, and notes ("note:<path>"). */
 export type LeftPanel = "files" | "recent" | "search" | "tags" | "starred" | "calendar";
 export type RightPanel = "links" | "outline" | "footnotes" | "focus" | "history" | "srs" | "graph";
-export type PanelId = LeftPanel | RightPanel | `note:${string}`;
+export type PanelId = LeftPanel | RightPanel | `note:${string}` | `view:${string}`;
 export type LeftTab = PanelId;
 export type RightTab = PanelId;
 export type SortMode = "name-asc" | "name-desc" | "modified-new" | "modified-old" | "created-new" | "created-old";

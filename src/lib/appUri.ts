@@ -11,7 +11,8 @@ export interface AppUri { action: UriAction; params: Record<string, string> }
 
 const decode = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
 
-export function parseAppUri(text: string): AppUri | null {
+/** `any` also takes actions this app does not know, for plugins that do. */
+export function parseAppUri(text: string, any = false): AppUri | null {
   const m = /^(?:nosidian|obsidian):(?:\/\/)?([^?]*)(?:\?([\s\S]*))?$/i.exec(text.trim());
   if (!m) return null;
   const [, place, query = ""] = m;
@@ -29,7 +30,7 @@ export function parseAppUri(text: string): AppUri | null {
   }
   // Quick capture is a new note to write in.
   const name = (first.toLowerCase() === "capture" ? "new" : first.toLowerCase()) as UriAction;
-  return ACTIONS.includes(name) ? { action: name, params } : null;
+  return any || ACTIONS.includes(name) ? { action: name, params } : null;
 }
 
 /** On unless it says no. */

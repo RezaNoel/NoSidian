@@ -3877,6 +3877,48 @@ export interface MessageArgs {
   "print-title": undefined;
   "print-hint": undefined;
   "print-go": undefined;
+  "stab-community": undefined;
+  "ob-plugins-hint": undefined;
+  "ob-browse": undefined;
+  "ob-browse-themes": undefined;
+  "ob-check-updates": undefined;
+  "ob-up-to-date": undefined;
+  "ob-update-to": { version: string | number };
+  "ob-none": undefined;
+  "ob-from-obsidian": undefined;
+  "ob-plugin-settings": undefined;
+  "ob-trust-title": undefined;
+  "ob-trust-body": undefined;
+  "ob-trust-yes": undefined;
+  "ob-start-failed": { name: string | number };
+  "ob-needs-desktop": { part: string | number };
+  "ob-remove-title": { name: string | number };
+  "ob-remove-body": undefined;
+  "ob-remove-theme-body": undefined;
+  "ob-view-off": undefined;
+  "ob-store-themes": undefined;
+  "ob-search": undefined;
+  "ob-sort": undefined;
+  "ob-sort-downloads": undefined;
+  "ob-sort-updated": undefined;
+  "ob-sort-name": undefined;
+  "ob-install": undefined;
+  "ob-installing": undefined;
+  "ob-installed": undefined;
+  "ob-list-failed": undefined;
+  "ob-install-failed": { name: string | number };
+  "ob-web-install": undefined;
+  "ob-desktop-only": undefined;
+  "ob-open-repo": undefined;
+  "ob-theme": undefined;
+  "ob-theme-hint": undefined;
+  "ob-theme-none": undefined;
+  "ob-theme-use": undefined;
+  "ob-theme-on": undefined;
+  "ob-mode-dark": undefined;
+  "ob-mode-light": undefined;
+  "ob-no-match": undefined;
+  "ob-turn-on-here": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -7757,5 +7799,47 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "print-landscape",
   "print-title",
   "print-hint",
-  "print-go"
+  "print-go",
+  "stab-community",
+  "ob-plugins-hint",
+  "ob-browse",
+  "ob-browse-themes",
+  "ob-check-updates",
+  "ob-up-to-date",
+  "ob-update-to",
+  "ob-none",
+  "ob-from-obsidian",
+  "ob-plugin-settings",
+  "ob-trust-title",
+  "ob-trust-body",
+  "ob-trust-yes",
+  "ob-start-failed",
+  "ob-needs-desktop",
+  "ob-remove-title",
+  "ob-remove-body",
+  "ob-remove-theme-body",
+  "ob-view-off",
+  "ob-store-themes",
+  "ob-search",
+  "ob-sort",
+  "ob-sort-downloads",
+  "ob-sort-updated",
+  "ob-sort-name",
+  "ob-install",
+  "ob-installing",
+  "ob-installed",
+  "ob-list-failed",
+  "ob-install-failed",
+  "ob-web-install",
+  "ob-desktop-only",
+  "ob-open-repo",
+  "ob-theme",
+  "ob-theme-hint",
+  "ob-theme-none",
+  "ob-theme-use",
+  "ob-theme-on",
+  "ob-mode-dark",
+  "ob-mode-light",
+  "ob-no-match",
+  "ob-turn-on-here"
 ];

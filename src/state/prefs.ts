@@ -98,6 +98,8 @@ export interface Prefs {
   /** How PDF pages are laid out: one below the other, or pairs that start with an odd or an even page. */
   pdfPages: "single" | "odd" | "even";
   /** The paper notes are printed and saved as PDF on. */
+  /** The Obsidian theme in use, by name; empty for this app's own. */
+  obsidianTheme: string;
   printSize: string;
   printLandscape: boolean;
   printMargin: "default" | "minimal" | "none";
@@ -242,6 +244,7 @@ export const DEFAULT_PREFS: Prefs = {
   historyKeep: 60,
   obsidianLinks: false,
   pdfPages: "single",
+  obsidianTheme: "",
   printSize: "A4",
   printLandscape: false,
   printMargin: "default",

@@ -386,7 +386,7 @@ marked.use({
       const title = m[3].trim() || calloutName(raw);
       let rest = inner.slice(m[0].length);
       rest = rest.startsWith("</p>") ? rest.slice(4) : `<p dir="auto">${rest}`;
-      const body = rest.trim() ? `<div class="callout-body">${rest}</div>` : "";
+      const body = rest.trim() ? `<div class="callout-body callout-content">${rest}</div>` : "";
       if (m[2]) {
         return `<details class="callout callout-${type}" data-callout="${type}"${m[2] === "+" ? " open" : ""}><summary class="callout-title" dir="auto">${title}</summary>${body}</details>\n`;
       }

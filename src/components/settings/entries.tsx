@@ -41,6 +41,7 @@ import { personal, playStartSound } from "../../state/personal";
 import { academiaMix, academiaPrefs, type AcademiaPrefs, type AcademiaScene, type AcademiaSound, type AcademiaMode, THEMES, themeIsNew, type Density, type FocusProfile, type ModuleId, type RadiusScale, type ThemeId } from "../../state/types";
 import { Toggle, changeLanguage, changeTheme } from "../controls";
 import { CssSettings, SnippetSettings, McpSettings, PetSettings, PluginSettings, PrefToggle, ShellSettings, VaultTools } from "./advanced";
+import { CommunityPlugins, ThemeSettings } from "../PluginSettings";
 import { Hotkeys } from "./hotkeys";
 import { SPELL_LANGS, spellLangs } from "../spellcheck";
 import { CalendarSettings } from "./calendar";
@@ -53,7 +54,7 @@ import { GuideBrowser, GuideCard, VideoCard, guideSearchText } from "./learn";
 import { VaultSettingsPanel } from "./vaultSettings";
 
 export type TabId =
-  | "you" | "appearance" | "editor" | "files" | "daily" | "organize" | "features" | "calendar" | "companion"
+  | "you" | "appearance" | "editor" | "files" | "daily" | "organize" | "features" | "community" | "calendar" | "companion"
   | "hotkeys" | "ai" | "advanced" | "access" | "vault" | "sync" | "learn" | "templates";
 
 type Icon = typeof User;
@@ -525,6 +526,7 @@ export const ENTRIES: Entry[] = [
 
   // Appearance
   e("appearance", undefined, ["field-theme", "theme-pack-icons", "theme-pack-extras", "theme-night", "da-candle", "da-paper", "da-sounds", "da-scene", "da-scene-custom", ...THEMES.map((x) => `theme-${x}` as MessageKey)], () => <><ThemePicker /><ThemePackOptions /></>, { tags: "dark light color colour mode night", wide: true }),
+  e("appearance", undefined, ["ob-theme", "ob-theme-hint", "ob-browse-themes"], () => <ThemeSettings />, { tags: "obsidian community theme css", wide: true }),
   e("appearance", Palette, ["field-accent", "accent-custom"], () => <AccentPicker />, { tags: "color colour highlight tint brand" }),
   e("appearance", Type, ["field-ui-font", "font-search", "font-load-system"], () => (
     <Row label={t("field-ui-font")}>{() => <FontPicker label={t("field-ui-font")} value={settings.appearance.uiFont} onChange={(v) => updateSettings((c) => { c.appearance.uiFont = v; })} />}</Row>
@@ -764,6 +766,7 @@ export const ENTRIES: Entry[] = [
   e("sync", undefined, ["sync-provider", "sync-drive", "sync-webdav"], () => <SyncSettings />, { tags: "sync google drive webdav nextcloud cloud backup devices phone computer همگام سازی", wide: true }),
 
   // Companion
+  e("community", undefined, ["stab-community", "ob-plugins-hint", "ob-browse", "ob-check-updates"], () => <CommunityPlugins />, { tags: "obsidian community plugins extensions addons dataview", wide: true }),
   e("companion", undefined, ["onboarding-pet", "pet-open", "pet-floating", "pet-model-upload", "pet-model-title"], () => <PetSettings />, { tags: "pet companion animal model upload 3d", wide: true }),
 
   // Hotkeys
