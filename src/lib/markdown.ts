@@ -6,6 +6,7 @@ import { anchorBlockIds, blankComments, blockIdOf, stripCode, withoutComments } 
 import { parseList } from "./yamlBlocks";
 import { framedPage, isEmbedUrl } from "./mediaEmbeds";
 import { calloutName, calloutType } from "./callouts";
+import { APPS } from "./appUri";
 import { emojiColor } from "./highlights";
 
 export { stripCode };
@@ -133,6 +134,8 @@ export function resolveHref(target: string, from: string, paths: string[]): stri
 }
 
 interface LinkMaps { byPath: Map<string, string>; byTitle: Map<string, string> }
+/** What an address in a note may start with: DOMPurify's own list and links to apps. */
+const SAFE_URI = new RegExp(`^(?:(?:(?:f|ht)tps?|mailto|tel|callto|sms|cid|xmpp|matrix|${APPS}):|[^a-z]|[a-z+.\\-]+(?:[^a-z+.\\-:]|$))`, "i");
 const linkMaps = new WeakMap<string[], LinkMaps | null>();
 function buildLinkMaps(paths: string[]): LinkMaps {
   const byPath = new Map<string, string>();
@@ -383,7 +386,7 @@ marked.use({
       const title = m[3].trim() || calloutName(raw);
       let rest = inner.slice(m[0].length);
       rest = rest.startsWith("</p>") ? rest.slice(4) : `<p dir="auto">${rest}`;
-      const body = rest.trim() ? `<div class="callout-body">${rest}</div>` : "";
+      const body = rest.trim() ? `<div class="callout-body callout-content">${rest}</div>` : "";
       if (m[2]) {
         return `<details class="callout callout-${type}" data-callout="${type}"${m[2] === "+" ? " open" : ""}><summary class="callout-title" dir="auto">${title}</summary>${body}</details>\n`;
       }
@@ -402,7 +405,7 @@ export function renderMarkdown(src: string, opts: { breaks?: boolean } = {}): st
     let html = marked.parse(body, { async: false, breaks: opts.breaks ?? false }) as string;
     html += footnoteSection(opts.breaks ?? false);
     html = taskStates(framePlaces(html));
-    return DOMPurify.sanitize(html, { ADD_ATTR: ["data-target", "dir", "target"], ADD_TAGS: ["details", "summary"] });
+    return DOMPurify.sanitize(html, { ALLOWED_URI_REGEXP: SAFE_URI, ADD_ATTR: ["data-target", "dir", "target"], ADD_TAGS: ["details", "summary"] });
   } finally {
     fn = outer;
   }

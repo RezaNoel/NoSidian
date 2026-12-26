@@ -254,16 +254,25 @@ details.callout[open] > summary::after { transform: rotate(90deg); }
 .pdf-thumb svg { inline-size: 14px; block-size: 14px; flex: none; }
 .pdf-thumb[aria-current="page"] { background: var(--accent-soft); color: var(--text-primary); font-weight: 600; }
 .pdf-outline { list-style: none; margin: 0; padding: 0; }
-.pdf-pages { flex: 1; min-inline-size: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 16px; background: rgb(var(--l3) / 0.4); }
+.pdf-pages { flex: 1; min-inline-size: 0; overflow: auto; display: flex; flex-direction: column; align-items: safe center; gap: 14px; padding: 16px; background: rgb(var(--l3) / 0.4); }
 .pdf-page-box { position: relative; flex: none; background: #fff; box-shadow: 0 4px 18px rgb(0 0 0 / 0.35); }
 .pdf-page-box canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
 .pdf-view[data-tint="dark"] .pdf-page-box canvas { filter: invert(0.88) hue-rotate(180deg); }
 .pdf-view[data-tint="sepia"] .pdf-page-box canvas { filter: sepia(0.55) brightness(0.96); }
 .textLayer { position: absolute; inset: 0; overflow: hidden; line-height: 1; opacity: 1; text-align: initial; transform-origin: 0 0; z-index: 2; forced-color-adjust: none; }
 .textLayer :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
+/* pdf.js says how tall and wide each piece is; without this, selections sit beside the words. */
+.textLayer { --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
+.textLayer > :not(.markedContent), .textLayer .markedContent span:not(.markedContent) { z-index: 1; --font-height: 0; font-size: calc(var(--text-scale-factor) * var(--font-height)); --scale-x: 1; --rotate: 0deg; transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
 .textLayer span.markedContent { top: 0; height: 0; }
 .textLayer ::selection { background: rgb(0 100 255 / 0.3); }
-.textLayer .highlight, .textLayer span.pdf-hit { background: rgb(255 200 0 / 0.45); border-radius: 2px; }
+.textLayer mark { color: transparent; border-radius: 2px; }
+.textLayer .pdf-hit { background: rgb(255 200 0 / 0.45); }
+.textLayer .pdf-hit.now { background: rgb(255 110 0 / 0.55); }
+.textLayer .pdf-passage { background: rgb(90 150 255 / 0.4); }
+.pdf-pages:is([data-layout="odd"], [data-layout="even"]) { display: grid; grid-template-columns: auto auto; justify-content: safe center; align-content: start; align-items: start; }
+.pdf-pages:is([data-layout="odd"], [data-layout="even"]) > .empty { grid-column: 1 / -1; }
+.pdf-pages[data-layout="even"] > .pdf-page-box:first-child { grid-column: 2; }
 .textLayer .endOfContent { display: block; position: absolute; inset: 100% 0 0; z-index: -1; cursor: default; user-select: none; }
 
 /* ---------- Kanban (note mode and project board) ---------- */
@@ -3061,3 +3070,17 @@ body:has(.wn-modal) .pet-bubble, body:has(.update-card) .pet-bubble { display: n
 .cm-lp-embed-edit { font-size: 12px; line-height: 1.4; position: absolute; inset-block-start: 6px; inset-inline-end: 6px; opacity: 0; z-index: 2; }
 .cm-lp-embed:is(:hover, :focus-within) > .cm-lp-embed-edit, .cm-lp-embed-edit:focus-visible { opacity: 1; }
 @media (hover: none) { .cm-lp-embed-edit { opacity: 0.85; } }
+.imp-grid + .dialog-body { margin-block: 14px 6px; }
+.imp-skipped { margin: 6px 0 0; padding-inline-start: 18px; max-block-size: 180px; overflow-y: auto; overflow-wrap: anywhere; font-size: 0.88em; }
+
+/* Cards that show a page, a player or a note that is being written. */
+.board-card.sel .board-card-body { overflow: auto; overscroll-behavior: contain; }
+.board-frame { flex: 1; min-block-size: 0; inline-size: 100%; border: 0; background: #fff; }
+.board-card:not(.sel) :is(.board-frame, .board-card-body iframe, .pdf-embed) { pointer-events: none; }
+.board:not([data-tool="select"]) .board-card :is(iframe, .board-card-body) { pointer-events: none; }
+.board.locked .board-card :is(iframe, .pdf-embed) { pointer-events: auto; }
+.board-card-body :is(.media-embed, .pdf-embed, .canvas-embed) { margin: 0; max-inline-size: 100%; }
+.board-note-edit { flex: 1; min-block-size: 0; overflow: hidden; display: flex; flex-direction: column; background: var(--bg-primary); cursor: text; }
+.board-note-edit > * { flex: 1; min-block-size: 0; }
+.board-backdrop { position: absolute; inset: 0; border-radius: 12px; background-position: center; opacity: 0.85; pointer-events: none; }
+.board.locked { cursor: grab; }

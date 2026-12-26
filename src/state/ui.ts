@@ -17,6 +17,8 @@ export interface PromptRequest {
   value?: string;
   confirmLabel: string;
   danger?: boolean;
+  /** A second way to say yes (confirm only); the answer is "other". */
+  other?: string;
   /** A checkbox under the body (confirm only); its value is read after the dialog closes. */
   check?: { label: string; value: boolean };
   resolve: (v: string | boolean | null) => void;
@@ -66,6 +68,13 @@ export function askText(title: string, value = "", confirmLabel: string, present
 export function askConfirm(title: string, body: string, confirmLabel: string, danger = true, items?: string[]): Promise<boolean> {
   return new Promise((resolve) =>
     ui.setDialog({ kind: "confirm", title, body, items, confirmLabel, danger, resolve: (v) => resolve(v === true) }),
+  );
+}
+
+/** Ask to pick one of two ways, or neither. */
+export function askChoice(title: string, body: string, first: string, other: string): Promise<"first" | "other" | null> {
+  return new Promise((resolve) =>
+    ui.setDialog({ kind: "confirm", title, body, confirmLabel: first, other, resolve: (v) => resolve(v === true ? "first" : v === "other" ? "other" : null) }),
   );
 }
 

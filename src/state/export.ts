@@ -6,6 +6,9 @@ import { noteTitle, renderMarkdown } from "../lib/markdown";
 import { buildStandaloneHtml } from "../core/utils/standaloneHtml";
 import { loadAllNotes } from "./corpus";
 import { contents, ensureLoaded, markdownPaths, refresh, vault } from "./vault";
+import { applyPrefsToDocument, pref } from "./prefs";
+import { applyToDocument, settings } from "./settings";
+import { cssClassesOf } from "../lib/vaultEdit";
 import { toast } from "./ui";
 
 const css = () => {
@@ -34,22 +37,71 @@ export async function exportHtml(path: string): Promise<void> {
   if (await backend.saveText(`${noteTitle(path)}.html`, html, "html")) toast(t("export-done"));
 }
 
-/** Print the rendered note; "Save as PDF" in the print dialog makes a PDF. */
+/** Sizes of paper as CSS names them. */
+export const PAPER: Record<string, string> = { A3: "A3", A4: "A4", A5: "A5", letter: "letter", legal: "legal", tabloid: "11in 17in" };
+const MARGINS = { default: "18mm", minimal: "6mm", none: "0" };
+
+/** Styles for paper: light, no scroll boxes, and nothing that only works on a screen. */
+const paperCss = () => `@page{size:${PAPER[pref("printSize")] ?? "A4"}${pref("printLandscape") ? " landscape" : ""};margin:${MARGINS[pref("printMargin")]}}
+html,body{background:#fff!important;height:auto!important;min-height:0!important;overflow:visible!important;position:static!important;user-select:text}
+body{margin:0;zoom:${pref("printScale") / 100}}
+.reader{max-inline-size:none!important;padding:0!important;margin:0!important;min-height:0!important;overflow:visible!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.reader pre{white-space:pre-wrap;overflow-wrap:anywhere}.reader table{display:table}
+.reader :is(h1,h2,h3,h4,h5,h6){break-after:avoid}.reader :is(img,svg,pre,tr,.callout){break-inside:avoid}
+.reader :is(button,.code-copy,.table-tools,.pdf-embed,iframe,video,audio,.audio-player){display:none!important}`;
+
+/** Print the note as the reading view shows it, on light paper; "Save as PDF" in the print window makes a PDF. */
 export async function printNote(path: string): Promise<void> {
   await ensureLoaded(path);
+  const { enhance, disposePlayers } = await import("../components/Reader");
+  const src = contents[path] ?? "";
+  const work = document.createElement("article");
+  work.style.cssText = "position:fixed;inset-inline-start:-10000px;top:0;inline-size:760px";
+  work.setAttribute("aria-hidden", "true");
+  work.setAttribute("data-paper", ""); // diagrams are drawn for light paper
+  work.innerHTML = renderMarkdown(src, { breaks: !pref("strictBreaks") });
+  document.body.append(work);
+  await Promise.race([enhance(work, path), new Promise((r) => setTimeout(r, 8000))]).catch(() => undefined);
   const frame = document.createElement("iframe");
   frame.style.cssText = "position:fixed;inset-inline-end:0;bottom:0;width:0;height:0;border:0";
   frame.setAttribute("aria-hidden", "true");
   document.body.append(frame);
   const doc = frame.contentDocument!;
-  doc.open();
-  doc.write(htmlDoc(noteTitle(path), renderMarkdown(contents[path] ?? "")));
-  doc.close();
-  setTimeout(() => {
-    frame.contentWindow?.focus();
-    frame.contentWindow?.print();
-    setTimeout(() => frame.remove(), 1000);
-  }, 250);
+  for (const x of document.querySelectorAll('style, link[rel="stylesheet"]')) doc.head.append(doc.importNode(x, true));
+  const style = doc.createElement("style");
+  style.textContent = paperCss();
+  doc.head.append(style);
+  doc.title = noteTitle(path);
+  const root = doc.documentElement;
+  root.lang = document.documentElement.lang;
+  applyToDocument({ ...settings, appearance: { ...settings.appearance, theme: "paper-daylight", lowPowerMode: true } }, root);
+  applyPrefsToDocument(root);
+  const page = doc.createElement("article");
+  page.className = `reader markdown-body ${cssClassesOf(src).join(" ")}`;
+  page.dir = "auto";
+  if (pref("printTitle")) { const h = doc.createElement("h1"); h.dir = "auto"; h.textContent = noteTitle(path); page.append(h); }
+  // The same name written as the note's first heading is not printed twice.
+  const first = work.querySelector("h1");
+  if (pref("printTitle") && first && first === work.firstElementChild && first.textContent?.trim() === noteTitle(path)) first.remove();
+  for (const n of [...work.childNodes]) page.append(doc.importNode(n, true));
+  disposePlayers(work);
+  work.remove();
+  doc.body.append(page);
+  await Promise.race([
+    Promise.all([
+      doc.fonts?.ready,
+      ...[...doc.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].map((l) => l.sheet ? null : new Promise((r) => { l.onload = l.onerror = r; })),
+      ...[...doc.images].map((img) => { img.loading = "eager"; return img.decode().catch(() => undefined); }),
+    ]),
+    new Promise((r) => setTimeout(r, 6000)),
+  ]);
+  const win = frame.contentWindow!;
+  // Some web views go on running while their print window is open, so the page stays until it is closed.
+  const done = () => setTimeout(() => frame.remove(), 1000);
+  win.addEventListener("afterprint", done, { once: true });
+  setTimeout(() => frame.remove(), 10 * 60_000);
+  win.focus();
+  win.print();
 }
 
 export async function exportBackup(): Promise<void> {

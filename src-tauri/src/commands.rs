@@ -551,6 +551,61 @@ pub async fn page_fetch(url: String) -> CmdResult<(String, String)> {
     .map_err(internal)?
 }
 
+/// What a site answered to `web_request`; the body is base64.
+#[derive(serde::Serialize)]
+pub struct WebAnswer {
+    status: u16,
+    headers: std::collections::BTreeMap<String, String>,
+    body: String,
+}
+
+/// A request that a plugin made for Obsidian, or the list of plugins and
+/// themes, sends to a site. Answers over 64 MB are cut off as an error.
+#[tauri::command]
+pub async fn web_request(url: String, method: String, headers: std::collections::BTreeMap<String, String>, body: Option<String>) -> CmdResult<WebAnswer> {
+    use base64::Engine;
+    const MAX: u64 = 64 * 1024 * 1024;
+    let b64 = base64::engine::general_purpose::STANDARD;
+    if !(url.starts_with("http://") || url.starts_with("https://")) || method.is_empty() || !method.chars().all(|c| c.is_ascii_alphabetic()) {
+        return Err(CommandError { code: "invalid-path", detail: url });
+    }
+    let bytes = match body {
+        Some(b) => Some(b64.decode(b.trim()).map_err(|_| CommandError { code: "invalid-path", detail: url.clone() })?),
+        None => None,
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        use std::io::Read;
+        let mut req = ureq::request(&method.to_ascii_uppercase(), &url).timeout(std::time::Duration::from_secs(60));
+        if !headers.keys().any(|k| k.eq_ignore_ascii_case("user-agent")) {
+            req = req.set("User-Agent", "NoSidian");
+        }
+        for (k, v) in &headers {
+            // The length is the library's to say.
+            if !k.eq_ignore_ascii_case("content-length") {
+                req = req.set(k, v);
+            }
+        }
+        let sent = match bytes.as_deref() {
+            Some(b) => req.send_bytes(b),
+            None => req.call(),
+        };
+        let res = match sent {
+            Ok(r) | Err(ureq::Error::Status(_, r)) => r,
+            Err(e) => return Err(internal(e)),
+        };
+        let status = res.status();
+        let headers = res.headers_names().into_iter().filter_map(|n| res.header(&n).map(|v| (n.to_ascii_lowercase(), v.to_string()))).collect();
+        let mut out = Vec::new();
+        res.into_reader().take(MAX + 1).read_to_end(&mut out).map_err(internal)?;
+        if out.len() as u64 > MAX {
+            return Err(internal("too large"));
+        }
+        Ok(WebAnswer { status, headers, body: b64.encode(out) })
+    })
+    .await
+    .map_err(internal)?
+}
+
 /// Hosts `translate_fetch` will call: the translation services in core/translate.ts.
 const TRANSLATE_HOSTS: [&str; 4] = ["translate.googleapis.com", "translation.googleapis.com", "api-free.deepl.com", "api.deepl.com"];
 

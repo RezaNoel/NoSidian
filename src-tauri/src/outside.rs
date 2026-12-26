@@ -69,6 +69,16 @@ pub fn outside_read(state: State<'_, Requests>, path: std::path::PathBuf) -> Cmd
     std::fs::read(&path).map(|b| String::from_utf8_lossy(&b).into_owned()).map_err(crate::commands::internal)
 }
 
+/// The text on the clipboard, for links that bring a long text that way. The
+/// window itself may only read it after a click.
+#[tauri::command(async)]
+pub fn clipboard_text() -> CmdResult<String> {
+    #[cfg(desktop)]
+    return arboard::Clipboard::new().and_then(|mut c| c.get_text()).map_err(crate::commands::internal);
+    #[cfg(mobile)]
+    Err(crate::commands::internal("not here"))
+}
+
 /// Let NoSidian answer `obsidian://` links on this computer, or stop it.
 #[tauri::command(async)]
 pub fn outside_links(app: AppHandle, obsidian: bool) -> CmdResult<()> {

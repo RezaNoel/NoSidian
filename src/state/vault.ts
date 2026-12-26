@@ -462,7 +462,7 @@ export async function createFolder(name: string, parent?: string): Promise<void>
 let moving: Promise<unknown> = Promise.resolve();
 
 /** Move or rename `from` to `to`, keeping tabs, stars, recents and links pointing at it. */
-function relocate(from: string, to: string): Promise<boolean> {
+export function relocate(from: string, to: string): Promise<boolean> {
   const done = moving.then(() => relocateNow(from, to));
   moving = done;
   return done;
@@ -554,10 +554,10 @@ const trashListeners: TrashListener[] = [];
 /** Run after a file or folder went to the trash, with a test for the removed paths. */
 export function onTrashed(fn: TrashListener): void { trashListeners.push(fn); }
 
-export async function trashEntry(path: string): Promise<void> {
+export async function trashEntry(path: string, to = pref("deleteTo")): Promise<void> {
   try {
     await flushUnder(path);
-    await backend.trash(path, pref("deleteTo"));
+    await backend.trash(path, to);
     const gone = (p: string) => p === path || p.startsWith(path + "/");
     updateProfile((p) => {
       p.openTabs = p.openTabs.filter((x) => !gone(x));

@@ -5,6 +5,7 @@ import {videoCursor} from "../components/Editor"
 // Command registry shared by the command palette, the hotkeys settings tab and
 // the global keyboard handler. Shortcuts are stored as "Mod+Shift+K", where
 // Mod is Ctrl on Windows/Linux and Cmd on macOS.
+import { hooks } from "../obsidian/hooks";
 import { t, type MessageKey } from "../i18n";
 import { announce } from "../a11y/announcer";
 import { backend } from "../backend";
@@ -92,6 +93,7 @@ const noteActions = () => import("../components/noteActions");
 /** A Markdown note is open as text (not a chart, a board or a file). */
 const noteOpen = () => hasNote() && /\.(md|markdown)$/i.test(activePath()!) && !["mindmap", "kanban"].includes(profile.noteModes[activePath()!] ?? "");
 function find(replace: boolean) {
+  if (/\.pdf$/i.test(activePath() ?? "")) { window.dispatchEvent(new CustomEvent("nosidian:find-pdf")); return; }
   // Replacing needs the editor.
   if (replace && (profile.noteModes[activePath()!] ?? pref("editorDefaultMode")) === "reader") setMode("editor");
   void import("../components/FindBar").then((m) => m.openFind(replace));
@@ -120,8 +122,11 @@ export const COMMANDS: Command[] = [
   { id: "command-palette", label: "ribbon-command-palette", defaultKey: "Mod+P", run: () => setOverlay("palette") },
   { id: "new-note", label: "action-new-note", defaultKey: "Mod+N", run: () => promptNote() },
   { id: "new-from-template", label: "tpl-new-from", run: async () => { const m = await import("./templates"); m.pickTemplate(); } },
+  { id: "insert-template", label: "cmd-insert-template", when: noteOpen, run: async () => { const m = await import("./templates"); m.pickTemplate(undefined, m.insertTemplate); } },
+  { id: "insert-date", label: "cmd-insert-date", when: noteOpen, run: async () => (await import("./templates")).insertNow("date") },
+  { id: "insert-time", label: "cmd-insert-time", when: noteOpen, run: async () => (await import("./templates")).insertNow("time") },
   { id: "new-folder", label: "action-new-folder", defaultKey: "Mod+Shift+N", run: () => promptFolder() },
-  { id: "daily-note", label: "ribbon-daily-note", defaultKey: "Alt+D", run: () => openDailyNote(new Date()) },
+  { id: "daily-note", label: "ribbon-daily-note", defaultKey: "Alt+D", run: () => void openDailyNote(new Date()) },
   { id: "search", label: "ribbon-search", defaultKey: "Mod+Shift+F", run: () => {
     showPanel("search");
     requestAnimationFrame(() => document.querySelector<HTMLInputElement>("#search-input")?.focus());
@@ -149,10 +154,12 @@ export const COMMANDS: Command[] = [
   { id: "keep-in-sidebar", label: "panel-keep-note", when: () => noteFile() && wide(), run: () => keepInSidebar(activePath()!) },
   { id: "linked-outline", label: "view-linked-outline", when: wide, run: () => splitPane("right", "app:linked-outline") },
   { id: "linked-links", label: "view-linked-links", when: wide, run: () => splitPane("right", "app:linked-links") },
+  { id: "linked-graph", label: "view-linked-graph", when: wide, run: () => splitPane("right", "app:linked-graph") },
   { id: "move-note", label: "action-move-to", when: noteFile, run: () => noteActions().then((m) => m.moveMenu([activePath()!])) },
   { id: "delete-note", label: "cmd-delete-note", when: noteFile, run: () => noteActions().then((m) => m.confirmTrash([activePath()!])) },
   { id: "duplicate-note", label: "menu-duplicate", when: noteFile, run: () => noteActions().then((m) => m.duplicateEntry(activePath()!)) },
   { id: "deleted-files", label: "trash-title", run: async () => (await import("../components/TrashDialog")).openTrash() },
+  { id: "copy-app-link", label: "copy-app-link", when: noteFile, run: () => noteActions().then((m) => m.copyAppLink(activePath()!)) },
   { id: "copy-path", label: "tab-copy-path", when: noteFile, run: () => noteActions().then((m) => m.copyText(activePath()!)) },
   { id: "copy-full-path", label: "copy-link-absolute", when: noteFile, run: () => noteActions().then((m) => m.copyFullPath(activePath()!)) },
   { id: "mode-editor", label: "mode-editor", defaultKey: "Mod+Alt+1", when: hasNote, run: () => setMode("editor") },
@@ -161,7 +168,7 @@ export const COMMANDS: Command[] = [
   { id: "toggle-reader", label: "cmd-toggle-reader", defaultKey: "Mod+E", when: hasNote, run: () => { const m = profile.noteModes[activePath()!] ?? pref("editorDefaultMode"); setMode(m === "reader" ? "editor" : "reader"); } },
   { id: "toggle-live", label: "cmd-toggle-live", when: hasNote, run: () => { setPref("livePreview", !pref("livePreview")); toast(t(pref("livePreview") ? "live-on" : "live-off")); } },
   { id: "rename-note", label: "note-rename", defaultKey: "F2", when: hasNote, run: () => setTitleEdit(activePath()) },
-  { id: "find", label: "find-title", defaultKey: "Mod+F", when: noteOpen, run: () => find(false) },
+  { id: "find", label: "find-title", defaultKey: "Mod+F", when: () => noteOpen() || /\.pdf$/i.test(activePath() ?? ""), run: () => find(false) },
   { id: "find-replace", label: "find-replace-title", defaultKey: "Mod+H", when: noteOpen, run: () => find(true) },
   { id: "text-bigger", label: "cmd-text-bigger", defaultKey: "Mod+=", run: () => setPref("fontSize", Math.min(26, pref("fontSize") + 1)) },
   { id: "text-smaller", label: "cmd-text-smaller", defaultKey: "Mod+-", run: () => setPref("fontSize", Math.max(11, pref("fontSize") - 1)) },
@@ -177,9 +184,9 @@ export const COMMANDS: Command[] = [
     if (list.length) openNote(list[Math.floor(Math.random() * list.length)]);
   } },
   { id: "backlinks-in-note", label: "links-in-note", when: noteOpen, run: () => setPref("backlinksInNote", !pref("backlinksInNote")) },
-  ...(["links", "outline", "footnotes"] as const).map((tab): Command => ({ id: `panel-${tab}`, label: `cmd-panel-${tab}`, run: () => showPanel(tab) })),
+  ...(["links", "outline", "footnotes", "graph"] as const).map((tab): Command => ({ id: `panel-${tab}`, label: `cmd-panel-${tab}`, run: () => showPanel(tab) })),
   { id: "star-graph", label: "star-graph", run: async () => {
-    const { graphPrefs } = await import("../components/graph/GraphView");
+    const { graphPrefs } = await import("./graphPrefs");
     const { askText } = await import("./ui");
     const title = (await askText(t("star-graph"), t("view-graph"), t("action-save")))?.trim();
     if (!title) return;
@@ -240,6 +247,11 @@ export const COMMANDS: Command[] = [
   { id: "terminal", label: "ribbon-terminal", defaultKey: "Mod+`", run: () => window.dispatchEvent(new CustomEvent("nosidian:terminal")) },
   { id: "companion", label: "pet-studio", run: () => window.dispatchEvent(new CustomEvent("nosidian:pet")) },
   { id: "import-files", label: "import-files", run: () => void importIntoVault() },
+  { id: "import-apps", label: "import-apps", run: async () => (await import("../components/ImportDialog")).openImport() },
+  { id: "obsidian-settings", label: "obs-button", run: async () => (await import("../components/ObsidianDialog")).askObsidian() },
+  { id: "browse-plugins", label: "ob-browse", run: async () => (await import("../components/PluginSettings")).openStore("plugins") },
+  { id: "browse-themes", label: "ob-browse-themes", run: async () => (await import("../components/PluginSettings")).openStore("themes") },
+  { id: "export-pdf", label: "export-print", when: hasNote, run: async () => (await import("../components/PrintDialog")).openPrint(activePath()!) },
   { id: "export-backup", label: "export-backup", run: () => void exportBackup() },
   { id: "export-standalone", label: "export-standalone", run: () => void exportStandalone() },
   { id: "rebuild-index", label: "cmd-rebuild-index", run: async () => {
@@ -373,6 +385,7 @@ export function setRecording(on: boolean): void {
 
 export function handleGlobalKey(e: KeyboardEvent): boolean {
   if (document.querySelector("dialog.vstudy[open]") || recording || e.defaultPrevented || e.isComposing) return false;
+  if (hooks.key?.(e)) return true;
   const combo = comboOf(e);
   if (!combo || (!combo.includes("+") && !/^F\d+$/.test(combo))) return false;
   const matches = COMMANDS.filter((c) => keysFor(c.id).includes(combo) && (!c.when || c.when()));

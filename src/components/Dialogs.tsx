@@ -44,6 +44,7 @@ export function Dialogs() {
               </Show>
               <div class="dialog-actions">
                 <button type="button" class="btn" onClick={() => closeDialog(null)} data-autofocus={d.kind === "confirm" && d.danger ? true : undefined}>{t("action-cancel")}</button>
+                <Show when={d.other}><button type="button" class="btn" onClick={() => closeDialog("other")}>{d.other}</button></Show>
                 <button
                   type="submit"
                   class={`btn ${d.danger ? "danger" : "primary"}`}

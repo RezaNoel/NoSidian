@@ -72,6 +72,10 @@ export interface VaultBackend {
   /** Forget the versions of one note, or of all notes. */
   historyClear(path?: string): Promise<void>;
   attachments(): Promise<string[]>;
+  /** Every file below a folder, also one that Files does not show, like `.obsidian`. */
+  filesUnder(folder: string): Promise<string[]>;
+  /** A request to any site, which a page itself may not send; rejects when the platform cannot. */
+  webRequest(req: { url: string; method: string; headers: Record<string, string>; body?: string }): Promise<{ status: number; headers: Record<string, string>; body: string }>;
   fileRead(path: string): Promise<Uint8Array>;
   fileWrite(path: string, base64: string): Promise<void>;
   /** Save a dropped file under a free name in `folder`; returns its path. */
@@ -204,6 +208,8 @@ const tauriBackend: VaultBackend = {
   openExternalFile: (path) => invoke("open_external_file", { path }),
   openUrl: (url) => invoke("plugin:opener|open_url", { url }),
   streamResolve: (url) => invoke<string | null>("stream_resolve", { url }).catch(() => null),
+  filesUnder: (folder) => invoke<string[]>("site_files", { folder }),
+  webRequest: (req) => invoke("web_request", { ...req, body: req.body ?? null }),
   fetchPage: (url) => invoke<[string, string]>("page_fetch", { url }).then(([at, html]) => ({ url: at, html })).catch(() => null),
   translateFetch: (req) => invoke<string>("translate_fetch", { url: req.url, body: req.body ?? null, auth: req.auth ?? null }),
   async youtubeInfo(id) {

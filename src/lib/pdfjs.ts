@@ -28,5 +28,8 @@ export async function drawPage(pdf: PDFDocumentProxy, n: number, scale: number, 
   host.style.setProperty("--total-scale-factor", String(scale));
   host.replaceChildren(canvas, layer);
   const lib = await loadPdfjs();
-  await new lib.TextLayer({ textContentSource: p.streamTextContent(), container: layer, viewport: vp }).render().catch(() => undefined);
+  const text = new lib.TextLayer({ textContentSource: p.streamTextContent(), container: layer, viewport: vp });
+  await text.render().catch(() => undefined);
+  // Each piece of text knows its number, for searching and for links to a passage.
+  text.textDivs.forEach((d, i) => { d.dataset.piece = String(i); });
 }

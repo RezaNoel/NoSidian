@@ -6,7 +6,7 @@ import { Dynamic } from "solid-js/web";
 import { CalendarClock, Check, ChevronDown, Code, Copy, FilePlus, FileText, Folder, FolderPlus, MessageCircleQuestion, Pencil, Plus, SlidersHorizontal, StickyNote, Trash2, X } from "lucide-solid";
 import { t } from "../../i18n";
 import { noteTitle } from "../../lib/markdown";
-import { fillTemplate } from "../../core/templates";
+import { fillTemplate, formatTime, writeDate } from "../../core/templates";
 import { dailyName, dailyNameContext } from "../../state/daily";
 import { vault } from "../../state/vault";
 import { comboOf, conflictFor, commandLabel, formatCombo, setRecording } from "../../state/commands";
@@ -20,6 +20,23 @@ import { openMenu } from "../ContextMenu";
 import { Toggle } from "../controls";
 
 const sortedFolders = () => [...tree.folders].sort((a, b) => a.localeCompare(b));
+
+/** How dates and times are written where a template or command gives no format. */
+export function DateTimeFormats() {
+  const names = () => dailyNameContext();
+  return (
+    <div class="stack">
+      <div class="set-row">
+        <label class="set-label" for="date-format"><span>{t("pref-date-format")}</span><small dir="auto">{t("format-example", { text: writeDate(new Date(), pref("dateFormat"), names()) })}</small></label>
+        <input id="date-format" class="input" dir="ltr" placeholder="YYYY-MM-DD" value={pref("dateFormat")} onInput={(e) => setPref("dateFormat", e.currentTarget.value.trim())} />
+      </div>
+      <div class="set-row">
+        <label class="set-label" for="time-format"><span>{t("pref-time-format")}</span><small dir="auto">{t("format-example", { text: formatTime(new Date(), pref("timeFormat") || undefined) })}</small></label>
+        <input id="time-format" class="input" dir="ltr" placeholder="HH:mm" value={pref("timeFormat")} onInput={(e) => setPref("timeFormat", e.currentTarget.value.trim())} />
+      </div>
+    </div>
+  );
+}
 
 export function TemplatesFolderSetting() {
   const folder = () => templatesFolder();

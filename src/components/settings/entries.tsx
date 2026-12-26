@@ -14,6 +14,7 @@ import {
   Sparkles, SpellCheck, SquareRadical, Trash2, User, Library as VaultIcon, Volume2, VolumeX, RefreshCw, Brackets, Type, Cake,
   ListChecks, Paperclip, Film, Link2, Superscript, Users, Network,
   AppWindow, Combine, LayoutGrid, Bookmark, Heading, Sun, Moon, Shapes, Flower2, ScrollText, Flame, Ban, ImagePlus, Pencil,
+  SquareTerminal, Scissors,
 } from "lucide-solid";
 import { pickAndCropImage } from "../ImageCropper";
 import { academiaCustomUrl, setAcademiaCustomImage } from "../Academia";
@@ -29,16 +30,19 @@ import { PKM_METHODS, activeRoles, autoNoteFolder, setRoleFolder, setupSystem, s
 import { roleIcon } from "../pkmIcons";
 import { Dynamic } from "solid-js/web";
 import { pref, setPref, type DefaultMode, type StartupScreen } from "../../state/prefs";
+import { saveClipper, setObsidianLinks } from "../../state/outside";
+import { inTauri } from "../../state/backend";
 import { commandById } from "../../state/commands";
 import { profile, updateProfile } from "../../state/workspace";
-import { askConfirm, isDesktopApp, setOverlay, toast } from "../../state/ui";
+import { askConfirm, isDesktopApp, isMobile, setOverlay, toast } from "../../state/ui";
 import { backend } from "../../backend";
 import { openTrash } from "../TrashDialog";
 import { tree } from "../../state/vault";
 import { personal, playStartSound } from "../../state/personal";
 import { academiaMix, academiaPrefs, type AcademiaPrefs, type AcademiaScene, type AcademiaSound, type AcademiaMode, THEMES, themeIsNew, type Density, type FocusProfile, type ModuleId, type RadiusScale, type ThemeId } from "../../state/types";
 import { Toggle, changeLanguage, changeTheme } from "../controls";
-import { CssSettings, SnippetSettings, McpSettings, PetSettings, PluginSettings, PrefToggle, ShellSettings, VaultTools } from "./advanced";
+import { CliSettings, CssSettings, SnippetSettings, McpSettings, PetSettings, PluginSettings, PrefToggle, ShellSettings, VaultTools } from "./advanced";
+import { CommunityPlugins, ThemeSettings } from "../PluginSettings";
 import { Hotkeys } from "./hotkeys";
 import { SPELL_LANGS, spellLangs } from "../spellcheck";
 import { CalendarSettings } from "./calendar";
@@ -46,12 +50,12 @@ import { SelectionCardSettings } from "./translate";
 import { UpdateSettings, WhatsNewSettings } from "../UpdateBanner";
 import { SyncSettings } from "./sync";
 import { GUIDE } from "../../core/guide";
-import { FolderDefaults, TemplateManager, TemplateSyntax, TemplatesFolderSetting } from "./templates";
+import { DateTimeFormats, FolderDefaults, TemplateManager, TemplateSyntax, TemplatesFolderSetting } from "./templates";
 import { GuideBrowser, GuideCard, VideoCard, guideSearchText } from "./learn";
 import { VaultSettingsPanel } from "./vaultSettings";
 
 export type TabId =
-  | "you" | "appearance" | "editor" | "files" | "daily" | "organize" | "features" | "calendar" | "companion"
+  | "you" | "appearance" | "editor" | "files" | "daily" | "organize" | "features" | "community" | "calendar" | "companion"
   | "hotkeys" | "ai" | "advanced" | "access" | "vault" | "sync" | "learn" | "templates";
 
 type Icon = typeof User;
@@ -528,6 +532,7 @@ export const ENTRIES: Entry[] = [
 
   // Appearance
   e("appearance", undefined, ["field-theme", "theme-pack-icons", "theme-pack-extras", "theme-night", "da-candle", "da-paper", "da-sounds", "da-scene", "da-scene-custom", ...THEMES.map((x) => `theme-${x}` as MessageKey)], () => <><ThemePicker /><ThemePackOptions /></>, { tags: "dark light color colour mode night", wide: true }),
+  e("appearance", undefined, ["ob-theme", "ob-theme-hint", "ob-browse-themes"], () => <ThemeSettings />, { tags: "obsidian community theme css", wide: true }),
   e("appearance", Palette, ["field-accent", "accent-custom"], () => <AccentPicker />, { tags: "color colour highlight tint brand" }),
   e("appearance", Type, ["field-ui-font", "font-search", "font-load-system"], () => (
     <Row label={t("field-ui-font")}>{() => <FontPicker label={t("field-ui-font")} value={settings.appearance.uiFont} onChange={(v) => updateSettings((c) => { c.appearance.uiFont = v; })} />}</Row>
@@ -739,6 +744,14 @@ export const ENTRIES: Entry[] = [
     </>
   ), { tags: "deleted files trash recycle bin restore recover permanent system" }),
   e("files", FolderSearch, ["pref-reveal-open"], () => <PrefToggle k="revealOpen" label={t("pref-reveal-open")} />, { tags: "reveal current file select folder tree follow" }),
+  ...(inTauri() && /Windows|X11|Linux x86/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) ? [e("files", Link2, ["pref-obsidian-links", "pref-obsidian-links-hint"], () => (
+    <Toggle label={t("pref-obsidian-links")} hint={t("pref-obsidian-links-hint")} checked={pref("obsidianLinks")} onChange={(v) => void setObsidianLinks(v)} />
+  ), { tags: "obsidian links uri protocol url scheme" })] : []),
+  ...(isMobile() ? [] : [e("files", Scissors, ["clip-title", "clip-hint", "clip-save"], () => (
+    <Row label={t("clip-title")} hint={t("clip-hint")}>
+      {() => <button class="btn sm" onClick={() => void saveClipper()}>{t("clip-save")}</button>}
+    </Row>
+  ), { tags: "web clipper browser extension chrome edge firefox save page highlight obsidian" })]),
   e("files", EyeOff, ["pref-excluded", "pref-excluded-hint"], () => (
     <Row label={t("pref-excluded")} hint={t("pref-excluded-hint")}>
       {(id) => <textarea id={id} class="input" rows={4} dir="auto" value={pref("excluded")} onChange={(ev) => setPref("excluded", ev.currentTarget.value.split("\n").map((x) => x.trim()).filter(Boolean).join("\n"))} />}
@@ -768,6 +781,7 @@ export const ENTRIES: Entry[] = [
 
   // Templates
   e("templates", FolderOpen, ["tpl-folder", "tpl-folder-hint"], () => <TemplatesFolderSetting />, { tags: "templates folder template notes قالب پوشه" }),
+  e("templates", CalendarDays, ["pref-date-format", "pref-time-format"], () => <DateTimeFormats />, { tags: "date time format insert template pattern", wide: true }),
   e("templates", undefined, ["tpl-list", "tpl-new", "tpl-for-folders", "tpl-target", "tpl-name-pattern", "tpl-shortcut"], () => <TemplateManager />, { tags: "templates template new create edit shortcut hotkey folder output name questions interactive قالب", wide: true }),
   e("templates", undefined, ["tpl-folder-defaults"], () => <FolderDefaults />, { tags: "templates default folder new note قالب پیش فرض", wide: true }),
   e("templates", undefined, ["tpl-syntax"], () => <TemplateSyntax />, { tags: "templates syntax placeholders questions date title variables", wide: true }),
@@ -781,6 +795,7 @@ export const ENTRIES: Entry[] = [
   e("sync", undefined, ["sync-provider", "sync-drive", "sync-webdav"], () => <SyncSettings />, { tags: "sync google drive webdav nextcloud cloud backup devices phone computer همگام سازی", wide: true }),
 
   // Companion
+  e("community", undefined, ["stab-community", "ob-plugins-hint", "ob-browse", "ob-check-updates"], () => <CommunityPlugins />, { tags: "obsidian community plugins extensions addons dataview", wide: true }),
   e("companion", undefined, ["onboarding-pet", "pet-open", "pet-floating", "pet-model-upload", "pet-model-title"], () => <PetSettings />, { tags: "pet companion animal model upload 3d", wide: true }),
 
   // Hotkeys
@@ -801,6 +816,7 @@ export const ENTRIES: Entry[] = [
       <ShellSettings />
     </>
   ), { tags: "terminal shell command line console powershell" }),
+  e("advanced", SquareTerminal, ["cli-title", "cli-hint"], () => <CliSettings />, { tags: "cli command line terminal script automation obsidian shell", wide: true }),
   e("advanced", FolderOpen, ["dev-snippets", "dev-snippets-hint", "dev-snippets-folder"], () => <SnippetSettings />, { tags: "css js javascript snippets folder obsidian theme custom files on off", wide: true }),
   e("advanced", Brush, ["dev-css", "dev-css-enable"], () => <CssSettings />, { tags: "css style custom theme snippet", wide: true }),
   e("advanced", Blocks, ["dev-plugins", "dev-plugin-add"], () => <PluginSettings />, { tags: "plugins javascript scripts extensions", wide: true }),

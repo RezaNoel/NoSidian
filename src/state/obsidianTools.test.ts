@@ -108,3 +108,30 @@ it("brings split panes back, gives a split web page its own tab, and drops missi
   expect([...everyTab()].sort()).toEqual(tabs.filter((x) => x !== "P1.md").sort());
   expect(profile.layout).toBeDefined();
 });
+
+describe("bases and workspaces on the command line", () => {
+  const cli = async (line: string) => (await import("./cli")).runCli({ line });
+  it("queries a base and makes a note that fits it", async () => {
+    await createNote("Dune", "Books", "---\nstatus: read\npages: 412\n---\n", false);
+    await createNote("Emma", "Books", "---\nstatus: later\n---\n", false);
+    const { newBaseFile } = await import("./baseFiles");
+    await newBaseFile("", 'filters: file.inFolder("Books")\nviews:\n  - type: table\n    name: All\n    order: [file.name, pages]\n  - type: list\n    name: Read\n    filters: status == "read"\n    order: [file.name]\n', "Shelf", false);
+    expect((await cli("bases")).out).toBe("Shelf.base");
+    expect((await cli("base:views file=Shelf")).out).toBe("All\ttable\nRead\tlist");
+    expect(JSON.parse((await cli("base:query file=Shelf")).out)).toMatchObject([{ path: "Books/Dune.md", pages: 412 }, { path: "Books/Emma.md", pages: null }]);
+    expect((await cli("base:query path=Shelf.base view=read format=paths")).out).toBe("Books/Dune.md");
+    expect(await cli("base:query file=Shelf view=None")).toEqual({ out: "View not found: None", code: 1 });
+    expect((await cli('base:create file=Shelf view=Read name=Ulysses content="Text"')).out).toBe("Created: Books/Ulysses.md");
+    expect(contents["Books/Ulysses.md"]).toMatch(/^---\nstatus: read\n---\n\s*Text$/);
+    expect((await cli("base:query file=Shelf view=Read total")).out).toBe("2");
+    expect((await cli("base:views file=Dune")).code).toBe(1);
+  });
+  it("saves, lists and deletes workspaces", async () => {
+    expect((await cli("workspace:save name=Desk")).out).toBe("Saved: Desk");
+    expect((await cli("workspaces")).out.split("\n")).toContain("Desk");
+    expect((await cli("workspace:load name=desk")).out).toBe("Workspace: Desk");
+    expect((await cli("workspace")).out).toContain("Pane 1");
+    expect((await cli("workspace:delete name=Desk")).out).toBe("Deleted: Desk");
+    expect((await cli("workspace:load name=Desk")).code).toBe(1);
+  });
+});

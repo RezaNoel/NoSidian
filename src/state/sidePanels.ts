@@ -1,12 +1,14 @@
 // Which panel stands in which sidebar, in what order.
+import { pluginPanes } from "../obsidian/hooks";
 import type { PanelId, WorkspaceProfile } from "./types";
 import { isDesktopApp, isMobile } from "./ui";
 import { profile, updateProfile } from "./workspace";
 
 export type SideName = "left" | "right";
 export const LEFT_PANELS = ["files", "recent", "search", "starred", "calendar"] as const;
-export const RIGHT_PANELS = ["links", "outline", "footnotes", "focus", "history", "srs"] as const;
-const home = (id: PanelId): SideName => ((LEFT_PANELS as readonly string[]).includes(id) ? "left" : "right");
+export const RIGHT_PANELS = ["links", "outline", "footnotes", "focus", "history", "srs", "graph"] as const;
+const pluginSide = (id: string) => pluginPanes().find((x) => x.side !== "main" && `view:${x.type}` === id)?.side as SideName | undefined;
+const home = (id: PanelId): SideName => pluginSide(id) ?? ((LEFT_PANELS as readonly string[]).includes(id) ? "left" : "right");
 
 export const sideOf = (id: PanelId, p: WorkspaceProfile = profile): SideName => p.sidePanels?.[id] ?? home(id);
 export const notePanel = (path: string): PanelId => `note:${path}`;
@@ -14,7 +16,7 @@ export const panelNote = (id: PanelId): string | null => (id.startsWith("note:")
 
 /** A sidebar's panels in the person's order, hidden ones included. */
 export function panelsOn(side: SideName, p: WorkspaceProfile = profile): PanelId[] {
-  const all: PanelId[] = [...LEFT_PANELS, ...RIGHT_PANELS, ...(p.sideNotes ?? []).map(notePanel)].filter((id) => sideOf(id, p) === side);
+  const all: PanelId[] = [...LEFT_PANELS, ...RIGHT_PANELS, ...(p.sideNotes ?? []).map(notePanel), ...pluginPanes().filter((x) => x.side !== "main").map((x): PanelId => `view:${x.type}`)].filter((id) => sideOf(id, p) === side);
   const order = ((side === "left" ? p.topTabs : p.rightTabs) ?? []).filter((id): id is PanelId => all.includes(id as PanelId));
   return [...order, ...all.filter((id) => !order.includes(id))];
 }
@@ -22,6 +24,7 @@ export function panelsOn(side: SideName, p: WorkspaceProfile = profile): PanelId
 /** The panel a sidebar shows: the chosen one, or its first when that one moved away. */
 export function shownPanel(side: SideName): PanelId | undefined {
   const want = side === "left" ? profile.leftTab : profile.rightTab;
+  if (want.startsWith("view:") && !pluginSide(want)) return panelsOn(side)[0];
   return sideOf(want) === side && (!panelNote(want) || profile.sideNotes?.includes(panelNote(want)!)) ? want : panelsOn(side)[0];
 }
 export const panelOpen = (id: PanelId) => profile.panels[sideOf(id)] && shownPanel(sideOf(id)) === id;

@@ -3998,6 +3998,177 @@ export interface MessageArgs {
   "history-clear-all": undefined;
   "history-clear-all-confirm": undefined;
   "history-cleared": undefined;
+  "copy-app-link": undefined;
+  "uri-no-vault": { name: string | number };
+  "uri-no-note": { name: string | number };
+  "uri-saved": { name: string | number };
+  "outside-title": { name: string | number };
+  "outside-body": undefined;
+  "outside-copy": undefined;
+  "outside-folder": undefined;
+  "cmd-insert-template": undefined;
+  "cmd-insert-date": undefined;
+  "cmd-insert-time": undefined;
+  "slash-time": undefined;
+  "pref-date-format": undefined;
+  "pref-time-format": undefined;
+  "format-example": { text: string | number };
+  "import-apps": undefined;
+  "obs-button": undefined;
+  "obs-none": undefined;
+  "obs-title": undefined;
+  "obs-body": undefined;
+  "obs-settings": undefined;
+  "obs-hotkeys": undefined;
+  "obs-bookmarks": undefined;
+  "obs-types": undefined;
+  "obs-snippets": undefined;
+  "obs-count": { count: string | number };
+  "obs-plugins": { names: string | number };
+  "obs-skip": undefined;
+  "obs-apply": undefined;
+  "obs-done": undefined;
+  "pref-obsidian-links": undefined;
+  "pref-obsidian-links-hint": undefined;
+  "imp-from": undefined;
+  "imp-csv": undefined;
+  "imp-pages": undefined;
+  "imp-how-notion": undefined;
+  "imp-how-evernote": undefined;
+  "imp-how-onenote": undefined;
+  "imp-how-apple": undefined;
+  "imp-how-keep": undefined;
+  "imp-how-roam": undefined;
+  "imp-how-logseq": undefined;
+  "imp-how-csv": undefined;
+  "imp-how-pages": undefined;
+  "imp-note": undefined;
+  "imp-pick-files": undefined;
+  "imp-pick-folder": undefined;
+  "imp-reading": undefined;
+  "imp-writing": { done: string | number; total: string | number };
+  "imp-done": { count: string | number; folder: string | number };
+  "imp-none": undefined;
+  "imp-files": { count: string | number };
+  "imp-skipped": { count: string | number };
+  "imp-more": undefined;
+  "imp-folder": undefined;
+  "imp-failed": undefined;
+  "obs-graph": undefined;
+  "view-linked-graph": undefined;
+  "cmd-panel-graph": undefined;
+  "graph-canvas-label": undefined;
+  "graph-files": undefined;
+  "graph-missing": undefined;
+  "graph-arrows": undefined;
+  "graph-sec-groups": undefined;
+  "graph-groups-hint": undefined;
+  "graph-group-query": undefined;
+  "graph-group-add": undefined;
+  "graph-depth": { count: string | number };
+  "graph-local-in": undefined;
+  "graph-local-out": undefined;
+  "graph-local-all": undefined;
+  "canvas-open-browser": undefined;
+  "canvas-narrow": undefined;
+  "canvas-whole-note": undefined;
+  "canvas-no-part": undefined;
+  "canvas-to-note": undefined;
+  "canvas-bg-set": undefined;
+  "canvas-bg-cover": undefined;
+  "canvas-bg-ratio": undefined;
+  "canvas-bg-repeat": undefined;
+  "canvas-bg-none": undefined;
+  "canvas-align": undefined;
+  "canvas-al-left": undefined;
+  "canvas-al-center": undefined;
+  "canvas-al-right": undefined;
+  "canvas-al-top": undefined;
+  "canvas-al-middle": undefined;
+  "canvas-al-bottom": undefined;
+  "canvas-al-space-x": undefined;
+  "canvas-al-space-y": undefined;
+  "canvas-al-row": undefined;
+  "canvas-al-column": undefined;
+  "canvas-al-grid": undefined;
+  "canvas-lock": undefined;
+  "canvas-unlock": undefined;
+  "canvas-zoom-sel": undefined;
+  "canvas-go-group": undefined;
+  "pdf-link-label": { name: string | number; page: string | number };
+  "pdf-layout": undefined;
+  "pdf-layout-single": undefined;
+  "pdf-layout-odd": undefined;
+  "pdf-layout-even": undefined;
+  "pdf-copy-page-link": { page: string | number };
+  "pdf-copy-quote": undefined;
+  "pdf-copy-passage": undefined;
+  "print-size": undefined;
+  "print-size-letter": undefined;
+  "print-size-legal": undefined;
+  "print-size-tabloid": undefined;
+  "print-margin": undefined;
+  "print-margin-default": undefined;
+  "print-margin-minimal": undefined;
+  "print-margin-none": undefined;
+  "print-scale": undefined;
+  "print-landscape": undefined;
+  "print-title": undefined;
+  "print-hint": undefined;
+  "print-go": undefined;
+  "stab-community": undefined;
+  "ob-plugins-hint": undefined;
+  "ob-browse": undefined;
+  "ob-browse-themes": undefined;
+  "ob-check-updates": undefined;
+  "ob-up-to-date": undefined;
+  "ob-update-to": { version: string | number };
+  "ob-none": undefined;
+  "ob-from-obsidian": undefined;
+  "ob-plugin-settings": undefined;
+  "ob-trust-title": undefined;
+  "ob-trust-body": undefined;
+  "ob-trust-yes": undefined;
+  "ob-start-failed": { name: string | number };
+  "ob-needs-desktop": { part: string | number };
+  "ob-remove-title": { name: string | number };
+  "ob-remove-body": undefined;
+  "ob-remove-theme-body": undefined;
+  "ob-view-off": undefined;
+  "ob-store-themes": undefined;
+  "ob-search": undefined;
+  "ob-sort": undefined;
+  "ob-sort-downloads": undefined;
+  "ob-sort-updated": undefined;
+  "ob-sort-name": undefined;
+  "ob-install": undefined;
+  "ob-installing": undefined;
+  "ob-installed": undefined;
+  "ob-list-failed": undefined;
+  "ob-install-failed": { name: string | number };
+  "ob-web-install": undefined;
+  "ob-desktop-only": undefined;
+  "ob-open-repo": undefined;
+  "ob-theme": undefined;
+  "ob-theme-hint": undefined;
+  "ob-theme-none": undefined;
+  "ob-theme-use": undefined;
+  "ob-theme-on": undefined;
+  "ob-mode-dark": undefined;
+  "ob-mode-light": undefined;
+  "ob-no-match": undefined;
+  "ob-turn-on-here": undefined;
+  "cli-title": undefined;
+  "cli-hint": undefined;
+  "cli-desktop": undefined;
+  "cli-missing": undefined;
+  "cli-install": undefined;
+  "cli-ready": undefined;
+  "clip-title": undefined;
+  "clip-hint": undefined;
+  "clip-save": undefined;
+  "clip-saved": undefined;
+  "uri-no-clipboard": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -7999,5 +8170,176 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "history-clear-confirm",
   "history-clear-all",
   "history-clear-all-confirm",
-  "history-cleared"
+  "history-cleared",
+  "copy-app-link",
+  "uri-no-vault",
+  "uri-no-note",
+  "uri-saved",
+  "outside-title",
+  "outside-body",
+  "outside-copy",
+  "outside-folder",
+  "cmd-insert-template",
+  "cmd-insert-date",
+  "cmd-insert-time",
+  "slash-time",
+  "pref-date-format",
+  "pref-time-format",
+  "format-example",
+  "import-apps",
+  "obs-button",
+  "obs-none",
+  "obs-title",
+  "obs-body",
+  "obs-settings",
+  "obs-hotkeys",
+  "obs-bookmarks",
+  "obs-types",
+  "obs-snippets",
+  "obs-count",
+  "obs-plugins",
+  "obs-skip",
+  "obs-apply",
+  "obs-done",
+  "pref-obsidian-links",
+  "pref-obsidian-links-hint",
+  "imp-from",
+  "imp-csv",
+  "imp-pages",
+  "imp-how-notion",
+  "imp-how-evernote",
+  "imp-how-onenote",
+  "imp-how-apple",
+  "imp-how-keep",
+  "imp-how-roam",
+  "imp-how-logseq",
+  "imp-how-csv",
+  "imp-how-pages",
+  "imp-note",
+  "imp-pick-files",
+  "imp-pick-folder",
+  "imp-reading",
+  "imp-writing",
+  "imp-done",
+  "imp-none",
+  "imp-files",
+  "imp-skipped",
+  "imp-more",
+  "imp-folder",
+  "imp-failed",
+  "obs-graph",
+  "view-linked-graph",
+  "cmd-panel-graph",
+  "graph-canvas-label",
+  "graph-files",
+  "graph-missing",
+  "graph-arrows",
+  "graph-sec-groups",
+  "graph-groups-hint",
+  "graph-group-query",
+  "graph-group-add",
+  "graph-depth",
+  "graph-local-in",
+  "graph-local-out",
+  "graph-local-all",
+  "canvas-open-browser",
+  "canvas-narrow",
+  "canvas-whole-note",
+  "canvas-no-part",
+  "canvas-to-note",
+  "canvas-bg-set",
+  "canvas-bg-cover",
+  "canvas-bg-ratio",
+  "canvas-bg-repeat",
+  "canvas-bg-none",
+  "canvas-align",
+  "canvas-al-left",
+  "canvas-al-center",
+  "canvas-al-right",
+  "canvas-al-top",
+  "canvas-al-middle",
+  "canvas-al-bottom",
+  "canvas-al-space-x",
+  "canvas-al-space-y",
+  "canvas-al-row",
+  "canvas-al-column",
+  "canvas-al-grid",
+  "canvas-lock",
+  "canvas-unlock",
+  "canvas-zoom-sel",
+  "canvas-go-group",
+  "pdf-link-label",
+  "pdf-layout",
+  "pdf-layout-single",
+  "pdf-layout-odd",
+  "pdf-layout-even",
+  "pdf-copy-page-link",
+  "pdf-copy-quote",
+  "pdf-copy-passage",
+  "print-size",
+  "print-size-letter",
+  "print-size-legal",
+  "print-size-tabloid",
+  "print-margin",
+  "print-margin-default",
+  "print-margin-minimal",
+  "print-margin-none",
+  "print-scale",
+  "print-landscape",
+  "print-title",
+  "print-hint",
+  "print-go",
+  "stab-community",
+  "ob-plugins-hint",
+  "ob-browse",
+  "ob-browse-themes",
+  "ob-check-updates",
+  "ob-up-to-date",
+  "ob-update-to",
+  "ob-none",
+  "ob-from-obsidian",
+  "ob-plugin-settings",
+  "ob-trust-title",
+  "ob-trust-body",
+  "ob-trust-yes",
+  "ob-start-failed",
+  "ob-needs-desktop",
+  "ob-remove-title",
+  "ob-remove-body",
+  "ob-remove-theme-body",
+  "ob-view-off",
+  "ob-store-themes",
+  "ob-search",
+  "ob-sort",
+  "ob-sort-downloads",
+  "ob-sort-updated",
+  "ob-sort-name",
+  "ob-install",
+  "ob-installing",
+  "ob-installed",
+  "ob-list-failed",
+  "ob-install-failed",
+  "ob-web-install",
+  "ob-desktop-only",
+  "ob-open-repo",
+  "ob-theme",
+  "ob-theme-hint",
+  "ob-theme-none",
+  "ob-theme-use",
+  "ob-theme-on",
+  "ob-mode-dark",
+  "ob-mode-light",
+  "ob-no-match",
+  "ob-turn-on-here",
+  "cli-title",
+  "cli-hint",
+  "cli-desktop",
+  "cli-missing",
+  "cli-install",
+  "cli-ready",
+  "clip-title",
+  "clip-hint",
+  "clip-save",
+  "clip-saved",
+  "uri-no-clipboard"
 ];

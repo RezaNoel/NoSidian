@@ -22,10 +22,13 @@
     ]
   },
   "include": [
-    "src"
+    "src",
+    "clipper"
   ],
   "exclude": [
     "src/**/*.test.ts",
+    "clipper/**/*.test.ts",
+    "clipper/dist",
     "src/**/*.test.tsx"
   ]
 }

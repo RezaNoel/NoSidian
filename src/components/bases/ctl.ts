@@ -96,7 +96,7 @@ export function createCtl(opts: { key: string; source: Accessor<string>; save?: 
     walk(view().filters);
     return { folder, tags, props };
   };
-  const newNote = async (group?: { value: string | null }) => {
+  const newNote = async (group?: { value: string | null }, made: { name?: string; body?: string; open?: boolean } = {}) => {
     const { folder, tags, props } = seed();
     let at = folder;
     let text = "";
@@ -105,7 +105,8 @@ export function createCtl(opts: { key: string; source: Accessor<string>; save?: 
     const g = view().groupBy?.property;
     if (group?.value && g?.startsWith("note.")) text = setProp(text, g.slice(5), type(g) === "list" ? group.value.split(", ") : group.value);
     if (group && g === "file.folder") at = group.value ?? "";
-    await createNote(t("untitled-note"), at ?? newNoteFolder(), text || undefined, true, true);
+    if (made.body) text += made.body;
+    return createNote(made.name || t("untitled-note"), at ?? newNoteFolder(), text || undefined, made.open ?? true, true);
   };
 
   return {

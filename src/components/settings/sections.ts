@@ -44,6 +44,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "features", icon: Blocks, label: "stab-features", sections: [
       { id: "features", heading: "sgrp-modules" },
+      { id: "community", heading: "stab-community" },
       { id: "companion", heading: "stab-companion" },
     ],
   },
@@ -69,7 +70,7 @@ export interface Group { heading: MessageKey; keys: MessageKey[] }
 /** Subheadings inside the larger sections. Entries are matched by their first message key. */
 export const SECTION_GROUPS: Partial<Record<TabId, Group[]>> = {
   appearance: [
-    { heading: "sgrp-theme", keys: ["field-theme", "field-accent"] },
+    { heading: "sgrp-theme", keys: ["field-theme", "ob-theme", "field-accent"] },
     { heading: "sgrp-text", keys: ["field-ui-font", "type-style", "field-ui-font-size"] },
     { heading: "sgrp-layout", keys: ["field-radius", "field-density", "focus-profile", "start-buttons", "shell-status-bar-label", "banner-title"] },
     { heading: "sgrp-effects", keys: ["field-low-power", "field-glass-blur", "field-glass-opacity", "field-ambient-mesh", "music-overlay-setting"] },

@@ -1,3 +1,4 @@
+import { hooks, readingRev } from "../obsidian/hooks";
 import {practiceButton} from "./practiceButton"
 import {videoBody} from "../core/videoStudy"
 // Rendered Markdown: math, callouts, code with copy, Mermaid, task toggles,
@@ -16,6 +17,7 @@ import { activePath, contents, createNote, ensureLoaded, markdownPaths, openNote
 import { openPdfAt } from "../state/pdf";
 import { openWebLink } from "../state/webViewer";
 import { basesOn } from "../state/baseFiles";
+import { parseSelection } from "../lib/pdfText";
 import { Properties } from "./Properties";
 import { mountPlayer } from "./MediaPlayer";
 import { embedDroppedFiles, hasOsFiles } from "../state/dropFiles";
@@ -35,9 +37,10 @@ const ctxOf = new WeakMap<HTMLElement, ReaderCtx>();
 
 // Players mounted into rendered Markdown, per reader, disposed on re-render.
 const players = new WeakMap<HTMLElement, (() => void)[]>();
-function disposePlayers(root: HTMLElement) {
+export function disposePlayers(root: HTMLElement) {
   for (const d of players.get(root) ?? []) d();
   players.delete(root);
+  disposeBases(root);
 }
 
 export const scrollReaderTo = (slug: string): boolean => scrollReaderToId(`h-${slug}`);
@@ -65,7 +68,7 @@ async function renderMermaid(root: HTMLElement) {
   const blocks = [...root.querySelectorAll<HTMLElement>(".mermaid-block[data-mermaid]:not([data-done])")];
   if (!blocks.length) return;
   const { default: mermaid } = await import("mermaid");
-  mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: themeIsLight(settings.appearance) ? "default" : "dark", fontFamily: "inherit" });
+  mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: root.hasAttribute("data-paper") || themeIsLight(settings.appearance) ? "default" : "dark", fontFamily: "inherit" });
   for (const el of blocks) {
     el.dataset.done = "1";
     const src = decodeURIComponent(el.dataset.mermaid ?? "");
@@ -234,9 +237,9 @@ function webParts(root: HTMLElement, path: string, mounted: (unmount: () => void
   tweetEmbeds(root);
 }
 
-function enhance(root: HTMLElement, path: string): Promise<void> {
+/** Bring rendered Markdown to life: embeds, players, link cards, diagrams. */
+export function enhance(root: HTMLElement, path: string): Promise<void> {
   disposePlayers(root);
-  disposeBases(root);
   void renderBaseBlocks(root, path);
   const ctx = ctxOf.get(root);
   linkCards(root, path);
@@ -258,7 +261,7 @@ function enhance(root: HTMLElement, path: string): Promise<void> {
   for (const cb of root.querySelectorAll<HTMLInputElement>("input.task-box")) {
     cb.setAttribute("aria-label", cb.parentElement?.textContent?.trim().slice(0, 80) ?? "");
   }
-  return renderEmbeds(root, path, [`${path}#`]).then(() => renderMermaid(root));
+  return renderEmbeds(root, path, [`${path}#`]).then(() => renderMermaid(root)).then(() => hooks.process?.(root, path));
 }
 
 /** Render a piece of Markdown from the note at `path` into `el`, with its embeds and links working; returns how to take it down. */
@@ -269,6 +272,19 @@ export function renderFragment(el: HTMLElement, md: string, path: string): () =>
   el.addEventListener("click", (e) => { if (!zoomFrom(e)) clickLink(e, (x) => x.closest<HTMLElement>(".note-embed")?.dataset.path ?? path); });
   void enhance(el, path).then(() => { if (gone) disposePlayers(el); });
   return () => { gone = true; disposePlayers(el); };
+}
+
+/** The same for a plugin, which gets the finished parts and not the box they were made in. */
+export async function renderInto(el: HTMLElement, md: string, path: string): Promise<() => void> {
+  const box = document.createElement("div");
+  box.innerHTML = renderMarkdown(md);
+  await enhance(box, path);
+  el.append(...box.childNodes);
+  if (!el.dataset.links) {
+    el.dataset.links = "on";
+    el.addEventListener("click", (e) => { if (!e.defaultPrevented && !zoomFrom(e)) { e.stopPropagation(); clickLink(e, (x) => x.closest<HTMLElement>(".note-embed")?.dataset.path ?? path); } });
+  }
+  return () => disposePlayers(box);
 }
 
 const lettersOf = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -290,7 +306,7 @@ export async function revealLineInReader(path: string, line: number): Promise<vo
 }
 
 /** Show the heading or block `frag` names in a note that is open, in whichever view it has. */
-async function showAnchor(path: string, frag: string): Promise<void> {
+export async function showAnchor(path: string, frag: string): Promise<void> {
   await ensureLoaded(path);
   const at = findAnchor(contents[path] ?? "", frag);
   if (!at) { toast(t("link-place-missing", { name: linkName(`#${frag}`) })); return; }
@@ -338,7 +354,7 @@ export function followLink(target: string, from: string | null = activePath()) {
   }
   if (/\.pdf$/i.test(name)) {
     const path = resolveAttachment(name);
-    if (path) openPdfAt(path, Number(/page=(\d+)/.exec(frag ?? "")?.[1] ?? 1));
+    if (path) openPdfAt(path, Number(/page=(\d+)/.exec(frag ?? "")?.[1] ?? 1), parseSelection(frag));
     return;
   }
   // A canvas or another file that is not a note opens in its own view; it never becomes a new text note.
@@ -426,7 +442,8 @@ export function Reader(props: { path: string; source?: () => string; readOnly?: 
   const text = () => (props.source ? props.source() : contents[props.path] ?? "");
   /** The note an element is written in: this one, or the one embedded around it. */
   const noteAt = (x: HTMLElement) => x.closest<HTMLElement>(".note-embed")?.dataset.path ?? props.path;
-  const html = createMemo(() => renderMarkdown(text(), { breaks: !pref("strictBreaks") }));
+  // The mark at the end makes the page new when plugins that change it come or go.
+  const html = createMemo(() => renderMarkdown(text(), { breaks: !pref("strictBreaks") }) + (readingRev() ? `<!--${readingRev()}-->` : ""));
   createEffect(on(html, () => queueMicrotask(() => {
     if (!el) return;
     ctxOf.set(el, { path: props.path, editable: !props.readOnly && !props.source, get: () => contents[props.path] ?? "", set: (v) => setContent(props.path, v) });
@@ -440,7 +457,7 @@ export function Reader(props: { path: string; source?: () => string; readOnly?: 
     const p = !to ? null : "name" in to ? (to.name ? resolveLink(fromTop(to.name, here), markdownPaths()) : here) : isNoteTarget(to.path) ? resolveHref(to.path, here, markdownPaths()) : null;
     if (p) hoverRow(e, p, to!.frag); else leaveRow();
   };
-  onCleanup(() => { closeFootnote(); if (el) { disposePlayers(el); disposeBases(el); } });
+  onCleanup(() => { closeFootnote(); if (el) disposePlayers(el); });
   const css = createMemo(() => cssClassesOf(text()).join(" "));
   const dir = () => "auto" as const;
 

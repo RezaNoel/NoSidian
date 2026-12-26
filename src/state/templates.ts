@@ -4,9 +4,10 @@
 import { createEffect, createMemo, createRoot, createSignal } from "solid-js";
 import { backend } from "../backend";
 import { t, tPlain } from "../i18n";
-import { noteTitle, resolveLink } from "../lib/markdown";
+import { noteTitle, resolveLink, splitFrontMatter } from "../lib/markdown";
+import { addToNote, mergeProps } from "../lib/addText";
 import {
-  emptyRule, fileNameFrom, fillTemplate, inFolder, nearestFolderSetting, parseRules, takeCursor, templateFields, usesClipboard,
+  emptyRule, fileNameFrom, fillTemplate, inFolder, nearestFolderSetting, parseRules, takeCursor, templateFields, usesClipboard, formatTime, writeDate,
   type FillContext, type TemplateField, type TemplateRule,
 } from "../core/templates";
 import { setDynamicCommands, keyFor, setKey } from "./commands";
@@ -15,7 +16,7 @@ import { personal } from "./personal";
 import { settings } from "./settings";
 import { newNoteFolder } from "./pkm";
 import { isMobile, setDrawer, setOverlay, toast } from "./ui";
-import { activePath, contents, createFolder, createNote, markdownPaths, moveEntry, onTrashed, renameEntry, tree, vault } from "./vault";
+import { activePath, contents, createFolder, createNote, markdownPaths, moveEntry, onTrashed, renameEntry, setContent, tree, vault } from "./vault";
 import type { TemplaterResult } from "../core/templater";
 import { datedText } from "../core/dayNotes";
 import { parseProps, setProp, withProps } from "../lib/frontmatter";
@@ -29,7 +30,7 @@ async function fillExtras(...texts: string[]): Promise<Omit<FillContext, "title"
   const { dailyName } = await import("./daily");
   let clipboard = "";
   if (usesClipboard(...texts)) clipboard = await navigator.clipboard?.readText().catch(() => "") ?? "";
-  return { names: names(), dailyName: (d) => dailyName(d).split("/").pop()!, vault: vault()?.meta.name ?? "", clipboard };
+  return { names: names(), dateFormat: pref("dateFormat"), timeFormat: pref("timeFormat"), dailyName: (d) => dailyName(d).split("/").pop()!, vault: vault()?.meta.name ?? "", clipboard };
 }
 
 /** Open the note with the cursor where the template had {{cursor}}. */
@@ -115,6 +116,8 @@ export interface TemplateAsk {
   /** Ask for the file name too (no name pattern set). */
   askName: boolean;
   name: string;
+  /** It goes into the open note instead of a new one. */
+  insert?: boolean;
   resolve: (r: TemplateAnswers | null) => void;
 }
 const ask = createRoot(() => createSignal<TemplateAsk | null>(null));
@@ -155,10 +158,10 @@ export async function readTemplate(path: string): Promise<string> {
 }
 
 /** Show the questions (skipped when there is nothing to ask). Null when cancelled. */
-export function askQuestions(template: string, folder: string, fields: TemplateField[], askName: boolean, props: PropField[] = [], name = tPlain("untitled-note")): Promise<TemplateAnswers | null> {
+export function askQuestions(template: string, folder: string, fields: TemplateField[], askName: boolean, props: PropField[] = [], name = tPlain("untitled-note"), insert = false): Promise<TemplateAnswers | null> {
   // Tags alone are no reason to stop and ask; any template list property is.
   if (!fields.length && !askName && !props.some((p) => p.inTemplate)) return Promise.resolve({ name: "", answers: {}, props: {} });
-  return new Promise((resolve) => ask[1]({ template, folder, fields, props, askName, name, resolve }));
+  return new Promise((resolve) => ask[1]({ template, folder, fields, props, askName, name, insert, resolve }));
 }
 
 /**
@@ -228,10 +231,11 @@ export interface FilledTemplate {
 }
 
 /** Fill a template for a note whose name is already known (daily notes), asking its questions first. */
-export async function fillFromTemplate(template: string, title: string, folder: string, date: Date): Promise<FilledTemplate | null> {
+export async function fillFromTemplate(template: string, title: string, folder: string, date: Date, insert = false): Promise<FilledTemplate | null> {
   const src = await readTemplate(template);
-  const props = propFields(src);
-  const r = await askQuestions(template, folder, templateFields(src), false, props);
+  // Properties of a template that goes into a note join the note's own, without a question.
+  const props = insert ? [] : propFields(src);
+  const r = await askQuestions(template, folder, templateFields(src), false, props, undefined, insert);
   if (!r) return null;
   const code = await runCode(src, template, title, folder, date);
   if (code === null) return null;
@@ -297,8 +301,47 @@ export async function newNoteWithFolderTemplate(folder: string): Promise<boolean
   return true;
 }
 
-/** Pick a template from a list in the middle of the window (palette and shortcut). */
-export function pickTemplate(folder?: string): void {
+/**
+ * Put a template into the note that is open: its text at the cursor (at the
+ * end in reading view), its properties with the note's own.
+ */
+export async function insertTemplate(template: string): Promise<void> {
+  const path = activePath();
+  if (!path || !/\.md$/i.test(path)) return;
+  const filled = await fillFromTemplate(template, noteTitle(path), folderOf(path), new Date(), true);
+  if (!filled) return;
+  const { editorFor } = await import("../components/Editor");
+  const view = editorFor(path);
+  const [, body] = splitFrontMatter(filled.text);
+  const top = filled.text.length - body.length;
+  if (!view) {
+    setContent(path, addToNote(contents[path] ?? "", filled.text, { where: "append" }));
+  } else {
+    const src = view.state.doc.toString();
+    const own = src.length - splitFrontMatter(src)[1].length;
+    const next = mergeProps(src, filled.text);
+    const nextOwn = next.length - splitFrontMatter(next)[1].length;
+    const sel = view.state.selection.main;
+    const from = Math.max(own, sel.from), to = Math.max(from, sel.to);
+    const at = nextOwn + (from - own) + (filled.at >= top ? filled.at - top : body.length);
+    view.dispatch({
+      changes: [...(next.slice(0, nextOwn) !== src.slice(0, own) ? [{ from: 0, to: own, insert: next.slice(0, nextOwn) }] : []), { from, to, insert: body }],
+      selection: { anchor: at }, scrollIntoView: true, userEvent: "input",
+    });
+    view.focus();
+  }
+  filled.created(path);
+}
+
+/** The date or time now, written at the cursor in the format from Settings. */
+export async function insertNow(what: "date" | "time"): Promise<void> {
+  const { withEditor } = await import("../components/Editor");
+  const text = what === "date" ? writeDate(new Date(), pref("dateFormat"), names()) : formatTime(new Date(), pref("timeFormat") || undefined);
+  withEditor((view) => { view.dispatch(view.state.replaceSelection(text), { userEvent: "input" }); view.focus(); });
+}
+
+/** Pick a template from a list in the middle of the window (palette and shortcut), to make a note from it or to insert it. */
+export function pickTemplate(folder?: string, use: (path: string) => unknown = (p) => newFromTemplate(p, folder)): void {
   void import("../components/ContextMenu").then(({ openMenu }) => {
     const list = templateList();
     if (!list.length) {
@@ -310,7 +353,7 @@ export function pickTemplate(folder?: string): void {
     const here = folder ?? (cur && !cur.startsWith("app:") ? folderOf(cur) : "");
     const { related, others } = templatesFor(here);
     openMenu({ clientX: Math.max(20, window.innerWidth / 2 - 150), clientY: Math.max(60, window.innerHeight / 4) },
-      [...related, ...others].map((p, i) => ({ label: noteTitle(p), sep: i === related.length && related.length > 0, run: () => void newFromTemplate(p, folder) })),
+      [...related, ...others].map((p, i) => ({ label: noteTitle(p), sep: i === related.length && related.length > 0, run: () => void use(p) })),
       { search: true, minWidth: 300 });
   });
 }

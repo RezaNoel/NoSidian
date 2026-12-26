@@ -22,9 +22,12 @@ import { enabledModules } from "../state/modules";
 import { settings } from "../state/settings";
 import { isAppView, openView } from "../state/views";
 import { setSlidesFor } from "../state/ui";
-import { exportHtml, exportMarkdown, printNote } from "../state/export";
+import { openPrint } from "./PrintDialog";
+import { exportHtml, exportMarkdown } from "../state/export";
 import { NoteBacklinks } from "./LinksPanel";
 import { focusedPane, manyPanes } from "../state/panes";
+import { fileViews, hooks, pluginEditor } from "../obsidian/hooks";
+import { PluginFileView } from "./PluginPane";
 import { fileItems, linkedItems, openElsewhere } from "./noteActions";
 import { openMenu, type MenuItem } from "./ContextMenu";
 import { siteMenuItems } from "./siteMenu";
@@ -108,7 +111,7 @@ function noteMenu(e: MouseEvent, path: string) {
     { label: t("slides-present"), sep: true, run: () => setSlidesFor(path) },
     { label: t("export-md"), run: () => void exportMarkdown(path) },
     { label: t("export-html"), run: () => void exportHtml(path) },
-    { label: t("export-print"), run: () => void printNote(path) },
+    { label: withKey(t("export-print"), "export-pdf"), run: () => openPrint(path) },
     ...siteMenuItems(path, "markdown"),
     ...openElsewhere(path).map((x, i) => (i ? x : { ...x, sep: true })),
     ...linkedItems(),
@@ -148,6 +151,8 @@ export function NoteBody(props: { path: string; pane: string }) {
   // A sidebar is too narrow for two columns.
   const mode = () => { const m = modeOf(path); return side && m === "split" ? "editor" : m; };
   const editing = () => mode() === "editor" || mode() === "split";
+  // A plugin can show a file its own way.
+  const pluginView = createMemo(() => (pluginEditor() && fileViews() ? hooks.fileView?.(path) ?? null : null));
   return (
     <>
       <header class="note-header">
@@ -171,6 +176,7 @@ export function NoteBody(props: { path: string; pane: string }) {
           <Show when={(!hasTitleBar() || manyPanes()) && !isMobile() && !side}><Show when={manyPanes()} fallback={<ModeSwitch path={path} />}><ModeButton path={path} /></Show></Show>
         </Show>
       </header>
+      <Show when={!pluginView()} fallback={<Show when={pluginView()} keyed>{(type) => <PluginFileView type={type} path={path} />}</Show>}>
       <Show when={!isOtherFile(path)} fallback={<FileView path={path} />}>
       <Show when={/\.(pdf|canvas|base)$/i.test(path)} fallback={
         <>
@@ -201,6 +207,7 @@ export function NoteBody(props: { path: string; pane: string }) {
             <CanvasView path={path} />
           </Show>
         </Show>
+      </Show>
       </Show>
       </Show>
     </>

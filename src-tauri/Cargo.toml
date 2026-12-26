@@ -4,6 +4,7 @@ description = "NoSidian: knowledge, study, projects and focus studio"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+default-run = "nosidian"
 
 [lib]
 name = "nosidian_lib"
@@ -44,6 +45,10 @@ tauri-plugin-process = "2"
 wry = { version = "0.57", default-features = false, features = ["os-webview", "x11"] }
 # Hands files and links to the copy of the app that already runs.
 tauri-plugin-single-instance = "2"
+# Reads the text that the browser extension leaves on the clipboard.
+arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }
+# Line editing, history and completion in the command line program.
+rustyline = { version = "17", default-features = false, features = ["with-file-history"] }
 # Deletes to the system's recycle bin.
 trash = "5"
 # Notices files that other apps change in the open vault.

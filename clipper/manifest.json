@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_name__",
+  "description": "__MSG_about__",
+  "version": "0.0.0",
+  "default_locale": "en",
+  "minimum_chrome_version": "121",
+  "icons": { "16": "icon-16.png", "48": "icon-48.png", "128": "icon-128.png" },
+  "action": { "default_popup": "popup.html", "default_icon": { "16": "icon-16.png", "48": "icon-48.png" } },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "background": { "service_worker": "background.js", "scripts": ["background.js"] },
+  "permissions": ["activeTab", "scripting", "storage", "contextMenus", "clipboardWrite"],
+  "commands": {
+    "_execute_action": { "suggested_key": { "default": "Ctrl+Shift+O", "mac": "Command+Shift+O" } },
+    "quick": { "suggested_key": { "default": "Alt+Shift+O" }, "description": "__MSG_quick__" },
+    "highlight": { "suggested_key": { "default": "Alt+Shift+H" }, "description": "__MSG_highlight__" }
+  },
+  "browser_specific_settings": { "gecko": { "id": "web-clipper@nosidian.app", "strict_min_version": "121.0" } }
+}

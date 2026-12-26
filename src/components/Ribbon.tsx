@@ -8,6 +8,7 @@ import { themedIcon } from "./Christmas";
 import { hasTitleBar } from "./TitleBar";
 import { AppWindow, Blocks, Bookmark, Mic, PanelsTopLeft, Globe, Brain, Calendar, CalendarDays, CloudSun, Settings as SettingsIcon, Command, FileSearch, Film, FolderKanban, Flower2, LayoutDashboard, ListChecks, Network, SmilePlus, PanelLeft, PanelRight, PawPrint, ChevronsDown, ChevronsUp, RotateCcw, Terminal, Timer, Users } from "lucide-solid";
 import { t, type MessageKey } from "../i18n";
+import { pluginRibbon } from "../obsidian/hooks";
 import { rovingKeydown } from "../a11y/roving";
 import { enabledModules } from "../state/modules";
 import { settings, updateSettings } from "../state/settings";
@@ -158,6 +159,7 @@ export function Ribbon() {
             </button>
           )}
         </For>
+        <For each={pluginRibbon()}>{(b) => <button class="icon-btn ob-scope" tabIndex={-1} title={b.title} aria-label={b.title} onClick={(e) => b.run(e)}>{b.el}</button>}</For>
       </div>
       <div class="ribbon-group end" inert={!profile.panels.ribbon}>
         {/* With the left sidebar closed, its footer buttons move here. */}

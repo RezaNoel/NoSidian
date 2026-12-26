@@ -9,21 +9,28 @@ import { createStore, produce, reconcile, unwrap } from "solid-js/store";
 import {
   ArrowRight, Circle, Diamond, Download, Eraser, FileText, Group, Hand, Link as LinkIcon, Maximize2, Minus, MousePointer2, MoreHorizontal,
   PenLine, Plus, Redo2, Shapes, Share2, Square, StickyNote, Trash2, Type, Undo2, Copy, Slash,
+  AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical, AlignHorizontalSpaceAround, AlignVerticalSpaceAround,
+  Columns3, ExternalLink, FilePlus2, Focus, Grid3x3, Heading, ImageOff, Image as ImageIcon, LayoutGrid, Lock, LockOpen, Pencil, Rows3,
 } from "lucide-solid";
 import { t, tPlain } from "../../i18n";
 import {
-  anchor, boardBounds, boardToMarkdown, center, colorValue, contains, isCard, newId, parseBoard, penPath, PRESET_COLORS, segDist,
-  serializeBoard, simplify, type Board, type BoardEdge, type BoardNode, type Box, type Side,
+  anchor, arrange, boardBounds, boardToMarkdown, center, colorValue, contains, isCard, newId, parseBoard, penPath, PRESET_COLORS, segDist,
+  serializeBoard, simplify, type Arrange, type Board, type BoardEdge, type BoardNode, type Box, type Side,
 } from "../../core/canvasDoc";
 import { noteTitle, renderMarkdown } from "../../lib/markdown";
-import { blobUrl, fileKind } from "../../lib/attachments";
+import { attachmentList, blobUrl, fileKind } from "../../lib/attachments";
+import { blocksOf, findAnchor, idInsert, newBlockId, sectionOf } from "../../lib/anchors";
+import { FRAME_SANDBOX, framedPage, isEmbedUrl } from "../../lib/mediaEmbeds";
+import { newNoteFolder } from "../../state/pkm";
+import { Editor, editorFor } from "../Editor";
 import { paintAttrs, saveSvgAs, svgToPng, SVG_PROLOG } from "../../lib/svgExport";
 import { shareImage } from "../../backend/share";
 import { backend } from "../../backend";
 import { contents, createNote, ensureLoaded, openNote, refresh, setContent, tree } from "../../state/vault";
 import { askText, isMobile, toast } from "../../state/ui";
-import { openMenu } from "../ContextMenu";
-import { followHref, followLink } from "../Reader";
+import { openMenu, type MenuItem } from "../ContextMenu";
+import { disposePlayers, enhance, followHref, followLink } from "../Reader";
+import { openWebLink } from "../../state/webViewer";
 
 type Tool = "select" | "hand" | "pen" | "eraser" | "rect" | "ellipse" | "diamond" | "arrow" | "line" | "text" | "card";
 const SHAPES: Tool[] = ["rect", "ellipse", "diamond", "line"];
@@ -56,6 +63,9 @@ export default function CanvasView(props: { path: string }) {
   const [undo, setUndo] = createSignal<string[]>([]);
   const [redo, setRedo] = createSignal<string[]>([]);
   const [picker, setPicker] = createSignal<null | { x: number; y: number }>(null);
+  /** The group a background picture is being chosen for. */
+  const [backdrop, setBackdrop] = createSignal<string | null>(null);
+  const locked = () => !!board.locked;
   let host!: HTMLDivElement;
   let lastSaved = "";
   let space = false;
@@ -96,12 +106,21 @@ export default function CanvasView(props: { path: string }) {
     return { k, x: cx - ((cx - v.x) * k) / v.k, y: cy - ((cy - v.y) * k) / v.k };
   });
   const zoomBy = (f: number) => zoomAt(f, host.clientWidth / 2, host.clientHeight / 2);
-  const fit = () => {
-    const b = boardBounds(unwrap(board));
+  const fit = () => fitTo(boardBounds(unwrap(board)));
+  const fitTo = (b: Box | null) => {
     if (!b || !host?.clientWidth) { setView({ x: host?.clientWidth / 2 || 0, y: host?.clientHeight / 2 || 0, k: 1 }); return; }
     const pad = 48;
     const k = Math.min(1.2, Math.max(0.1, Math.min((host.clientWidth - pad * 2) / Math.max(1, b.width), (host.clientHeight - pad * 2) / Math.max(1, b.height))));
     setView({ k, x: (host.clientWidth - b.width * k) / 2 - b.x * k, y: (host.clientHeight - b.height * k) / 2 - b.y * k });
+  };
+  const zoomToSelection = () => {
+    const nodes = board.nodes.filter((n) => sel().has(n.id)), edges = board.edges.filter((e) => sel().has(e.id));
+    const ends = edges.flatMap((e) => { const { from, to } = edgeEnds(e); return [from, to]; }).map((p) => ({ x: p.x, y: p.y, width: 1, height: 1 }));
+    fitTo(boardBounds({ nodes: [...nodes, ...(ends as BoardNode[])], edges: [] }));
+  };
+  const groupsMenu = (e: MouseEvent) => {
+    const list = board.nodes.filter((n) => n.type === "group").sort((a, b) => a.y - b.y || a.x - b.x);
+    openMenu({ clientX: e.clientX, clientY: e.clientY }, list.map((g) => ({ label: g.label || t("canvas-group"), icon: <Group />, run: () => { setSel(new Set([g.id])); fitTo(g); } })));
   };
   onMount(() => { if (!board.nodes.length) setView({ x: host.clientWidth / 2, y: host.clientHeight / 3, k: 1 }); });
 
@@ -150,13 +169,14 @@ export default function CanvasView(props: { path: string }) {
   const addCardAt = (p: { x: number; y: number }, extra: Partial<BoardNode> = {}) =>
     addNode({ type: "text", x: Math.round(p.x - 130), y: Math.round(p.y - 50), width: 260, height: 120, text: "", color: style().color, ...extra }, !extra.file && !extra.url);
   const addFileCard = (path: string, p: { x: number; y: number }) => {
-    const img = IMAGE_RE.test(path);
-    void ensureLoaded(path);
-    addNode({ type: "file", file: path, x: Math.round(p.x - 160), y: Math.round(p.y - (img ? 110 : 90)), width: 320, height: img ? 220 : 180 });
+    if (/\.(md|canvas)$/i.test(path)) void ensureLoaded(path);
+    const kind = fileKind(path);
+    const [width, height] = kind === "pdf" ? [420, 520] : kind === "video" ? [480, 330] : kind === "audio" ? [360, 150] : kind === "image" ? [320, 220] : [320, 180];
+    addNode({ type: "file", file: path, x: Math.round(p.x - width / 2), y: Math.round(p.y - height / 2), width, height });
   };
   const addLink = async (p: { x: number; y: number }) => {
     const url = await askText(t("canvas-add-link"), "https://", t("action-add"));
-    if (url && /^https?:\/\/\S+$/i.test(url.trim())) addNode({ type: "link", url: url.trim(), x: Math.round(p.x - 160), y: Math.round(p.y - 50), width: 320, height: 100 });
+    if (url && /^https?:\/\/\S+$/i.test(url.trim())) addNode({ type: "link", url: url.trim(), x: Math.round(p.x - 240), y: Math.round(p.y - 160), width: 480, height: 320 });
   };
   const addGroup = () => {
     const chosen = board.nodes.filter((n) => sel().has(n.id));
@@ -179,6 +199,9 @@ export default function CanvasView(props: { path: string }) {
 
   /** Nodes whose text can be typed in place. */
   const editable = (n: BoardNode) => n.type === "text" || n.type === "label" || n.type === "group" || n.type === "rect" || n.type === "ellipse" || n.type === "diamond";
+
+  /** Notes are written in their card as well. */
+  const canEdit = (n: BoardNode) => editable(n) || (n.type === "file" && /\.md$/i.test(n.file ?? "") && tree.notes.some((x) => x.path === n.file));
 
   // ---------- Selection helpers ----------
   const selectOnly = (id: string | null) => setSel(new Set(id ? [id] : []));
@@ -222,6 +245,113 @@ export default function CanvasView(props: { path: string }) {
       }
     });
   };
+  const chosenCards = () => board.nodes.filter((n) => sel().has(n.id));
+  /** Line up or spread the chosen cards; a group takes what is inside it along. */
+  const lineUp = (how: Arrange) => {
+    const all = chosenCards();
+    const top = all.filter((n) => !all.some((g) => g !== n && g.type === "group" && contains(g, n)));
+    const to = arrange(top.map((n) => ({ id: n.id, x: n.x, y: n.y, width: n.width, height: n.height })), how);
+    change((b) => {
+      const by = new Map<string, [number, number]>();
+      for (const n of b.nodes) {
+        const p = to.get(n.id);
+        if (!p) continue;
+        const d: [number, number] = [Math.round(p.x - n.x), Math.round(p.y - n.y)];
+        by.set(n.id, d);
+        if (n.type === "group") for (const m of b.nodes) if (m !== n && !to.has(m.id) && contains(n, m)) by.set(m.id, d);
+      }
+      for (const n of b.nodes) { const d = by.get(n.id); if (d) { n.x += d[0]; n.y += d[1]; } }
+    });
+    requestAnimationFrame(() => host.focus({ preventScroll: true }));
+  };
+  const alignMenu = (e: MouseEvent) => {
+    const item = (how: Arrange, icon: JSX.Element, sep = false): MenuItem => ({ label: t(`canvas-al-${how}`), icon, sep, run: () => lineUp(how) });
+    const three = chosenCards().length > 2;
+    openMenu({ clientX: e.clientX, clientY: e.clientY }, [
+      item("left", <AlignStartVertical />), item("center", <AlignCenterVertical />), item("right", <AlignEndVertical />),
+      item("top", <AlignStartHorizontal />, true), item("middle", <AlignCenterHorizontal />), item("bottom", <AlignEndHorizontal />),
+      ...(three ? [item("space-x", <AlignHorizontalSpaceAround />, true), item("space-y", <AlignVerticalSpaceAround />)] : []),
+      item("row", <Columns3 />, true), item("column", <Rows3 />), item("grid", <Grid3x3 />),
+    ]);
+  };
+  const setNode = (id: string, fn: (n: BoardNode) => void) => change((b) => { const n = b.nodes.find((x) => x.id === id); if (n) fn(n); });
+  /** A text card's words as a note of its own; the card then shows that note. */
+  const cardToNote = async (n: BoardNode) => {
+    const first = (n.text ?? "").split("\n").map((l) => l.replace(/^[#>\s*-]+/, "").trim()).find(Boolean) ?? "";
+    const name = await askText(t("canvas-to-note"), first.replace(/[\\/:*?"<>|#^[\]]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60), t("action-create"));
+    if (!name?.trim()) return;
+    const path = await createNote(name.trim(), newNoteFolder(), n.text ?? "", false, true);
+    if (path) setNode(n.id, (x) => { x.type = "file"; x.file = path; delete x.text; });
+  };
+  /** Show only a heading's part or one block of the note in a card. */
+  const narrow = async (n: BoardNode, e: MouseEvent) => {
+    const path = n.file!;
+    await ensureLoaded(path);
+    const src = contents[path] ?? "";
+    const blocks = blocksOf(src);
+    const pick = (sub: string | undefined) => setNode(n.id, (x) => { if (sub) x.subpath = sub; else delete x.subpath; });
+    const isHead = (b: { text: string }) => /^#{1,6}\s/.test(b.text);
+    openMenu({ clientX: e.clientX, clientY: e.clientY }, [
+      { label: t("canvas-whole-note"), icon: <FileText />, mark: !n.subpath, run: () => pick(undefined) },
+      ...blocks.filter(isHead).map((b, i): MenuItem => { const name = b.text.replace(/^#+\s+/, "").replace(/\s+#+$/, ""); return { label: name, icon: <Heading />, sep: !i, mark: n.subpath === `#${name}`, run: () => pick(`#${name}`) }; }),
+      ...blocks.filter((b) => !isHead(b)).map((b, i): MenuItem => ({
+        label: b.text.slice(0, 90), sep: !i, mark: !!b.id && n.subpath === `#^${b.id}`,
+        run: () => {
+          let id = b.id;
+          if (!id) { id = newBlockId(); const put = idInsert(src, b, id); setContent(path, src.slice(0, put.at) + put.text + src.slice(put.at)); }
+          pick(`#^${id}`);
+        },
+      })),
+    ], { search: true, minWidth: 300 });
+  };
+  const openCard = (n: BoardNode) => { if (n.type === "link" && n.url) void openWebLink(n.url); else if (n.file) followLink(`${n.file}${n.subpath ?? ""}`, props.path); };
+  const setLocked = (on: boolean) => { change((b) => { if (on) b.locked = true; else delete b.locked; }, false); setSel(new Set<string>()); setEditing(null); setTool("select"); };
+
+  const context = (e: MouseEvent) => {
+    if ((e.target as Element).closest(".board-ui, .board-edit, .board-note-edit, input, textarea")) return;
+    e.preventDefault();
+    const info = targetInfo(document.elementFromPoint(e.clientX, e.clientY) ?? (e.target as Element));
+    const id = info && !("handle" in info) ? info.id : undefined;
+    const at = toWorld(e.clientX, e.clientY);
+    if (locked()) {
+      const n = id ? nodeById().get(id) : undefined;
+      openMenu(e, [...(n && (n.file || n.url) ? [{ label: t("menu-open"), icon: <ExternalLink />, run: () => openCard(n) }] : []), { label: t("mindmap-fit"), icon: <Maximize2 />, run: fit }, { label: t("canvas-unlock"), icon: <LockOpen />, run: () => setLocked(false) }]);
+      return;
+    }
+    if (!id) {
+      openMenu(e, [
+        { label: t("canvas-tool-card"), icon: <StickyNote />, run: () => { addCardAt(at); } },
+        { label: t("canvas-add-note"), icon: <FileText />, run: () => setPicker(at) },
+        { label: t("canvas-add-link"), icon: <LinkIcon />, run: () => void addLink(at) },
+        { label: t("canvas-add-group"), icon: <Group />, run: addGroup },
+        { label: t("mindmap-fit"), icon: <Maximize2 />, sep: true, run: fit },
+        ...(board.nodes.some((n) => n.type === "group") ? [{ label: t("canvas-go-group"), icon: <Focus />, run: () => groupsMenu(e) }] : []),
+        { label: t("canvas-lock"), icon: <Lock />, run: () => setLocked(true) },
+      ]);
+      return;
+    }
+    if (!sel().has(id)) selectOnly(id);
+    const n = sel().size === 1 ? nodeById().get(id) : undefined;
+    const items: MenuItem[] = [];
+    if (n && (n.type === "file" || n.type === "link")) items.push({ label: t(n.type === "link" ? "canvas-open-browser" : "menu-open"), icon: <ExternalLink />, run: () => openCard(n) });
+    if (n && canEdit(n)) items.push({ label: t("canvas-edit-text"), icon: <Pencil />, run: () => setEditing(n.id) });
+    if (n?.type === "file" && /\.md$/i.test(n.file ?? "")) items.push({ label: t("canvas-narrow"), icon: <Heading />, run: () => void narrow(n, e) });
+    if (n?.type === "text") items.push({ label: t("canvas-to-note"), icon: <FilePlus2 />, run: () => void cardToNote(n) });
+    if (n?.type === "group") {
+      items.push({ label: t("canvas-bg-set"), icon: <ImageIcon />, run: () => setBackdrop(n.id) });
+      if (n.background) {
+        for (const x of ["cover", "ratio", "repeat"] as const) items.push({ label: t(`canvas-bg-${x}`), mark: (n.backgroundStyle ?? "cover") === x, run: () => setNode(n.id, (g) => { g.backgroundStyle = x; }) });
+        items.push({ label: t("canvas-bg-none"), icon: <ImageOff />, run: () => setNode(n.id, (g) => { delete g.background; delete g.backgroundStyle; }) });
+      }
+    }
+    if (chosenCards().length > 1) items.push({ label: t("canvas-align"), icon: <LayoutGrid />, sep: items.length > 0, run: () => alignMenu(e) }, { label: t("canvas-add-group"), icon: <Group />, run: addGroup });
+    items.push(
+      { label: t("canvas-zoom-sel"), icon: <Focus />, sep: true, run: zoomToSelection },
+      { label: t("canvas-duplicate"), icon: <Copy />, run: duplicate },
+      { label: t("action-delete"), icon: <Trash2 />, danger: true, sep: true, run: deleteSelection },
+    );
+    openMenu(e, items);
+  };
   const toggleEnds = (which: "fromEnd" | "toEnd") => change((b) => {
     for (const e of b.edges) if (sel().has(e.id)) {
       const on = which === "toEnd" ? e.toEnd !== "none" : e.fromEnd === "arrow";
@@ -241,7 +371,7 @@ export default function CanvasView(props: { path: string }) {
     return hit ? { id: hit.dataset.id! } : null;
   };
   const down = (e: PointerEvent) => {
-    if ((e.target as Element).closest(".board-ui, .board-edit, a, button, input, textarea, video, audio")) return;
+    if ((e.target as Element).closest(".board-ui, .board-edit, .board-note-edit, a, button, input, textarea, video, audio")) return;
     // Clicking away from a text box keeps what was typed: blurring it saves, then closes it.
     if (editing()) { const box = host.querySelector<HTMLTextAreaElement>(".board-edit"); if (box) box.blur(); if (editing()) setEditing(null); }
     // Take focus by hand and stop the browser moving it, so a text box opened by this press keeps it.
@@ -252,7 +382,7 @@ export default function CanvasView(props: { path: string }) {
     if (pointers.size === 2) { cancelMode(); setMode({ kind: "pan", x: e.clientX, y: e.clientY }); return; }
     const p = toWorld(e.clientX, e.clientY);
     const tl = tool();
-    if (e.button === 1 || space || tl === "hand") { setMode({ kind: "pan", x: e.clientX, y: e.clientY }); return; }
+    if (e.button === 1 || space || tl === "hand" || (locked() && e.button === 0)) { setMode({ kind: "pan", x: e.clientX, y: e.clientY }); return; }
     if (e.button !== 0) return;
     const info = targetInfo(e.target as Element);
     if (tl === "pen") {
@@ -451,7 +581,7 @@ export default function CanvasView(props: { path: string }) {
         setUndo((u) => u.slice(0, -1));
         // A second click on a selected card, text or shape starts typing in it.
         const n = m.again ? nodeById().get(m.again) : undefined;
-        if (n && editable(n)) setEditing(n.id);
+        if (n && editable(n) && e.button === 0) setEditing(n.id);
         break;
       }
       case "resize": save(); break;
@@ -513,6 +643,11 @@ export default function CanvasView(props: { path: string }) {
     }
   };
   const wheel = (e: WheelEvent) => {
+    // The chosen card, and one that is being written in, scrolls its own text.
+    if (!e.ctrlKey && !e.metaKey) {
+      let el = (e.target as Element).closest<HTMLElement>(".board-card.sel, .board-note-edit") ? (e.target as HTMLElement) : null;
+      for (; el && !el.classList.contains("board-card"); el = el.parentElement) if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return;
+    }
     e.preventDefault();
     const r = host.getBoundingClientRect();
     if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
@@ -525,30 +660,34 @@ export default function CanvasView(props: { path: string }) {
     // board itself: look up what is really under the pointer. Without this a
     // double-click on a card made a new card instead of editing it.
     const under = document.elementFromPoint(e.clientX, e.clientY) ?? (e.target as Element);
-    if (editing() || under.closest(".board-ui, .board-edit")) return;
+    if (editing() || under.closest(".board-ui, .board-edit, .media-embed, .pdf-embed")) return;
     const info = targetInfo(under);
     if (info?.id && !("handle" in info)) {
       const n = nodeById().get(info.id);
-      if (n?.type === "file" && n.file) { if (/\.(md|canvas|base|pdf)$/i.test(n.file)) openNote(n.file); return; }
-      if (n?.type === "link" && n.url) { void backend.openUrl(n.url); return; }
+      if (n && !locked() && n.type === "file" && canEdit(n)) { setEditing(n.id); return; }
+      if (n?.type === "file" || n?.type === "link") { openCard(n); return; }
+      if (locked()) return;
       if (n && n.type !== "pen") { setEditing(n.id); return; }
       if (edgeById().has(info.id)) { setEditing(info.id); return; }
     }
-    if (tool() === "select") addCardAt(toWorld(e.clientX, e.clientY));
+    if (tool() === "select" && !locked()) addCardAt(toWorld(e.clientX, e.clientY));
   };
 
   // ---------- Keyboard ----------
   const key = (e: KeyboardEvent) => {
-    if (editing() || (e.target as Element).closest("input, textarea")) return;
+    if (editing() || (e.target as Element).closest("input, textarea, .cm-editor")) return;
     const mod = e.ctrlKey || e.metaKey;
     const k = e.key.toLowerCase();
+    if (e.shiftKey && !mod && e.code === "Digit1") { e.preventDefault(); fit(); return; }
+    if (e.shiftKey && !mod && e.code === "Digit2") { e.preventDefault(); if (sel().size) zoomToSelection(); return; }
+    if (mod && (k === "=" || k === "+")) { e.preventDefault(); zoomBy(1.2); return; }
+    if (mod && k === "-") { e.preventDefault(); zoomBy(1 / 1.2); return; }
+    if (mod && k === "0") { e.preventDefault(); fit(); return; }
+    if (locked()) return;
     if (mod && k === "z") { e.preventDefault(); stepHistory(!e.shiftKey); return; }
     if (mod && k === "y") { e.preventDefault(); stepHistory(false); return; }
     if (mod && k === "a") { e.preventDefault(); setSel(new Set([...board.nodes.map((n) => n.id), ...board.edges.map((x) => x.id)])); return; }
     if (mod && k === "d") { e.preventDefault(); duplicate(); return; }
-    if (mod && (k === "=" || k === "+")) { e.preventDefault(); zoomBy(1.2); return; }
-    if (mod && k === "-") { e.preventDefault(); zoomBy(1 / 1.2); return; }
-    if (mod && k === "0") { e.preventDefault(); fit(); return; }
     if (mod) return;
     if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); deleteSelection(); return; }
     if (e.key === "Escape") { cancelMode(); setSel(new Set<string>()); setTool("select"); return; }
@@ -569,6 +708,7 @@ export default function CanvasView(props: { path: string }) {
   // ---------- Drop notes and files ----------
   const drop = async (e: DragEvent) => {
     e.preventDefault();
+    if (locked()) return;
     const p = toWorld(e.clientX, e.clientY);
     const path = e.dataTransfer?.getData("application/x-nosidian-path");
     if (path) { addFileCard(path, p); return; }
@@ -580,7 +720,7 @@ export default function CanvasView(props: { path: string }) {
       saved.forEach((s, i) => addFileCard(s, { x: p.x + i * 30, y: p.y + i * 30 }));
       return;
     }
-    if (url && /^https?:\/\//i.test(url.trim())) addNode({ type: "link", url: url.trim(), x: Math.round(p.x - 160), y: Math.round(p.y - 50), width: 320, height: 100 });
+    if (url && /^https?:\/\//i.test(url.trim())) addNode({ type: "link", url: url.trim(), x: Math.round(p.x - 240), y: Math.round(p.y - 160), width: 480, height: 320 });
     else if (url && tree.notes.some((n) => n.path === url.trim())) addFileCard(url.trim(), p);
   };
 
@@ -612,6 +752,7 @@ export default function CanvasView(props: { path: string }) {
       { label: t("canvas-add-note"), icon: <FileText />, run: () => setPicker({ x: c.x, y: c.y }) },
       { label: t("canvas-add-link"), icon: <LinkIcon />, run: () => void addLink(c) },
       { label: t("canvas-add-group"), icon: <Group />, run: addGroup },
+      ...(board.nodes.some((n) => n.type === "group") ? [{ label: t("canvas-go-group"), icon: <Focus />, sep: true, run: () => groupsMenu(e) }] : []),
       { label: t("canvas-export-markdown"), icon: <FileText />, sep: true, run: () => void exportMarkdown() },
       { label: t("mindmap-export-svg"), icon: <Download />, run: () => void exportImage("svg") },
       { label: t("mindmap-export-png"), icon: <Download />, run: () => void exportImage("png") },
@@ -640,8 +781,8 @@ export default function CanvasView(props: { path: string }) {
   );
 
   return (
-    <div class="board" ref={host} tabIndex={0} data-tool={tool()} classList={{ moving: mode()?.kind === "pan" }}
-      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onWheel={wheel} onDblClick={dbl} onKeyDown={key}
+    <div class="board" ref={host} tabIndex={0} data-tool={tool()} classList={{ moving: mode()?.kind === "pan", locked: locked() }}
+      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onWheel={wheel} onDblClick={dbl} onContextMenu={context} onKeyDown={key}
       onDragOver={(e) => { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = "copy"; }} onDrop={(e) => void drop(e)}
       onPointerLeave={() => setHoverNode(null)} aria-label={t("canvas-label")} aria-describedby="board-help"
       style={{ "--grid": `${24 * view().k}px`, "--gx": `${view().x}px`, "--gy": `${view().y}px` }}>
@@ -649,6 +790,7 @@ export default function CanvasView(props: { path: string }) {
         {/* Groups under everything. */}
         <For each={board.nodes.filter((n) => n.type === "group")}>{(n) => (
           <div class="board-group" data-id={n.id} classList={{ sel: sel().has(n.id) }} style={{ left: `${n.x}px`, top: `${n.y}px`, width: `${n.width}px`, height: `${n.height}px`, "--c": colorValue(n.color, "var(--border-strong)"), background: tint(n.color) }}>
+            <Show when={n.background}><Backdrop node={n} /></Show>
             <span class="board-group-label" dir="auto">{n.label || t("canvas-group")}</span>
           </div>
         )}</For>
@@ -715,17 +857,17 @@ export default function CanvasView(props: { path: string }) {
         </svg>
         {/* Handles: resize corner and side dots for arrows. */}
         {/* Keyed by the node, so they follow when the selection or the hovered node changes. */}
-        <Show when={tool() === "select" && !mode() && selOne()?.type !== "pen" && selOne()} keyed>
+        <Show when={tool() === "select" && !locked() && !mode() && selOne()?.type !== "pen" && selOne()} keyed>
           {(n) => <span class="board-handle resize" data-handle="resize" data-for={n.id} style={{ left: `${n.x + n.width}px`, top: `${n.y + n.height}px`, "--s": String(1 / view().k) }} />}
         </Show>
-        <Show when={(tool() === "select" || tool() === "arrow") && !mode() ? dotNode() : undefined} keyed>
+        <Show when={(tool() === "select" || tool() === "arrow") && !locked() && !mode() && !editing() ? dotNode() : undefined} keyed>
           {(n) => (
             <For each={["top", "right", "bottom", "left"] as Side[]}>{(s) => { const a = () => anchor(n, s, center(n)); return <span class="board-handle dot" data-handle={s} data-for={n.id} style={{ left: `${a().x}px`, top: `${a().y}px`, "--s": String(1 / view().k) }} />; }}</For>
           )}
         </Show>
       </div>
 
-      <Show when={editing()}>
+      <Show when={editing() && nodeById().get(editing()!)?.type !== "file" ? editing() : null}>
         {(id) => <EditBox id={id()} />}
       </Show>
 
@@ -734,8 +876,9 @@ export default function CanvasView(props: { path: string }) {
       </Show>
 
       <div class="board-ui board-top" role="toolbar" aria-label={t("canvas-label")}>
-        <button class="icon-btn" title={t("mindmap-undo")} aria-label={t("mindmap-undo")} disabled={!undo().length} onClick={() => stepHistory(true)}><Undo2 /></button>
-        <button class="icon-btn" title={t("mindmap-redo")} aria-label={t("mindmap-redo")} disabled={!redo().length} onClick={() => stepHistory(false)}><Redo2 /></button>
+        <button class="icon-btn" aria-pressed={locked()} title={t(locked() ? "canvas-unlock" : "canvas-lock")} aria-label={t(locked() ? "canvas-unlock" : "canvas-lock")} onClick={() => setLocked(!locked())}>{locked() ? <Lock /> : <LockOpen />}</button>
+        <button class="icon-btn" title={t("mindmap-undo")} aria-label={t("mindmap-undo")} disabled={locked() || !undo().length} onClick={() => stepHistory(true)}><Undo2 /></button>
+        <button class="icon-btn" title={t("mindmap-redo")} aria-label={t("mindmap-redo")} disabled={locked() || !redo().length} onClick={() => stepHistory(false)}><Redo2 /></button>
         <Show when={!isMobile()}>
           <button class="icon-btn" title={t("pdf-zoom-out")} aria-label={t("pdf-zoom-out")} onClick={() => zoomBy(1 / 1.2)}><Minus /></button>
           <button class="board-zoom" title={t("mindmap-fit")} onClick={fit}>{Math.round(view().k * 100)}%</button>
@@ -744,7 +887,7 @@ export default function CanvasView(props: { path: string }) {
         <Show when={isMobile()}><button class="icon-btn" title={t("mindmap-fit")} aria-label={t("mindmap-fit")} onClick={fit}><Maximize2 /></button></Show>
       </div>
 
-      <Show when={showStyle()}>
+      <Show when={showStyle() && !locked()}>
         <div class="board-ui board-style glass-modal" role="toolbar" aria-label={t("canvas-style")}>
           <button class="board-swatch" classList={{ on: !style().color }} style={{ "--c": "var(--board-ink)" }} title={t("canvas-color-default")} aria-label={t("canvas-color-default")} onClick={() => applyStyle({ color: undefined })} />
           <For each={Object.keys(PRESET_COLORS)}>{(c) => <button class="board-swatch" classList={{ on: style().color === c }} style={{ "--c": PRESET_COLORS[c] }} title={t(`canvas-color-${c}` as "canvas-color-1")} aria-label={t(`canvas-color-${c}` as "canvas-color-1")} onClick={() => applyStyle({ color: c })} />}</For>
@@ -760,12 +903,14 @@ export default function CanvasView(props: { path: string }) {
           </Show>
           <Show when={sel().size}>
             <span class="mm-sep" />
+            <Show when={chosenCards().length > 1}><button class="icon-btn sm" title={t("canvas-align")} aria-label={t("canvas-align")} aria-haspopup="menu" onClick={alignMenu}><LayoutGrid /></button></Show>
             <button class="icon-btn sm" title={t("canvas-duplicate")} aria-label={t("canvas-duplicate")} onClick={duplicate}><Copy /></button>
             <button class="icon-btn sm danger" title={t("action-delete")} aria-label={t("action-delete")} onClick={deleteSelection}><Trash2 /></button>
           </Show>
         </div>
       </Show>
 
+      <Show when={!locked()}>
       <div class="board-ui board-tools glass-modal" role="toolbar" aria-label={t("canvas-tools")}>
         <ToolBtn id="select" icon={<MousePointer2 />} label={t("canvas-tool-select")} />
         <ToolBtn id="hand" icon={<Hand />} label={t("canvas-tool-hand")} />
@@ -779,9 +924,13 @@ export default function CanvasView(props: { path: string }) {
         <ToolBtn id="card" icon={<StickyNote />} label={t("canvas-tool-card")} />
         <button class="icon-btn" title={t("note-more")} aria-label={t("note-more")} aria-haspopup="menu" onClick={moreMenu}><MoreHorizontal /></button>
       </div>
+      </Show>
 
       <Show when={picker()}>
         {(at) => <NotePicker onClose={() => setPicker(null)} onPick={(p) => { const where = freeSpot(at(), 320, IMAGE_RE.test(p) ? 220 : 180); setPicker(null); addFileCard(p, where); }} />}
+      </Show>
+      <Show when={backdrop()}>
+        {(id) => <NotePicker images onClose={() => setBackdrop(null)} onPick={(p) => { setNode(id(), (g) => { g.background = p; }); setBackdrop(null); }} />}
       </Show>
       <p id="board-help" class="sr-only">{t("canvas-help")}</p>
       <ul class="sr-only">
@@ -791,48 +940,103 @@ export default function CanvasView(props: { path: string }) {
   );
 
   // ---------- Pieces ----------
+  /** Rendered Markdown in a card, with its embeds and players. */
+  function Rendered(p: { html: string; from: string }) {
+    let el!: HTMLDivElement;
+    createEffect(() => {
+      // Files that were just added show up without opening the board again.
+      if (p.html.includes("data-embed")) attachmentList();
+      el.innerHTML = p.html;
+      void enhance(el, p.from);
+      for (const cb of el.querySelectorAll<HTMLInputElement>("input.task-box")) cb.disabled = true;
+    });
+    onCleanup(() => disposePlayers(el));
+    return (
+      <div ref={el} class="board-card-body markdown-body" dir="auto" onClick={(e) => {
+        const a = (e.target as HTMLElement).closest("a");
+        if (!a) return;
+        e.preventDefault(); e.stopPropagation();
+        const href = a.getAttribute("href") ?? "";
+        const wiki = a.dataset.target;
+        if (wiki) followLink(wiki, p.from);
+        else if (/^https?:/i.test(href)) void openWebLink(href);
+        else followHref(href, p.from);
+      }} />
+    );
+  }
+
+  /** The note of a card, open for writing in place. */
+  function NoteEdit(p: { node: BoardNode }) {
+    const file = p.node.file!, sub = p.node.subpath;
+    onMount(() => requestAnimationFrame(() => {
+      const v = editorFor(file);
+      const at = sub ? findAnchor(contents[file] ?? "", sub.slice(1)) : null;
+      if (v && at) { const pos = v.state.doc.line(Math.min(v.state.doc.lines, at.line + 1)).from; void import("@codemirror/view").then(({ EditorView }) => v.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: "start" }) })); }
+      v?.focus();
+    }));
+    return <div class="board-note-edit" onKeyDown={(e) => { if (e.key === "Escape" && !e.defaultPrevented) { e.stopPropagation(); setEditing(null); host.focus({ preventScroll: true }); } }}><Editor path={file} /></div>;
+  }
+
+  function Backdrop(p: { node: BoardNode }) {
+    const [src, setSrc] = createSignal("");
+    createEffect(() => { const f = p.node.background; if (f) void blobUrl(f).then(setSrc).catch(() => setSrc("")); });
+    const size = () => ({ cover: "cover", ratio: "contain", repeat: "auto" })[p.node.backgroundStyle ?? "cover"];
+    return <Show when={src()}><div class="board-backdrop" style={{ "background-image": `url("${src()}")`, "background-size": size(), "background-repeat": p.node.backgroundStyle === "repeat" ? "repeat" : "no-repeat" }} /></Show>;
+  }
+
   function CardBody(p: { node: BoardNode }) {
     const n = p.node;
-    if (n.type === "file") {
-      const file = () => n.file ?? "";
-      const isImg = () => IMAGE_RE.test(file());
-      const [src, setSrc] = createSignal<string>("");
-      createEffect(() => { if (isImg()) void blobUrl(file()).then(setSrc).catch(() => setSrc("")); else void ensureLoaded(file()); });
-      const html = createMemo(() => {
-        if (isImg() || !/\.md$/i.test(file())) return "";
-        const body = (contents[file()] ?? "").replace(/^---[\s\S]*?\n---\s*/, "");
-        return renderMarkdown(body.slice(0, 1600));
-      });
-      return (
-        <>
-          <button class="board-file-title" dir="auto" onClick={() => { if (/\.(md|canvas|base|pdf)$/i.test(file())) openNote(file()); }}><FileText aria-hidden="true" />{noteTitle(file()).replace(/\.canvas$/i, "")}</button>
-          <Show when={isImg()} fallback={<Show when={html()} fallback={<p class="muted sm">{fileKind(file()) ?? (tree.notes.some((x) => x.path === file()) ? "" : t("canvas-missing-file"))}</p>}><div class="board-card-body markdown-body" dir="auto" innerHTML={html()} /></Show>}>
+    return <Show when={n.type} keyed>{(type) => (type === "file" ? <FileCard node={n} /> : type === "link" ? <LinkCard node={n} /> : <Rendered html={editing() === n.id ? "" : renderMarkdown(n.text ?? "") || `<p class="muted">${t("canvas-card-placeholder")}</p>`} from={props.path} />)}</Show>;
+  }
+
+  function FileCard(p: { node: BoardNode }) {
+    const n = p.node;
+    const file = () => n.file ?? "";
+    const isImg = () => IMAGE_RE.test(file());
+    const isNote = () => /\.md$/i.test(file());
+    const [src, setSrc] = createSignal<string>("");
+    createEffect(() => { if (isImg()) void blobUrl(file()).then(setSrc).catch(() => setSrc("")); else if (isNote()) void ensureLoaded(file()); });
+    const html = createMemo(() => {
+      // Players, PDF pages and other boards look as they do in a note.
+      if (!isNote()) return isImg() || (!fileKind(file()) && !/\.(canvas|base)$/i.test(file())) ? "" : renderMarkdown(`![[${file()}${n.subpath ?? ""}]]`);
+      const all = contents[file()];
+      if (all === undefined) return "";
+      const part = n.subpath ? sectionOf(all, n.subpath.slice(1)) : all.replace(/^---[\s\S]*?\n---\s*/, "");
+      if (part === null) return `<p class="muted">${t("canvas-no-part")}</p>`;
+      // A chosen card can be scrolled, so it shows everything.
+      return renderMarkdown(sel().has(n.id) ? part : part.slice(0, 1600)) || "<p></p>";
+    });
+    const title = () => noteTitle(file()).replace(/\.canvas$/i, "") + (n.subpath && !n.subpath.startsWith("#^") ? ` › ${n.subpath.slice(1)}` : "");
+    return (
+      <>
+        <button class="board-file-title" dir="auto" onClick={() => openCard(n)}><FileText aria-hidden="true" />{title()}</button>
+        <Show when={editing() !== n.id} fallback={<NoteEdit node={n} />}>
+          <Show when={isImg()} fallback={<Show when={html()} fallback={<p class="muted sm">{tree.notes.some((x) => x.path === file()) || tree.files?.some((x) => x.path === file()) ? "" : t("canvas-missing-file")}</p>}><Rendered html={html()} from={isNote() ? file() : props.path} /></Show>}>
             <img class="board-img" src={src()} alt={noteTitle(file())} draggable={false} />
           </Show>
-        </>
-      );
-    }
-    if (n.type === "link") {
-      const host2 = () => { try { return new URL(n.url ?? "").hostname; } catch { return n.url ?? ""; } };
-      return (
-        <a class="board-link" href={n.url} onClick={(e) => { e.preventDefault(); if (n.url) void backend.openUrl(n.url); }} dir="auto">
-          <LinkIcon aria-hidden="true" /><strong>{host2()}</strong><span class="muted sm">{n.url}</span>
-        </a>
-      );
-    }
-    const html = createMemo(() => renderMarkdown(n.text ?? ""));
+        </Show>
+      </>
+    );
+  }
+
+  /** A web address: the page itself when the card has room for it, else its name. */
+  function LinkCard(p: { node: BoardNode }) {
+    const n = p.node;
+    const url = () => n.url ?? "";
+    const site = () => { try { return new URL(url()).hostname; } catch { return url(); } };
+    const page = createMemo(() => (n.height >= 160 && n.width >= 200 ? framedPage(url())?.href : undefined));
+    const go = (e: MouseEvent) => { e.preventDefault(); if (url()) void backend.openUrl(url()); };
     return (
-      <div class="board-card-body markdown-body" dir="auto" innerHTML={editing() === n.id ? "" : html() || `<p class="muted">${t("canvas-card-placeholder")}</p>`}
-        onClick={(e) => {
-          const a = (e.target as HTMLElement).closest("a");
-          if (!a) return;
-          e.preventDefault(); e.stopPropagation();
-          const href = a.getAttribute("href") ?? "";
-          const wiki = a.dataset.target;
-          if (wiki) followLink(wiki, props.path);
-          else if (/^https?:/i.test(href)) void backend.openUrl(href);
-          else followHref(href, props.path);
-        }} />
+      <Show when={page()} fallback={<a class="board-link" href={url()} onClick={(e) => { e.preventDefault(); openCard(n); }} dir="auto"><LinkIcon aria-hidden="true" /><strong>{site()}</strong><span class="muted sm">{url()}</span></a>}>
+        {(src) => (
+          <>
+            <button class="board-file-title" dir="auto" title={t("canvas-open-browser")} onClick={go}><LinkIcon aria-hidden="true" />{site()}</button>
+            <Show when={isEmbedUrl(src())} fallback={<iframe class="board-frame" src={src()} title={site()} loading="lazy" sandbox={FRAME_SANDBOX} referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen" />}>
+              <Rendered html={renderMarkdown(`![](${src()})`)} from={props.path} />
+            </Show>
+          </>
+        )}
+      </Show>
     );
   }
 
@@ -902,13 +1106,14 @@ function measure(s: string, size: number): number {
 }
 
 /** Quick list of vault notes and files to put on the board. */
-function NotePicker(props: { onPick: (path: string) => void; onClose: () => void }) {
+function NotePicker(props: { images?: boolean; onPick: (path: string) => void; onClose: () => void }) {
   const [q, setQ] = createSignal("");
   const [hi, setHi] = createSignal(0);
   let input!: HTMLInputElement;
   const list = createMemo(() => {
     const s = q().trim().toLowerCase();
-    return tree.notes.map((n) => n.path).filter((p) => !s || p.toLowerCase().includes(s)).slice(0, 60);
+    const all = props.images ? attachmentList().filter((p) => IMAGE_RE.test(p)) : [...new Set([...tree.notes.map((n) => n.path), ...attachmentList()])];
+    return all.filter((p) => !s || p.toLowerCase().includes(s)).slice(0, 60);
   });
   onMount(() => input.focus());
   return (

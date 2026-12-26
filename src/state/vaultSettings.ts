@@ -20,7 +20,7 @@ export interface VaultSettings extends Snapshot { saved: number }
 interface Doc { perVault: boolean; byVault: Record<string, VaultSettings> }
 
 /** Preferences that belong to the device or the person, never to a vault. */
-const DEVICE_PREFS = new Set(["tutorialSeen", "translateKey", "systemShell", "terminalShell"]);
+const DEVICE_PREFS = new Set(["tutorialSeen", "translateKey", "systemShell", "commandLine", "terminalShell"]);
 /** Editor preferences that are part of the look: copied with "Theme and look", not with "Writing". */
 const LOOK_PREFS = new Set(["typeStyle", "noteStyleMix", "editorFont", "fontSize", "lineHeight", "readableLine", "lineWidth", "highlightColor", "startButtons", "musicOverlay", "uiSounds"]);
 

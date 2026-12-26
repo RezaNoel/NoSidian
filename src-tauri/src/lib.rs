@@ -2,6 +2,7 @@
 //! a small set of commands. Shared by desktop (`main.rs`) and mobile.
 
 pub mod bridge;
+mod cli;
 mod commands;
 mod video;
 mod google;
@@ -44,6 +45,7 @@ pub fn run() {
     let builder = builder.plugin(tauri_plugin_updater::Builder::new().build()).plugin(tauri_plugin_process::init());
     builder
         .manage(bridge::McpBridge::default())
+        .manage(cli::CliBridge::default())
         .manage(outside::Requests::default())
         .manage(google::Google::default())
         .manage(watch::VaultWatch::default())
@@ -66,6 +68,7 @@ pub fn run() {
             outside::outside_requests,
             outside::outside_read,
             outside::outside_links,
+            outside::clipboard_text,
             video::video_origin,
             commands::get_config,
             commands::save_config,
@@ -145,6 +148,7 @@ pub fn run() {
             commands::open_external_file,
             commands::youtube_info,
             commands::page_fetch,
+            commands::web_request,
             commands::translate_fetch,
             commands::stream_resolve,
             updates::update_latest_release,
@@ -162,6 +166,11 @@ pub fn run() {
             bridge::mcp_start,
             bridge::mcp_stop,
             bridge::mcp_respond,
+            cli::cli_start,
+            cli::cli_stop,
+            cli::cli_respond,
+            cli::cli_place,
+            cli::cli_install,
         ])
         .run(tauri::generate_context!())
         .expect("error while running NoSidian");

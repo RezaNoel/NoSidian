@@ -12,7 +12,9 @@ import { HighlightStyle, syntaxHighlighting, syntaxTree } from "@codemirror/lang
 import { findNext, findPrevious, getSearchQuery, highlightSelectionMatches, openSearchPanel, closeSearchPanel, replaceAll, replaceNext, search, searchKeymap, SearchQuery, setSearchQuery } from "@codemirror/search";
 import { findAll, type FindQuery } from "../lib/findText";
 import type { Finder } from "./FindBar";
-import { folding, foldEverything, foldLevel, htmlToMarkdown, indentGuides, manyCursors, toggleFoldHere, unfoldEverything } from "./editorKit";
+import { folding, foldEverything, foldLevel, indentGuides, manyCursors, toggleFoldHere, unfoldEverything } from "./editorKit";
+import { htmlToMarkdown } from "../lib/htmlToMarkdown";
+import { pluginEditor } from "../obsidian/hooks";
 import { openEditorMenu, pastePlain } from "./editorMenu";
 import { ownSpellcheck, ownSpelling } from "./spellcheck";
 import { tags as tg } from "@lezer/highlight";
@@ -20,7 +22,8 @@ import { t, type MessageKey } from "../i18n";
 import { noteTitle } from "../lib/markdown";
 import { contents, setContent, indexRev } from "../state/vault";
 import { backend } from "../backend";
-import { formatDailyName } from "../lib/dates";
+import { formatTime, writeDate } from "../core/templates";
+import { dailyNameContext } from "../state/daily";
 import { createResource } from "solid-js";
 import { focusedPane } from "../state/panes";
 import { pref, setPref } from "../state/prefs";
@@ -33,11 +36,12 @@ import { followHref, followLink } from "./Reader";
 import { hrefTarget } from "../lib/markdown";
 import { openWebLink } from "../state/webViewer";
 import { fileKind } from "../lib/attachments";
+import { openAppLink } from "../state/appLinks";
 import { linkSource } from "./linkComplete";
 import { cssClassesOf } from "../lib/vaultEdit";
 import { linkTo } from "../state/linkText";
 
-const highlight = HighlightStyle.define([
+export const highlight = HighlightStyle.define([
   // Heading size, face and colour come from the line classes (livePreview.ts) and the type style.
   { tag: [tg.heading1, tg.heading2, tg.heading3, tg.heading4, tg.heading5, tg.heading6], fontWeight: "inherit", color: "inherit" },
   { tag: tg.strong, fontWeight: "700" },
@@ -49,7 +53,7 @@ const highlight = HighlightStyle.define([
   { tag: tg.quote, color: "var(--text-secondary)" },
 ]);
 
-const theme = EditorView.theme({
+export const editorTheme = EditorView.theme({
   "&": { height: "100%", backgroundColor: "transparent", color: "var(--text-primary)", fontSize: "calc(var(--editor-font-size) * var(--note-scale, 1))" },
   // The pane around the editor scrolls (so the properties above the text scroll with it).
   ".cm-scroller": { fontFamily: "var(--font-editor)", lineHeight: "var(--editor-line-height)", overflow: "visible" },
@@ -85,7 +89,7 @@ function prefExtensions(path: string): Extension[] {
     pref("livePreview") ? livePreview(path, (to) => followLink(to, path), openUrlFrom(path)) : sourceLines,
   ];
 }
-const openUrlFrom = (path: string) => (u: string) => { if (u.startsWith("#") || hrefTarget(u)) followHref(u, path); else void openWebLink(u); };
+const openUrlFrom = (path: string) => (u: string) => { if (u.startsWith("#") || hrefTarget(u)) followHref(u, path); else if (!openAppLink(u)) void openWebLink(u); };
 
 /** Vim keys, loaded only for people who use them. */
 async function vimKeys(): Promise<Extension> {
@@ -139,7 +143,8 @@ function slashSource(ctx: CompletionContext) {
   const from = m.from + m.text.indexOf("/");
   const options: Completion[] = [
     ...SLASH.map(([id, text]) => ({ label: `/${id}`, detail: t(`slash-${id}` as "slash-h1"), apply: text, type: "function" })),
-    { label: "/date", detail: t("slash-date"), apply: formatDailyName(new Date(), "YYYY-MM-DD"), type: "function" },
+    { label: "/date", detail: t("slash-date"), apply: writeDate(new Date(), pref("dateFormat"), dailyNameContext()), type: "function" },
+    { label: "/time", detail: t("slash-time"), apply: formatTime(new Date(), pref("timeFormat") || undefined), type: "function" },
     { label: "/table", detail: t("slash-table"), type: "function", apply: (view: EditorView, _c: Completion, from: number, to: number) => {
       view.dispatch({ changes: { from, to, insert: "" } });
       openTableDialog();
@@ -546,6 +551,7 @@ export function Editor(props: { path: string }) {
   let view: EditorView | undefined;
   const prefsSlot = new Compartment();
   const vimSlot = new Compartment();
+  const pluginSlot = new Compartment();
   let syncing = false;
 
   onMount(() => {
@@ -572,8 +578,9 @@ export function Editor(props: { path: string }) {
           placeholder(t("editor-label")),
           autocompletion({ override: [linkSource(() => props.path), peopleSource, tagSource, slashSource], icons: false }),
           EditorView.contentAttributes.of({ "aria-label": `${t("editor-label")}: ${noteTitle(props.path)}`, "aria-multiline": "true" }),
-          theme,
+          editorTheme,
           prefsSlot.of(prefExtensions(props.path)),
+          pluginSlot.of([]),
           EditorView.updateListener.of((u) => {
             if (u.docChanged && !syncing) setContent(props.path, u.state.doc.toString());
             if (u.focusChanged && u.view.hasFocus) { activeView = u.view; activeViewPath = props.path; }
@@ -662,6 +669,12 @@ export function Editor(props: { path: string }) {
   createEffect(() => {
     const ext = prefExtensions(props.path);
     view?.dispatch({ effects: prefsSlot.reconfigure(ext) });
+  });
+
+  // Extensions of Obsidian plugins; one that CodeMirror cannot take leaves the editor as it was.
+  createEffect(() => {
+    const make = pluginEditor();
+    try { view?.dispatch({ effects: pluginSlot.reconfigure(make(props.path)) }); } catch (e) { console.error(e); }
   });
 
   createEffect(() => {

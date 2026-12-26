@@ -4189,3 +4189,194 @@ history-clear-confirm = { $count } older versions of this note will be deleted. 
 history-clear-all = Delete the versions of all notes
 history-clear-all-confirm = Every older version in this vault will be deleted. The notes stay.
 history-cleared = Old versions deleted
+
+copy-app-link = Copy link to this note
+uri-no-vault = There is no vault for { $name } on this device
+uri-no-note = There is no note named { $name }
+uri-saved = Saved to { $name }
+outside-title = Open { $name }
+outside-body = This file is not in one of your vaults. You can copy it into the open vault, or open its folder as a vault.
+outside-copy = Copy into this vault
+outside-folder = Open its folder
+cmd-insert-template = Insert template
+cmd-insert-date = Insert today's date
+cmd-insert-time = Insert the time
+slash-time = Time now
+pref-date-format = Date format
+pref-time-format = Time format
+format-example = Example: { $text }
+import-apps = Import from another app
+obs-button = Take over Obsidian settings
+obs-none = This vault has no Obsidian settings to take over
+obs-title = This vault was used with Obsidian
+obs-body = Choose what to bring along. Obsidian's own files are only read, so you can keep using both.
+obs-settings = Editor and file settings
+obs-hotkeys = Keyboard shortcuts
+obs-bookmarks = Bookmarks
+obs-types = Property types
+obs-snippets = CSS snippets
+obs-count = { $count ->
+    [one] { $count } item
+   *[other] { $count } items
+}
+obs-plugins = Plugins this vault had in Obsidian: { $names }
+obs-skip = Not now
+obs-apply = Bring them along
+obs-done = Obsidian settings are in place
+pref-obsidian-links = Open obsidian:// links here
+pref-obsidian-links-hint = Links and web clippers made for Obsidian open NoSidian instead. If Obsidian is installed, start it once after turning this off.
+imp-from = Where are your notes?
+imp-csv = Table (CSV)
+imp-pages = Markdown, HTML or Word
+imp-how-notion = In Notion, open Settings, then Export all workspace content, and choose Markdown & CSV or HTML. Pick the .zip file it gives you.
+imp-how-evernote = In Evernote on a computer, export each notebook as ENEX. Pick the .enex files.
+imp-how-onenote = In OneNote on Windows, open File, then Export, and save pages or sections as Word (.docx) or single file web page (.mht). Pick those files. OneNote's own .one files cannot be read.
+imp-how-apple = In Notes on a Mac, iPhone or iPad, export the notes as Markdown, or save them as HTML with an export app. Pick the files, their folder or a .zip.
+imp-how-keep = Go to takeout.google.com, choose only Keep and download the export. Pick the .zip file.
+imp-how-roam = In Roam, open the ••• menu, choose Export All and then JSON. Pick the .zip or .json file.
+imp-how-logseq = Pick the folder of your graph, the one with pages and journals in it, or a .zip of it.
+imp-how-csv = Each row becomes a note. The first column gives its name, and the others become properties.
+imp-how-pages = Pick files, a folder or a .zip. Bear, Craft, Joplin and many other apps can export Markdown or HTML.
+imp-note = Everything goes into a new folder. Your own notes are not changed.
+imp-pick-files = Choose files
+imp-pick-folder = Choose a folder
+imp-reading = Reading the files
+imp-writing = { $done } of { $total } saved
+imp-done = { $count ->
+    [one] { $count } note is now in the folder { $folder }
+   *[other] { $count } notes are now in the folder { $folder }
+}
+imp-none = No notes were found in these files
+imp-files = { $count ->
+    [one] { $count } attachment came along
+   *[other] { $count } attachments came along
+}
+imp-skipped = { $count ->
+    [one] { $count } file was left out
+   *[other] { $count } files were left out
+}
+imp-more = Import more
+imp-folder = Imported
+imp-failed = These files could not be read
+
+obs-graph = Graph colours and filters
+view-linked-graph = Linked local graph
+cmd-panel-graph = Show local graph panel
+graph-canvas-label = Graph. Arrow keys move the view, plus and minus zoom, zero shows everything.
+graph-files = Show attachments
+graph-missing = Show notes that do not exist yet
+graph-arrows = Show arrows
+graph-sec-groups = Colour groups
+graph-groups-hint = Notes that a search finds get its colour. When several match, the first one counts.
+graph-group-query = Search for this colour
+graph-group-add = Add colour group
+graph-depth = Links away: { $count }
+graph-local-in = Incoming links
+graph-local-out = Outgoing links
+graph-local-all = Links among neighbours
+
+canvas-open-browser = Open in the browser
+canvas-narrow = Show only a heading or block
+canvas-whole-note = The whole note
+canvas-no-part = This heading or block is no longer in the note.
+canvas-to-note = Turn into a note
+canvas-bg-set = Background picture
+canvas-bg-cover = Fill the group
+canvas-bg-ratio = Show the whole picture
+canvas-bg-repeat = Repeat as tiles
+canvas-bg-none = Remove the picture
+canvas-align = Align and arrange
+canvas-al-left = Align left
+canvas-al-center = Align centres
+canvas-al-right = Align right
+canvas-al-top = Align tops
+canvas-al-middle = Align middles
+canvas-al-bottom = Align bottoms
+canvas-al-space-x = Same space across
+canvas-al-space-y = Same space down
+canvas-al-row = Put in a row
+canvas-al-column = Put in a column
+canvas-al-grid = Put in a grid
+canvas-lock = Lock the board
+canvas-unlock = Unlock the board
+canvas-zoom-sel = Zoom to selection
+canvas-go-group = Go to a group
+
+pdf-link-label = { $name }, page { $page }
+pdf-layout = Page layout
+pdf-layout-single = One page
+pdf-layout-odd = Two pages, 1 and 2 together
+pdf-layout-even = Two pages, cover alone
+pdf-copy-page-link = Copy link to page { $page }
+pdf-copy-quote = Copy as quote
+pdf-copy-passage = Copy link to selection
+print-size = Paper size
+print-size-letter = Letter
+print-size-legal = Legal
+print-size-tabloid = Tabloid
+print-margin = Margins
+print-margin-default = Normal
+print-margin-minimal = Narrow
+print-margin-none = None
+print-scale = Content size (percent)
+print-landscape = Landscape
+print-title = Put the note's name at the top
+print-hint = The print window opens next. To get a file, choose Save as PDF as the printer there.
+print-go = Continue
+
+stab-community = Obsidian plugins
+ob-plugins-hint = Plugins made for Obsidian run here too. Most work. Those that need parts only Obsidian's desktop app has do not.
+ob-browse = Browse plugins
+ob-browse-themes = Browse themes
+ob-check-updates = Check for updates
+ob-up-to-date = Every plugin is up to date
+ob-update-to = Update to { $version }
+ob-none = No plugins yet. Pick some from the list.
+ob-from-obsidian = From this vault's Obsidian folder
+ob-plugin-settings = Plugin settings
+ob-trust-title = Turn on plugins in this vault?
+ob-trust-body = Plugins are programs by other people. They can read and change your notes and use the internet, as they can in Obsidian. Turn on only those you trust.
+ob-trust-yes = Turn on
+ob-start-failed = { $name } could not start
+ob-needs-desktop = This plugin needs parts that only Obsidian's desktop app has: { $part }
+ob-remove-title = Remove { $name }?
+ob-remove-body = Its settings go to the trash with it. Your notes stay as they are.
+ob-remove-theme-body = The theme goes to the trash.
+ob-view-off = This view belongs to a plugin that is off.
+ob-store-themes = Obsidian themes
+ob-search = Search by name, author or what it does
+ob-sort = Order
+ob-sort-downloads = Most used
+ob-sort-updated = Recently updated
+ob-sort-name = Name
+ob-install = Install
+ob-installing = Installing…
+ob-installed = Installed
+ob-list-failed = The list could not be read. Check your connection.
+ob-install-failed = { $name } could not be installed
+ob-web-install = Plugins can be installed in the desktop and Android apps. The browser version can run the ones a vault already has.
+ob-desktop-only = Desktop only
+ob-open-repo = Open its page
+ob-theme = Obsidian theme
+ob-theme-hint = Its colours, fonts and note styles apply here. The rest of its rules are for Obsidian's own windows.
+ob-theme-none = None
+ob-theme-use = Use
+ob-theme-on = In use
+ob-mode-dark = Dark
+ob-mode-light = Light
+ob-no-match = Nothing found
+
+ob-turn-on-here = Turn them on here
+
+cli-title = Command line
+cli-hint = Use the open vault from a terminal or a script. The commands are the same as in Obsidian.
+cli-desktop = The command line is part of the desktop app.
+cli-missing = This copy came without the command line program. The installer has it.
+cli-install = Add to the terminal
+cli-ready = Ready. Open a new terminal to use it.
+
+clip-title = Web clipper
+clip-hint = A browser extension that saves pages, selections and highlights as notes. Unzip the file, open the extensions page of the browser, turn on developer mode and load the folder. The Obsidian Web Clipper works too when obsidian:// links open here.
+clip-save = Save the extension
+clip-saved = The extension is saved.
+uri-no-clipboard = The text was sent on the clipboard, which could not be read. Copy it and try again.

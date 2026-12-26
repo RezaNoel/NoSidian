@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { htmlToMarkdown } from "../components/editorKit";
+import { htmlToMarkdown } from "./htmlToMarkdown";
 import { calloutName, calloutType } from "./callouts";
 import { findAll } from "./findText";
 import { countWords, renderMarkdown, taskLines, toggleTask } from "./markdown";

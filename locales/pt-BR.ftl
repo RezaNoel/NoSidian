@@ -4146,3 +4146,194 @@ history-clear-confirm = { $count } versões antigas desta nota serão excluídas
 history-clear-all = Excluir as versões de todas as notas
 history-clear-all-confirm = Todas as versões antigas deste cofre serão excluídas. As notas ficam.
 history-cleared = Versões antigas excluídas
+
+copy-app-link = Copiar link desta nota
+uri-no-vault = Não há cofre para { $name } neste dispositivo
+uri-no-note = Não há nota chamada { $name }
+uri-saved = Salvo em { $name }
+outside-title = Abrir { $name }
+outside-body = Este arquivo não está em nenhum dos seus cofres. Você pode copiá-lo para o cofre aberto ou abrir a pasta dele como cofre.
+outside-copy = Copiar para este cofre
+outside-folder = Abrir a pasta
+cmd-insert-template = Inserir modelo
+cmd-insert-date = Inserir a data de hoje
+cmd-insert-time = Inserir a hora
+slash-time = Hora atual
+pref-date-format = Formato de data
+pref-time-format = Formato de hora
+format-example = Exemplo: { $text }
+import-apps = Importar de outro app
+obs-button = Trazer os ajustes do Obsidian
+obs-none = Este cofre não tem ajustes do Obsidian para trazer
+obs-title = Este cofre foi usado com o Obsidian
+obs-body = Escolha o que trazer. Os arquivos do Obsidian são apenas lidos, então você pode continuar usando os dois.
+obs-settings = Ajustes do editor e dos arquivos
+obs-hotkeys = Atalhos de teclado
+obs-bookmarks = Favoritos
+obs-types = Tipos de propriedades
+obs-snippets = Trechos de CSS
+obs-count = { $count ->
+    [one] { $count } item
+   *[other] { $count } itens
+}
+obs-plugins = Plugins que este cofre tinha no Obsidian: { $names }
+obs-skip = Agora não
+obs-apply = Trazer
+obs-done = Ajustes do Obsidian aplicados
+pref-obsidian-links = Abrir links obsidian:// aqui
+pref-obsidian-links-hint = Links e web clippers feitos para o Obsidian abrem o NoSidian. Se o Obsidian estiver instalado, abra-o uma vez depois de desligar isto.
+imp-from = Onde estão suas notas?
+imp-csv = Tabela (CSV)
+imp-pages = Markdown, HTML ou Word
+imp-how-notion = No Notion, abra Settings, depois Export all workspace content, e escolha Markdown & CSV ou HTML. Escolha aqui o arquivo .zip.
+imp-how-evernote = No Evernote no computador, exporte cada caderno como ENEX. Escolha os arquivos .enex.
+imp-how-onenote = No OneNote para Windows, abra File, depois Export, e salve páginas ou seções como Word (.docx) ou página web em um arquivo (.mht). Escolha esses arquivos. Os arquivos .one não podem ser lidos.
+imp-how-apple = No Notas no Mac, iPhone ou iPad, exporte as notas como Markdown ou salve-as em HTML com um app de exportação. Escolha os arquivos, a pasta ou um .zip.
+imp-how-keep = Acesse takeout.google.com, escolha só o Keep e baixe a exportação. Escolha o arquivo .zip.
+imp-how-roam = No Roam, abra o menu •••, escolha Export All e depois JSON. Escolha o arquivo .zip ou .json.
+imp-how-logseq = Escolha a pasta do seu grafo, a que tem pages e journals, ou um .zip dela.
+imp-how-csv = Cada linha vira uma nota. A primeira coluna dá o nome e as outras viram propriedades.
+imp-how-pages = Escolha arquivos, uma pasta ou um .zip. Bear, Craft, Joplin e muitos outros apps exportam Markdown ou HTML.
+imp-note = Tudo vai para uma pasta nova. Suas notas não mudam.
+imp-pick-files = Escolher arquivos
+imp-pick-folder = Escolher uma pasta
+imp-reading = Lendo os arquivos
+imp-writing = { $done } de { $total } salvos
+imp-done = { $count ->
+    [one] { $count } nota está agora na pasta { $folder }
+   *[other] { $count } notas estão agora na pasta { $folder }
+}
+imp-none = Nenhuma nota encontrada nesses arquivos
+imp-files = { $count ->
+    [one] { $count } anexo incluído
+   *[other] { $count } anexos incluídos
+}
+imp-skipped = { $count ->
+    [one] { $count } arquivo ficou de fora
+   *[other] { $count } arquivos ficaram de fora
+}
+imp-more = Importar mais
+imp-folder = Importados
+imp-failed = Não foi possível ler esses arquivos
+
+obs-graph = Cores e filtros do grafo
+view-linked-graph = Grafo local vinculado
+cmd-panel-graph = Mostrar painel do grafo local
+graph-canvas-label = Grafo. As setas movem a vista, mais e menos mudam o zoom, zero mostra tudo.
+graph-files = Mostrar anexos
+graph-missing = Mostrar notas que ainda não existem
+graph-arrows = Mostrar setas
+graph-sec-groups = Grupos de cores
+graph-groups-hint = Notas que uma busca encontra ganham a cor dela. Se várias servirem, vale a primeira.
+graph-group-query = Busca desta cor
+graph-group-add = Adicionar grupo de cor
+graph-depth = Distância em links: { $count }
+graph-local-in = Links de entrada
+graph-local-out = Links de saída
+graph-local-all = Links entre vizinhas
+
+canvas-open-browser = Abrir no navegador
+canvas-narrow = Mostrar só um título ou bloco
+canvas-whole-note = A nota inteira
+canvas-no-part = Este título ou bloco não está mais na nota.
+canvas-to-note = Transformar em nota
+canvas-bg-set = Imagem de fundo
+canvas-bg-cover = Preencher o grupo
+canvas-bg-ratio = Mostrar a imagem inteira
+canvas-bg-repeat = Repetir em mosaico
+canvas-bg-none = Remover a imagem
+canvas-align = Alinhar e organizar
+canvas-al-left = Alinhar à esquerda
+canvas-al-center = Alinhar centros
+canvas-al-right = Alinhar à direita
+canvas-al-top = Alinhar no topo
+canvas-al-middle = Alinhar no meio
+canvas-al-bottom = Alinhar embaixo
+canvas-al-space-x = Mesmo espaço na horizontal
+canvas-al-space-y = Mesmo espaço na vertical
+canvas-al-row = Colocar em linha
+canvas-al-column = Colocar em coluna
+canvas-al-grid = Colocar em grade
+canvas-lock = Bloquear o quadro
+canvas-unlock = Desbloquear o quadro
+canvas-zoom-sel = Zoom na seleção
+canvas-go-group = Ir para um grupo
+
+pdf-link-label = { $name }, página { $page }
+pdf-layout = Disposição das páginas
+pdf-layout-single = Uma página
+pdf-layout-odd = Duas páginas, 1 e 2 juntas
+pdf-layout-even = Duas páginas, capa sozinha
+pdf-copy-page-link = Copiar link para a página { $page }
+pdf-copy-quote = Copiar como citação
+pdf-copy-passage = Copiar link para a seleção
+print-size = Tamanho do papel
+print-size-letter = Carta (Letter)
+print-size-legal = Ofício (Legal)
+print-size-tabloid = Tabloide
+print-margin = Margens
+print-margin-default = Normais
+print-margin-minimal = Estreitas
+print-margin-none = Nenhuma
+print-scale = Tamanho do conteúdo (por cento)
+print-landscape = Paisagem
+print-title = Colocar o nome da nota no topo
+print-hint = A janela de impressão abre em seguida. Para obter um arquivo, escolha nela Salvar como PDF como impressora.
+print-go = Continuar
+
+stab-community = Plugins do Obsidian
+ob-plugins-hint = Plugins feitos para o Obsidian também funcionam aqui. A maioria funciona, exceto os que precisam de partes só do aplicativo de desktop do Obsidian.
+ob-browse = Explorar plugins
+ob-browse-themes = Explorar temas
+ob-check-updates = Procurar atualizações
+ob-up-to-date = Todos os plugins estão atualizados
+ob-update-to = Atualizar para { $version }
+ob-none = Ainda não há plugins. Escolha na lista.
+ob-from-obsidian = Da pasta do Obsidian deste cofre
+ob-plugin-settings = Configurações do plugin
+ob-trust-title = Ativar plugins neste cofre?
+ob-trust-body = Plugins são programas de outras pessoas. Como no Obsidian, podem ler e alterar suas notas e usar a internet. Ative só os que você confia.
+ob-trust-yes = Ativar
+ob-start-failed = { $name } não pôde iniciar
+ob-needs-desktop = Este plugin precisa de partes que só o aplicativo de desktop do Obsidian tem: { $part }
+ob-remove-title = Remover { $name }?
+ob-remove-body = As configurações vão junto para a lixeira. Suas notas ficam como estão.
+ob-remove-theme-body = O tema vai para a lixeira.
+ob-view-off = Esta visualização é de um plugin desativado.
+ob-store-themes = Temas do Obsidian
+ob-search = Buscar por nome, autor ou função
+ob-sort = Ordem
+ob-sort-downloads = Mais usados
+ob-sort-updated = Atualizados há pouco
+ob-sort-name = Nome
+ob-install = Instalar
+ob-installing = Instalando…
+ob-installed = Instalado
+ob-list-failed = Não foi possível ler a lista. Verifique sua conexão.
+ob-install-failed = Não foi possível instalar { $name }
+ob-web-install = Plugins são instalados nos aplicativos de desktop e Android. A versão do navegador executa os que o cofre já tem.
+ob-desktop-only = Só desktop
+ob-open-repo = Abrir a página
+ob-theme = Tema do Obsidian
+ob-theme-hint = Aqui valem suas cores, fontes e estilos de nota. O resto das regras é para as janelas do próprio Obsidian.
+ob-theme-none = Nenhum
+ob-theme-use = Usar
+ob-theme-on = Em uso
+ob-mode-dark = Escuro
+ob-mode-light = Claro
+ob-no-match = Nada encontrado
+
+ob-turn-on-here = Ativar aqui
+
+cli-title = Linha de comando
+cli-hint = Use o cofre aberto a partir de um terminal ou script. Os comandos são os mesmos do Obsidian.
+cli-desktop = A linha de comando faz parte do aplicativo de desktop.
+cli-missing = Esta cópia não inclui o programa de linha de comando. O instalador inclui.
+cli-install = Adicionar ao terminal
+cli-ready = Pronto. Abra um novo terminal para usar.
+
+clip-title = Recortador da web
+clip-hint = Uma extensão do navegador que salva páginas, seleções e destaques como notas. Descompacte o arquivo, abra a página de extensões do navegador, ative o modo de desenvolvedor e carregue a pasta. O Obsidian Web Clipper também funciona se os links obsidian:// abrirem aqui.
+clip-save = Salvar a extensão
+clip-saved = A extensão foi salva.
+uri-no-clipboard = O texto foi enviado pela área de transferência, que não pôde ser lida. Copie e tente de novo.

@@ -1,7 +1,8 @@
 // What can be done with a note or file from a menu or a command: copy, move,
 // delete, copy its path, show it elsewhere.
 import { Dynamic } from "solid-js/web";
-import { AppWindow, Copy, CopyPlus, ExternalLink, Folder, FolderInput, FolderSearch, Link2, ListTree, PanelRight, Pencil, SplitSquareHorizontal, SplitSquareVertical, Trash2 } from "lucide-solid";
+import { AppWindow, Copy, CopyPlus, ExternalLink, Folder, FolderInput, FolderSearch, Link2, ListTree, PanelRight, Pencil, SplitSquareHorizontal, SplitSquareVertical, Trash2, Waypoints } from "lucide-solid";
+import { pluginMenu } from "../obsidian/hooks";
 import { t, tPlain } from "../i18n";
 import { backend } from "../backend";
 import { setProp } from "../lib/frontmatter";
@@ -13,7 +14,8 @@ import { roleOfFolder } from "../state/pkm";
 import { pref } from "../state/prefs";
 import { keepInSidebar } from "../state/sidePanels";
 import { askConfirm, isMobile, setTitleEdit, toast } from "../state/ui";
-import { canMoveInto, contents, createNote, moveEntry, trashEntry, tree } from "../state/vault";
+import { canMoveInto, contents, createNote, moveEntry, trashEntry, tree, vault } from "../state/vault";
+import { noteUri } from "../lib/appUri";
 import { canPopOut, openInWindow } from "../state/windows";
 import { openMenu, type MenuItem } from "./ContextMenu";
 import { entryStyle } from "./EntryStyle";
@@ -67,6 +69,8 @@ export function moveMenu(paths: string[], at: Point = middle(), done?: (folder: 
 }
 
 export const copyText = (text: string): void => void navigator.clipboard?.writeText(text).then(() => toast(t("copied")), () => toast(t("menu-failed")));
+/** The address that opens the note from anywhere on this computer. */
+export const copyAppLink = (path: string): void => copyText(noteUri(vault()?.meta.name ?? "", path));
 export const copyFullPath = (path: string): void => void backend.absPath(path).then(copyText);
 
 /** Where else a note can be shown. */
@@ -91,6 +95,7 @@ export function fileItems(path: string, at?: Point): MenuItem[] {
     { label: t("tab-copy-path"), icon: <Copy />, run: () => copyText(path) },
     ...(canOpenExternally() ? [{ label: t("file-open-default"), icon: <ExternalLink />, run: () => void openInDefaultApp(path) }] : []),
     ...(inTauri() && !isMobile() ? [{ label: t("menu-reveal-os"), icon: <FolderSearch />, run: () => void backend.revealInOs(path).catch(() => toast(t("menu-failed"))) }] : []),
+    ...pluginMenu("file", [path]).map((x, i) => (i ? x : { ...x, sep: true })),
     { label: t("action-delete"), icon: <Trash2 />, danger: true, sep: true, run: () => void confirmTrash([path]) },
   ];
 }
@@ -99,4 +104,5 @@ export function fileItems(path: string, at?: Point): MenuItem[] {
 export const linkedItems = (): MenuItem[] => (isMobile() ? [] : [
   { label: t("view-linked-outline"), icon: <ListTree />, run: () => splitPane("right", "app:linked-outline") },
   { label: t("view-linked-links"), icon: <Link2 />, run: () => splitPane("right", "app:linked-links") },
+  { label: t("view-linked-graph"), icon: <Waypoints />, run: () => splitPane("right", "app:linked-graph") },
 ]);
