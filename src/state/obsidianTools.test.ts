@@ -1,0 +1,77 @@
+// Note composer, workspaces and web addresses against the in-memory vault.
+import { beforeAll, describe, expect, it } from "vitest";
+import { backend } from "../backend";
+import { mergeNote } from "./noteComposer";
+import { setPref } from "./prefs";
+import { contents, createNote, enterVault, trashEntry, tree } from "./vault";
+import { toAddress, webTabPath } from "./webTabs";
+import { profile, updateProfile } from "./workspace";
+import { loadWorkspace, renameWorkspace, saveWorkspace, workspaces } from "./workspaces";
+
+beforeAll(async () => {
+  await enterVault(await backend.createVault("Documents", "Tools test"));
+});
+
+describe("merging a note into another", () => {
+  it("moves the text, points links at the new place and trashes the old note", async () => {
+    await createNote("Target", undefined, "Target text\n", false);
+    await createNote("Source", "Sub", "Source text and [[Target]]\n", false);
+    await createNote("Links", undefined, "See [[Source]], [[Source|that]] and ![[Source#Part]]. `[[Source]]`\n", false);
+    expect(await mergeNote("Sub/Source.md", "Target.md", "end")).toBe(true);
+    expect(contents["Target.md"]).toContain("Target text\n\nSource text");
+    const links = contents["Links.md"];
+    expect(links).toContain("[[Target]]");
+    expect(links).toContain("[[Target|that]]");
+    expect(links).toContain("![[Target#Part]]");
+    expect(links).toContain("`[[Source]]`");
+    expect(tree.notes.map((n) => n.path)).not.toContain("Sub/Source.md");
+  });
+  it("puts the text in the template", async () => {
+    await createNote("Tpl", undefined, "## From {{fromTitle}}\n{{content}}", false);
+    await createNote("Other", undefined, "Other text", false);
+    setPref("composerTemplate", "Tpl.md");
+    await mergeNote("Other.md", "Target.md", "start");
+    setPref("composerTemplate", "");
+    expect(contents["Target.md"].startsWith("## From Other\nOther text\n\nTarget text")).toBe(true);
+  });
+  it("does nothing with one note", async () => { expect(await mergeNote("Target.md", "Target.md", "end")).toBe(false); });
+});
+
+describe("workspaces", () => {
+  it("brings back the tabs and panels, without files that are gone", async () => {
+    await createNote("W1", undefined, "", false);
+    await createNote("W2", undefined, "", false);
+    updateProfile((p) => { p.openTabs = ["W1.md", "W2.md"]; p.activeTab = "W2.md"; p.leftWidth = 333; });
+    saveWorkspace("Writing");
+    updateProfile((p) => { p.openTabs = ["Target.md"]; p.activeTab = "Target.md"; p.leftWidth = 250; p.starred = ["Target.md"]; });
+    await trashEntry("W1.md");
+    await loadWorkspace("writing");
+    expect([...profile.openTabs]).toEqual(["W2.md"]);
+    expect(profile.activeTab).toBe("W2.md");
+    expect(profile.leftWidth).toBe(333);
+    expect([...profile.starred]).toEqual(["Target.md"]);
+  });
+  it("saves over a workspace with the same name and refuses a taken name", () => {
+    saveWorkspace("WRITING");
+    saveWorkspace("Reading");
+    expect(workspaces.state.list.map((w) => w.name)).toEqual(["Writing", "Reading"]);
+    expect(renameWorkspace("Reading", "writing")).toBe(false);
+    expect(renameWorkspace("Reading", "Study")).toBe(true);
+    expect(workspaces.state.active).toBe("Study");
+  });
+});
+
+describe("the address field", () => {
+  const go = (s: string) => toAddress(s, "https://s.test/?q=%s");
+  it("tells addresses from searches", () => {
+    expect(go("example.com/a")).toBe("https://example.com/a");
+    expect(go("http://example.com")).toBe("http://example.com");
+    expect(go("localhost:3000")).toBe("http://localhost:3000");
+    expect(go("what is tea?")).toBe("https://s.test/?q=what%20is%20tea%3F");
+    expect(go("tea")).toBe("https://s.test/?q=tea");
+  });
+  it("never opens other schemes", () => {
+    for (const s of ["javascript:alert(1)", "file:///etc/passwd", "data:text/html,x", "  "]) expect(go(s)).toBeNull();
+  });
+  it("keeps web tabs apart from notes", () => expect(webTabPath("a")).toBe("app:web:a"));
+});

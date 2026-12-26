@@ -18,7 +18,6 @@ import { ContextMenu, installContextMenuGuard, installSelectEnhancer } from "./c
 import { installUiSounds } from "./state/uiSound";
 import { installActivityTracking } from "./state/activity";
 import { installReminders } from "./state/reminders";
-import { backend } from "./backend";
 import { XmasDecor } from "./components/Christmas";
 import { AcademiaDecor } from "./components/Academia";
 import { UpdateBanner } from "./components/UpdateBanner";
@@ -55,6 +54,11 @@ import { PetBubble, PetCompanion, PetStudio, openPetStudio } from "./components/
 import { TerminalDrawer, terminalOpen } from "./components/terminal/Terminal";
 import { welcome } from "./state/personal";
 import { toast } from "./state/ui";
+import { installWebViewer, openWebLink } from "./state/webViewer";
+import { installWorkspaces } from "./state/workspaces";
+import { WorkspacesDialog } from "./components/Workspaces";
+import { ComposerDialog, installComposerMenu } from "./components/Composer";
+import { RecorderBar } from "./components/RecorderBar";
 import { announce } from "./a11y/announcer";
 import { applyCustomCss, scanSnippets, dev, mcp, runStartupPlugins, syncMcp } from "./state/devtools";
 
@@ -69,6 +73,9 @@ export function App() {
   createEffect(() => setCalendarMode(pref("calendarMode")));
   onCleanup(installHotkeys());
   installTemplates();
+  installWorkspaces();
+  installWebViewer();
+  installComposerMenu();
   onCleanup(installHistoryButtons());
   installContextMenuGuard();
   installSelectEnhancer();
@@ -82,7 +89,7 @@ export function App() {
     const href = a?.getAttribute("href") ?? "";
     if (!/^(https?|mailto|tel|sms|geo):/i.test(href)) return;
     e.preventDefault();
-    void backend.openUrl(href);
+    void openWebLink(href);
   });
   if (isMobile()) installBackNav();
   installNativeMedia();
@@ -191,6 +198,9 @@ export function App() {
         <MusicOverlay />
         <ZenOverlay />
         <SlidesOverlay />
+        <WorkspacesDialog />
+        <ComposerDialog />
+        <RecorderBar />
         <Show when={mods().has("flashcards")}><SelectionCards /></Show>
         <Show when={mods().has("integrated-terminal") && terminalOpen()}><TerminalDrawer /></Show>
         <Show when={mods().has("companion-pet") && settings.petEnabled}>

@@ -11,14 +11,14 @@ import { isAndroid } from "../state/androidFolders";
 import { tree } from "../state/vault";
 import { toast } from "../state/ui";
 
-const CODE = /\.(css|scss|less|js|mjs|cjs|ts|tsx|jsx|json|html?|xml|ya?ml|toml|ini|txt|csv|tsv|log|sh|ps1|bat|py|rs|go|java|c|cpp|h|sql|svg|base|ftl)$/i;
+const CODE = /\.(css|scss|less|js|mjs|cjs|ts|tsx|jsx|json|html?|xml|ya?ml|toml|ini|txt|csv|tsv|log|sh|ps1|bat|py|rs|go|java|c|cpp|h|sql|svg|ftl)$/i;
 const ARCHIVE = /\.(zip|rar|7z|tar|gz|bz2|xz)$/i;
 
 /** Text files small enough to show as they are. */
 const TEXT_LIMIT = 512 * 1024;
 
 /** Is this path a file other than a note, PDF or board? */
-export const isOtherFile = (path: string) => !/\.(md|markdown|pdf|canvas)$/i.test(path) && !path.startsWith("app:");
+export const isOtherFile = (path: string) => !/\.(md|markdown|pdf|canvas|base)$/i.test(path) && !path.startsWith("app:");
 
 export function fileIconFor(path: string) {
   const kind = fileKind(path);

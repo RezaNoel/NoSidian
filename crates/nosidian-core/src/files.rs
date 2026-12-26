@@ -182,7 +182,7 @@ pub struct VaultBackup {
 pub fn backup(root: &Path, now_ms: u64) -> CoreResult<VaultBackup> {
     let tree = scan(root)?;
     let mut notes = Vec::new();
-    for n in tree.notes.iter().filter(|n| matches!(n.kind, EntryKind::Markdown | EntryKind::Canvas)) {
+    for n in tree.notes.iter().filter(|n| matches!(n.kind, EntryKind::Markdown | EntryKind::Canvas | EntryKind::Base)) {
         if let Ok(content) = fs::read_to_string(root.join(&n.path)) {
             notes.push(BackupNote { path: n.path.clone(), content, modified: n.modified });
         }

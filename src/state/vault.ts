@@ -164,7 +164,7 @@ export async function rescanVault(): Promise<void> {
 
 /** Load a note's text into memory (the editor, reader and outline use it). */
 export async function ensureLoaded(path: string): Promise<void> {
-  if (v.contents[path] !== undefined || !/\.(md|canvas)$/i.test(path)) return;
+  if (v.contents[path] !== undefined || !/\.(md|canvas|base)$/i.test(path)) return;
   const currentVault = vault();
   const text = await backend.read(path).catch(() => "");
   if (vault() === currentVault && v.contents[path] === undefined) { onDisk.set(path, text); v.setContents(path, text); bumpTexts(); }
@@ -173,7 +173,7 @@ export async function ensureLoaded(path: string): Promise<void> {
 /** Load many notes' texts with one backend call and one store update. */
 export async function ensureLoadedMany(paths: string[]): Promise<void> {
   const currentVault = vault();
-  const need = paths.filter((p) => v.contents[p] === undefined && /\.(md|canvas)$/i.test(p));
+  const need = paths.filter((p) => v.contents[p] === undefined && /\.(md|canvas|base)$/i.test(p));
   if (!need.length) return;
   const CHUNK = 400;
   for (let i = 0; i < need.length; i += CHUNK) {

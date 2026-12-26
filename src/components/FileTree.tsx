@@ -3,7 +3,7 @@
 import { For, Show, createMemo, createResource, createSignal } from "solid-js";
 import {
   ArrowUpDown, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Crosshair, FilePlus, FileText, FileType,
-  Copy, CopyPlus, FileStack, ExternalLink, Folder, FolderInput, FolderOpen, FolderPlus, FolderSearch, Link, Palette, Pencil, SlidersHorizontal, Star, Trash2, LayoutDashboard, Workflow, GitMerge } from "lucide-solid";
+  Combine, Copy, CopyPlus, Table2, FileStack, ExternalLink, Folder, FolderInput, FolderOpen, FolderPlus, FolderSearch, Link, Palette, Pencil, SlidersHorizontal, Star, Trash2, LayoutDashboard, Workflow, GitMerge } from "lucide-solid";
 import { inTauri } from "../state/backend";
 import { locale, t, tPlain } from "../i18n";
 import { buildTree, relativeTime, visibleNodes, type TreeNode } from "../lib/tree";
@@ -16,6 +16,8 @@ import { askConfirm, askText, isMobile, setDrawer, toast } from "../state/ui";
 import type { NoteSummary, SortMode } from "../state/types";
 import { openMenu, type MenuItem } from "./ContextMenu";
 import { siteMenuItems } from "./siteMenu";
+import { askMerge, composerOn } from "../state/noteComposer";
+import { basesOn, newBaseFile } from "../state/baseFiles";
 import { Dynamic } from "solid-js/web";
 import { themedIcon } from "./Christmas";
 import { hoverRow, leaveRow } from "./HoverPreview";
@@ -38,6 +40,7 @@ const newItems = (folder: string, e?: MouseEvent | { clientX: number; clientY: n
   ...(e ? [{ label: t("tpl-new-from"), icon: <FileStack />, run: () => queueMicrotask(() => templateMenu(e, folder)) }] : []),
   { label: t("action-new-folder"), icon: <FolderPlus />, run: () => void promptNewFolder(folder || undefined) },
   ...(canvasOn() ? [{ label: t("canvas-new"), icon: <LayoutDashboard />, run: () => void newCanvasFile(folder) }] : []),
+  ...(basesOn() ? [{ label: t("base-new"), icon: <Table2 />, run: () => void newBaseFile(folder) }] : []),
   ...(mindmapOn() ? [{ label: t("mindmap-new"), icon: <Workflow />, run: () => void newMindmapFile(folder || undefined) }] : []),
 ];
 
@@ -208,7 +211,8 @@ export function FileTree() {
             ...(n.kind === "file" && canOpenExternally() ? [{ label: t("file-open-default"), icon: <ExternalLink />, run: () => void openInDefaultApp(n.path) }] : []),
             { label: starred ? t("action-unstar") : t("action-star"), icon: <Star />, run: () => toggleStar(n.path) },
           ]),
-      ...(n.kind === "markdown" || n.kind === "canvas" ? [{ label: t("menu-duplicate"), icon: <CopyPlus />, run: () => void duplicate(n.path) }] : []),
+      ...(n.kind === "markdown" || n.kind === "canvas" || n.kind === "base" ? [{ label: t("menu-duplicate"), icon: <CopyPlus />, run: () => void duplicate(n.path) }] : []),
+      ...(n.kind === "markdown" && composerOn() ? [{ label: t("composer-merge"), icon: <Combine />, run: () => askMerge(n.path) }] : []),
       ...(!isFolder && parseConflictPath(n.path) ? [{ label: t("conflict-resolve"), icon: <GitMerge />, run: () => openConflict(parseConflictPath(n.path)!.original) }] : []),
       ...(!isFolder && conflicts().get(n.path) ? [{ label: t("conflict-resolve"), icon: <GitMerge />, run: () => openConflict(n.path) }] : []),
       // Note system: send a note (or a folder, such as a finished project) to a role's folder.
@@ -282,6 +286,10 @@ export function FileTree() {
     if (/\.canvas$/i.test(path)) {
       const { createCanvasFile } = await import("./canvas/CanvasView");
       await createCanvasFile(`${noteTitle(path)} ${tPlain("menu-copy-suffix")}`, folder ?? "", text, true);
+      return;
+    }
+    if (/\.base$/i.test(path)) {
+      await newBaseFile(folder ?? "", text, `${noteTitle(path)} ${tPlain("menu-copy-suffix")}`);
       return;
     }
     const name = `${noteTitle(path)} ${tPlain("menu-copy-suffix")}`;
@@ -462,11 +470,11 @@ export function FileTree() {
                       if (role) return <Dynamic component={roleIcon(role)} />;
                       const cover = !isFolder && show("cover") ? summaries().get(n.path)?.cover : undefined;
                       if (cover) return <CoverThumb cover={cover} path={n.path} />;
-                      return isFolder ? (open() ? <FolderOpen /> : <Folder />) : n.kind === "pdf" ? <FileType /> : n.kind === "canvas" ? <LayoutDashboard /> : n.kind === "file" ? <Dynamic component={fileIconFor(n.path)} /> : <FileText />;
+                      return isFolder ? (open() ? <FolderOpen /> : <Folder />) : n.kind === "pdf" ? <FileType /> : n.kind === "canvas" ? <LayoutDashboard /> : n.kind === "base" ? <Table2 /> : n.kind === "file" ? <Dynamic component={fileIconFor(n.path)} /> : <FileText />;
                     })()}
                   </span>
                   <span class="tree-label">
-                    <span class="tree-name" dir="auto" style={{ color: entryStyle(n.path)?.tint ? entryStyle(n.path)?.color : undefined }}>{n.kind === "markdown" || n.kind === "canvas" ? noteTitle(n.path) : n.name}</span>
+                    <span class="tree-name" dir="auto" style={{ color: entryStyle(n.path)?.tint ? entryStyle(n.path)?.color : undefined }}>{n.kind === "markdown" || n.kind === "canvas" || n.kind === "base" ? noteTitle(n.path) : n.name}</span>
                     <Show when={!isFolder && n.meta && metaOf(n.path, n.meta.modified)}>
                       <span class="tree-meta">{metaOf(n.path, n.meta!.modified)}</span>
                     </Show>

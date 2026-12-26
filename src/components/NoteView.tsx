@@ -36,6 +36,7 @@ import { MediaNoteHero } from "./media/MediaNoteHero";
 import { PersonNoteHero } from "./people/PersonNoteHero";
 
 const CanvasView = lazy(() => import("./canvas/CanvasView"));
+const BaseFile = lazy(() => import("./bases/BaseView"));
 const mods = () => enabledModules(settings.experienceLevel, settings.moduleOverrides);
 
 setNoteSource(() => (activePath() ? contents[activePath()!] ?? null : null));
@@ -62,7 +63,7 @@ const modeAllowed = (m: PaneMode) => {
 /** Editor / split / reader switch for a note (in the title bar on desktop). */
 export function ModeSwitch(props: { path: string; compact?: boolean }) {
   const mode = () => modeOf(props.path);
-  if (isAppView(props.path) || /\.(pdf|canvas)$/i.test(props.path) || isOtherFile(props.path)) return null;
+  if (isAppView(props.path) || /\.(pdf|canvas|base)$/i.test(props.path) || isOtherFile(props.path)) return null;
   const setMode = (m: PaneMode) => updateProfile((p) => { p.noteModes[props.path] = m; });
   return (
     <div class="segmented" classList={{ compact: props.compact }} role="radiogroup" aria-label={t("view-mode-label")} onKeyDown={rovingKeydown("[role=radio]", "horizontal")}>
@@ -116,7 +117,7 @@ function NoteBody(props: { path: string }) {
             <Star class={starred() ? "filled" : ""} />
           </button>
         </Show>
-        <Show when={!/\.(pdf|canvas)$/i.test(path) && !isOtherFile(path)}>
+        <Show when={!/\.(pdf|canvas|base)$/i.test(path) && !isOtherFile(path)}>
           <Show when={isMobile()}>
             <button class="icon-btn mode-flip" title={editing() ? t("mode-reader") : t("mode-editor")} aria-label={editing() ? t("mode-reader") : t("mode-editor")} onClick={() => updateProfile((p) => { p.noteModes[path] = editing() ? "reader" : "editor"; })}>
               <Show when={editing()} fallback={<SquarePen />}><BookOpen /></Show>
@@ -127,7 +128,7 @@ function NoteBody(props: { path: string }) {
         </Show>
       </header>
       <Show when={!isOtherFile(path)} fallback={<FileView path={path} />}>
-      <Show when={/\.(pdf|canvas)$/i.test(path)} fallback={
+      <Show when={/\.(pdf|canvas|base)$/i.test(path)} fallback={
         <>
           <Show when={editing() && pref("formatBar")}><FormatBar /></Show>
           <ConflictBanner path={path} />
@@ -146,7 +147,11 @@ function NoteBody(props: { path: string }) {
           </div>
         </>
       }>
-        <Show when={/\.canvas$/i.test(path)} fallback={<PdfView path={path} />}>
+        <Show when={/\.base$/i.test(path)}>
+          <Show when={mods().has("bases")} fallback={<div class="empty-state"><p>{t("base-module-off")}</p></div>}><BaseFile path={path} /></Show>
+        </Show>
+        <Show when={/\.pdf$/i.test(path)}><PdfView path={path} /></Show>
+        <Show when={/\.canvas$/i.test(path)}>
           <Show when={mods().has("canvas")} fallback={<div class="empty-state"><p>{t("canvas-module-off")}</p></div>}>
             <CanvasView path={path} />
           </Show>

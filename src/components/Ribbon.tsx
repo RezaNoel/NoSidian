@@ -5,7 +5,7 @@ import { For, Show, createMemo, createSignal } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { themedIcon } from "./Christmas";
 import { hasTitleBar } from "./TitleBar";
-import { Blocks, Bookmark, Globe, Brain, Calendar, CalendarDays, CloudSun, Settings as SettingsIcon, Command, FileSearch, Film, FolderKanban, Flower2, LayoutDashboard, ListChecks, Network, SmilePlus, PanelLeft, PanelRight, PawPrint, ChevronsDown, ChevronsUp, RotateCcw, Terminal, Timer, Users } from "lucide-solid";
+import { AppWindow, Blocks, Bookmark, Mic, PanelsTopLeft, Globe, Brain, Calendar, CalendarDays, CloudSun, Settings as SettingsIcon, Command, FileSearch, Film, FolderKanban, Flower2, LayoutDashboard, ListChecks, Network, SmilePlus, PanelLeft, PanelRight, PawPrint, ChevronsDown, ChevronsUp, RotateCcw, Terminal, Timer, Users } from "lucide-solid";
 import { t, type MessageKey } from "../i18n";
 import { rovingKeydown } from "../a11y/roving";
 import { enabledModules } from "../state/modules";
@@ -17,6 +17,9 @@ import { isMobile, setOverlay, toast } from "../state/ui";
 import { openDailyNote } from "../state/daily";
 import { openView } from "../state/views";
 import { openMenu } from "./ContextMenu";
+import { openWebTab } from "../state/webViewer";
+import { setManagingWorkspaces } from "../state/workspaces";
+import { isRecording, startRecording, stopRecording } from "../state/recorder";
 import type { ModuleId } from "../state/types";
 import { dev, runPluginById } from "../state/devtools";
 import { ENTRY_ICONS } from "./EntryStyle";
@@ -54,6 +57,9 @@ export const TOOLS: Tool[] = [
   { key: "view-habits", icon: ListChecks, module: "habits", run: () => void openView("habits") },
   { key: "view-bookmarks", icon: Bookmark, module: "bookmarks", run: () => void openView("bookmarks") },
   { key: "view-site", icon: Globe, module: "personal-site", run: () => void openView("site") },
+  { key: "view-web", icon: AppWindow, module: "web-viewer", desktopOnly: true, run: () => openWebTab() },
+  { key: "module-workspaces", icon: PanelsTopLeft, module: "workspaces", run: () => setManagingWorkspaces(true) },
+  { key: "module-audio-recorder", icon: Mic, module: "audio-recorder", pressed: isRecording, run: () => void (isRecording() ? stopRecording() : startRecording()) },
   { key: "ribbon-terminal", icon: Terminal, module: "integrated-terminal", desktopOnly: true, run: () => window.dispatchEvent(new CustomEvent("nosidian:terminal")) },
   { key: "pet-studio", icon: PawPrint, module: "companion-pet", run: () => window.dispatchEvent(new CustomEvent("nosidian:pet")) },
 ];

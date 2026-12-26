@@ -5,6 +5,7 @@ import { backend } from "../backend";
 import { flushAll } from "./flush";
 import { enterVault, leaveVault, reportError } from "./vault";
 import { applyStartup } from "./daily";
+import { stopRecording } from "./recorder";
 import { settings, updateSettings } from "./settings";
 import { rememberVaultSettings, switchVaultSettings } from "./vaultSettings";
 import type { Vault } from "./types";
@@ -24,6 +25,8 @@ async function activate(next: Vault): Promise<Vault> {
 }
 
 async function guarded(op: () => Promise<Vault>): Promise<Vault | null> {
+  // A running recording belongs to this vault: save it here first.
+  await stopRecording();
   // Write the open vault's pending changes before Rust switches to another one.
   await flushAll();
   try {
@@ -58,6 +61,7 @@ export async function restoreVault(): Promise<boolean> {
 
 /** Close the open vault and go back to the vault picker. */
 export async function closeVault(): Promise<void> {
+  await stopRecording();
   await flushAll();
   leaveVault();
   rememberVaultSettings(settings.activeVault);

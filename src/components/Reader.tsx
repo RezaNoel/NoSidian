@@ -14,6 +14,8 @@ import { settings } from "../state/settings";
 import { setZoomImage, toast } from "../state/ui";
 import { activePath, contents, createNote, ensureLoaded, markdownPaths, openNote, setContent, tree } from "../state/vault";
 import { openPdfAt } from "../state/pdf";
+import { openWebLink } from "../state/webViewer";
+import { basesOn } from "../state/baseFiles";
 import { Properties } from "./Properties";
 import { mountPlayer } from "./MediaPlayer";
 import { embedDroppedFiles, hasOsFiles } from "../state/dropFiles";
@@ -78,6 +80,47 @@ async function renderMermaid(root: HTMLElement) {
   }
 }
 
+/** Bases drawn inside a note, taken out before it is drawn again. */
+const bases = new WeakMap<HTMLElement, (() => void)[]>();
+const disposeBases = (root: HTMLElement) => { for (const off of bases.get(root) ?? []) off(); bases.delete(root); };
+const keepBase = (top: HTMLElement, box: HTMLElement, off: () => void) => {
+  // Drawn while the note was changing again: nobody would take it out.
+  if (!box.isConnected) { off(); return; }
+  bases.set(top, [...(bases.get(top) ?? []), off]);
+};
+
+/** `![[File.base]]` and `![[File.base#View]]`. */
+async function embedBase(el: HTMLElement, target: string, from: string, top: HTMLElement) {
+  const { name, frag } = splitTarget(target);
+  const want = name.replace(/^\.?\//, "").toLowerCase();
+  const path = (tree.notes.find((n) => n.path.toLowerCase() === want) ?? tree.notes.find((n) => n.path.split("/").pop()!.toLowerCase() === want.split("/").pop()))?.path;
+  if (!path) {
+    el.className = "embed missing";
+    el.textContent = t("embed-missing", { name: target });
+    return;
+  }
+  const box = document.createElement("div");
+  box.className = "base-embed";
+  el.replaceWith(box);
+  const { mountBaseFile } = await import("./bases/BaseView");
+  keepBase(top, box, await mountBaseFile(box, path, frag ?? undefined, ctxOf.get(top)?.path ?? from, !!ctxOf.get(top)?.editable));
+}
+
+/** ```base blocks written in the note itself. */
+async function renderBaseBlocks(root: HTMLElement, path: string) {
+  const blocks = [...root.querySelectorAll<HTMLElement>(".code-block")].filter((b) => b.querySelector(".code-lang")?.textContent?.trim() === "base" && !b.closest(".note-embed"));
+  if (!blocks.length || !basesOn()) return;
+  const { mountBaseBlock } = await import("./bases/BaseView");
+  blocks.forEach((b, i) => {
+    if (!b.isConnected) return;
+    const box = document.createElement("div");
+    box.className = "base-embed";
+    const text = b.querySelector("code")?.textContent ?? "";
+    b.replaceWith(box);
+    keepBase(root, box, mountBaseBlock(box, path, i, text, !!ctxOf.get(root)?.editable));
+  });
+}
+
 /** Fill `<span class="embed">` placeholders. Note embeds render one level deep. */
 async function renderEmbeds(root: HTMLElement, from: string, depth: number, top: HTMLElement = root) {
   // Which embed of the same file each one is, so a change goes to the right one in the note.
@@ -86,6 +129,7 @@ async function renderEmbeds(root: HTMLElement, from: string, depth: number, top:
     el.dataset.done = "1";
     const target = el.dataset.embed ?? "";
     const kind = fileKind(target.split("#")[0]);
+    if (/\.base(#|$)/i.test(target) && basesOn()) { await embedBase(el, target, from, top); continue; }
     if (!kind) {
       const { name, frag } = splitTarget(target);
       const path = name ? resolveLink(name, markdownPaths()) : from;
@@ -164,6 +208,8 @@ async function renderEmbeds(root: HTMLElement, from: string, depth: number, top:
 
 function enhance(root: HTMLElement, path: string) {
   disposePlayers(root);
+  disposeBases(root);
+  void renderBaseBlocks(root, path);
   const ctx = ctxOf.get(root);
   linkCards(root);
   for(const block of root.querySelectorAll(".code-block")){
@@ -243,7 +289,11 @@ export function followLink(target: string, from: string | null = activePath()) {
   if (/\.[a-z0-9]{2,6}$/i.test(name) && !/\.md$/i.test(name)) {
     const want = name.replace(/^\.\//, "").toLowerCase();
     const hit = tree.notes.find((n) => n.path.toLowerCase() === want) ?? tree.notes.find((n) => n.path.split("/").pop()!.toLowerCase() === want.split("/").pop());
-    if (hit) { openNote(hit.path); return; }
+    if (hit) {
+      openNote(hit.path);
+      if (frag && /\.base$/i.test(hit.path)) void Promise.all([import("./bases/ctl"), ensureLoaded(hit.path)]).then(([m]) => m.showView(hit.path, frag, contents[hit.path] ?? ""));
+      return;
+    }
     const file = resolveAttachment(name);
     if (file) {
       if (/\.(png|jpe?g|gif|webp|svg|avif|bmp)$/i.test(file)) void blobUrl(file).then((src) => setZoomImage({ src, alt: file.split("/").pop()! }));
@@ -286,7 +336,7 @@ export function Reader(props: { path: string; source?: () => string; readOnly?: 
     const p = !to ? null : "name" in to ? (to.name ? resolveLink(to.name, markdownPaths()) : here) : isNoteTarget(to.path) ? resolveHref(to.path, here, markdownPaths()) : null;
     if (p) hoverRow(e, p, to!.frag); else leaveRow();
   };
-  onCleanup(() => { closeFootnote(); if (el) disposePlayers(el); });
+  onCleanup(() => { closeFootnote(); if (el) { disposePlayers(el); disposeBases(el); } });
   const dir = () => "auto" as const;
 
   const onClick = (e: MouseEvent) => {
@@ -338,7 +388,7 @@ export function Reader(props: { path: string; source?: () => string; readOnly?: 
     const href = a.getAttribute("href") ?? "";
     if (/^https?:/i.test(href)) {
       e.preventDefault();
-      void backend.openUrl(href);
+      void openWebLink(href);
     } else if (/^file:/i.test(href)) {
       // A file linked where it is, outside the vault.
       e.preventDefault();

@@ -24,6 +24,12 @@ import { exportBackup, exportStandalone, importIntoVault } from "./export";
 import { openSettings } from "../components/settings/SettingsWindow";
 import { alignImage, applyCallout, applyFormat, cycleHighlightColor, editorHasFocus, type FormatKind } from "../components/Editor";
 import { goBack, goForward } from "./history";
+import { basesOn, insertNewBase, newBaseFile } from "./baseFiles";
+import { askExtract, askExtractHeading, askMerge, canCompose } from "./noteComposer";
+import { newNoteFolder } from "./pkm";
+import { isRecording, recorderOn, recorderState, startRecording, stopRecording } from "./recorder";
+import { openWebTab, webViewerOn } from "./webViewer";
+import { saveWorkspace, setManagingWorkspaces, workspaces, workspacesOn } from "./workspaces";
 
 export interface Command {
   id: string;
@@ -153,6 +159,17 @@ export const COMMANDS: Command[] = [
   { id: "open-zen", label: "view-zen", run: () => void openView("zen") },
   { id: "zen-mode", label: "focus-zen-mode", defaultKey: "Mod+Shift+Z", run: () => setZenOpen(true) },
   { id: "present", label: "slides-present", defaultKey: "Mod+Shift+S", when: hasNote, run: () => setSlidesFor(activePath()!) },
+  { id: "workspaces-manage", label: "workspace-manage", when: workspacesOn, run: () => setManagingWorkspaces(true) },
+  { id: "workspaces-save", label: "workspace-save-current", when: () => workspacesOn() && !!workspaces.state.active, run: () => saveWorkspace(workspaces.state.active!) },
+  { id: "composer-merge", label: "composer-merge", when: canCompose, run: () => askMerge() },
+  { id: "composer-extract", label: "composer-extract", when: canCompose, run: () => askExtract() },
+  { id: "composer-extract-heading", label: "composer-extract-heading", when: canCompose, run: () => askExtractHeading() },
+  { id: "record-start", label: "recorder-start", when: () => recorderOn() && recorderState() === "off", run: () => startRecording() },
+  { id: "record-stop", label: "recorder-stop", when: isRecording, run: () => stopRecording() },
+  { id: "web-open", label: "web-open", when: webViewerOn, run: () => openWebTab() },
+  { id: "base-new", label: "base-new", when: basesOn, run: () => newBaseFile(newNoteFolder() ?? "") },
+  { id: "base-insert", label: "base-insert", scope: "editor", when: () => basesOn() && editorHasFocus(), run: () => insertNewBase() },
+  { id: "base-add-view", label: "base-add-view", when: () => basesOn() && /\.base$/i.test(activePath() ?? ""), run: () => window.dispatchEvent(new CustomEvent("nosidian:base-add-view")) },
   { id: "terminal", label: "ribbon-terminal", defaultKey: "Mod+`", run: () => window.dispatchEvent(new CustomEvent("nosidian:terminal")) },
   { id: "companion", label: "pet-studio", run: () => window.dispatchEvent(new CustomEvent("nosidian:pet")) },
   { id: "import-files", label: "import-files", run: () => void importIntoVault() },

@@ -6,7 +6,7 @@ import { Dynamic } from "solid-js/web";
 import {
   BookOpen, Bookmark, Globe, Brain, Calendar, Clapperboard, Code, Columns3, FileType, Flower2, FolderKanban, GitFork, History, LayoutDashboard,
   ListChecks, Network, PanelBottom, PanelLeft, PanelRight, PawPrint, Plug, Presentation, Search, Shapes, SlidersHorizontal, SmilePlus,
-  Sparkles, Terminal, Timer, Users, Workflow, Wrench, Type, CloudSun, Gauge, Sprout, Rocket, Crown, Check,
+  Sparkles, Terminal, Timer, Users, Workflow, Wrench, Type, CloudSun, Gauge, Sprout, Rocket, Crown, Check, Table2, PanelsTopLeft, Combine, Mic, AppWindow,
 } from "lucide-solid";
 import { t, type MessageKey } from "../../i18n";
 import { MODULE_MIN_LEVEL, enabledModules } from "../../state/modules";
@@ -30,6 +30,11 @@ export const FEATURES: Feature[] = [
   { id: "kanban", icon: Columns3, label: "ribbon-kanban", cat: "notes" },
   { id: "slides", icon: Presentation, label: "ribbon-slides", cat: "notes" },
   { id: "personal-site", icon: Globe, label: "view-site", cat: "notes" },
+  { id: "bases", icon: Table2, label: "module-bases", cat: "notes" },
+  { id: "workspaces", icon: PanelsTopLeft, label: "module-workspaces", cat: "notes" },
+  { id: "note-composer", icon: Combine, label: "module-note-composer", cat: "notes" },
+  { id: "audio-recorder", icon: Mic, label: "module-audio-recorder", cat: "notes" },
+  { id: "web-viewer", icon: AppWindow, label: "module-web-viewer", cat: "notes" },
   { id: "flashcards", icon: Brain, label: "ribbon-flashcards", cat: "learning" },
   { id: "language", icon: LanguageIcon, label: "ribbon-language", cat: "learning" },
   { id: "knowledge-graph", icon: Network, label: "ribbon-graph", cat: "learning" },

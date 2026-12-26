@@ -68,9 +68,9 @@ function remoteOf(v: Open): Remote {
   return r;
 }
 
-const isText = (path: string) => /\.(md|markdown|canvas|txt|csv)$/i.test(path) || /^\.nosidian\/[^/]+\.json$/.test(path);
+const isText = (path: string) => /\.(md|markdown|canvas|base|txt|csv)$/i.test(path) || /^\.nosidian\/[^/]+\.json$/.test(path);
 const hidden = (path: string) => path.split("/").some((p) => p.startsWith("."));
-const kindOf = (path: string) => (/\.(md|markdown)$/i.test(path) ? ("markdown" as const) : /\.pdf$/i.test(path) ? ("pdf" as const) : /\.canvas$/i.test(path) ? ("canvas" as const) : null);
+const kindOf = (path: string) => (/\.(md|markdown)$/i.test(path) ? ("markdown" as const) : /\.pdf$/i.test(path) ? ("pdf" as const) : /\.canvas$/i.test(path) ? ("canvas" as const) : /\.base$/i.test(path) ? ("base" as const) : null);
 const parentOf = (path: string) => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
 
 function validate(path: string) {

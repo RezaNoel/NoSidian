@@ -20,6 +20,7 @@ const Bookmarks = lazy(() => import("./Bookmarks"));
 const SiteStudio = lazy(() => import("./site/SiteStudio"));
 const Mood = lazy(() => import("./wellbeing/Mood"));
 const Habits = lazy(() => import("./wellbeing/Habits"));
+const WebView = lazy(() => import("./web/WebView"));
 const ConflictView = lazy(() => import("./ConflictView"));
 /** Old saved "app:zen" tabs close and open the Zen page instead. */
 function ZenRedirect(props: { path: string }) {
@@ -61,6 +62,7 @@ export function AppViewHost(props: { path: string }) {
           <Match when={viewOf(props.path) === "habits"}><Habits /></Match>
           <Match when={viewOf(props.path) === "bookmarks"}><Bookmarks /></Match>
           <Match when={viewOf(props.path) === "site"}><SiteStudio /></Match>
+          <Match when={viewOf(props.path) === "web"}><WebView path={props.path} /></Match>
           <Match when={viewOf(props.path) === "conflicts"}><ConflictView /></Match>
           <Match when={viewOf(props.path) === "zen"}><ZenRedirect path={props.path} /></Match>
         </Switch>

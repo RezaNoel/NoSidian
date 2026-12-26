@@ -38,6 +38,8 @@ webpki-roots = "1"
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
+# The web viewer's pages. The same version Tauri uses, so nothing is built twice.
+wry = { version = "0.57", default-features = false, features = ["os-webview", "x11"] }
 # Notices files that other apps change in the open vault.
 notify = { version = "8", default-features = false, features = ["macos_fsevent"] }
 

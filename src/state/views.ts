@@ -2,15 +2,18 @@
 // `app:` path so they share tab handling, history and the title bar with notes.
 import { t } from "../i18n";
 import { noteTitle } from "../lib/markdown";
+import { isWebTab, webTabTitle } from "./webTabs";
 
-export const APP_VIEWS = ["start", "dashboard", "graph", "flashcards", "language", "projects", "media", "people", "meditation", "mood", "habits", "bookmarks", "site", "conflicts", "zen"] as const;
+export const APP_VIEWS = ["start", "dashboard", "graph", "flashcards", "language", "projects", "media", "people", "meditation", "mood", "habits", "bookmarks", "site", "conflicts", "web", "zen"] as const;
 export type AppView = (typeof APP_VIEWS)[number];
 
 export const isAppView = (path: string) => path.startsWith("app:");
-export const viewOf = (path: string) => path.slice(4) as AppView;
+/** `app:web:<id>` is the web viewer; there can be many such tabs. */
+export const viewOf = (path: string) => (isWebTab(path) ? "web" : path.slice(4)) as AppView;
 export const viewPath = (v: AppView) => `app:${v}`;
 
 export function tabTitle(path: string): string {
+  if (isWebTab(path)) return webTabTitle(path);
   return isAppView(path) ? t(`view-${viewOf(path)}`) : noteTitle(path);
 }
 

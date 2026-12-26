@@ -50,7 +50,7 @@ export function wikilinks(src: string): string[] {
 }
 
 export function noteTitle(path: string): string {
-  return path.split("/").pop()!.replace(/\.(md|markdown|canvas)$/i, "");
+  return path.split("/").pop()!.replace(/\.(md|markdown|canvas|base)$/i, "");
 }
 
 /** Other names of notes (`aliases` in their properties), lower case, to their paths. */

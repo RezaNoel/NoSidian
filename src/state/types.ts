@@ -31,7 +31,8 @@ export type ModuleId =
   | "zen-focus" | "ambient-effects" | "companion-pet" | "project-mode"
   | "dependency-graph" | "integrated-terminal" | "mcp-bridge"
   | "developer-extensions" | "advanced-ribbon-tools"
-  | "meditation" | "mood-log" | "habits" | "bookmarks" | "personal-site";
+  | "meditation" | "mood-log" | "habits" | "bookmarks" | "personal-site"
+  | "bases" | "workspaces" | "note-composer" | "audio-recorder" | "web-viewer";
 
 export interface Appearance {
   theme: ThemeId;
@@ -179,7 +180,7 @@ export function defaultConfig(): AppConfig {
 }
 
 // ---------- Vault contents (mirrors crates/nosidian-core/src/notes.rs) ----------
-export type EntryKind = "markdown" | "pdf" | "canvas";
+export type EntryKind = "markdown" | "pdf" | "canvas" | "base";
 export interface NoteMeta { path: string; kind: EntryKind; size: number; modified: number; created: number }
 /** Any other file in the vault (images, music, CSS...): shown in Files when "Show all files" is on. */
 export interface FileMeta { path: string; size: number; modified: number; created: number }

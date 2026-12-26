@@ -13,7 +13,7 @@ import {
   MessageSquareText, Monitor, Music2, Palette, PanelTop, PartyPopper, Play, Plus, Rocket, RotateCcw, Ruler, ScanEye,
   Sparkles, SpellCheck, SquareRadical, Trash2, User, Library as VaultIcon, Volume2, VolumeX, RefreshCw, Brackets, Type, Cake,
   ListChecks, Paperclip, Film, Link2, Superscript, Users, Network,
-  LayoutGrid, Bookmark, Heading, Sun, Moon, Shapes, Flower2, ScrollText, Flame, Ban, ImagePlus, Pencil,
+  AppWindow, Combine, LayoutGrid, Bookmark, Heading, Sun, Moon, Shapes, Flower2, ScrollText, Flame, Ban, ImagePlus, Pencil,
 } from "lucide-solid";
 import { pickAndCropImage } from "../ImageCropper";
 import { academiaCustomUrl, setAcademiaCustomImage } from "../Academia";
@@ -31,7 +31,7 @@ import { Dynamic } from "solid-js/web";
 import { pref, setPref, type DefaultMode, type StartupScreen } from "../../state/prefs";
 import { commandById } from "../../state/commands";
 import { profile, updateProfile } from "../../state/workspace";
-import { setOverlay } from "../../state/ui";
+import { isDesktopApp, setOverlay } from "../../state/ui";
 import { tree } from "../../state/vault";
 import { personal, playStartSound } from "../../state/personal";
 import { academiaMix, academiaPrefs, type AcademiaPrefs, type AcademiaScene, type AcademiaSound, type AcademiaMode, THEMES, themeIsNew, type Density, type FocusProfile, type ModuleId, type RadiusScale, type ThemeId } from "../../state/types";
@@ -158,6 +158,11 @@ const MODULE_LABEL: Record<ModuleId, MessageKey> = {
   habits: "view-habits",
   bookmarks: "view-bookmarks",
   "personal-site": "view-site",
+  bases: "module-bases",
+  workspaces: "module-workspaces",
+  "note-composer": "module-note-composer",
+  "audio-recorder": "module-audio-recorder",
+  "web-viewer": "module-web-viewer",
 };
 
 const moduleOn = (id: ModuleId) => enabledModules(settings.experienceLevel, settings.moduleOverrides).has(id);
@@ -606,6 +611,24 @@ export const ENTRIES: Entry[] = [
   e("editor", Keyboard, ["editor-tab-size"], () => (
     <Select<string> label={t("editor-tab-size")} value={String(pref("tabSize"))} options={["2", "4", "8"].map((v) => ({ value: v, label: v }))} onChange={(v) => setPref("tabSize", Number(v))} />
   ), { tags: "indent spaces tab" }),
+
+  e("editor", Combine, ["composer-template", "composer-template-hint", "composer-leave"], () => (
+    <Show when={moduleOn("note-composer")} fallback={<ModuleToggle id="note-composer" />}>
+      <Select<string> label={t("composer-template")} hint={t("composer-template-hint")} value={pref("composerTemplate")}
+        options={[{ value: "", label: t("daily-template-none") }, ...tree.notes.filter((n) => n.kind === "markdown").map((n) => ({ value: n.path, label: n.path.replace(/\.md$/i, "") }))]}
+        onChange={(v) => setPref("composerTemplate", v)} />
+      <Select<"link" | "embed" | "none"> label={t("composer-leave")} value={pref("composerLeave")}
+        options={(["link", "embed", "none"] as const).map((v) => ({ value: v, label: t(`composer-leave-${v}`) }))} onChange={(v) => setPref("composerLeave", v)} />
+    </Show>
+  ), { tags: "note composer merge extract split refactor template link embed", group: "module-note-composer" }),
+  ...(isDesktopApp ? [e("files", AppWindow, ["web-links-setting", "web-links-setting-hint", "web-search-setting", "web-clip-folder", "web-block-ads", "web-block-ads-hint"], () => (
+    <Show when={moduleOn("web-viewer")} fallback={<ModuleToggle id="web-viewer" />}>
+      <PrefToggle k="webViewerLinks" label={t("web-links-setting")} hint={t("web-links-setting-hint")} />
+      <PrefToggle k="webBlockAds" label={t("web-block-ads")} hint={t("web-block-ads-hint")} />
+      <Row label={t("web-search-setting")} hint={t("web-search-setting-hint")}>{(id) => <input id={id} class="input" dir="ltr" value={pref("webSearch")} onChange={(ev) => { const v = ev.currentTarget.value.trim(); if (/^https?:\/\/.*%s/i.test(v)) setPref("webSearch", v); else ev.currentTarget.value = pref("webSearch"); }} />}</Row>
+      <Row label={t("web-clip-folder")}>{(id) => <input id={id} class="input" dir="auto" value={pref("webClipFolder")} onChange={(ev) => setPref("webClipFolder", ev.currentTarget.value.trim().replace(/^\/+|\/+$/g, ""))} />}</Row>
+    </Show>
+  ), { tags: "web viewer browser page links external search engine ads clip clippings save", group: "module-web-viewer" })] : []),
 
   // Files and daily notes
   e("files", FilePlus, ["files-new-note-folder", "files-root"], () => (

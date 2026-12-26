@@ -12,6 +12,7 @@ mod sync;
 mod site;
 mod site_check;
 mod watch;
+mod web_viewer;
 
 use std::sync::Mutex;
 
@@ -135,6 +136,11 @@ pub fn run() {
             windows_update::install_windows_exe,
             commands::share_temp_file,
             commands::entry_abs_path,
+            web_viewer::web_view_show,
+            web_viewer::web_view_hide,
+            web_viewer::web_view_do,
+            web_viewer::web_view_url,
+            web_viewer::web_view_html,
             bridge::terminal_exec,
             bridge::mcp_start,
             bridge::mcp_stop,

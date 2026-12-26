@@ -23,6 +23,8 @@ pub enum EntryKind {
     Pdf,
     /// JSON Canvas board (`.canvas`), the format Obsidian uses.
     Canvas,
+    /// Table and card views of note properties (`.base`), the format Obsidian uses.
+    Base,
 }
 
 impl EntryKind {
@@ -31,6 +33,7 @@ impl EntryKind {
             "md" | "markdown" => Some(EntryKind::Markdown),
             "pdf" => Some(EntryKind::Pdf),
             "canvas" => Some(EntryKind::Canvas),
+            "base" => Some(EntryKind::Base),
             _ => None,
         }
     }

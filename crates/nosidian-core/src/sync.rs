@@ -183,7 +183,7 @@ impl SyncError {
 
 const SKIP_NAMES: &[&str] = &["node_modules", "Thumbs.db", "desktop.ini", "$RECYCLE.BIN"];
 /// Per-device files inside `.nosidian/`.
-const LOCAL_ONLY_DOCS: &[&str] = &["vault.json", "workspace.json"];
+const LOCAL_ONLY_DOCS: &[&str] = &["vault.json", "workspace.json", "web-tabs.json"];
 
 /// True for vault-relative paths that travel between devices: every visible
 /// file, the app data documents `.nosidian/<name>.json` and `.nosidian/assets/`.

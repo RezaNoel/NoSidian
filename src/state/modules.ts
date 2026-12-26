@@ -26,6 +26,11 @@ export const MODULE_MIN_LEVEL: Record<ModuleId, ExperienceLevel> = {
   kanban: "intermediate",
   slides: "intermediate",
   "personal-site": "intermediate",
+  bases: "intermediate",
+  workspaces: "intermediate",
+  "note-composer": "intermediate",
+  "audio-recorder": "intermediate",
+  "web-viewer": "intermediate",
   "project-mode": "advanced",
   "dependency-graph": "advanced",
   "integrated-terminal": "advanced",
@@ -33,6 +38,10 @@ export const MODULE_MIN_LEVEL: Record<ModuleId, ExperienceLevel> = {
   "developer-extensions": "advanced",
   "advanced-ribbon-tools": "advanced",
 };
+
+/** Is a feature on with the current settings? */
+export const isModuleOn = (id: ModuleId, s: { experienceLevel: ExperienceLevel; moduleOverrides: Partial<Record<ModuleId, boolean>> }): boolean =>
+  enabledModules(s.experienceLevel, s.moduleOverrides).has(id);
 
 export function enabledModules(
   level: ExperienceLevel,

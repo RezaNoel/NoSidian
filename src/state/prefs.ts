@@ -128,6 +128,18 @@ export interface Prefs {
   calendarTemplates: string;
   /** The calendar day lists notes whose files were made that day, too. */
   calendarMadeNotes: boolean;
+  /** Note composer: a note whose text wraps what is moved ({{content}}, {{fromTitle}}...); "" = as it is. */
+  composerTemplate: string;
+  /** What extracted text leaves behind in its note. */
+  composerLeave: "link" | "embed" | "none";
+  /** Links to web pages open in the web viewer instead of the system browser. */
+  webViewerLinks: boolean;
+  /** Address of the search page for words typed in the web viewer; %s is what was typed. */
+  webSearch: string;
+  /** Pages saved from the web viewer go in this folder. */
+  webClipFolder: string;
+  /** The web viewer keeps well-known ad and tracking servers from loading. */
+  webBlockAds: boolean;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -206,6 +218,12 @@ export const DEFAULT_PREFS: Prefs = {
   templaterCode: true,
   calendarTemplates: "",
   calendarMadeNotes: true,
+  composerTemplate: "",
+  composerLeave: "link",
+  webViewerLinks: false,
+  webSearch: "https://www.google.com/search?q=%s",
+  webClipFolder: "Clippings",
+  webBlockAds: true,
 };
 
 const LIMITS: Partial<Record<keyof Prefs, [number, number]>> = {
@@ -227,6 +245,7 @@ const ENUMS: Partial<Record<keyof Prefs, readonly string[]>> = {
   calendarMode: ["auto", "persian", "gregorian", "persian+gregorian", "gregorian+persian"],
   translateProvider: ["off", "google", "google-cloud", "deepl"],
   mediaShelfKind: ["books", "cinema"],
+  composerLeave: ["link", "embed", "none"],
 };
 
 /** Validate one stored value against the default's type and limits. */

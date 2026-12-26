@@ -3530,6 +3530,245 @@ export interface MessageArgs {
   "pref-update-links-hint": undefined;
   "outside-conflict": { name: string | number };
   "outside-app": undefined;
+  "module-bases": undefined;
+  "module-workspaces": undefined;
+  "module-note-composer": undefined;
+  "module-audio-recorder": undefined;
+  "module-web-viewer": undefined;
+  "module-desc-bases": undefined;
+  "module-desc-workspaces": undefined;
+  "module-desc-note-composer": undefined;
+  "module-desc-audio-recorder": undefined;
+  "module-desc-web-viewer": undefined;
+  "view-web": undefined;
+  "web-new-tab": undefined;
+  "web-open": undefined;
+  "web-bad-address": undefined;
+  "web-page-unreachable": undefined;
+  "web-no-article": undefined;
+  "web-saved": { path: string | number };
+  "web-save-note": undefined;
+  "web-open-browser": undefined;
+  "web-copy-address": undefined;
+  "web-stop": undefined;
+  "web-reload": undefined;
+  "web-address": undefined;
+  "web-reader": undefined;
+  "web-start-hint": undefined;
+  "web-recent": undefined;
+  "web-unavailable": undefined;
+  "web-links-setting": undefined;
+  "web-links-setting-hint": undefined;
+  "web-search-setting": undefined;
+  "web-search-setting-hint": undefined;
+  "web-clip-folder": undefined;
+  "web-block-ads": undefined;
+  "web-block-ads-hint": undefined;
+  "workspace-saved": { name: string | number };
+  "workspace-loaded": { name: string | number };
+  "workspace-load-named": { name: string | number };
+  "workspace-name-taken": { name: string | number };
+  "workspace-name": undefined;
+  "workspace-update": undefined;
+  "workspace-none": undefined;
+  "workspace-tabs": { count: string | number };
+  "workspace-manage": undefined;
+  "workspace-save-current": undefined;
+  "composer-select-first": undefined;
+  "composer-no-heading": undefined;
+  "composer-merged": { name: string | number };
+  "composer-merged-links": { count: string | number; name: string | number };
+  "composer-kept-source": undefined;
+  "composer-extracted": { name: string | number };
+  "composer-merge": undefined;
+  "composer-extract": undefined;
+  "composer-extract-heading": undefined;
+  "composer-merge-pick": { name: string | number };
+  "composer-hint-merge": undefined;
+  "composer-hint-extract": undefined;
+  "composer-merge-title": undefined;
+  "composer-merge-body": { name: string | number; title: string | number };
+  "composer-into-new": undefined;
+  "composer-merge-do": undefined;
+  "composer-template": undefined;
+  "composer-template-hint": undefined;
+  "composer-leave": undefined;
+  "composer-leave-link": undefined;
+  "composer-leave-embed": undefined;
+  "composer-leave-none": undefined;
+  "recorder-unsupported": undefined;
+  "recorder-no-mic": undefined;
+  "recorder-denied": undefined;
+  "recorder-failed": undefined;
+  "recorder-saved": { name: string | number };
+  "recorder-start": undefined;
+  "recorder-stop": undefined;
+  "recorder-pause": undefined;
+  "recorder-resume": undefined;
+  "recorder-discard": undefined;
+  "recorder-discard-body": undefined;
+  "recorder-asking": undefined;
+  "recorder-saving": undefined;
+  "base-new": undefined;
+  "base-new-name": undefined;
+  "base-view-table": undefined;
+  "base-insert": undefined;
+  "base-add-view": undefined;
+  "base-module-off": undefined;
+  "base-file-name": undefined;
+  "base-file-basename": undefined;
+  "base-file-path": undefined;
+  "base-file-folder": undefined;
+  "base-file-ext": undefined;
+  "base-file-size": undefined;
+  "base-file-ctime": undefined;
+  "base-file-mtime": undefined;
+  "base-file-tags": undefined;
+  "base-file-links": undefined;
+  "base-file-embeds": undefined;
+  "base-file-backlinks": undefined;
+  "base-err-syntax": { name: string | number };
+  "base-err-function": { name: string | number };
+  "base-err-type": { name: string | number };
+  "base-err-loop": { name: string | number };
+  "base-err-args": { name: string | number };
+  "base-err-formula": { name: string | number };
+  "base-none": undefined;
+  "base-reveal": undefined;
+  "base-move-to": { name: string | number };
+  "base-delete-files": { count: string | number };
+  "base-only-notes": undefined;
+  "base-sum-none": undefined;
+  "base-sum-average": undefined;
+  "base-sum-min": undefined;
+  "base-sum-max": undefined;
+  "base-sum-sum": undefined;
+  "base-sum-range": undefined;
+  "base-sum-median": undefined;
+  "base-sum-stddev": undefined;
+  "base-sum-earliest": undefined;
+  "base-sum-latest": undefined;
+  "base-sum-checked": undefined;
+  "base-sum-unchecked": undefined;
+  "base-sum-empty": undefined;
+  "base-sum-filled": undefined;
+  "base-sum-unique": undefined;
+  "base-summary-name": undefined;
+  "base-summary-formula": undefined;
+  "base-summary-add": undefined;
+  "base-summarize": undefined;
+  "base-sort-asc": undefined;
+  "base-sort-desc": undefined;
+  "base-rename-prop": undefined;
+  "base-col-before": undefined;
+  "base-col-after": undefined;
+  "base-hide-prop": undefined;
+  "base-kanban-group": undefined;
+  "base-group": undefined;
+  "base-new-in": { name: string | number };
+  "base-show-more": undefined;
+  "base-move-hint": undefined;
+  "base-move-up": undefined;
+  "base-move-down": undefined;
+  "base-props-note": undefined;
+  "base-props-file": undefined;
+  "base-props-formula": undefined;
+  "base-dir-text-asc": undefined;
+  "base-dir-text-desc": undefined;
+  "base-dir-number-asc": undefined;
+  "base-dir-number-desc": undefined;
+  "base-dir-date-asc": undefined;
+  "base-dir-date-desc": undefined;
+  "base-sort": undefined;
+  "base-direction": undefined;
+  "base-add-sort": undefined;
+  "base-group-none": undefined;
+  "base-group-manual": undefined;
+  "base-group-add": undefined;
+  "base-show-all": undefined;
+  "base-hide-all": undefined;
+  "base-filter-expr": undefined;
+  "base-property": undefined;
+  "base-file-itself": undefined;
+  "base-operator": undefined;
+  "base-op-is": undefined;
+  "base-op-isNot": undefined;
+  "base-op-gt": undefined;
+  "base-op-lt": undefined;
+  "base-op-gte": undefined;
+  "base-op-lte": undefined;
+  "base-op-contains": undefined;
+  "base-op-notContains": undefined;
+  "base-op-starts": undefined;
+  "base-op-ends": undefined;
+  "base-op-empty": undefined;
+  "base-op-notEmpty": undefined;
+  "base-op-hasTag": undefined;
+  "base-op-notTag": undefined;
+  "base-op-inFolder": undefined;
+  "base-op-notFolder": undefined;
+  "base-op-linksTo": undefined;
+  "base-op-notLink": undefined;
+  "base-op-hasProp": undefined;
+  "base-op-notProp": undefined;
+  "base-value": undefined;
+  "base-filter-code": undefined;
+  "base-conj": undefined;
+  "base-conj-and": undefined;
+  "base-conj-or": undefined;
+  "base-conj-not": undefined;
+  "base-add-filter": undefined;
+  "base-add-filter-group": undefined;
+  "base-bad-yaml": undefined;
+  "base-all-views": undefined;
+  "base-this-view": undefined;
+  "base-filter-advanced": undefined;
+  "base-formula-name": undefined;
+  "base-formula": undefined;
+  "base-edit-formula": undefined;
+  "base-find-prop": undefined;
+  "base-add-formula": undefined;
+  "base-view-name": undefined;
+  "base-layout": undefined;
+  "base-layout-table": undefined;
+  "base-layout-cards": undefined;
+  "base-layout-list": undefined;
+  "base-layout-kanban": undefined;
+  "base-row-height": undefined;
+  "base-height-short": undefined;
+  "base-height-medium": undefined;
+  "base-height-tall": undefined;
+  "base-height-extra-tall": undefined;
+  "base-card-size": undefined;
+  "base-column-width": undefined;
+  "base-image": undefined;
+  "base-image-none": undefined;
+  "base-image-fit": undefined;
+  "base-fit-cover": undefined;
+  "base-fit-contain": undefined;
+  "base-image-ratio": undefined;
+  "base-markers": undefined;
+  "base-markers-bullets": undefined;
+  "base-markers-numbers": undefined;
+  "base-markers-none": undefined;
+  "base-indent": undefined;
+  "base-separator": undefined;
+  "base-views-order": undefined;
+  "base-delete-view": undefined;
+  "base-view-settings": undefined;
+  "base-limit": undefined;
+  "base-limit-set": { count: string | number };
+  "base-copy": undefined;
+  "base-export-csv": undefined;
+  "base-results": { count: string | number };
+  "base-filter": undefined;
+  "base-props": undefined;
+  "base-search": undefined;
+  "base-search-hint": undefined;
+  "base-new-item": undefined;
+  "base-unknown-layout": { type: string | number };
+  "base-filter-failed": undefined;
+  "base-empty": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -7063,5 +7302,244 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "pref-update-links",
   "pref-update-links-hint",
   "outside-conflict",
-  "outside-app"
+  "outside-app",
+  "module-bases",
+  "module-workspaces",
+  "module-note-composer",
+  "module-audio-recorder",
+  "module-web-viewer",
+  "module-desc-bases",
+  "module-desc-workspaces",
+  "module-desc-note-composer",
+  "module-desc-audio-recorder",
+  "module-desc-web-viewer",
+  "view-web",
+  "web-new-tab",
+  "web-open",
+  "web-bad-address",
+  "web-page-unreachable",
+  "web-no-article",
+  "web-saved",
+  "web-save-note",
+  "web-open-browser",
+  "web-copy-address",
+  "web-stop",
+  "web-reload",
+  "web-address",
+  "web-reader",
+  "web-start-hint",
+  "web-recent",
+  "web-unavailable",
+  "web-links-setting",
+  "web-links-setting-hint",
+  "web-search-setting",
+  "web-search-setting-hint",
+  "web-clip-folder",
+  "web-block-ads",
+  "web-block-ads-hint",
+  "workspace-saved",
+  "workspace-loaded",
+  "workspace-load-named",
+  "workspace-name-taken",
+  "workspace-name",
+  "workspace-update",
+  "workspace-none",
+  "workspace-tabs",
+  "workspace-manage",
+  "workspace-save-current",
+  "composer-select-first",
+  "composer-no-heading",
+  "composer-merged",
+  "composer-merged-links",
+  "composer-kept-source",
+  "composer-extracted",
+  "composer-merge",
+  "composer-extract",
+  "composer-extract-heading",
+  "composer-merge-pick",
+  "composer-hint-merge",
+  "composer-hint-extract",
+  "composer-merge-title",
+  "composer-merge-body",
+  "composer-into-new",
+  "composer-merge-do",
+  "composer-template",
+  "composer-template-hint",
+  "composer-leave",
+  "composer-leave-link",
+  "composer-leave-embed",
+  "composer-leave-none",
+  "recorder-unsupported",
+  "recorder-no-mic",
+  "recorder-denied",
+  "recorder-failed",
+  "recorder-saved",
+  "recorder-start",
+  "recorder-stop",
+  "recorder-pause",
+  "recorder-resume",
+  "recorder-discard",
+  "recorder-discard-body",
+  "recorder-asking",
+  "recorder-saving",
+  "base-new",
+  "base-new-name",
+  "base-view-table",
+  "base-insert",
+  "base-add-view",
+  "base-module-off",
+  "base-file-name",
+  "base-file-basename",
+  "base-file-path",
+  "base-file-folder",
+  "base-file-ext",
+  "base-file-size",
+  "base-file-ctime",
+  "base-file-mtime",
+  "base-file-tags",
+  "base-file-links",
+  "base-file-embeds",
+  "base-file-backlinks",
+  "base-err-syntax",
+  "base-err-function",
+  "base-err-type",
+  "base-err-loop",
+  "base-err-args",
+  "base-err-formula",
+  "base-none",
+  "base-reveal",
+  "base-move-to",
+  "base-delete-files",
+  "base-only-notes",
+  "base-sum-none",
+  "base-sum-average",
+  "base-sum-min",
+  "base-sum-max",
+  "base-sum-sum",
+  "base-sum-range",
+  "base-sum-median",
+  "base-sum-stddev",
+  "base-sum-earliest",
+  "base-sum-latest",
+  "base-sum-checked",
+  "base-sum-unchecked",
+  "base-sum-empty",
+  "base-sum-filled",
+  "base-sum-unique",
+  "base-summary-name",
+  "base-summary-formula",
+  "base-summary-add",
+  "base-summarize",
+  "base-sort-asc",
+  "base-sort-desc",
+  "base-rename-prop",
+  "base-col-before",
+  "base-col-after",
+  "base-hide-prop",
+  "base-kanban-group",
+  "base-group",
+  "base-new-in",
+  "base-show-more",
+  "base-move-hint",
+  "base-move-up",
+  "base-move-down",
+  "base-props-note",
+  "base-props-file",
+  "base-props-formula",
+  "base-dir-text-asc",
+  "base-dir-text-desc",
+  "base-dir-number-asc",
+  "base-dir-number-desc",
+  "base-dir-date-asc",
+  "base-dir-date-desc",
+  "base-sort",
+  "base-direction",
+  "base-add-sort",
+  "base-group-none",
+  "base-group-manual",
+  "base-group-add",
+  "base-show-all",
+  "base-hide-all",
+  "base-filter-expr",
+  "base-property",
+  "base-file-itself",
+  "base-operator",
+  "base-op-is",
+  "base-op-isNot",
+  "base-op-gt",
+  "base-op-lt",
+  "base-op-gte",
+  "base-op-lte",
+  "base-op-contains",
+  "base-op-notContains",
+  "base-op-starts",
+  "base-op-ends",
+  "base-op-empty",
+  "base-op-notEmpty",
+  "base-op-hasTag",
+  "base-op-notTag",
+  "base-op-inFolder",
+  "base-op-notFolder",
+  "base-op-linksTo",
+  "base-op-notLink",
+  "base-op-hasProp",
+  "base-op-notProp",
+  "base-value",
+  "base-filter-code",
+  "base-conj",
+  "base-conj-and",
+  "base-conj-or",
+  "base-conj-not",
+  "base-add-filter",
+  "base-add-filter-group",
+  "base-bad-yaml",
+  "base-all-views",
+  "base-this-view",
+  "base-filter-advanced",
+  "base-formula-name",
+  "base-formula",
+  "base-edit-formula",
+  "base-find-prop",
+  "base-add-formula",
+  "base-view-name",
+  "base-layout",
+  "base-layout-table",
+  "base-layout-cards",
+  "base-layout-list",
+  "base-layout-kanban",
+  "base-row-height",
+  "base-height-short",
+  "base-height-medium",
+  "base-height-tall",
+  "base-height-extra-tall",
+  "base-card-size",
+  "base-column-width",
+  "base-image",
+  "base-image-none",
+  "base-image-fit",
+  "base-fit-cover",
+  "base-fit-contain",
+  "base-image-ratio",
+  "base-markers",
+  "base-markers-bullets",
+  "base-markers-numbers",
+  "base-markers-none",
+  "base-indent",
+  "base-separator",
+  "base-views-order",
+  "base-delete-view",
+  "base-view-settings",
+  "base-limit",
+  "base-limit-set",
+  "base-copy",
+  "base-export-csv",
+  "base-results",
+  "base-filter",
+  "base-props",
+  "base-search",
+  "base-search-hint",
+  "base-new-item",
+  "base-unknown-layout",
+  "base-filter-failed",
+  "base-empty"
 ];

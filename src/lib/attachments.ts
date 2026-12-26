@@ -19,7 +19,9 @@ const KIND: [RegExp, "image" | "audio" | "video" | "pdf"][] = [
   [/\.(mp4|m4v|webm)$/i, "video"],
   [/\.pdf$/i, "pdf"],
 ];
-export const fileKind = (name: string) => KIND.find(([re]) => re.test(name))?.[1] ?? null;
+/** Sound recorded in the app (or by Obsidian's recorder) also comes as .webm, which is a video file otherwise. */
+const RECORDING = /(?:^|\/)Recording \d{8,}[^/]*\.webm$/i;
+export const fileKind = (name: string) => (RECORDING.test(name) ? "audio" : KIND.find(([re]) => re.test(name))?.[1] ?? null);
 
 const MIME: Record<string, string> = {
   png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml",

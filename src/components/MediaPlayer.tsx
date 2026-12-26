@@ -49,7 +49,14 @@ export function MediaPlayer(props: { kind: "audio" | "video"; src: string; name:
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
         onTimeUpdate={() => setTime(media.currentTime)}
-        onLoadedMetadata={() => setDur(media.duration)}
+        onLoadedMetadata={() => {
+          setDur(media.duration);
+          // Recordings made in the app have no length in the file; going past the end makes the player work it out.
+          if (media.duration === Infinity) {
+            media.currentTime = 1e9;
+            media.addEventListener("timeupdate", () => { media.currentTime = 0; }, { once: true });
+          }
+        }}
         onDurationChange={() => setDur(media.duration)}
         onVolumeChange={() => { setMuted(media.muted); setVolume(media.volume); }}
         onClick={toggle}

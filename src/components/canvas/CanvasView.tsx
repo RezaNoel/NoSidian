@@ -529,7 +529,7 @@ export default function CanvasView(props: { path: string }) {
     const info = targetInfo(under);
     if (info?.id && !("handle" in info)) {
       const n = nodeById().get(info.id);
-      if (n?.type === "file" && n.file) { if (/\.(md|canvas|pdf)$/i.test(n.file)) openNote(n.file); return; }
+      if (n?.type === "file" && n.file) { if (/\.(md|canvas|base|pdf)$/i.test(n.file)) openNote(n.file); return; }
       if (n?.type === "link" && n.url) { void backend.openUrl(n.url); return; }
       if (n && n.type !== "pen") { setEditing(n.id); return; }
       if (edgeById().has(info.id)) { setEditing(info.id); return; }
@@ -805,7 +805,7 @@ export default function CanvasView(props: { path: string }) {
       });
       return (
         <>
-          <button class="board-file-title" dir="auto" onClick={() => { if (/\.(md|canvas|pdf)$/i.test(file())) openNote(file()); }}><FileText aria-hidden="true" />{noteTitle(file()).replace(/\.canvas$/i, "")}</button>
+          <button class="board-file-title" dir="auto" onClick={() => { if (/\.(md|canvas|base|pdf)$/i.test(file())) openNote(file()); }}><FileText aria-hidden="true" />{noteTitle(file()).replace(/\.canvas$/i, "")}</button>
           <Show when={isImg()} fallback={<Show when={html()} fallback={<p class="muted sm">{fileKind(file()) ?? (tree.notes.some((x) => x.path === file()) ? "" : t("canvas-missing-file"))}</p>}><div class="board-card-body markdown-body" dir="auto" innerHTML={html()} /></Show>}>
             <img class="board-img" src={src()} alt={noteTitle(file())} draggable={false} />
           </Show>

@@ -26,6 +26,7 @@ import { rewriteImage, type ImgAlign } from "../lib/images";
 import { followHref, followLink } from "./Reader";
 import { hrefTarget } from "../lib/markdown";
 import { noteAliases } from "../state/aliases";
+import { openWebLink } from "../state/webViewer";
 
 const highlight = HighlightStyle.define([
   // Heading size, face and colour come from the line classes (livePreview.ts) and the type style.
@@ -70,7 +71,7 @@ function prefExtensions(path: string): Extension[] {
     EditorView.contentAttributes.of({ spellcheck: String(pref("spellcheck")) }),
     pref("foldHeadings") ? [foldGutter(), keymap.of(foldKeymap)] : [],
     pref("autopairMarkdown") ? markdownPairs : [],
-    pref("livePreview") ? livePreview((to) => followLink(to, path), (u) => (u.startsWith("#") || hrefTarget(u) ? followHref(u, path) : void backend.openUrl(u))) : sourceLines,
+    pref("livePreview") ? livePreview((to) => followLink(to, path), (u) => (u.startsWith("#") || hrefTarget(u) ? followHref(u, path) : void openWebLink(u))) : sourceLines,
   ];
 }
 
@@ -357,6 +358,27 @@ export function insertBlockAtCursor(md: string): boolean {
   const insert = `${at > line.from ? "\n" : ""}${md}${at < line.to ? "\n" : ""}`;
   view.dispatch({ changes: { from: at, insert }, selection: { anchor: at + insert.length } });
   view.focus();
+  return true;
+}
+
+/** The selection in the note being edited (empty text when only the cursor is there), or null without an editor. */
+export function selectedText(): { path: string; text: string; from: number; to: number } | null {
+  if (!activeView || !activeViewPath) return null;
+  const { from, to } = activeView.state.selection.main;
+  return { path: activeViewPath, text: activeView.state.sliceDoc(from, to), from, to };
+}
+
+/** Replace a piece of a note, if it still reads `was` there: in the editor (so it can be undone), else in its text. */
+export function replaceInEditor(path: string, at: { from: number; to: number }, was: string, insert: string): boolean {
+  if (activeView && activeViewPath === path) {
+    if (activeView.state.sliceDoc(at.from, at.to) !== was) return false;
+    activeView.dispatch({ changes: { ...at, insert }, selection: { anchor: at.from + insert.length } });
+    activeView.focus();
+    return true;
+  }
+  const src = (contents[path] ?? "").replace(/\r\n?/g, "\n");
+  if (src.slice(at.from, at.to) !== was) return false;
+  setContent(path, src.slice(0, at.from) + insert + src.slice(at.to));
   return true;
 }
 
