@@ -13,7 +13,7 @@ import {
   MessageSquareText, Monitor, Music2, Palette, PanelTop, PartyPopper, Play, Plus, Rocket, RotateCcw, Ruler, ScanEye,
   Sparkles, SpellCheck, SquareRadical, Trash2, User, Library as VaultIcon, Volume2, VolumeX, RefreshCw, Brackets, Type, Cake,
   ListChecks, Paperclip, Film, Link2, Superscript, Users, Network,
-  LayoutGrid, Bookmark, Heading, Sun, Moon, Shapes, Flower2, ScrollText, Flame, Ban, ImagePlus, Pencil,
+  AppWindow, LayoutGrid, Bookmark, Heading, Sun, Moon, Shapes, Flower2, ScrollText, Flame, Ban, ImagePlus, Pencil,
 } from "lucide-solid";
 import { pickAndCropImage } from "../ImageCropper";
 import { academiaCustomUrl, setAcademiaCustomImage } from "../Academia";
@@ -587,6 +587,7 @@ export const ENTRIES: Entry[] = [
       options={[{ value: "player", label: t("youtube-style-player") }, { value: "card", label: t("youtube-style-card") }]}
       onChange={(v) => setPref("youtubeStyle", v)} />
   ), { tags: "youtube video embed player card link" }),
+  e("editor", AppWindow, ["pref-same-tab", "pref-same-tab-hint"], () => <PrefToggle k="sameTab" label={t("pref-same-tab")} hint={t("pref-same-tab-hint")} />, { tags: "tabs open link new tab same tab ctrl click obsidian" }),
   e("editor", Link2, ["pref-link-style", "link-style-name", "link-style-card"], () => (
     <Select<"name" | "card"> label={t("pref-link-style")} value={pref("linkStyle")}
       options={[{ value: "name", label: t("link-style-name") }, { value: "card", label: t("link-style-card") }]}

@@ -8,13 +8,11 @@ import { profile, updateProfile } from "../state/workspace";
 import { drawer, isMobile, setDrawer } from "../state/ui";
 import { LeftSidebar } from "./LeftSidebar";
 import { MobileNav } from "./MobileNav";
-import { NoteView } from "./NoteView";
+import { NoteView } from "./Panes";
 import { ResizeHandle } from "./ResizeHandle";
 import { Ribbon, availableTools, later, toolLabel } from "./Ribbon";
 import { RightSidebar } from "./RightSidebar";
 import { StatusBar } from "./StatusBar";
-import { TabBar } from "./TabBar";
-import { hasTitleBar } from "./TitleBar";
 import { openSettings } from "./settings/SettingsWindow";
 
 const MORE_SKIP = new Set(["tab-calendar"]);
@@ -105,7 +103,6 @@ export function Workspace() {
         </div>
       </Show>
       <main class="main glass" id="main" aria-label={t("shell-workspace-label")}>
-        <Show when={!hasTitleBar() || isMobile()}><TabBar /></Show>
         <NoteView />
       </main>
       <Show when={showRight()}>

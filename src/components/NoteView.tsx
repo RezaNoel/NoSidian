@@ -1,5 +1,6 @@
 // The open note: header (path, title, star, view mode) and the editor/reader panes.
 import { FileView, isOtherFile } from "./FileView";
+import { Dynamic } from "solid-js/web";
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal, lazy } from "solid-js";
 import { ArrowLeft, ArrowRight, BookOpen, Columns2, Ellipsis, GitMerge, Kanban, SquarePen, Star, Workflow } from "lucide-solid";
 import { groupConflicts } from "../core/merge";
@@ -19,20 +20,19 @@ import { contents } from "../state/vault";
 import { pref, setPref } from "../state/prefs";
 import { enabledModules } from "../state/modules";
 import { settings } from "../state/settings";
-import { isAppView, openView, tabTitle } from "../state/views";
+import { isAppView, openView } from "../state/views";
 import { setSlidesFor } from "../state/ui";
 import { exportHtml, exportMarkdown, printNote } from "../state/export";
 import { NoteBacklinks } from "./LinksPanel";
+import { focusedPane, manyPanes } from "../state/panes";
+import { fileItems, linkedItems, openElsewhere } from "./noteActions";
 import { openMenu, type MenuItem } from "./ContextMenu";
 import { siteMenuItems } from "./siteMenu";
 import { PdfView } from "./PdfView";
 import { KanbanView } from "./KanbanView";
 import { MindmapView } from "./MindmapView";
-import { StartPage } from "./StartPage";
-import { AppViewHost } from "./AppViewHost";
 import { FormatBar, withKey } from "./FormatBar";
 import { canGoBack, canGoForward, goBack, goForward } from "../state/history";
-import { TableDialog } from "./TableDialog";
 import { Properties } from "./Properties";
 import { MediaNoteHero } from "./media/MediaNoteHero";
 import { PersonNoteHero } from "./people/PersonNoteHero";
@@ -79,6 +79,17 @@ export function ModeSwitch(props: { path: string; compact?: boolean }) {
   );
 }
 
+/** The same choice as one button with a menu, for narrow panes. */
+function ModeButton(props: { path: string }) {
+  const now = () => MODES.find((m) => m.id === modeOf(props.path)) ?? MODES[0];
+  return (
+    <button class="icon-btn" title={`${t("view-mode-label")}: ${t(`mode-${now().id}`)}`} aria-label={`${t("view-mode-label")}: ${t(`mode-${now().id}`)}`} aria-haspopup="menu"
+      onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); openMenu({ clientX: r.left, clientY: r.bottom + 4 }, MODES.filter((m) => modeAllowed(m.id)).map((m) => ({ label: t(`mode-${m.id}`), icon: <m.icon />, mark: now().id === m.id, run: () => updateProfile((p) => { p.noteModes[props.path] = m.id; }) }))); }}>
+      <Dynamic component={now().icon} />
+    </button>
+  );
+}
+
 function noteMenu(e: MouseEvent, path: string) {
   const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
   const rtl = getComputedStyle(e.currentTarget as HTMLElement).direction === "rtl";
@@ -98,6 +109,9 @@ function noteMenu(e: MouseEvent, path: string) {
     { label: t("export-html"), run: () => void exportHtml(path) },
     { label: t("export-print"), run: () => void printNote(path) },
     ...siteMenuItems(path, "markdown"),
+    ...openElsewhere(path).map((x, i) => (i ? x : { ...x, sep: true })),
+    ...linkedItems(),
+    ...fileItems(path, { clientX: rtl ? r.left : r.right - 300, clientY: r.bottom + 4 }),
   ]);
 }
 
@@ -125,16 +139,18 @@ function NoteTitle(props: { path: string }) {
   );
 }
 
-function NoteBody(props: { path: string }) {
+export function NoteBody(props: { path: string; pane: string }) {
   const path = props.path;
   const folder = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
   const starred = () => profile.starred.includes(path);
-  const mode = () => modeOf(path);
+  const side = props.pane === "side";
+  // A sidebar is too narrow for two columns.
+  const mode = () => { const m = modeOf(path); return side && m === "split" ? "editor" : m; };
   const editing = () => mode() === "editor" || mode() === "split";
   return (
     <>
       <header class="note-header">
-        <Show when={!isMobile()}><NavButtons /></Show>
+        <Show when={!isMobile() && !side}><NavButtons /></Show>
         <div class="note-heading">
           <Show when={folder}><span class="note-crumbs" dir="auto">{folder.split("/").join(" / ")}</span></Show>
           <NoteTitle path={path} />
@@ -145,20 +161,20 @@ function NoteBody(props: { path: string }) {
           </button>
         </Show>
         <Show when={!/\.(pdf|canvas)$/i.test(path) && !isOtherFile(path)}>
-          <Show when={isMobile()}>
+          <Show when={isMobile() || side}>
             <button class="icon-btn mode-flip" title={editing() ? t("mode-reader") : t("mode-editor")} aria-label={editing() ? t("mode-reader") : t("mode-editor")} onClick={() => updateProfile((p) => { p.noteModes[path] = editing() ? "reader" : "editor"; })}>
               <Show when={editing()} fallback={<SquarePen />}><BookOpen /></Show>
             </button>
           </Show>
           <button class="icon-btn" title={t("note-more")} aria-label={t("note-more")} aria-haspopup="menu" onClick={(e) => noteMenu(e, path)}><Ellipsis /></button>
-          <Show when={!hasTitleBar() && !isMobile()}><ModeSwitch path={path} /></Show>
+          <Show when={(!hasTitleBar() || manyPanes()) && !isMobile() && !side}><Show when={manyPanes()} fallback={<ModeSwitch path={path} />}><ModeButton path={path} /></Show></Show>
         </Show>
       </header>
       <Show when={!isOtherFile(path)} fallback={<FileView path={path} />}>
       <Show when={/\.(pdf|canvas)$/i.test(path)} fallback={
         <>
-          <Show when={editing() && pref("formatBar")}><FormatBar /></Show>
-          <Show when={findOpen() && mode() !== "mindmap" && mode() !== "kanban"}><FindBar path={path} editing={editing()} /></Show>
+          <Show when={editing() && pref("formatBar") && !side}><FormatBar /></Show>
+          <Show when={findOpen() && focusedPane() === props.pane && mode() !== "mindmap" && mode() !== "kanban"}><FindBar path={path} editing={editing()} /></Show>
           <ConflictBanner path={path} />
           <Show when={mode() !== "mindmap" && mode() !== "kanban"}><MediaNoteHero path={path} /><PersonNoteHero path={path} /></Show>
           <div class="panes" data-mode={mode()}>
@@ -223,13 +239,13 @@ function EditorPane(props: { path: string }) {
   );
 }
 
-export function NoteView() {
+/** A note kept in a sidebar. */
+export function SideNote(props: { path: string }) {
   return (
-    <section id="note-view" class="note-view" role="tabpanel" aria-label={activePath() ? tabTitle(activePath()!) : t("shell-workspace-label")}>
-      <Show when={activePath()} keyed fallback={<StartPage />}>
-        {(path) => (isAppView(path) ? <AppViewHost path={path} /> : <NoteBody path={path} />)}
+    <div class="side-note">
+      <Show when={tree.notes.some((n) => n.path === props.path)} fallback={<p class="empty">{t("star-missing", { name: noteTitle(props.path) })}</p>}>
+        <NoteBody path={props.path} pane="side" />
       </Show>
-      <TableDialog />
-    </section>
+    </div>
   );
 }

@@ -7,6 +7,7 @@ import { enterVault, leaveVault, reportError } from "./vault";
 import { applyStartup } from "./daily";
 import { settings, updateSettings } from "./settings";
 import { rememberVaultSettings, switchVaultSettings } from "./vaultSettings";
+import { popPath } from "./windows";
 import type { Vault } from "./types";
 
 const MAX_RECENT_VAULTS = 12;
@@ -49,7 +50,7 @@ export async function restoreVault(): Promise<boolean> {
   if (!path) return false;
   try {
     await activate(await backend.openVault(path));
-    await applyStartup().catch(reportError);
+    if (!popPath) await applyStartup().catch(reportError);
     return true;
   } catch {
     return false;

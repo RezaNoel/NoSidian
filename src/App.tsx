@@ -41,6 +41,10 @@ import { SettingsWindow } from "./components/settings/SettingsWindow";
 import { promptNewFolder, promptNewNote } from "./components/FileTree";
 import { bindPrompts, installHotkeys } from "./state/commands";
 import { installHistoryButtons } from "./state/history";
+import { installOpenWays } from "./state/openWay";
+import { tabTitle } from "./state/views";
+import { popPath } from "./state/windows";
+import { profile } from "./state/workspace";
 import { applyPrefsToDocument, pref } from "./state/prefs";
 import { setCalendarMode } from "./lib/dates";
 import { SelectionCards } from "./components/flashcards/SelectionCard";
@@ -71,12 +75,14 @@ export function App() {
   onCleanup(installHotkeys());
   installTemplates();
   onCleanup(installHistoryButtons());
+  onCleanup(installOpenWays());
+  if (popPath) createEffect(() => { document.title = tabTitle(profile.activeTab ?? popPath!); });
   installContextMenuGuard();
   installTextZoom();
   installSelectEnhancer();
   installUiSounds();
   installActivityTracking();
-  installReminders();
+  if (!popPath) installReminders();
   // Any other web, mail or phone link opens outside the app (the app window never navigates away).
   document.addEventListener("click", (e) => {
     if (e.defaultPrevented) return;
@@ -91,7 +97,7 @@ export function App() {
 
   const mods = createMemo(() => enabledModules(settings.experienceLevel, settings.moduleOverrides));
   const inWorkspace = () => phase() === "workspace" && !!vault();
-  installHomeWidgets(inWorkspace);
+  if (!popPath) installHomeWidgets(inWorkspace);
   const onPet = () => openPetStudio();
   window.addEventListener("nosidian:pet", onPet);
   onCleanup(() => window.removeEventListener("nosidian:pet", onPet));
@@ -100,12 +106,12 @@ export function App() {
   createEffect(on(() => [inWorkspace() && dev.ready(), vault()?.meta.name, dev.state.snippetFolder] as const, ([ok]) => { if (ok) void scanSnippets(); }));
   // Start sound and greeting once the app has opened (onboarding done).
   // Wait for the workspace so the companion is there to say it.
-  createEffect(() => { if (inWorkspace() && settings.onboarding.completed) void welcome(toast, announce, petWelcome); });
-  startPetTalk();
+  createEffect(() => { if (!popPath && inWorkspace() && settings.onboarding.completed) void welcome(toast, announce, petWelcome); });
+  if (!popPath) startPetTalk();
   // Google Calendar: sync as soon as the workspace is open.
-  createEffect(() => { if (inWorkspace()) void import("./state/google").then((g) => g.startGoogleSync()); });
+  createEffect(() => { if (!popPath && inWorkspace()) void import("./state/google").then((g) => g.startGoogleSync()); });
   // Vault sync between devices (off until chosen in Settings › Sync).
-  createEffect(() => { if (inWorkspace()) void import("./state/sync").then((m) => m.startVaultSync()); });
+  createEffect(() => { if (!popPath && inWorkspace()) void import("./state/sync").then((m) => m.startVaultSync()); });
   createEffect(() => { if (inWorkspace()) void import("./state/watch").then((m) => m.startVaultWatch()); });
   // The companion notices a new theme (not the one the app opened with).
   createEffect(on(() => settings.appearance.theme, () => petEvent("theme"), { defer: true }));
@@ -116,7 +122,7 @@ export function App() {
     runStartupPlugins();
   });
   createEffect(() => {
-    if (!mcp.ready()) return;
+    if (popPath || !mcp.ready()) return;
     void [mcp.state.enabled, mcp.state.mode, mcp.state.port, mcp.state.token];
     void syncMcp();
   });
@@ -124,14 +130,14 @@ export function App() {
   // The tutorial popup: once, a moment after the first vault opens (new installs and upgrades).
   const [tutorial, setTutorial] = createSignal(false);
   createEffect(() => {
-    if (!inWorkspace() || pref("tutorialSeen") || tutorial()) return;
+    if (popPath || !inWorkspace() || pref("tutorialSeen") || tutorial()) return;
     const id = setTimeout(() => { if (!pref("tutorialSeen") && overlay() === "none") setTutorial(true); }, 2500);
     onCleanup(() => clearTimeout(id));
   });
 
   // "What's new": once after an update, when nothing else is open (the tutorial goes first).
   createEffect(() => {
-    if (!inWorkspace() || !pref("tutorialSeen") || tutorial() || whatsNewOpen()) return;
+    if (popPath || !inWorkspace() || !pref("tutorialSeen") || tutorial() || whatsNewOpen()) return;
     const id = setTimeout(() => { if (overlay() === "none") showWhatsNewIfDue(); }, 1500);
     onCleanup(() => clearTimeout(id));
   });
@@ -141,7 +147,7 @@ export function App() {
   onCleanup(() => window.removeEventListener("nosidian:vault-closed", onClosed));
 
   onMount(async () => {
-    void checkForUpdate();
+    if (!popPath) void checkForUpdate();
     if (!settings.onboarding.completed) return setPhase("onboarding");
     setPhase((await restoreVault()) ? "workspace" : "pick-vault");
   });
@@ -182,7 +188,7 @@ export function App() {
       <Show when={whatsNewOpen()}><Suspense><WhatsNew /></Suspense></Show>
       <Show when={overlay() === "banner"}><BannerSettings onClose={() => setOverlay("none")} /></Show>
       <Show when={inWorkspace()}>
-        <Show when={mods().has("ambient-effects")}><AmbientOverlay /></Show>
+        <Show when={!popPath && mods().has("ambient-effects")}><AmbientOverlay /></Show>
         <Show when={zenPage()}>
           <section class="zen-page" aria-label={t("view-zen")} onKeyDown={(e) => { if (e.key === "Escape" && !e.defaultPrevented) setZenPage(false); }}>
             <Suspense><ZenStudioPage onClose={() => setZenPage(false)} /></Suspense>
@@ -195,7 +201,7 @@ export function App() {
         <SlidesOverlay />
         <Show when={mods().has("flashcards")}><SelectionCards /></Show>
         <Show when={mods().has("integrated-terminal") && terminalOpen()}><TerminalDrawer /></Show>
-        <Show when={mods().has("companion-pet") && settings.petEnabled}>
+        <Show when={!popPath && mods().has("companion-pet") && settings.petEnabled}>
           <Show when={!settings.appearance.lowPowerMode}>
             <PetCompanion />
             <PetBubble />

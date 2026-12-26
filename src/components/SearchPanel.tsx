@@ -12,9 +12,9 @@ import { linesAround, type LineHit } from "../lib/query";
 import { allMatches, recentSearches, rememberSearch, searchVault, SORTS, type SortBy } from "../state/search";
 import { hasStar, toggleStarItem } from "../state/stars";
 import type { SearchHit } from "../state/types";
+import { showPanel } from "../state/sidePanels";
 import { toast } from "../state/ui";
 import { activePath, contents, ensureLoaded, indexRev } from "../state/vault";
-import { updateProfile } from "../state/workspace";
 
 const [query, setQuery] = createSignal("");
 const [sort, setSort] = createSignal<SortBy>("relevance");
@@ -30,7 +30,7 @@ export { setMode as setSearchMode };
 if (typeof window !== "undefined") window.addEventListener("nosidian:search", (e) => {
   setQuery((e as CustomEvent<string>).detail);
   setMode("notes");
-  updateProfile((p) => { p.panels.left = true; p.leftTab = "search"; });
+  showPanel("search");
 });
 
 const PAGE = 100;

@@ -13,8 +13,8 @@ import { enabledModules } from "./modules";
 import { pref, resetPref, setPref } from "./prefs";
 import { settings, updateSettings } from "./settings";
 import { profile, updateProfile } from "./workspace";
-import { setOverlay, setTitleEdit, toast } from "./ui";
-import { activePath, closeTab, createFolder, bumpIndex, createNote, markdownPaths, openNote, toggleStar } from "./vault";
+import { isMobile, setOverlay, setTitleEdit, toast } from "./ui";
+import { activePath, closeTab, createFolder, bumpIndex, createNote, markdownPaths, openNote, rememberClosed, reopenTab, togglePinTab, toggleStar } from "./vault";
 import { openDailyNote } from "./daily";
 import { openView } from "./views";
 import type { ModuleId } from "./types";
@@ -23,6 +23,9 @@ import { setZenOpen } from "./focus";
 import { exportBackup, exportStandalone, importIntoVault } from "./export";
 import { openSettings } from "../components/settings/SettingsWindow";
 import { alignImage, applyCallout, applyFormat, bindSlashCommands, cycleHighlightColor, editorCommands, editorHasFocus, setHeading, type FormatKind } from "../components/Editor";
+import { closePane, focusedPane, manyPanes, paneNow, setStacked, splitPane, stepPane } from "./panes";
+import { keepInSidebar, showPanel } from "./sidePanels";
+import { canPopOut, openInWindow } from "./windows";
 import { isExcluded } from "./search";
 import { toggleStarItem } from "./stars";
 import { goBack, goForward } from "./history";
@@ -67,13 +70,18 @@ function cycleTab(step: number) {
   const tabs = profile.openTabs;
   if (tabs.length < 2) return;
   const i = tabs.indexOf(activePath() ?? "");
-  openNote(tabs[(i + step + tabs.length) % tabs.length]);
+  openNote(tabs[(i + step + tabs.length) % tabs.length], "tab");
 }
 
 function setMode(mode: "editor" | "split" | "reader" | "mindmap" | "kanban") {
   const path = activePath();
   if (path) updateProfile((p) => { p.noteModes[path] = mode; });
 }
+
+const wide = () => !isMobile();
+/** A file of the vault is open, not a page of the app. */
+const noteFile = hasNote;
+const noteActions = () => import("../components/noteActions");
 
 /** A Markdown note is open as text (not a chart, a board or a file). */
 const noteOpen = () => hasNote() && /\.(md|markdown)$/i.test(activePath()!) && !["mindmap", "kanban"].includes(profile.noteModes[activePath()!] ?? "");
@@ -84,7 +92,7 @@ function find(replace: boolean) {
 }
 
 function focusFiles() {
-  updateProfile((p) => { p.panels.left = true; p.leftTab = "files"; });
+  showPanel("files");
   requestAnimationFrame(() => (document.querySelector<HTMLElement>('[role=tree] [tabindex="0"]') ?? document.querySelector<HTMLElement>("[role=tree]"))?.focus());
 }
 
@@ -109,7 +117,7 @@ export const COMMANDS: Command[] = [
   { id: "new-folder", label: "action-new-folder", defaultKey: "Mod+Shift+N", run: () => promptFolder() },
   { id: "daily-note", label: "ribbon-daily-note", defaultKey: "Alt+D", run: () => openDailyNote(new Date()) },
   { id: "search", label: "ribbon-search", defaultKey: "Mod+Shift+F", run: () => {
-    updateProfile((p) => { p.panels.left = true; p.leftTab = "search"; });
+    showPanel("search");
     requestAnimationFrame(() => document.querySelector<HTMLInputElement>("#search-input")?.focus());
   } },
   { id: "focus-files", label: "cmd-focus-files", defaultKey: "Mod+Shift+E", run: focusFiles },
@@ -121,9 +129,28 @@ export const COMMANDS: Command[] = [
   { id: "close-tab", label: "action-close-tab", defaultKey: "Mod+W", when: hasNote, run: () => closeTab(activePath()!) },
   { id: "next-tab", label: "cmd-next-tab", defaultKey: "Ctrl+Tab", when: hasNote, run: () => cycleTab(1) },
   { id: "prev-tab", label: "cmd-prev-tab", defaultKey: "Ctrl+Shift+Tab", when: hasNote, run: () => cycleTab(-1) },
-  { id: "mode-editor", label: "mode-editor", defaultKey: "Mod+1", when: hasNote, run: () => setMode("editor") },
-  { id: "mode-split", label: "mode-split", defaultKey: "Mod+2", when: hasNote, run: () => setMode("split") },
-  { id: "mode-reader", label: "mode-reader", defaultKey: "Mod+3", when: hasNote, run: () => setMode("reader") },
+  { id: "reopen-tab", label: "cmd-reopen-tab", defaultKey: "Mod+Shift+T", run: () => { if (!reopenTab()) toast(t("tab-none-closed")); } },
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n): Command => ({ id: `tab-${n}`, label: "cmd-tab-n", text: () => t("cmd-tab-n", { n }), defaultKey: `Mod+${n}`, when: () => profile.openTabs.length > 0, run: () => { const p = profile.openTabs[n - 1]; if (p) openNote(p, "tab"); } })),
+  { id: "tab-last", label: "cmd-tab-last", defaultKey: "Mod+9", when: () => profile.openTabs.length > 0, run: () => openNote(profile.openTabs[profile.openTabs.length - 1], "tab") },
+  { id: "pin-tab", label: "tab-pin", when: () => !!activePath(), run: () => togglePinTab(activePath()!) },
+  { id: "split-right", label: "pane-split-right", defaultKey: "Mod+\\", when: wide, run: () => splitPane("right") },
+  { id: "split-down", label: "pane-split-down", when: wide, run: () => splitPane("bottom") },
+  { id: "pane-next", label: "cmd-pane-next", when: manyPanes, run: () => stepPane(1) },
+  { id: "pane-prev", label: "cmd-pane-prev", when: manyPanes, run: () => stepPane(-1) },
+  { id: "pane-close", label: "pane-close", when: manyPanes, run: () => { rememberClosed([...profile.openTabs]); closePane(); } },
+  { id: "pane-stack", label: "pane-stack", when: wide, run: () => setStacked(focusedPane(), !paneNow(focusedPane()).stacked) },
+  { id: "open-window", label: "pane-window", when: () => noteFile() && canPopOut(), run: () => void openInWindow(activePath()!) },
+  { id: "keep-in-sidebar", label: "panel-keep-note", when: () => noteFile() && wide(), run: () => keepInSidebar(activePath()!) },
+  { id: "linked-outline", label: "view-linked-outline", when: wide, run: () => splitPane("right", "app:linked-outline") },
+  { id: "linked-links", label: "view-linked-links", when: wide, run: () => splitPane("right", "app:linked-links") },
+  { id: "move-note", label: "action-move-to", when: noteFile, run: () => noteActions().then((m) => m.moveMenu([activePath()!])) },
+  { id: "delete-note", label: "cmd-delete-note", when: noteFile, run: () => noteActions().then((m) => m.confirmTrash([activePath()!])) },
+  { id: "duplicate-note", label: "menu-duplicate", when: noteFile, run: () => noteActions().then((m) => m.duplicateEntry(activePath()!)) },
+  { id: "copy-path", label: "tab-copy-path", when: noteFile, run: () => noteActions().then((m) => m.copyText(activePath()!)) },
+  { id: "copy-full-path", label: "copy-link-absolute", when: noteFile, run: () => noteActions().then((m) => m.copyFullPath(activePath()!)) },
+  { id: "mode-editor", label: "mode-editor", defaultKey: "Mod+Alt+1", when: hasNote, run: () => setMode("editor") },
+  { id: "mode-split", label: "mode-split", defaultKey: "Mod+Alt+2", when: hasNote, run: () => setMode("split") },
+  { id: "mode-reader", label: "mode-reader", defaultKey: "Mod+Alt+3", when: hasNote, run: () => setMode("reader") },
   { id: "toggle-reader", label: "cmd-toggle-reader", defaultKey: "Mod+E", when: hasNote, run: () => { const m = profile.noteModes[activePath()!] ?? pref("editorDefaultMode"); setMode(m === "reader" ? "editor" : "reader"); } },
   { id: "toggle-live", label: "cmd-toggle-live", when: hasNote, run: () => { setPref("livePreview", !pref("livePreview")); toast(t(pref("livePreview") ? "live-on" : "live-off")); } },
   { id: "rename-note", label: "note-rename", defaultKey: "F2", when: hasNote, run: () => setTitleEdit(activePath()) },
@@ -143,7 +170,7 @@ export const COMMANDS: Command[] = [
     if (list.length) openNote(list[Math.floor(Math.random() * list.length)]);
   } },
   { id: "backlinks-in-note", label: "links-in-note", when: noteOpen, run: () => setPref("backlinksInNote", !pref("backlinksInNote")) },
-  ...(["links", "outline", "footnotes"] as const).map((tab): Command => ({ id: `panel-${tab}`, label: `cmd-panel-${tab}`, run: () => updateProfile((p) => { p.panels.right = true; p.rightTab = tab; }) })),
+  ...(["links", "outline", "footnotes"] as const).map((tab): Command => ({ id: `panel-${tab}`, label: `cmd-panel-${tab}`, run: () => showPanel(tab) })),
   { id: "star-graph", label: "star-graph", run: async () => {
     const { graphPrefs } = await import("../components/graph/GraphView");
     const { askText } = await import("./ui");
@@ -258,13 +285,16 @@ export function setDynamicCommands(prefix: string, list: Command[]): void {
 
 const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
-/** The shortcut currently bound to a command ("" when unbound). */
-export function keyFor(id: string): string {
+/** The shortcuts of a command; several are kept in one text with spaces between. */
+export function keysFor(id: string): string[] {
   const custom = pref("hotkeys")[id];
-  const key = custom !== undefined ? custom : (commandById(id)?.defaultKey ?? "");
+  const keys = (custom !== undefined ? custom : (commandById(id)?.defaultKey ?? "")).split(" ").filter(Boolean);
   // Off macOS the Ctrl key is reported as "Mod".
-  return isMac() ? key : key.replace(/^Ctrl\+/, "Mod+");
+  return isMac() ? keys : keys.map((k) => k.replace(/^Ctrl\+/, "Mod+"));
 }
+/** The first shortcut of a command ("" when unbound), for labels. */
+export const keyFor = (id: string): string => keysFor(id)[0] ?? "";
+export const setKeys = (id: string, combos: string[]): void => setKey(id, [...new Set(combos)].join(" "));
 
 export function setKey(id: string, combo: string): void {
   const map = { ...pref("hotkeys") };
@@ -277,7 +307,7 @@ export function setKey(id: string, combo: string): void {
 export function conflictFor(combo: string, except: string): Command | undefined {
   if (!combo) return undefined;
   const scope = commandById(except)?.scope;
-  return COMMANDS.find((c) => c.id !== except && c.scope === scope && keyFor(c.id) === combo);
+  return COMMANDS.find((c) => c.id !== except && c.scope === scope && keysFor(c.id).includes(combo));
 }
 
 const NAMED: Record<string, string> = { " ": "Space", Escape: "Esc", ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right" };
@@ -301,6 +331,7 @@ export function comboOf(e: Pick<KeyboardEvent, "key" | "code" | "ctrlKey" | "met
   else if (e.code === "Semicolon") key = ";";
   else if (e.code === "Period") key = ".";
   else if (e.code === "Slash") key = "/";
+  else if (e.code === "Backslash") key = "\\";
   else if (e.code === "Backquote") key = "`";
   else if (e.code === "Minus") key = "-";
   else if (e.code === "Equal") key = "=";
@@ -326,7 +357,7 @@ export function handleGlobalKey(e: KeyboardEvent): boolean {
   if (document.querySelector("dialog.vstudy[open]") || recording || e.defaultPrevented || e.isComposing) return false;
   const combo = comboOf(e);
   if (!combo || (!combo.includes("+") && !/^F\d+$/.test(combo))) return false;
-  const matches = COMMANDS.filter((c) => keyFor(c.id) === combo && (!c.when || c.when()));
+  const matches = COMMANDS.filter((c) => keysFor(c.id).includes(combo) && (!c.when || c.when()));
   const cmd = matches.find((c) => c.scope === "editor") ?? matches[0];
   if (!cmd) return false;
   e.preventDefault();

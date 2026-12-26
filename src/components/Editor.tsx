@@ -22,6 +22,7 @@ import { contents, setContent, indexRev } from "../state/vault";
 import { backend } from "../backend";
 import { formatDailyName } from "../lib/dates";
 import { createResource } from "solid-js";
+import { focusedPane } from "../state/panes";
 import { pref, setPref } from "../state/prefs";
 import { toast } from "../state/ui";
 import { bindTableTarget, openTableDialog } from "./TableDialog";
@@ -505,6 +506,18 @@ function editorGotoOffset(offset: number): void {
   view.focus();
 }
 let activeViewPath: string | null = null;
+/** Every editor on screen, with its note. */
+const views = new Map<EditorView, string>();
+/** Make the editor inside an element the one that commands act on. */
+export function useEditorOf(el: Element | null): void {
+  for (const [view, path] of views) if (el?.contains(view.dom)) { activeView = view; activeViewPath = path; return; }
+}
+/** The editor that shows a note, the one in use first. */
+export function editorFor(path: string): EditorView | null {
+  if (activeView?.dom.isConnected && activeViewPath === path) return activeView;
+  for (const [view, p] of views) if (p === path && view.dom.isConnected) return view;
+  return null;
+}
 
 export function Editor(props: { path: string }) {
   let host!: HTMLDivElement;
@@ -608,8 +621,9 @@ export function Editor(props: { path: string }) {
         ],
       }),
     });
-    activeView = view;
-    activeViewPath = props.path;
+    views.set(view, props.path);
+    // In a pane or sidebar that is not in use, the commands stay with the other editor.
+    if (!activeView?.dom.isConnected || host.closest<HTMLElement>("[data-pane]")?.dataset.pane === focusedPane()) { activeView = view; activeViewPath = props.path; }
     if (view.state.doc.length) foldClosedCallouts(view);
     takePending();
   });
@@ -654,6 +668,7 @@ export function Editor(props: { path: string }) {
   });
 
   onCleanup(() => {
+    if (view) views.delete(view);
     if (activeView === view) { activeView = null; activeViewPath = null; }
     view?.destroy();
   });

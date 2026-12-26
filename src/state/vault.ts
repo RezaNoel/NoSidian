@@ -7,8 +7,12 @@ import { announce } from "../a11y/announcer";
 import { t, tPlain } from "../i18n";
 import { noteTitle } from "../lib/markdown";
 import { loadProfile, profile, updateProfile } from "./workspace";
-import { toast } from "./ui";
-import type { Vault, VaultTree } from "./types";
+import { isMobile, toast } from "./ui";
+import { clickWay, type Way } from "./openWay";
+import { dropPaneTab, everyTab, focusedPane, mapPanePaths, splitPane } from "./panes";
+import { mapSideNotes } from "./sidePanels";
+import { canPopOut, onWindowNews, openInWindow, tellWindows } from "./windows";
+import type { Vault, VaultTree, WorkspaceProfile } from "./types";
 import { loadVaultDocs } from "./persist";
 import { onFlush } from "./flush";
 import { pref } from "./prefs";
@@ -108,10 +112,12 @@ export async function reloadChanged(paths: string[]): Promise<void> {
 /** Forget notes that another app deleted or moved away, and close their tabs. */
 function dropGone(gone: (p: string) => boolean): void {
   const lost = (p: string) => gone(p) && !pendingText.has(p) && !writing.has(p);
-  if (profile.openTabs.some(lost)) updateProfile((p) => {
+  if (everyTab().some(lost) || profile.sideNotes?.some(lost)) updateProfile((p) => {
     p.openTabs = p.openTabs.filter((x) => !lost(x));
     if (p.pinnedTabs) p.pinnedTabs = p.pinnedTabs.filter((x) => !lost(x));
     if (p.activeTab && lost(p.activeTab)) p.activeTab = p.openTabs[0] ?? null;
+    mapPanePaths(p, (x) => (lost(x) ? null : x));
+    mapSideNotes(p, (x) => (lost(x) ? null : x));
   });
   v.setContents(produce((c) => { for (const k of Object.keys(c)) if (lost(k)) { delete c[k]; onDisk.delete(k); } }));
   bumpTexts();
@@ -198,6 +204,14 @@ export function leaveVault(): void {
   bumpTexts();
 }
 
+/** Leave out notes that are no longer in the vault from every pane and from the sidebars. */
+export function dropMissingTabs(p: WorkspaceProfile): void {
+  const existing = new Set(tree.notes.map((n) => n.path));
+  const keep = (x: string) => (existing.has(x) || isAppView(x) ? x : null);
+  mapPanePaths(p, keep);
+  mapSideNotes(p, keep);
+}
+
 /** Switch to a vault: load its profile, files and last open tabs. */
 export async function enterVault(next: Vault): Promise<void> {
   onDisk.clear();
@@ -219,18 +233,46 @@ export async function enterVault(next: Vault): Promise<void> {
     }
     p.openTabs = [...p.pinnedTabs, ...p.openTabs.filter((x) => ok(x) && !p.pinnedTabs!.includes(x))];
     if (!p.activeTab || !(existing.has(p.activeTab) || isAppView(p.activeTab))) p.activeTab = p.openTabs[0] ?? null;
+    if (!pref("keepTabs")) { p.layout = undefined; p.pane = undefined; }
+    dropMissingTabs(p);
     if (!p.activeTab && pref("keepTabs") && existing.has("Welcome to NoSidian.md")) {
       p.openTabs = ["Welcome to NoSidian.md"];
       p.activeTab = "Welcome to NoSidian.md";
     }
   });
-  await ensureLoadedMany(profile.openTabs);
+  await ensureLoadedMany([...everyTab(), ...(profile.sideNotes ?? [])]);
 }
 
-export function openNote(path: string): void {
+/** Tabs closed lately, newest last, for "reopen". */
+const closed: string[] = [];
+export function rememberClosed(paths: string[]): void {
+  for (const x of paths) { const i = closed.indexOf(x); if (i >= 0) closed.splice(i, 1); closed.push(x); }
+  closed.splice(0, closed.length - 40);
+}
+export function reopenTab(): boolean {
+  for (;;) {
+    const path = closed.pop();
+    if (!path) return false;
+    if (profile.openTabs.includes(path)) continue;
+    if (isAppView(path) || tree.notes.some((n) => n.path === path) || tree.files?.some((f) => f.path === path)) { openNote(path, "tab"); return true; }
+  }
+}
+
+/** Can the open tab give its place to another note? Pinned tabs and full-page views stay. */
+const givesWay = (tab: string | null): tab is string => !!tab && !isPinned(tab) && (!isAppView(tab) || tab === "app:start");
+
+/** Open a note, file or view: in the open tab, or where the click asks for (see openWay.ts). */
+export function openNote(path: string, how?: Way): void {
+  const way = how ?? clickWay();
+  if (way === "window" && !isAppView(path) && canPopOut()) { void openInWindow(path).catch(reportError); return; }
   void ensureLoaded(path);
+  if (way === "beside" && !isMobile()) splitPane("right", path);
   updateProfile((p) => {
-    if (!p.openTabs.includes(path)) p.openTabs.push(path);
+    const at = p.openTabs.indexOf(p.activeTab ?? "");
+    if (!p.openTabs.includes(path)) {
+      if (way === "here" && givesWay(p.activeTab) && (p.activeTab === "app:start" || (pref("sameTab") && !isAppView(path)))) p.openTabs.splice(at, 1, path);
+      else p.openTabs.splice(at < 0 ? p.openTabs.length : Math.max(at + 1, (p.pinnedTabs ?? []).length), 0, path);
+    }
     p.activeTab = path;
     if (!isAppView(path)) p.recent = [{ path, openedAt: Date.now() }, ...p.recent.filter((r) => r.path !== path)].slice(0, 50);
   });
@@ -250,12 +292,9 @@ export const isPinned = (path: string) => (profile.pinnedTabs ?? []).includes(pa
 
 export function closeTab(path: string): void {
   if (isPinned(path)) return;
-  updateProfile((p) => {
-    const i = p.openTabs.indexOf(path);
-    if (i < 0) return;
-    p.openTabs.splice(i, 1);
-    if (p.activeTab === path) p.activeTab = p.openTabs[Math.min(i, p.openTabs.length - 1)] ?? null;
-  });
+  if (!profile.openTabs.includes(path)) return;
+  rememberClosed([path]);
+  dropPaneTab(path, focusedPane());
 }
 
 const pendingText = new Map<string, string>();
@@ -323,6 +362,7 @@ async function writeNow(path: string): Promise<void> {
     const now = Date.now();
     v.setTree("notes", (n) => n.path === path, "modified", now);
     bumpIndex(400);
+    tellWindows({ note: path });
     autoSnapshot(path, written, now);
   } catch (e) {
     reportError(e);
@@ -454,6 +494,8 @@ async function relocateNow(from: string, to: string): Promise<boolean> {
         p.openTabs = p.openTabs.map(move);
         if (p.pinnedTabs) p.pinnedTabs = p.pinnedTabs.map(move);
         p.activeTab = p.activeTab && move(p.activeTab);
+        mapPanePaths(p, move);
+        mapSideNotes(p, move);
         p.starred = p.starred.map(move);
         p.recent = p.recent.map((r) => ({ ...r, path: move(r.path) }));
         p.collapsedFolders = p.collapsedFolders.map(move);
@@ -519,6 +561,8 @@ export async function trashEntry(path: string): Promise<void> {
       p.openTabs = p.openTabs.filter((x) => !gone(x));
       if (p.pinnedTabs) p.pinnedTabs = p.pinnedTabs.filter((x) => !gone(x));
       if (p.activeTab && gone(p.activeTab)) p.activeTab = p.openTabs[0] ?? null;
+      mapPanePaths(p, (x) => (gone(x) ? null : x));
+      mapSideNotes(p, (x) => (gone(x) ? null : x));
       p.starred = p.starred.filter((x) => !gone(x));
       p.recent = p.recent.filter((r) => !gone(r.path));
     });
@@ -550,3 +594,6 @@ export async function appendToNote(path: string, block: string): Promise<void> {
   const cur = v.contents[path] ?? "";
   setContent(path, `${cur}${cur && !cur.endsWith("\n") ? "\n" : ""}\n${block}\n`);
 }
+
+// Another window of this app saved a note: read it again.
+onWindowNews((n) => { if ("note" in n) void noticeChanges([{ path: n.note, exists: true }]).catch(() => undefined); });

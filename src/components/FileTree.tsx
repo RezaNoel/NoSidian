@@ -10,12 +10,14 @@ import { buildTree, relativeTime, visibleNodes, type TreeNode } from "../lib/tre
 import { noteTitle } from "../lib/markdown";
 import { blobUrl, resolveAttachment } from "../lib/attachments";
 import { backend } from "../backend";
-import { activePath, canMoveInto, contents, indexRev, moveEntry, createFolder, createNote, openNote, renameEntry, toggleStar, trashEntry, tree } from "../state/vault";
+import { activePath, canMoveInto, indexRev, moveEntry, createFolder, createNote, openNote, renameEntry, toggleStar, tree } from "../state/vault";
 import { profile, updateProfile } from "../state/workspace";
-import { askConfirm, askText, isMobile, setDrawer, toast } from "../state/ui";
+import { askText, isMobile, setDrawer, toast } from "../state/ui";
 import type { NoteSummary, SortMode } from "../state/types";
 import { openMenu, type MenuItem } from "./ContextMenu";
 import { hasStar, toggleStarItem } from "../state/stars";
+import { showPanel } from "../state/sidePanels";
+import { confirmTrash, duplicateEntry, moveMenu, openElsewhere } from "./noteActions";
 import { siteMenuItems } from "./siteMenu";
 import { Dynamic } from "solid-js/web";
 import { themedIcon } from "./Christmas";
@@ -26,7 +28,6 @@ import { canOpenExternally, fileIconFor, openInDefaultApp } from "./FileView";
 import { copyDroppedFiles, hasOsFiles } from "../state/dropFiles";
 import { activeRoles, newNoteFolder, roleOfFolder, roleOfPath, sendToRole, setRoleFolder, setupSystem } from "../state/pkm";
 import { roleIcon } from "./pkmIcons";
-import { setProp } from "../lib/frontmatter";
 import { groupConflicts, parseConflictPath } from "../core/merge";
 import { openConflict } from "../state/conflicts";
 import { folderTemplate, newFromTemplate, newNoteWithFolderTemplate, ownFolderTemplate, pickTemplate, setFolderTemplate, templateList, templatesFor } from "../state/templates";
@@ -106,21 +107,14 @@ async function promptRename(node: { path: string; name: string; kind: string }) 
   const name = await askText(t("action-rename"), current, t("action-rename"));
   if (name) await renameEntry(node.path, name);
 }
-async function confirmTrash(node: { path: string; name: string }) {
-  if (!pref("confirmDelete") || await askConfirm(t("confirm-delete-title"), t("confirm-delete-body", { name: node.name }), t("action-delete"))) {
-    await trashEntry(node.path);
-  }
-}
-
 /** Show a file or folder in the Files panel: open the panel, expand its folders and focus it. */
 export function revealInFiles(path: string): void {
   updateProfile((p) => {
-    p.panels.left = true;
-    p.leftTab = "files";
     const parts = path.split("/");
     const ancestors = parts.map((_, i) => parts.slice(0, i + 1).join("/"));
     p.collapsedFolders = p.collapsedFolders.filter((f) => !ancestors.includes(f));
   });
+  showPanel("files");
   if (isMobile()) setDrawer("left");
   setTimeout(() => document.querySelector<HTMLElement>(`.tree [data-path="${CSS.escape(path)}"]`)?.focus(), 120);
 }
@@ -184,7 +178,7 @@ export function FileTree() {
         break;
       case "Enter": case " ": activate(n); break;
       case "F2": void promptRename(n); break;
-      case "Delete": void confirmTrash(n); break;
+      case "Delete": void confirmTrash([n.path]); break;
       case "F10": if (e.shiftKey) { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); menuFor({ clientX: r.left + 24, clientY: r.bottom }, n); } else return; break;
       default: return;
     }
@@ -207,9 +201,10 @@ export function FileTree() {
         : [
             { label: t("menu-open"), icon: <ExternalLink />, run: () => openNote(n.path) },
             ...(n.kind === "file" && canOpenExternally() ? [{ label: t("file-open-default"), icon: <ExternalLink />, run: () => void openInDefaultApp(n.path) }] : []),
+            ...openElsewhere(n.path),
             { label: starred ? t("action-unstar") : t("action-star"), icon: <Star />, run: () => toggleStar(n.path) },
           ]),
-      ...(n.kind === "markdown" || n.kind === "canvas" ? [{ label: t("menu-duplicate"), icon: <CopyPlus />, run: () => void duplicate(n.path) }] : []),
+      ...(n.kind === "markdown" || n.kind === "canvas" ? [{ label: t("menu-duplicate"), icon: <CopyPlus />, run: () => void duplicateEntry(n.path) }] : []),
       ...(!isFolder && parseConflictPath(n.path) ? [{ label: t("conflict-resolve"), icon: <GitMerge />, run: () => openConflict(parseConflictPath(n.path)!.original) }] : []),
       ...(!isFolder && conflicts().get(n.path) ? [{ label: t("conflict-resolve"), icon: <GitMerge />, run: () => openConflict(n.path) }] : []),
       // Note system: send a note (or a folder, such as a finished project) to a role's folder.
@@ -229,11 +224,11 @@ export function FileTree() {
       ] : []),
       { label: t("entry-style-title"), icon: <Palette />, sep: true, run: () => openEntryStyle(n.path) },
       { label: t("action-rename"), icon: <Pencil />, run: () => void promptRename(n) },
-      { label: t("action-move-to"), icon: <FolderInput />, run: () => queueMicrotask(() => moveMenu(e, n)) },
+      { label: t("action-move-to"), icon: <FolderInput />, run: () => queueMicrotask(() => moveMenu([n.path], e, (f) => f && toggle(f, true))) },
       ...(isFolder ? [
         { label: open(n.path) ? t("action-collapse") : t("action-expand"), icon: open(n.path) ? <ChevronsDownUp /> : <ChevronsUpDown />, sep: true, run: () => toggle(n.path) },
       ] : []),
-      { label: t("action-delete"), icon: <Trash2 />, danger: true, sep: true, run: () => void confirmTrash(n) },
+      { label: t("action-delete"), icon: <Trash2 />, danger: true, sep: true, run: () => void confirmTrash([n.path]) },
     ]);
   };
   const open = (path: string) => !collapsed().has(path);
@@ -277,23 +272,6 @@ export function FileTree() {
     { label: t("action-expand-all"), icon: <ChevronsUpDown />, run: expandAll },
     ...(inTauri() ? [{ label: t("menu-reveal-vault"), icon: <FolderSearch />, sep: true, run: () => void backend.revealInOs("") }] : []),
   ]);
-  /**
-   * A copy next to the original ("Name copy", "Name copy 2"...). A copy of a
-   * note on the personal site is not on the site: add it there by hand.
-   */
-  const duplicate = async (path: string) => {
-    const folder = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : undefined;
-    const text = contents[path] ?? await backend.read(path);
-    if (/\.canvas$/i.test(path)) {
-      const { createCanvasFile } = await import("./canvas/CanvasView");
-      await createCanvasFile(`${noteTitle(path)} ${tPlain("menu-copy-suffix")}`, folder ?? "", text, true);
-      return;
-    }
-    const name = `${noteTitle(path)} ${tPlain("menu-copy-suffix")}`;
-    const body = /^---/.test(text) && /^publish\s*:/m.test(text) ? setProp(text, "publish", undefined) : text;
-    await createNote(name, folder, body, true, true);
-  };
-
   // Long-press opens the context menu on touch screens.
   let pressTimer: ReturnType<typeof setTimeout> | undefined;
   const onTouchStart = (e: TouchEvent, n: TreeNode) => {
@@ -388,17 +366,6 @@ export function FileTree() {
     }
   };
   const endDrag = () => { setDragging(null); setDropOn(null); };
-  /** Folder list to move into: small rows, a search field on top, the root first. */
-  const moveMenu = (e: { clientX: number; clientY: number }, n: TreeNode) =>
-    openMenu(e, ["", ...[...tree.folders].sort((a, b) => a.localeCompare(b))].filter((f) => canMoveInto(n.path, f)).map((f) => {
-      const role = f ? roleOfFolder(f) : null;
-      return {
-        label: f || `/ ${t("files-root")}`,
-        icon: role ? <Dynamic component={roleIcon(role)} /> : <Folder style={{ color: entryStyle(f)?.color }} />,
-        run: () => { void moveEntry(n.path, f); if (f) toggle(f, true); },
-      };
-    }), { search: true, compact: true });
-
   const cycleSort = (e: MouseEvent) =>
     openMenu(e.currentTarget instanceof HTMLElement ? rectPoint(e.currentTarget) : e, SORTS.map((s) => ({
       label: t(`sort-${s}`),

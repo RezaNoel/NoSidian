@@ -35,6 +35,8 @@ export interface Prefs {
   recentCommands: string;
   /** Backlinks shown under the note. */
   backlinksInNote: boolean;
+  /** Notes open in the open tab; off opens each in a tab of its own. */
+  sameTab: boolean;
   /** Vim keys in the editor. */
   vimMode: boolean;
   /** Text pasted from web pages becomes Markdown. */
@@ -176,6 +178,7 @@ export const DEFAULT_PREFS: Prefs = {
   pinnedCommands: "",
   recentCommands: "",
   backlinksInNote: false,
+  sameTab: true,
   vimMode: false,
   pasteHtml: true,
   indentTabs: false,

@@ -3695,6 +3695,30 @@ export interface MessageArgs {
   "outline-down": undefined;
   "outline-copy": undefined;
   "outline-moved": { name: string | number };
+  "pane-split-right": undefined;
+  "pane-split-down": undefined;
+  "pane-stack": undefined;
+  "pane-window": undefined;
+  "pane-close": undefined;
+  "pane-resize": undefined;
+  "panel-keep-note": undefined;
+  "panel-open-note": undefined;
+  "panel-drop-note": undefined;
+  "panel-to-right": undefined;
+  "panel-to-left": undefined;
+  "view-linked-outline": undefined;
+  "view-linked-links": undefined;
+  "cmd-reopen-tab": undefined;
+  "tab-none-closed": undefined;
+  "cmd-tab-n": { n: string | number };
+  "cmd-tab-last": undefined;
+  "cmd-pane-next": undefined;
+  "cmd-pane-prev": undefined;
+  "cmd-delete-note": undefined;
+  "confirm-delete-many": { count: string | number };
+  "hotkeys-add": undefined;
+  "pref-same-tab": undefined;
+  "pref-same-tab-hint": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -7393,5 +7417,29 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "outline-up",
   "outline-down",
   "outline-copy",
-  "outline-moved"
+  "outline-moved",
+  "pane-split-right",
+  "pane-split-down",
+  "pane-stack",
+  "pane-window",
+  "pane-close",
+  "pane-resize",
+  "panel-keep-note",
+  "panel-open-note",
+  "panel-drop-note",
+  "panel-to-right",
+  "panel-to-left",
+  "view-linked-outline",
+  "view-linked-links",
+  "cmd-reopen-tab",
+  "tab-none-closed",
+  "cmd-tab-n",
+  "cmd-tab-last",
+  "cmd-pane-next",
+  "cmd-pane-prev",
+  "cmd-delete-note",
+  "confirm-delete-many",
+  "hotkeys-add",
+  "pref-same-tab",
+  "pref-same-tab-hint"
 ];
