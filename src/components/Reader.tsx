@@ -14,6 +14,7 @@ import { settings, themeIsLight } from "../state/settings";
 import { setZoomImage, toast } from "../state/ui";
 import { activePath, contents, createNote, ensureLoaded, markdownPaths, openNote, setContent, tree } from "../state/vault";
 import { openPdfAt } from "../state/pdf";
+import { parseSelection } from "../lib/pdfText";
 import { Properties } from "./Properties";
 import { mountPlayer } from "./MediaPlayer";
 import { embedDroppedFiles, hasOsFiles } from "../state/dropFiles";
@@ -63,7 +64,7 @@ async function renderMermaid(root: HTMLElement) {
   const blocks = [...root.querySelectorAll<HTMLElement>(".mermaid-block[data-mermaid]:not([data-done])")];
   if (!blocks.length) return;
   const { default: mermaid } = await import("mermaid");
-  mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: themeIsLight(settings.appearance) ? "default" : "dark", fontFamily: "inherit" });
+  mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: root.hasAttribute("data-paper") || themeIsLight(settings.appearance) ? "default" : "dark", fontFamily: "inherit" });
   for (const el of blocks) {
     el.dataset.done = "1";
     const src = decodeURIComponent(el.dataset.mermaid ?? "");
@@ -293,7 +294,7 @@ export function followLink(target: string, from: string | null = activePath()) {
   }
   if (/\.pdf$/i.test(name)) {
     const path = resolveAttachment(name);
-    if (path) openPdfAt(path, Number(/page=(\d+)/.exec(frag ?? "")?.[1] ?? 1));
+    if (path) openPdfAt(path, Number(/page=(\d+)/.exec(frag ?? "")?.[1] ?? 1), parseSelection(frag));
     return;
   }
   // A canvas or another file that is not a note opens in its own view; it never becomes a new text note.

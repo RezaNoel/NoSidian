@@ -254,16 +254,25 @@ details.callout[open] > summary::after { transform: rotate(90deg); }
 .pdf-thumb svg { inline-size: 14px; block-size: 14px; flex: none; }
 .pdf-thumb[aria-current="page"] { background: var(--accent-soft); color: var(--text-primary); font-weight: 600; }
 .pdf-outline { list-style: none; margin: 0; padding: 0; }
-.pdf-pages { flex: 1; min-inline-size: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 16px; background: rgb(var(--l3) / 0.4); }
+.pdf-pages { flex: 1; min-inline-size: 0; overflow: auto; display: flex; flex-direction: column; align-items: safe center; gap: 14px; padding: 16px; background: rgb(var(--l3) / 0.4); }
 .pdf-page-box { position: relative; flex: none; background: #fff; box-shadow: 0 4px 18px rgb(0 0 0 / 0.35); }
 .pdf-page-box canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
 .pdf-view[data-tint="dark"] .pdf-page-box canvas { filter: invert(0.88) hue-rotate(180deg); }
 .pdf-view[data-tint="sepia"] .pdf-page-box canvas { filter: sepia(0.55) brightness(0.96); }
 .textLayer { position: absolute; inset: 0; overflow: hidden; line-height: 1; opacity: 1; text-align: initial; transform-origin: 0 0; z-index: 2; forced-color-adjust: none; }
 .textLayer :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
+/* pdf.js says how tall and wide each piece is; without this, selections sit beside the words. */
+.textLayer { --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
+.textLayer > :not(.markedContent), .textLayer .markedContent span:not(.markedContent) { z-index: 1; --font-height: 0; font-size: calc(var(--text-scale-factor) * var(--font-height)); --scale-x: 1; --rotate: 0deg; transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
 .textLayer span.markedContent { top: 0; height: 0; }
 .textLayer ::selection { background: rgb(0 100 255 / 0.3); }
-.textLayer .highlight, .textLayer span.pdf-hit { background: rgb(255 200 0 / 0.45); border-radius: 2px; }
+.textLayer mark { color: transparent; border-radius: 2px; }
+.textLayer .pdf-hit { background: rgb(255 200 0 / 0.45); }
+.textLayer .pdf-hit.now { background: rgb(255 110 0 / 0.55); }
+.textLayer .pdf-passage { background: rgb(90 150 255 / 0.4); }
+.pdf-pages:is([data-layout="odd"], [data-layout="even"]) { display: grid; grid-template-columns: auto auto; justify-content: safe center; align-content: start; align-items: start; }
+.pdf-pages:is([data-layout="odd"], [data-layout="even"]) > .empty { grid-column: 1 / -1; }
+.pdf-pages[data-layout="even"] > .pdf-page-box:first-child { grid-column: 2; }
 .textLayer .endOfContent { display: block; position: absolute; inset: 100% 0 0; z-index: -1; cursor: default; user-select: none; }
 
 /* ---------- Kanban (note mode and project board) ---------- */

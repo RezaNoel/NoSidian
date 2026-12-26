@@ -13,6 +13,7 @@ import { isMobile, overlay, setOverlay, setZenPage, toasts, zenPage } from "./st
 import { APP_LINK, openAppLink } from "./state/appLinks";
 import { Suspense, lazy } from "solid-js";
 import { ImportDialog } from "./components/ImportDialog";
+import { PrintDialog } from "./components/PrintDialog";
 import { ObsidianDialog } from "./components/ObsidianDialog";
 import { TrashDialog } from "./components/TrashDialog";
 const ZenStudioPage = lazy(() => import("./components/focus/ZenStudio"));
@@ -217,6 +218,7 @@ export function App() {
       </Show>
       <Lightbox />
       <TrashDialog />
+      <PrintDialog />
       <Show when={!popPath}><ObsidianDialog /><ImportDialog /></Show>
       <Dialogs />
       <TemplateDialog />

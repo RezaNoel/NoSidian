@@ -22,7 +22,8 @@ import { enabledModules } from "../state/modules";
 import { settings } from "../state/settings";
 import { isAppView, openView } from "../state/views";
 import { setSlidesFor } from "../state/ui";
-import { exportHtml, exportMarkdown, printNote } from "../state/export";
+import { openPrint } from "./PrintDialog";
+import { exportHtml, exportMarkdown } from "../state/export";
 import { NoteBacklinks } from "./LinksPanel";
 import { focusedPane, manyPanes } from "../state/panes";
 import { fileItems, linkedItems, openElsewhere } from "./noteActions";
@@ -107,7 +108,7 @@ function noteMenu(e: MouseEvent, path: string) {
     { label: t("slides-present"), sep: true, run: () => setSlidesFor(path) },
     { label: t("export-md"), run: () => void exportMarkdown(path) },
     { label: t("export-html"), run: () => void exportHtml(path) },
-    { label: t("export-print"), run: () => void printNote(path) },
+    { label: withKey(t("export-print"), "export-pdf"), run: () => openPrint(path) },
     ...siteMenuItems(path, "markdown"),
     ...openElsewhere(path).map((x, i) => (i ? x : { ...x, sep: true })),
     ...linkedItems(),

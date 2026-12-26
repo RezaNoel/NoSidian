@@ -95,6 +95,16 @@ export interface Prefs {
   historyKeep: number;
   /** nosidian:// aside, obsidian:// links open this app too. */
   obsidianLinks: boolean;
+  /** How PDF pages are laid out: one below the other, or pairs that start with an odd or an even page. */
+  pdfPages: "single" | "odd" | "even";
+  /** The paper notes are printed and saved as PDF on. */
+  printSize: string;
+  printLandscape: boolean;
+  printMargin: "default" | "minimal" | "none";
+  /** Size of the text and pictures on paper, in percent. */
+  printScale: number;
+  /** Put the note's name at the top. */
+  printTitle: boolean;
   /** Allow the terminal to run real shell commands (Advanced; off by default). */
   systemShell: boolean;
   petFloating: boolean;
@@ -231,6 +241,12 @@ export const DEFAULT_PREFS: Prefs = {
   historyEvery: 5,
   historyKeep: 60,
   obsidianLinks: false,
+  pdfPages: "single",
+  printSize: "A4",
+  printLandscape: false,
+  printMargin: "default",
+  printScale: 100,
+  printTitle: true,
   systemShell: false,
   petFloating: true,
   petTalk: true,
@@ -275,6 +291,7 @@ export const DEFAULT_PREFS: Prefs = {
 };
 
 const LIMITS: Partial<Record<keyof Prefs, [number, number]>> = {
+  printScale: [10, 100],
   tabSize: [2, 8],
   fontSize: [11, 26],
   lineHeight: [1.2, 2.4],
@@ -291,6 +308,9 @@ const ENUMS: Partial<Record<keyof Prefs, readonly string[]>> = {
   linkFormat: ["shortest", "relative", "absolute"],
   noteDirection: ["auto", "ltr", "rtl"],
   footnoteMode: ["end", "popup", "both"],
+  pdfPages: ["single", "odd", "even"],
+  printSize: ["A3", "A4", "A5", "letter", "legal", "tabloid"],
+  printMargin: ["default", "minimal", "none"],
   deleteTo: ["vault", "system", "permanent"],
   attachmentMode: ["copy", "move", "link"],
   pkmMethod: ["none", "para", "zettel", "gtd", "ace"],

@@ -3856,6 +3856,27 @@ export interface MessageArgs {
   "canvas-unlock": undefined;
   "canvas-zoom-sel": undefined;
   "canvas-go-group": undefined;
+  "pdf-link-label": { name: string | number; page: string | number };
+  "pdf-layout": undefined;
+  "pdf-layout-single": undefined;
+  "pdf-layout-odd": undefined;
+  "pdf-layout-even": undefined;
+  "pdf-copy-page-link": { page: string | number };
+  "pdf-copy-quote": undefined;
+  "pdf-copy-passage": undefined;
+  "print-size": undefined;
+  "print-size-letter": undefined;
+  "print-size-legal": undefined;
+  "print-size-tabloid": undefined;
+  "print-margin": undefined;
+  "print-margin-default": undefined;
+  "print-margin-minimal": undefined;
+  "print-margin-none": undefined;
+  "print-scale": undefined;
+  "print-landscape": undefined;
+  "print-title": undefined;
+  "print-hint": undefined;
+  "print-go": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -7715,5 +7736,26 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "canvas-lock",
   "canvas-unlock",
   "canvas-zoom-sel",
-  "canvas-go-group"
+  "canvas-go-group",
+  "pdf-link-label",
+  "pdf-layout",
+  "pdf-layout-single",
+  "pdf-layout-odd",
+  "pdf-layout-even",
+  "pdf-copy-page-link",
+  "pdf-copy-quote",
+  "pdf-copy-passage",
+  "print-size",
+  "print-size-letter",
+  "print-size-legal",
+  "print-size-tabloid",
+  "print-margin",
+  "print-margin-default",
+  "print-margin-minimal",
+  "print-margin-none",
+  "print-scale",
+  "print-landscape",
+  "print-title",
+  "print-hint",
+  "print-go"
 ];

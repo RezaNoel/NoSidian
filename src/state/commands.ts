@@ -86,6 +86,7 @@ const noteActions = () => import("../components/noteActions");
 /** A Markdown note is open as text (not a chart, a board or a file). */
 const noteOpen = () => hasNote() && /\.(md|markdown)$/i.test(activePath()!) && !["mindmap", "kanban"].includes(profile.noteModes[activePath()!] ?? "");
 function find(replace: boolean) {
+  if (/\.pdf$/i.test(activePath() ?? "")) { window.dispatchEvent(new CustomEvent("nosidian:find-pdf")); return; }
   // Replacing needs the editor.
   if (replace && (profile.noteModes[activePath()!] ?? pref("editorDefaultMode")) === "reader") setMode("editor");
   void import("../components/FindBar").then((m) => m.openFind(replace));
@@ -160,7 +161,7 @@ export const COMMANDS: Command[] = [
   { id: "toggle-reader", label: "cmd-toggle-reader", defaultKey: "Mod+E", when: hasNote, run: () => { const m = profile.noteModes[activePath()!] ?? pref("editorDefaultMode"); setMode(m === "reader" ? "editor" : "reader"); } },
   { id: "toggle-live", label: "cmd-toggle-live", when: hasNote, run: () => { setPref("livePreview", !pref("livePreview")); toast(t(pref("livePreview") ? "live-on" : "live-off")); } },
   { id: "rename-note", label: "note-rename", defaultKey: "F2", when: hasNote, run: () => setTitleEdit(activePath()) },
-  { id: "find", label: "find-title", defaultKey: "Mod+F", when: noteOpen, run: () => find(false) },
+  { id: "find", label: "find-title", defaultKey: "Mod+F", when: () => noteOpen() || /\.pdf$/i.test(activePath() ?? ""), run: () => find(false) },
   { id: "find-replace", label: "find-replace-title", defaultKey: "Mod+H", when: noteOpen, run: () => find(true) },
   { id: "text-bigger", label: "cmd-text-bigger", defaultKey: "Mod+=", run: () => setPref("fontSize", Math.min(26, pref("fontSize") + 1)) },
   { id: "text-smaller", label: "cmd-text-smaller", defaultKey: "Mod+-", run: () => setPref("fontSize", Math.max(11, pref("fontSize") - 1)) },
@@ -230,6 +231,7 @@ export const COMMANDS: Command[] = [
   { id: "import-files", label: "import-files", run: () => void importIntoVault() },
   { id: "import-apps", label: "import-apps", run: async () => (await import("../components/ImportDialog")).openImport() },
   { id: "obsidian-settings", label: "obs-button", run: async () => (await import("../components/ObsidianDialog")).askObsidian() },
+  { id: "export-pdf", label: "export-print", when: hasNote, run: async () => (await import("../components/PrintDialog")).openPrint(activePath()!) },
   { id: "export-backup", label: "export-backup", run: () => void exportBackup() },
   { id: "export-standalone", label: "export-standalone", run: () => void exportStandalone() },
   { id: "rebuild-index", label: "cmd-rebuild-index", run: async () => {
