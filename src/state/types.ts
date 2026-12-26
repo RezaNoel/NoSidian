@@ -189,7 +189,7 @@ export interface VaultTree { notes: NoteMeta[]; folders: string[]; files?: FileM
 export type ViewMode = "editor" | "split" | "reader" | "mindmap" | "kanban";
 /** Panels that come with the app. A sidebar can also show the other's panels, and notes ("note:<path>"). */
 export type LeftPanel = "files" | "recent" | "search" | "tags" | "starred" | "calendar";
-export type RightPanel = "links" | "outline" | "footnotes" | "focus" | "history" | "srs";
+export type RightPanel = "links" | "outline" | "footnotes" | "focus" | "history" | "srs" | "graph";
 export type PanelId = LeftPanel | RightPanel | `note:${string}`;
 export type LeftTab = PanelId;
 export type RightTab = PanelId;

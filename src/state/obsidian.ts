@@ -1,9 +1,10 @@
 // Moving in from Obsidian: the settings, shortcuts, bookmarks, property types
 // and CSS snippets of a vault's `.obsidian` folder. The folder is only read.
 import { backend } from "../backend";
-import { readHotkeys, readSettings, readTypes } from "../lib/obsidianConfig";
+import { readGraph, readHotkeys, readSettings, readTypes } from "../lib/obsidianConfig";
 import { commandById } from "./commands";
 import { dev, scanSnippets } from "./devtools";
+import { graphPrefs } from "./graphPrefs";
 import { vaultDoc } from "./persist";
 import { DEFAULT_PREFS, pref, setPref, type Prefs } from "./prefs";
 import { propTypes } from "./propOptions";
@@ -13,8 +14,8 @@ import { tree } from "./vault";
 import { updateProfile } from "./workspace";
 
 type Json = Record<string, unknown>;
-export type ObsidianPart = "settings" | "hotkeys" | "bookmarks" | "types" | "snippets";
-export const OBSIDIAN_PARTS: ObsidianPart[] = ["settings", "hotkeys", "bookmarks", "types", "snippets"];
+export type ObsidianPart = "settings" | "hotkeys" | "bookmarks" | "types" | "snippets" | "graph";
+export const OBSIDIAN_PARTS: ObsidianPart[] = ["settings", "hotkeys", "bookmarks", "types", "snippets", "graph"];
 
 const DIR = ".obsidian";
 const read = async <T = Json>(name: string): Promise<T | null> => {
@@ -32,8 +33,8 @@ const count = (list: StarItem[]): number => list.reduce((n, x) => n + (x.type ==
 
 /** What this vault's `.obsidian` folder holds; null without one. */
 export async function findObsidian(): Promise<Found | null> {
-  const [app, appearance, hotkeys, types, templates, daily, marks, plugins] = await Promise.all([
-    read("app"), read("appearance"), read("hotkeys"), read("types"), read("templates"), read("daily-notes"), read<{ items?: StarItem[] }>("bookmarks"), read<string[]>("community-plugins"),
+  const [app, appearance, hotkeys, types, templates, daily, marks, plugins, graph] = await Promise.all([
+    read("app"), read("appearance"), read("hotkeys"), read("types"), read("templates"), read("daily-notes"), read<{ items?: StarItem[] }>("bookmarks"), read<string[]>("community-plugins"), read("graph"),
   ]);
   if (!app && !appearance && !hotkeys && !types && !templates && !daily && !marks) return null;
   const known = (k: string) => k in DEFAULT_PREFS;
@@ -43,7 +44,8 @@ export async function findObsidian(): Promise<Found | null> {
   const kinds = types ? readTypes(types) : {};
   const items = usable(marks?.items ?? []);
   const css = Array.isArray(appearance?.enabledCssSnippets) ? (appearance.enabledCssSnippets as string[]) : [];
-  const n = { settings: prefs.length + (accent ? 1 : 0), hotkeys: Object.keys(keys).length, bookmarks: count(items), types: Object.keys(kinds).length, snippets: css.length };
+  const look = graph ? readGraph(graph) : {};
+  const n = { settings: prefs.length + (accent ? 1 : 0), hotkeys: Object.keys(keys).length, bookmarks: count(items), types: Object.keys(kinds).length, snippets: css.length, graph: Object.keys(look).length };
   const parts = Object.fromEntries(Object.entries(n).filter(([, v]) => v > 0)) as Found["parts"];
   return {
     parts,
@@ -65,6 +67,7 @@ export async function findObsidian(): Promise<Found | null> {
         });
         await scanSnippets();
       }
+      if (on.has("graph")) graphPrefs.update((g) => { Object.assign(g, look); });
       obsidianSeen.update((d) => { d.asked = true; });
     },
   };

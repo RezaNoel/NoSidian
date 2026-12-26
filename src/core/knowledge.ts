@@ -64,6 +64,16 @@ export function linkedPaths(note: Note, resolve: (target: string) => Note | unde
   return [...out];
 }
 
+/** What a note names that is no note: files it links to or shows, and notes that do not exist (`note`). */
+export function otherTargets(note: Note, resolve: (target: string) => Note | undefined, paths: string[]): { target: string; note: boolean }[] {
+  const out = new Map<string, boolean>();
+  for (const l of linkSpans(note.content)) {
+    const known = l.kind === 'md' ? resolveHref(l.target, note.path, paths) : resolve(fromTop(l.target, note.path));
+    if (!known) out.set(l.target, isNoteTarget(l.target));
+  }
+  return [...out].map(([target, isNote]) => ({ target, note: isNote }));
+}
+
 export function renameNoteInVault(
   notes: Note[],
   oldPath: string,

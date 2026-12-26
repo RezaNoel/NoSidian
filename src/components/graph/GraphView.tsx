@@ -3,18 +3,25 @@
 // node shapes, force sliders and a creation-order timelapse. A list of notes
 // with their link counts mirrors the graph for keyboard and screen readers.
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount, untrack, type JSX } from "solid-js";
-import { ChevronDown, File, Folder, Link2, ListFilter, Maximize, Palette, Pause, PinOff, Play, RotateCcw, Settings2, Shuffle, Waypoints, X, ZoomIn, ZoomOut } from "lucide-solid";
-import { t } from "../../i18n";
+import { ChevronDown, File, Folder, Link2, ListFilter, Maximize, Palette, Pause, PinOff, Play, Plus, RotateCcw, Search, Settings2, Shuffle, Waypoints, X, ZoomIn, ZoomOut } from "lucide-solid";
+import { t, type MessageKey } from "../../i18n";
 import { DEFAULT_GRAPH_SETTINGS, GRAPH_PALETTE_PRESETS, computeNodeGroupKey, resolveNoteCreationTimestamp } from "../../core/graphPrefs";
 import { extractTags } from "../../core/markdown";
-import { indexNoteLinks, linkedPaths } from "../../core/knowledge";
-import { DEFAULT_LINK_FIELDS, MEDIA_FIELDS, PEOPLE_FIELDS, fieldKey, noteKind, type NodeKind, addManualLink, addRelated, hasRelated, linkKey, readFieldLinks, removeManualLink, removeRelated, sharedValues, type ManualLink } from "../../core/graphEntities";
+import { indexNoteLinks, linkedPaths, otherTargets } from "../../core/knowledge";
+import { DEFAULT_LINK_FIELDS, MEDIA_FIELDS, PEOPLE_FIELDS, fieldKey, noteKind, type NodeKind, addManualLink, addRelated, hasRelated, linkKey, readFieldLinks, removeManualLink, removeRelated, sharedValues } from "../../core/graphEntities";
 import type { GraphSettings, Note } from "../../core/types";
 import { corpus, loadAllNotes } from "../../state/corpus";
-import { activePath, contents, ensureLoadedMany, openNote, setContent } from "../../state/vault";
+import { newNoteFolder } from "../../state/pkm";
+import { activePath, contents, createNote, ensureLoadedMany, openNote, setContent } from "../../state/vault";
 import { noteItemMenu, tagMenu } from "../itemMenus";
 import { isExcluded } from "../../state/search";
-import { vaultDoc } from "../../state/persist";
+import { graphPrefs, type GraphExtra } from "../../state/graphPrefs";
+import { lastNote } from "../../state/panes";
+import { attachmentList, resolveAttachment } from "../../lib/attachments";
+import { parseSearch, searchNote } from "../../lib/query";
+import { openFromPanel } from "../listParts";
+import { openMenu } from "../ContextMenu";
+import { fileItems } from "../noteActions";
 import { noteTitle } from "../../lib/markdown";
 import { reducedMotion, settings } from "../../state/settings";
 import { peopleFolder } from "../../state/people";
@@ -22,31 +29,6 @@ import { windowShown } from "../../state/activity";
 import { toast } from "../../state/ui";
 import { bounds, tick, type SimNode } from "./forces";
 import "./graphView.css";
-
-type GraphExtra = {
-  showTags: boolean; centerForce: number; layout: "network" | "islands" | "ring";
-  /** Link notes through their properties (director, author, people...). */
-  fieldLinks: boolean;
-  /** Which properties to read, comma separated. */
-  linkFields: string;
-  /** A shared value needs this many notes before it shows. */
-  sharedMin: number;
-  /** Links drawn by hand in the graph. */
-  manualLinks: ManualLink[];
-  /** Free space kept between nodes, so they push each other apart. */
-  spacing: number;
-  /** Nodes dropped by hand stay where they were put: id → [x, y]. */
-  pins: Record<string, [number, number]>;
-  /** Kinds of nodes left out (notes, films, books, people, tags, values). */
-  hideKinds: string[];
-  /** Folders whose notes are left out ("" is the vault root). */
-  hideFolders: string[];
-  hideFiles?: string[];
-};
-export const graphPrefs = vaultDoc<GraphSettings & GraphExtra>("graph", () => ({
-  ...DEFAULT_GRAPH_SETTINGS, customPalette: [...DEFAULT_GRAPH_SETTINGS.customPalette], showTags: false, centerForce: 2, layout: "network",
-  fieldLinks: true, linkFields: DEFAULT_LINK_FIELDS.join(", "), sharedMin: 2, manualLinks: [], spacing: 18, pins: {}, hideKinds: [], hideFolders: [],
-}));
 
 /** How far the view can zoom out and in. Wide enough for vaults of thousands of notes. */
 const MIN_ZOOM = 0.01, MAX_ZOOM = 12;
@@ -56,19 +38,25 @@ function noteFolders(path: string): string[] {
   return parts.length ? parts.map((_, index) => parts.slice(0, index + 1).join("/")) : [""];
 }
 
-interface N extends SimNode { id: string; label: string; note?: Note; tag?: boolean; shared?: string[]; group: string; created: number; kind: NodeKind | "tag" | "value" }
+interface N extends SimNode { id: string; label: string; note?: Note; tag?: boolean; shared?: string[]; group: string; created: number; kind: NodeKind | "tag" | "value" | "file" | "missing" }
 /** What the "Show" menu can hide. */
 const KINDS = ["note", "film", "book", "person", "tag", "value"] as const;
-const KIND_COLORS: Record<string, string> = { note: "", film: "#e5484d", book: "#3fa877", person: "#8e4ec6", tag: "#94a3b8", value: "#d4a64a" };
-interface E { a: N; b: N; kind?: "field" | "manual"; label?: string }
+const KIND_COLORS: Record<string, string> = { note: "", film: "#e5484d", book: "#3fa877", person: "#8e4ec6", tag: "#94a3b8", value: "#d4a64a", file: "#5b8c9e", missing: "#8a8f98" };
+/** `a` holds the link and `b` is what it names; `both` when they link to each other. */
+interface E { a: N; b: N; both?: boolean; kind?: "field" | "manual"; label?: string }
 
-const DEFAULTS: Record<string, number> = { spacing: 18, centerForce: 2, sharedMin: 2 };
+const DEFAULTS: Record<string, number> = { depth: 1, spacing: 18, centerForce: 2, sharedMin: 2 };
 const SHAPE_PATHS: Record<string, string> = {
   circle: "M10 3a7 7 0 1 1 0 14a7 7 0 1 1 0-14Z", square: "M4 4h12v12H4Z", diamond: "M10 2l8 8l-8 8l-8-8Z",
   hexagon: "M10 2.5l6.5 3.75v7.5L10 17.5l-6.5-3.75v-7.5Z", triangle: "M10 3l8 14H2Z",
 };
 
-export default function GraphView() {
+/** The whole vault, or with `path` the notes around that one (side panel and linked view). */
+export default function GraphView(props: { path?: string }) {
+  const compact = () => props.path !== undefined;
+  /** The note a local graph is about. */
+  const center = () => { const p = props.path ?? activePath(); return p?.startsWith("app:") ? lastNote() : p ?? null; };
+  const local = () => compact() || g().localOnly;
   let canvas!: HTMLCanvasElement;
   let showButton!: HTMLButtonElement, settingsButton!: HTMLButtonElement;
   const [filter, setFilter] = createSignal("");
@@ -106,16 +94,31 @@ export default function GraphView() {
       byPath.set(n.path, node);
       nodes.push(node);
     });
-    const seen = new Set<string>();
+    const seen = new Map<string, E>();
+    const extraNodes = new Map<string, N>();
+    const extraNode = (id: string, label: string, kind: "file" | "missing") => {
+      let x = extraNodes.get(id);
+      if (!x) { x = { id, label, kind, x: Math.random() * 300 - 150, y: Math.random() * 300 - 150, vx: 0, vy: 0, r: 7, deg: 0, group: `~${kind}`, created: 0 }; extraNodes.set(id, x); nodes.push(x); }
+      return x;
+    };
+    const files = g().showFiles ? new Set(attachmentList()) : null;
     const tagNodes = new Map<string, N>();
     for (const n of allNotes) {
       const a = byPath.get(n.path)!;
       for (const to of linkedPaths(n, resolve, paths)) {
         if (to === n.path) continue;
         const key = [n.path, to].sort().join("\u0000");
-        if (seen.has(key)) continue;
-        seen.add(key);
+        const was = seen.get(key);
+        if (was) { if (was.b === a) was.both = true; continue; }
         const b = byPath.get(to)!;
+        const edge: E = { a, b };
+        seen.set(key, edge);
+        edges.push(edge); a.deg++; b.deg++;
+      }
+      if (files || g().showMissing) for (const x of otherTargets(n, resolve, paths)) {
+        const file = resolveAttachment(x.target, n.path);
+        if (file ? !files : !g().showMissing || !x.note) continue;
+        const b = file ? extraNode(file, file.split("/").pop()!, "file") : extraNode(`?${x.target.toLowerCase()}`, x.target.split("/").pop()!, "missing");
         edges.push({ a, b }); a.deg++; b.deg++;
       }
       if (g().showTags) for (const tag of extractTags(n)) {
@@ -134,9 +137,11 @@ export default function GraphView() {
         if (!l.note) continue;
         const key = [l.from, l.note].sort().join("\u0000");
         if (seen.has(key)) continue;
-        seen.add(key);
         const a = byPath.get(l.from), b = byPath.get(l.note);
-        if (a && b) { edges.push({ a, b, kind: "field", label: l.field }); a.deg++; b.deg++; }
+        if (!a || !b) continue;
+        const edge: E = { a, b, kind: "field", label: l.field };
+        seen.set(key, edge);
+        edges.push(edge); a.deg++; b.deg++;
       }
       // People and companies show even when one note names them; other shared values need sharedMin notes.
       const people = links.filter((l) => PEOPLE_FIELDS.has(fieldKey(l.field)));
@@ -182,6 +187,22 @@ export default function GraphView() {
     return notes().filter((note) => note.path.toLowerCase().includes(query));
   });
 
+  type Query = ReturnType<typeof parseSearch>;
+  const matches = (n: N, q: Query) => {
+    if (!q) return false;
+    if (n.tag) return !!searchNote(q, "", `${n.label} `);
+    return n.kind === "file" || n.note ? !!searchNote(q, n.id, n.note?.content ?? "") : false;
+  };
+  /** Colour of each node that a colour group's search finds; the first group wins. */
+  const groupColors = createMemo(() => {
+    const out = new Map<string, string>();
+    for (const x of g().colorGroups ?? []) {
+      const q = parseSearch(x.query);
+      if (q) for (const n of graph().nodes) if (!out.has(n.id) && matches(n, q)) out.set(n.id, x.color);
+    }
+    return out;
+  });
+
   /** Nodes shown after filters (search, orphans, local graph, timelapse). */
   const visible = createMemo(() => {
     const { nodes, edges } = graph();
@@ -192,24 +213,34 @@ export default function GraphView() {
       set = new Set(nodes.filter((n) => !hideK.has(n.kind) && !(n.note && (hideN.has(n.id) || hiddenFolder(n.id, hideF)))));
     }
     const q = filter().trim().toLowerCase();
-    if (q) set = new Set([...set].filter((n) => n.label.toLowerCase().includes(q) || n.note?.content.toLowerCase().includes(q)));
-
-    if (g().localOnly && activePath()) {
-      const center = nodes.find((n) => n.id === activePath());
-      if (center) {
-        const keep = new Set<N>([center]);
-        for (let depth = 0; depth < 2; depth++) for (const e of edges) { if (keep.has(e.a)) keep.add(e.b); else if (keep.has(e.b)) keep.add(e.a); }
-        set = new Set([...set].filter((n) => keep.has(n)));
-      }
+    if (q && !compact()) {
+      const query = parseSearch(filter());
+      set = new Set([...set].filter((n) => n.label.toLowerCase().includes(q) || matches(n, query)));
     }
+
+    let shownEdges = edges;
+    const at = local() ? nodes.find((n) => n.id === center()) : undefined;
+    if (at) {
+      // One ring of neighbours after another, along the links that are asked for.
+      const { depth = 1, localIn = true, localOut = true, localAll = true } = g();
+      const ring = new Map<N, number>([[at, 0]]);
+      for (let d = 1; d <= depth; d++) for (const e of edges) {
+        const go = (from: N, to: N) => { if (ring.get(from) === d - 1 && !ring.has(to) && set.has(to)) ring.set(to, d); };
+        if (localOut || e.kind === "manual" || !e.b.note) go(e.a, e.b);
+        if (localIn || e.kind === "manual" || !e.b.note) go(e.b, e.a);
+        if (e.both) { if (localOut) go(e.b, e.a); if (localIn) go(e.a, e.b); }
+      }
+      set = new Set([...set].filter((n) => ring.has(n)));
+      if (!localAll) shownEdges = edges.filter((e) => ring.get(e.a) !== ring.get(e.b));
+    } else if (compact()) set = new Set();
     const l = lapse();
     if (l !== null) {
       const order = [...set].filter((n) => n.note).sort((a, b) => a.created - b.created);
       const shown = new Set(order.slice(0, l));
       set = new Set([...set].filter((n) => !n.note || shown.has(n)));
     }
-    const shownEdges = edges.filter((e) => set.has(e.a) && set.has(e.b));
-    if (!g().showOrphans) {
+    shownEdges = shownEdges.filter((e) => set.has(e.a) && set.has(e.b));
+    if (!g().showOrphans && !at) {
       const linked = new Set<N>();
       for (const { a, b } of shownEdges) { linked.add(a); linked.add(b); }
       set = new Set([...set].filter((node) => linked.has(node)));
@@ -220,7 +251,9 @@ export default function GraphView() {
   const groups = createMemo(() => [...new Set(graph().nodes.map((n) => n.group))]);
   const palette = () => (g().colorMode === "custom" ? g().customPalette : GRAPH_PALETTE_PRESETS[0].colors);
   const colorOf = (n: N, maxDeg: number, minT: number, maxT: number, accent: string) => {
-    if (n.tag) return KIND_COLORS.tag;
+    const own = groupColors().get(n.id);
+    if (own) return own;
+    if (n.tag || n.kind === "file" || n.kind === "missing") return KIND_COLORS[n.kind];
     if (n.kind === "person" && (g().colorMode === "kind" || n.shared)) return KIND_COLORS.person;
     if (n.shared) return KIND_COLORS.value;
     if (g().colorMode === "kind") return KIND_COLORS[n.kind] || accent;
@@ -241,7 +274,7 @@ export default function GraphView() {
   // After a search or a change in what is shown, pull the nodes left back
   // together around the middle (dropped ones stay) and frame them again, so
   // they do not stay spread over the space the whole vault took.
-  createEffect(on(() => [filter().trim(), (g().hideKinds ?? []).join(), (g().hideFolders ?? []).join(), (g().hideFiles ?? []).join(), g().localOnly, g().showOrphans] as const, () => {
+  createEffect(on(() => [filter().trim(), (g().hideKinds ?? []).join(), (g().hideFolders ?? []).join(), (g().hideFiles ?? []).join(), local(), g().showOrphans, center(), g().depth, g().localIn, g().localOut] as const, () => {
     const vis = visible().nodes.filter((n) => !n.pinned);
     if (!vis.length) return;
     const cx = vis.reduce((a, n) => a + n.x, 0) / vis.length, cy = vis.reduce((a, n) => a + n.y, 0) / vis.length;
@@ -294,6 +327,8 @@ export default function GraphView() {
     draw();
     // Keep animating only while the layout is still settling or a node is held;
     // a settled graph is redrawn on demand (see kick) instead of every frame.
+    // A small graph stays framed while it settles.
+    if (compact() && !touched && !dragging) fit();
     const settling = (alpha > 0.02 && !reducedMotion()) || !!dragging;
     raf = settling && windowShown() ? requestAnimationFrame(step) : 0;
   };
@@ -309,6 +344,18 @@ export default function GraphView() {
       case "hexagon": for (let i = 0; i < 6; i++) { const a = (Math.PI / 3) * i; ctx[i ? "lineTo" : "moveTo"](x + r * Math.cos(a), y + r * Math.sin(a)); } ctx.closePath(); break;
       default: ctx.arc(x, y, r, 0, Math.PI * 2);
     }
+  };
+
+  /** An arrow head that touches the node a link goes to. */
+  const arrow = (ctx: CanvasRenderingContext2D, from: N, to: N) => {
+    const dx = to.x - from.x, dy = to.y - from.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+    const r = Math.max(radius(to), 1.3 / view.k) + 1 / view.k, size = Math.max(4, 3 + g().edgeWidth * 2.2) / Math.max(0.6, view.k);
+    if (len < r + size) return;
+    const x = to.x - ux * r, y = to.y - uy * r;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.lineTo(x - ux * size * 1.6 - uy * size * 0.7, y - uy * size * 1.6 + ux * size * 0.7);
+    ctx.lineTo(x - ux * size * 1.6 + uy * size * 0.7, y - uy * size * 1.6 - ux * size * 0.7);
+    ctx.closePath(); ctx.fill();
   };
 
   function draw() {
@@ -346,6 +393,7 @@ export default function GraphView() {
       // Property links are dashed, so they read apart from [[links]] in the text.
       ctx.setLineDash(e.kind === "field" ? dash : solid);
       ctx.beginPath(); ctx.moveTo(e.a.x, e.a.y); ctx.lineTo(e.b.x, e.b.y); ctx.stroke();
+      if (g().arrows && e.kind !== "manual") { ctx.setLineDash(solid); ctx.globalAlpha = Math.min(1, ctx.globalAlpha + 0.25); ctx.fillStyle = ctx.strokeStyle; arrow(ctx, e.a, e.b); if (e.both) arrow(ctx, e.b, e.a); }
     }
     ctx.setLineDash([]);
     let maxDeg = 1, minT = Infinity, maxT = -Infinity;
@@ -353,7 +401,7 @@ export default function GraphView() {
       maxDeg = Math.max(maxDeg, n.deg);
       if (n.note) { minT = Math.min(minT, n.created); maxT = Math.max(maxT, n.created); }
     }
-    const active = activePath();
+    const active = center();
     const bg = css.getPropertyValue("--bg-primary").trim() || "#fff";
     const textPrimary = css.getPropertyValue("--text-primary").trim();
     const font = css.getPropertyValue("--font-ui").trim() || "sans-serif";
@@ -366,7 +414,7 @@ export default function GraphView() {
       const r = Math.max(radius(n), 1.3 / view.k);
       if (off(n.x, n.y, r + pad)) continue;
       const dim = hv && n !== hv && !near.has(n);
-      ctx.globalAlpha = dim ? 0.25 : 1;
+      ctx.globalAlpha = dim ? 0.25 : n.kind === "missing" ? 0.55 : 1;
       ctx.fillStyle = colorOf(n, maxDeg, minT, maxT, accent);
       if (n.shared) { ctx.beginPath(); ctx.moveTo(n.x, n.y - r); ctx.lineTo(n.x + r, n.y); ctx.lineTo(n.x, n.y + r); ctx.lineTo(n.x - r, n.y); ctx.closePath(); }
       else shape(ctx, n.x, n.y, r);
@@ -482,7 +530,9 @@ export default function GraphView() {
     if (moved) return;
     const n = hit ?? pick(e);
     if (linking() !== null) { if (n) linkTap(n); return; }
-    if (n?.note) openNote(n.note.path);
+    const go = compact() ? openFromPanel : openNote;
+    if (n?.note || n?.kind === "file") go(n.id);
+    else if (n?.kind === "missing") void createNote(n.label, newNoteFolder());
     else if (n?.tag) window.dispatchEvent(new CustomEvent("nosidian:search", { detail: n.label }));
     else if (n?.shared) setFilter(n.label);
   };
@@ -543,6 +593,19 @@ export default function GraphView() {
     alpha = Math.max(alpha, 0.4); kick();
   };
   const labelOf = (id: string) => graph().nodes.find((n) => n.id === id)?.label ?? noteTitle(id);
+  /** Arrows move the view (Shift: faster), + and - zoom, 0 shows everything. */
+  const canvasKey = (e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const step = e.shiftKey ? 160 : 48;
+    const by: Record<string, [number, number]> = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
+    const d = by[e.key];
+    if (d) { view.x += d[0]; view.y += d[1]; touched = true; kick(); }
+    else if (e.key === "+" || e.key === "=") zoomBy(1.2);
+    else if (e.key === "-" || e.key === "_") zoomBy(1 / 1.2);
+    else if (e.key === "0") fit();
+    else return;
+    e.preventDefault();
+  };
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== "Escape" || e.defaultPrevented) return;
     if (panel()) {
@@ -580,7 +643,7 @@ export default function GraphView() {
   onCleanup(() => { cancelAnimationFrame(raf); raf = -1; ro?.disconnect(); clearInterval(lapseTimer); });
 
   const set = <K extends keyof (GraphSettings & GraphExtra)>(k: K, v: (GraphSettings & GraphExtra)[K]) => { graphPrefs.update((s) => { (s as unknown as Record<string, unknown>)[k] = v; }); alpha = Math.max(alpha, 0.6); kick(); };
-  type SliderKey = "repulsion" | "linkDistance" | "nodeSize" | "edgeWidth" | "edgeOpacity" | "labelFontSize" | "centerForce" | "spacing" | "sharedMin";
+  type SliderKey = "repulsion" | "linkDistance" | "nodeSize" | "edgeWidth" | "edgeOpacity" | "labelFontSize" | "centerForce" | "spacing" | "sharedMin" | "depth";
   const slider = (k: SliderKey, min: number, max: number, stepv = 1, label?: string) => (
     <label class="mixer-row"><span>{label ?? t(`graph-${k.toLowerCase()}` as "graph-repulsion")}</span><input type="range" min={min} max={max} step={stepv} value={(g()[k] as number | undefined) ?? DEFAULTS[k] ?? min} onInput={(e) => set(k, Number(e.currentTarget.value))} /></label>
   );
@@ -616,8 +679,17 @@ export default function GraphView() {
     alpha = Math.max(alpha, 0.6); kick();
   };
 
+  const localMenu = (e: MouseEvent) => {
+    const flip = (k: "localIn" | "localOut" | "localAll" | "arrows" | "showFiles" | "showMissing" | "showTags", label: MessageKey, was: boolean, sep = false) => ({ label: t(label), checked: g()[k] ?? was, sep, run: () => set(k, !(g()[k] ?? was)) });
+    openMenu(e, [
+      flip("localIn", "graph-local-in", true), flip("localOut", "graph-local-out", true), flip("localAll", "graph-local-all", true),
+      flip("showTags", "graph-tags", false, true), flip("showFiles", "graph-files", false), flip("showMissing", "graph-missing", false), flip("arrows", "graph-arrows", false),
+    ]);
+  };
+
   return (
-    <div class="graph-view">
+    <div class="graph-view" classList={{ compact: compact() }}>
+      <Show when={!compact()}>
       <div class="graph-bar">
         <input class="input sm" type="search" placeholder={t("graph-filter")} aria-label={t("graph-filter")} value={filter()} onInput={(e) => setFilter(e.currentTarget.value)} />
         <label class="check"><input type="checkbox" checked={g().localOnly} onChange={(e) => set("localOnly", e.currentTarget.checked)} />{t("graph-local")}</label>
@@ -628,10 +700,17 @@ export default function GraphView() {
         <button ref={settingsButton} class="icon-btn" aria-expanded={panel() === "settings"} title={t("graph-settings")} aria-label={t("graph-settings")} onClick={() => setPanel(panel() === "settings" ? null : "settings")}><Settings2 /></button>
         </div>
       </div>
+      </Show>
+      <Show when={local()}>
+        <div class="graph-local-bar">
+          {slider("depth", 1, 6, 1, t("graph-depth", { count: g().depth ?? 1 }))}
+          <button class="icon-btn sm" aria-haspopup="menu" title={t("graph-sec-show")} aria-label={t("graph-sec-show")} onClick={localMenu}><ListFilter /></button>
+        </div>
+      </Show>
       <div class="graph-body">
         <div class="graph-stage">
-        <canvas ref={canvas} class="graph-canvas" aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={(e) => { endTouch(e); if (dragging) dragging.pinned = wasPinned; dragging = null; panning = false; }} onPointerLeave={() => setHover(null)} onWheel={wheel}
-          onContextMenu={(e) => { const n = pick(e); if (n?.note) noteItemMenu(e, n.note.path); else if (n?.tag) tagMenu(e, n.label.replace(/^#/, "")); else e.preventDefault(); }} />
+        <canvas ref={canvas} class="graph-canvas" tabIndex={0} role="img" aria-label={t("graph-canvas-label")} onKeyDown={canvasKey} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={(e) => { endTouch(e); if (dragging) dragging.pinned = wasPinned; dragging = null; panning = false; }} onPointerLeave={() => setHover(null)} onWheel={wheel}
+          onContextMenu={(e) => { const n = pick(e); if (n?.note) noteItemMenu(e, n.note.path); else if (n?.kind === "file") openMenu(e, fileItems(n.id, e)); else if (n?.tag) tagMenu(e, n.label.replace(/^#/, "")); else e.preventDefault(); }} />
         <div class="graph-zoom glass-modal" role="group" aria-label={t("graph-zoom")}>
           <button class="icon-btn" title={t("graph-zoom-in")} aria-label={t("graph-zoom-in")} onClick={() => zoomBy(1.3)}><ZoomIn /></button>
           <button class="icon-btn" title={t("graph-zoom-out")} aria-label={t("graph-zoom-out")} onClick={() => zoomBy(1 / 1.3)}><ZoomOut /></button>
@@ -660,6 +739,8 @@ export default function GraphView() {
                 <label class="check"><input type="checkbox" checked={g().showOrphans} onChange={(e) => set("showOrphans", e.currentTarget.checked)} />{t("graph-orphans")}</label>
                 <label class="check"><input type="checkbox" checked={g().showTags} onChange={(e) => set("showTags", e.currentTarget.checked)} />{t("graph-tags")}</label>
                 <label class="check"><input type="checkbox" checked={g().fieldLinks ?? true} onChange={(e) => set("fieldLinks", e.currentTarget.checked)} />{t("graph-field-links")}</label>
+                <label class="check"><input type="checkbox" checked={g().showFiles ?? false} onChange={(e) => set("showFiles", e.currentTarget.checked)} />{t("graph-files")}</label>
+                <label class="check"><input type="checkbox" checked={g().showMissing ?? false} onChange={(e) => set("showMissing", e.currentTarget.checked)} />{t("graph-missing")}</label>
               </div>
             </div>
             <div class="graph-visibility-nav" role="group" aria-label={t("graph-sec-show")}>
@@ -732,10 +813,26 @@ export default function GraphView() {
                   </div>
                 </div>
                 <label class="check"><input type="checkbox" checked={g().scaleByDegree} onChange={(e) => set("scaleByDegree", e.currentTarget.checked)} />{t("graph-scale-degree")}</label>
+                <label class="check"><input type="checkbox" checked={g().arrows ?? false} onChange={(e) => set("arrows", e.currentTarget.checked)} />{t("graph-arrows")}</label>
                 {slider("nodeSize", 4, 16)}
                 {slider("labelFontSize", 9, 16)}
                 {slider("edgeWidth", 0.5, 6, 0.1)}
                 {slider("edgeOpacity", 0.1, 0.9, 0.05)}
+              </Fold>
+              <Fold id="groups" icon={<Search />} title={t("graph-sec-groups")}>
+                <p class="muted sm graph-note">{t("graph-groups-hint")}</p>
+                <For each={(g().colorGroups ?? []).map((_, i) => i)}>{(i) => {
+                  const x = () => g().colorGroups?.[i];
+                  const change = (to: Partial<{ query: string; color: string }>) => set("colorGroups", (g().colorGroups ?? []).map((y, k) => (k === i ? { ...y, ...to } : y)));
+                  return (
+                    <div class="graph-query">
+                      <input type="color" class="color-input" aria-label={t("graph-color")} value={x()?.color ?? "#888888"} onInput={(e) => change({ color: e.currentTarget.value })} />
+                      <input class="input sm" dir="auto" placeholder="tag:#idea" aria-label={t("graph-group-query")} value={x()?.query ?? ""} onChange={(e) => change({ query: e.currentTarget.value })} />
+                      <button class="icon-btn sm" title={t("action-delete")} aria-label={t("action-delete")} onClick={() => set("colorGroups", (g().colorGroups ?? []).filter((_, k) => k !== i))}><X /></button>
+                    </div>
+                  );
+                }}</For>
+                <button class="btn sm align-start" onClick={() => { const list = g().colorGroups ?? []; set("colorGroups", [...list, { query: "", color: palette()[list.length % palette().length] }]); }}><Plus aria-hidden="true" />{t("graph-group-add")}</button>
               </Fold>
               <Fold id="layout" icon={<Waypoints />} title={t("graph-sec-layout")}>
                 <Choice label={t("graph-layout")} value={g().layout ?? "network"} options={["network", "islands", "ring"] as const} text={(x) => t(`graph-layout-${x}`)} onPick={(x) => { set("layout", x); alpha = 1; }} />

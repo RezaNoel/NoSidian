@@ -5,7 +5,7 @@ import { profile, updateProfile } from "./workspace";
 
 export type SideName = "left" | "right";
 export const LEFT_PANELS = ["files", "recent", "search", "starred", "calendar"] as const;
-export const RIGHT_PANELS = ["links", "outline", "footnotes", "focus", "history", "srs"] as const;
+export const RIGHT_PANELS = ["links", "outline", "footnotes", "focus", "history", "srs", "graph"] as const;
 const home = (id: PanelId): SideName => ((LEFT_PANELS as readonly string[]).includes(id) ? "left" : "right");
 
 export const sideOf = (id: PanelId, p: WorkspaceProfile = profile): SideName => p.sidePanels?.[id] ?? home(id);

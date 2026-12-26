@@ -306,6 +306,8 @@ th:hover > .cm-lp-grip, tr:hover .cm-lp-grip.row { opacity: 1; } .cm-lp-grip:hov
 .sidebar-body:has(> .side-note) { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
 .sidebar-body > .side-note { flex: 1; }
 .linked-view { padding: 16px 14px; max-inline-size: 760px; margin-inline: auto; }
+.linked-view.fill { display: flex; flex-direction: column; block-size: 100%; max-inline-size: none; margin: 0; padding: 16px 0 0; inline-size: 100%; min-block-size: 0; }
+.linked-view.fill .linked-title { padding-inline: 14px; }
 .linked-title { font-size: 1.05em; margin: 0 8px 12px; }
 .drop-here { box-shadow: inset 2px 0 0 var(--accent); }
 [dir="rtl"] .drop-here { box-shadow: inset -2px 0 0 var(--accent); }

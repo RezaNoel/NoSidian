@@ -30,7 +30,7 @@ async function openStar(x: StarItem): Promise<void> {
   if (x.type === "search") { window.dispatchEvent(new CustomEvent("nosidian:search", { detail: x.query })); return; }
   if (x.type === "folder") { revealInFiles(x.path!); return; }
   if (x.type === "graph") {
-    const { graphPrefs } = await import("./graph/GraphView");
+    const { graphPrefs } = await import("../state/graphPrefs");
     if (x.options) graphPrefs.update((g) => { Object.assign(g, JSON.parse(JSON.stringify(x.options))); });
     void openView("graph");
     return;

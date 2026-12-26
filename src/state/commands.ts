@@ -146,6 +146,7 @@ export const COMMANDS: Command[] = [
   { id: "keep-in-sidebar", label: "panel-keep-note", when: () => noteFile() && wide(), run: () => keepInSidebar(activePath()!) },
   { id: "linked-outline", label: "view-linked-outline", when: wide, run: () => splitPane("right", "app:linked-outline") },
   { id: "linked-links", label: "view-linked-links", when: wide, run: () => splitPane("right", "app:linked-links") },
+  { id: "linked-graph", label: "view-linked-graph", when: wide, run: () => splitPane("right", "app:linked-graph") },
   { id: "move-note", label: "action-move-to", when: noteFile, run: () => noteActions().then((m) => m.moveMenu([activePath()!])) },
   { id: "delete-note", label: "cmd-delete-note", when: noteFile, run: () => noteActions().then((m) => m.confirmTrash([activePath()!])) },
   { id: "duplicate-note", label: "menu-duplicate", when: noteFile, run: () => noteActions().then((m) => m.duplicateEntry(activePath()!)) },
@@ -175,9 +176,9 @@ export const COMMANDS: Command[] = [
     if (list.length) openNote(list[Math.floor(Math.random() * list.length)]);
   } },
   { id: "backlinks-in-note", label: "links-in-note", when: noteOpen, run: () => setPref("backlinksInNote", !pref("backlinksInNote")) },
-  ...(["links", "outline", "footnotes"] as const).map((tab): Command => ({ id: `panel-${tab}`, label: `cmd-panel-${tab}`, run: () => showPanel(tab) })),
+  ...(["links", "outline", "footnotes", "graph"] as const).map((tab): Command => ({ id: `panel-${tab}`, label: `cmd-panel-${tab}`, run: () => showPanel(tab) })),
   { id: "star-graph", label: "star-graph", run: async () => {
-    const { graphPrefs } = await import("../components/graph/GraphView");
+    const { graphPrefs } = await import("./graphPrefs");
     const { askText } = await import("./ui");
     const title = (await askText(t("star-graph"), t("view-graph"), t("action-save")))?.trim();
     if (!title) return;

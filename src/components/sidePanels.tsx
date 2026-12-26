@@ -1,6 +1,6 @@
 // The panels both sidebars can show, and the row of buttons that picks one.
 import { For, Show, createMemo, createSignal, lazy, Suspense, type JSX } from "solid-js";
-import { ArrowLeft, ArrowRight, Brain, Calendar, Clock, FileText, FolderOpen, History, Link2, ListTree, PanelLeft, PanelRight, RotateCcw, Search, Star, Superscript, Timer, X } from "lucide-solid";
+import { ArrowLeft, ArrowRight, Brain, Calendar, Clock, FileText, FolderOpen, History, Link2, ListTree, PanelLeft, PanelRight, RotateCcw, Search, Star, Superscript, Timer, Waypoints, X } from "lucide-solid";
 import { t, type MessageKey } from "../i18n";
 import { rovingKeydown } from "../a11y/roving";
 import { noteTitle } from "../lib/markdown";
@@ -23,6 +23,7 @@ const FootnotesPanel = lazy(() => import("./OutlinePanel").then((m) => ({ defaul
 const HistoryPanel = lazy(() => import("./HistoryPanel").then((m) => ({ default: m.HistoryPanel })));
 const SrsPanel = lazy(() => import("./flashcards/SrsPanel").then((m) => ({ default: m.SrsPanel })));
 const FocusPanel = lazy(() => import("./focus/FocusPanel").then((m) => ({ default: m.FocusPanel })));
+const GraphView = lazy(() => import("./graph/GraphView"));
 const SideNote = lazy(() => import("./NoteView").then((m) => ({ default: m.SideNote })));
 
 type Icon = typeof Calendar;
@@ -38,6 +39,7 @@ const PANELS: Record<string, PanelDef> = {
   footnotes: { icon: Superscript, label: "tab-footnotes", ofNote: true, pages: true, view: (p) => <FootnotesPanel path={p} /> },
   focus: { icon: Timer, label: "tab-focus", ofNote: true, pages: true, view: () => <FocusPanel /> },
   history: { icon: History, label: "tab-history", ofNote: true, view: (p) => <HistoryPanel path={p} /> },
+  graph: { icon: Waypoints, label: "graph-local", ofNote: true, view: (p) => <GraphView path={p} /> },
   srs: { icon: Brain, label: "tab-srs", ofNote: true, pages: true, view: (p) => <SrsPanel path={p} /> },
 };
 
@@ -51,7 +53,7 @@ export function PanelBody(props: { id: PanelId }) {
   const def = PANELS[id];
   if (!def) return null;
   // A pane that follows a note has the focus: the panels stay with that note too.
-  const path = () => (activePath()?.startsWith("app:linked-") ? lastNote() : activePath());
+  const path = () => (activePath()?.startsWith(id === "graph" ? "app:" : "app:linked-") ? lastNote() : activePath());
   if (!def.ofNote) return <Suspense>{def.view("")}</Suspense>;
   return (
     <div class="panel">

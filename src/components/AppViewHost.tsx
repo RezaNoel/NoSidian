@@ -27,9 +27,9 @@ const OutlinePanel = lazy(() => import("./OutlinePanel").then((m) => ({ default:
 const LinksPanel = lazy(() => import("./LinksPanel").then((m) => ({ default: m.LinksPanel })));
 
 /** A panel as a pane of its own, about the note used last in the other panes. */
-function LinkedView(props: { children: (path: string) => JSX.Element }) {
+function LinkedView(props: { fill?: boolean; children: (path: string) => JSX.Element }) {
   return (
-    <div class="linked-view">
+    <div class="linked-view" classList={{ fill: props.fill }}>
       <Show when={lastNote()} keyed fallback={<p class="empty">{t("empty-title")}</p>}>
         {(path) => <><h1 class="linked-title" dir="auto">{noteTitle(path)}</h1>{props.children(path)}</>}
       </Show>
@@ -78,6 +78,7 @@ export function AppViewHost(props: { path: string }) {
           <Match when={viewOf(props.path) === "site"}><SiteStudio /></Match>
           <Match when={viewOf(props.path) === "conflicts"}><ConflictView /></Match>
           <Match when={viewOf(props.path) === "linked-outline"}><LinkedView>{(p) => <OutlinePanel path={p} />}</LinkedView></Match>
+          <Match when={viewOf(props.path) === "linked-graph"}><LinkedView fill>{(p) => <GraphView path={p} />}</LinkedView></Match>
           <Match when={viewOf(props.path) === "linked-links"}><LinkedView>{(p) => <LinksPanel path={p} />}</LinkedView></Match>
           <Match when={viewOf(props.path) === "zen"}><ZenRedirect path={props.path} /></Match>
         </Switch>

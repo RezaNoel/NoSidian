@@ -112,3 +112,14 @@ export function readSettings(f: ObsidianFiles): Partial<Prefs> {
   if (typeof day.autorun === "boolean") out.dailyOnStartup = day.autorun;
   return out;
 }
+
+/** Colour groups and what is shown, from `graph.json`. */
+export function readGraph(g: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  const groups = (Array.isArray(g.colorGroups) ? g.colorGroups as { query?: string; color?: { rgb?: number } }[] : [])
+    .flatMap((x) => (x?.query && typeof x.color?.rgb === "number" ? [{ query: x.query, color: `#${(x.color.rgb & 0xffffff).toString(16).padStart(6, "0")}` }] : []));
+  if (groups.length) out.colorGroups = groups;
+  for (const [from, to] of [["showTags", "showTags"], ["showAttachments", "showFiles"], ["showOrphans", "showOrphans"], ["showArrow", "arrows"]] as const) if (typeof g[from] === "boolean") out[to] = g[from];
+  if (typeof g.hideUnresolved === "boolean") out.showMissing = !g.hideUnresolved;
+  return out;
+}

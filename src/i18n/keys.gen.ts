@@ -3815,6 +3815,21 @@ export interface MessageArgs {
   "imp-more": undefined;
   "imp-folder": undefined;
   "imp-failed": undefined;
+  "obs-graph": undefined;
+  "view-linked-graph": undefined;
+  "cmd-panel-graph": undefined;
+  "graph-canvas-label": undefined;
+  "graph-files": undefined;
+  "graph-missing": undefined;
+  "graph-arrows": undefined;
+  "graph-sec-groups": undefined;
+  "graph-groups-hint": undefined;
+  "graph-group-query": undefined;
+  "graph-group-add": undefined;
+  "graph-depth": { count: string | number };
+  "graph-local-in": undefined;
+  "graph-local-out": undefined;
+  "graph-local-all": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -7633,5 +7648,20 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "imp-skipped",
   "imp-more",
   "imp-folder",
-  "imp-failed"
+  "imp-failed",
+  "obs-graph",
+  "view-linked-graph",
+  "cmd-panel-graph",
+  "graph-canvas-label",
+  "graph-files",
+  "graph-missing",
+  "graph-arrows",
+  "graph-sec-groups",
+  "graph-groups-hint",
+  "graph-group-query",
+  "graph-group-add",
+  "graph-depth",
+  "graph-local-in",
+  "graph-local-out",
+  "graph-local-all"
 ];

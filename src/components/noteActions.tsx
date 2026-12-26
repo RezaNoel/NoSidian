@@ -1,7 +1,7 @@
 // What can be done with a note or file from a menu or a command: copy, move,
 // delete, copy its path, show it elsewhere.
 import { Dynamic } from "solid-js/web";
-import { AppWindow, Copy, CopyPlus, ExternalLink, Folder, FolderInput, FolderSearch, Link2, ListTree, PanelRight, Pencil, SplitSquareHorizontal, SplitSquareVertical, Trash2 } from "lucide-solid";
+import { AppWindow, Copy, CopyPlus, ExternalLink, Folder, FolderInput, FolderSearch, Link2, ListTree, PanelRight, Pencil, SplitSquareHorizontal, SplitSquareVertical, Trash2, Waypoints } from "lucide-solid";
 import { t, tPlain } from "../i18n";
 import { backend } from "../backend";
 import { setProp } from "../lib/frontmatter";
@@ -97,4 +97,5 @@ export function fileItems(path: string, at?: Point): MenuItem[] {
 export const linkedItems = (): MenuItem[] => (isMobile() ? [] : [
   { label: t("view-linked-outline"), icon: <ListTree />, run: () => splitPane("right", "app:linked-outline") },
   { label: t("view-linked-links"), icon: <Link2 />, run: () => splitPane("right", "app:linked-links") },
+  { label: t("view-linked-graph"), icon: <Waypoints />, run: () => splitPane("right", "app:linked-graph") },
 ]);
