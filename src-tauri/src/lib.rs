@@ -55,6 +55,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            open_note_window,
             video::video_origin,
             commands::get_config,
             commands::save_config,
@@ -156,7 +157,27 @@ pub fn run() {
 /// YouTube", Spotify's "Open app") go to the system browser or app instead of
 /// being dropped.
 fn open_main_window(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-    let config = app
+    open_window(app.handle(), None)
+}
+
+/// A window with one note in it. Windows need the command to be async: a
+/// window built on the main thread's turn never finishes there.
+#[cfg(desktop)]
+#[tauri::command(async)]
+fn open_note_window(app: tauri::AppHandle, path: String, title: String) -> Result<(), String> {
+    open_window(&app, Some((path, title))).map_err(|e| e.to_string())
+}
+#[cfg(not(desktop))]
+#[tauri::command(async)]
+fn open_note_window(path: String, title: String) -> Result<(), String> {
+    let _ = (path, title);
+    Err("one window only on this device".into())
+}
+
+/// The main window, or with `note` (path and title) a window of its own for a note.
+fn open_window(app: &tauri::AppHandle, note: Option<(String, String)>) -> Result<(), Box<dyn std::error::Error>> {
+    #[allow(unused_mut)]
+    let mut config = app
         .config()
         .app
         .windows
@@ -164,10 +185,22 @@ fn open_main_window(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> 
         .find(|w| w.label == "main")
         .cloned()
         .ok_or("the main window is missing from tauri.conf.json")?;
-    let builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?;
+    #[cfg(desktop)]
+    if let Some((path, title)) = &note {
+        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+        config.label = format!("note-{stamp}");
+        config.title = title.clone();
+        config.width = 900.0;
+        config.height = 760.0;
+        config.min_width = Some(360.0);
+        config.min_height = Some(320.0);
+        config.url = tauri::WebviewUrl::App(format!("index.html?pop={}", encode(path)).into());
+    }
+    let _ = &note;
+    let builder = tauri::WebviewWindowBuilder::from_config(app, &config)?;
     #[cfg(desktop)]
     let builder = {
-        let handle = app.handle().clone();
+        let handle = app.clone();
         builder.on_new_window(move |url, _features| {
             if matches!(url.scheme(), "http" | "https" | "mailto" | "tel") {
                 use tauri_plugin_opener::OpenerExt;
@@ -178,4 +211,13 @@ fn open_main_window(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> 
     };
     builder.build()?;
     Ok(())
+}
+
+/// Percent-encode a path for a query string.
+#[cfg(desktop)]
+fn encode(text: &str) -> String {
+    text.bytes().fold(String::new(), |mut out, b| {
+        if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { out.push(b as char) } else { out.push_str(&format!("%{b:02X}")) }
+        out
+    })
 }

@@ -8,11 +8,13 @@ import { isModuleOn } from "./modules";
 import { pref } from "./prefs";
 import { settings } from "./settings";
 import { isDesktopApp } from "./ui";
+import { everyTab } from "./panes";
 import { openNote } from "./vault";
+import { popPath } from "./windows";
 import { addWebTab, isWebTab, updateWebTab, webTab, webTabId, webTabPath } from "./webTabs";
-import { profile } from "./workspace";
 
-export const webViewerOn = () => isDesktopApp && isModuleOn("web-viewer", settings);
+/** Not in a note's own window: pages are laid over the main one. */
+export const webViewerOn = () => isDesktopApp && !popPath && isModuleOn("web-viewer", settings);
 
 /** Open a web page in a new tab; with no address the tab asks for one. */
 export function openWebTab(url = ""): void {
@@ -30,7 +32,7 @@ export async function openWebLink(url: string): Promise<void> {
 export interface Area { x: number; y: number; width: number; height: number }
 type Action = { do: "go"; url: string } | { do: "back" | "forward" | "reload" | "stop" | "focus" | "close" };
 
-export const hasNativeWeb = () => inTauri() && isDesktopApp;
+export const hasNativeWeb = () => inTauri() && isDesktopApp && !popPath;
 
 const st = createRoot(() => {
   const [loading, setLoading] = createSignal<Record<string, boolean>>({});
@@ -56,7 +58,7 @@ function listen(): Promise<void> {
       } else st.setLoading((s) => ({ ...s, [id]: kind === "loading" }));
     });
     // A closed tab ends its page, and so does leaving the vault.
-    createRoot(() => createEffect(on(() => profile.openTabs.filter(isWebTab).map(webTabId), (ids) => {
+    createRoot(() => createEffect(on(() => everyTab().filter(isWebTab).map(webTabId), (ids) => {
       for (const id of [...opened]) if (!ids.includes(id)) { opened.delete(id); void doInPage(id, { do: "close" }); }
     })));
   }));
@@ -70,7 +72,11 @@ const inOrder = <T>(fn: () => Promise<T>): Promise<T> => {
   return next;
 };
 
-export function showPage(id: string, url: string, area: Area): Promise<void> {
+/** Who shows a page now. A tab moved to another pane is shown there before the old place lets go of it. */
+const owner = new Map<string, symbol>();
+
+export function showPage(id: string, url: string, area: Area, me: symbol): Promise<void> {
+  owner.set(id, me);
   opened.add(id);
   return inOrder(async () => {
     await listen();
@@ -82,7 +88,11 @@ export function showPage(id: string, url: string, area: Area): Promise<void> {
     }
   });
 }
-export const hidePages = (): Promise<void> => inOrder(() => invoke<void>("web_view_hide", {}).catch(() => undefined));
+export const hidePage = (id: string, me: symbol): Promise<void> => inOrder(async () => {
+  if (owner.get(id) !== me) return;
+  owner.delete(id);
+  await invoke<void>("web_view_hide", { id }).catch(() => undefined);
+});
 export const doInPage = (id: string, action: Action): Promise<void> => inOrder(() => invoke<void>("web_view_do", { id, action }).catch(() => undefined));
 
 /** Read the address the page is at, for sites that change it without loading a page. */

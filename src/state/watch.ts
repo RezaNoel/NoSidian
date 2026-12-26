@@ -3,6 +3,7 @@
 // the front (phones, network drives, anything the watcher missed).
 import { createEffect, createRoot, on } from "solid-js";
 import { backend } from "../backend";
+import { popPath } from "./windows";
 import { noticeChanges, rescanVault, vault } from "./vault";
 
 let started = false;
@@ -12,7 +13,7 @@ let lastLook = 0;
 export function startVaultWatch(): void {
   if (started || !backend.watchVault) return;
   started = true;
-  createRoot(() => {
+  if (!popPath) createRoot(() => {
     createEffect(on(() => vault()?.root, (root) => {
       if (!root) return;
       void backend.watchVault!((e) => {

@@ -14,7 +14,7 @@ import { pref } from "../../state/prefs";
 import { toast } from "../../state/ui";
 import { createNote } from "../../state/vault";
 import { hostOf, toAddress, updateWebTab, webDoc, webTab, webTabId } from "../../state/webTabs";
-import { doInPage, hasNativeWeb, hidePages, openWebTab, pageHtml, pageLoading, showPage, syncAddress, webViewFailed, type Area } from "../../state/webViewer";
+import { doInPage, hasNativeWeb, hidePage, openWebTab, pageHtml, pageLoading, showPage, syncAddress, webViewFailed, type Area } from "../../state/webViewer";
 import { openMenu } from "../ContextMenu";
 
 /** Whatever can lie over the page. Toasts and the companion are left out: hiding the page for them would flicker. */
@@ -25,6 +25,7 @@ export default function WebView(props: { path: string }) {
   const id = webTabId(path);
   const url = () => webTab(path)?.url ?? "";
   const native = hasNativeWeb();
+  const me = Symbol(id);
   let stage!: HTMLDivElement;
   let field!: HTMLInputElement;
   let frame: HTMLIFrameElement | undefined;
@@ -84,20 +85,20 @@ export default function WebView(props: { path: string }) {
   const want = () => native && !!url() && !article() && !webViewFailed();
   let last = "";
   const place = () => {
-    if (!want()) { if (last) { last = ""; void hidePages(); } return; }
+    if (!want()) { if (last) { last = ""; void hidePage(id, me); } return; }
     const r = stage.getBoundingClientRect();
     const over = [...document.querySelectorAll<HTMLElement>(OVER)].some((el) => {
       const o = el.getBoundingClientRect();
       return o.width > 0 && o.height > 0 && o.left < r.right && o.right > r.left && o.top < r.bottom && o.bottom > r.top && getComputedStyle(el).visibility !== "hidden";
     });
     setCovered(over);
-    if (over || r.width < 20 || r.height < 20) { if (last) { last = ""; void hidePages(); } return; }
+    if (over || r.width < 20 || r.height < 20) { if (last) { last = ""; void hidePage(id, me); } return; }
     const k = window.devicePixelRatio || 1;
     const area: Area = { x: Math.round(r.left * k), y: Math.round(r.top * k), width: Math.round(r.width * k), height: Math.round(r.height * k) };
     const key = Object.values(area).join();
     if (key === last) return;
     last = key;
-    void showPage(id, url(), area);
+    void showPage(id, url(), area, me);
   };
   onMount(() => {
     if (!url()) field.focus();
@@ -115,7 +116,7 @@ export default function WebView(props: { path: string }) {
       // Sites that change page without loading one only show it in their address.
       if (last && ++ticks % 8 === 0) void syncAddress(id);
     }, 200);
-    onCleanup(() => { size.disconnect(); added.disconnect(); window.removeEventListener("resize", place); clearInterval(timer); void hidePages(); });
+    onCleanup(() => { size.disconnect(); added.disconnect(); window.removeEventListener("resize", place); clearInterval(timer); void hidePage(id, me); });
   });
   createEffect(on(want, () => queueMicrotask(place)));
 

@@ -3,6 +3,7 @@
 import { Headphones as LanguageIcon } from "lucide-solid";
 import { For, Show, createMemo, createSignal } from "solid-js";
 import { Dynamic } from "solid-js/web";
+import { panelOpen, togglePanel } from "../state/sidePanels";
 import { themedIcon } from "./Christmas";
 import { hasTitleBar } from "./TitleBar";
 import { AppWindow, Blocks, Bookmark, Mic, PanelsTopLeft, Globe, Brain, Calendar, CalendarDays, CloudSun, Settings as SettingsIcon, Command, FileSearch, Film, FolderKanban, Flower2, LayoutDashboard, ListChecks, Network, SmilePlus, PanelLeft, PanelRight, PawPrint, ChevronsDown, ChevronsUp, RotateCcw, Terminal, Timer, Users } from "lucide-solid";
@@ -44,10 +45,7 @@ export const TOOLS: Tool[] = [
   { key: "ribbon-flashcards", icon: Brain, module: "flashcards", run: () => void openView("flashcards") },
   { key: "ribbon-language", icon: LanguageIcon, module: "language", run: () => void openView("language") },
   { key: "ribbon-projects", icon: FolderKanban, module: "project-mode", run: () => void openView("projects") },
-  { key: "tab-calendar", icon: Calendar, module: "daily-calendar", pressed: () => profile.panels.left && profile.leftTab === "calendar", run: () => updateProfile((p) => {
-    if (p.panels.left && p.leftTab === "calendar") p.panels.left = false;
-    else { p.panels.left = true; p.leftTab = "calendar"; }
-  }) },
+  { key: "tab-calendar", icon: Calendar, module: "daily-calendar", pressed: () => panelOpen("calendar"), run: () => togglePanel("calendar") },
   { key: "ribbon-daily-note", icon: CalendarDays, module: "daily-calendar", run: () => void openDailyNote(new Date()) },
   { key: "ribbon-focus", icon: Timer, module: "zen-focus", run: () => void openView("zen") },
   { key: "ribbon-media", icon: Film, module: "media-shelf", run: () => void openView("media") },

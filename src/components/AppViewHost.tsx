@@ -1,6 +1,8 @@
 // Renders a full-page app view tab (dashboard, graph, flashcards...). Each
 // view is loaded on first use to keep startup fast.
-import { ErrorBoundary, Match, Suspense, Switch, lazy } from "solid-js";
+import { ErrorBoundary, Match, Show, Suspense, Switch, lazy, type JSX } from "solid-js";
+import { noteTitle } from "../lib/markdown";
+import { lastNote } from "../state/panes";
 import { t } from "../i18n";
 import { viewOf } from "../state/views";
 import { closeTab } from "../state/vault";
@@ -22,6 +24,19 @@ const Mood = lazy(() => import("./wellbeing/Mood"));
 const Habits = lazy(() => import("./wellbeing/Habits"));
 const WebView = lazy(() => import("./web/WebView"));
 const ConflictView = lazy(() => import("./ConflictView"));
+const OutlinePanel = lazy(() => import("./OutlinePanel").then((m) => ({ default: m.OutlinePanel })));
+const LinksPanel = lazy(() => import("./LinksPanel").then((m) => ({ default: m.LinksPanel })));
+
+/** A panel as a pane of its own, about the note used last in the other panes. */
+function LinkedView(props: { children: (path: string) => JSX.Element }) {
+  return (
+    <div class="linked-view">
+      <Show when={lastNote()} keyed fallback={<p class="empty">{t("empty-title")}</p>}>
+        {(path) => <><h1 class="linked-title" dir="auto">{noteTitle(path)}</h1>{props.children(path)}</>}
+      </Show>
+    </div>
+  );
+}
 /** Old saved "app:zen" tabs close and open the Zen page instead. */
 function ZenRedirect(props: { path: string }) {
   queueMicrotask(() => { closeTab(props.path); setZenPage(true); });
@@ -64,6 +79,8 @@ export function AppViewHost(props: { path: string }) {
           <Match when={viewOf(props.path) === "site"}><SiteStudio /></Match>
           <Match when={viewOf(props.path) === "web"}><WebView path={props.path} /></Match>
           <Match when={viewOf(props.path) === "conflicts"}><ConflictView /></Match>
+          <Match when={viewOf(props.path) === "linked-outline"}><LinkedView>{(p) => <OutlinePanel path={p} />}</LinkedView></Match>
+          <Match when={viewOf(props.path) === "linked-links"}><LinkedView>{(p) => <LinksPanel path={p} />}</LinkedView></Match>
           <Match when={viewOf(props.path) === "zen"}><ZenRedirect path={props.path} /></Match>
         </Switch>
       </Suspense>

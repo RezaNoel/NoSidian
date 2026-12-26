@@ -4,7 +4,7 @@ import { t } from "../i18n";
 import { noteTitle } from "../lib/markdown";
 import { isWebTab, webTabTitle } from "./webTabs";
 
-export const APP_VIEWS = ["start", "dashboard", "graph", "flashcards", "language", "projects", "media", "people", "meditation", "mood", "habits", "bookmarks", "site", "conflicts", "web", "zen"] as const;
+export const APP_VIEWS = ["start", "dashboard", "graph", "flashcards", "language", "projects", "media", "people", "meditation", "mood", "habits", "bookmarks", "site", "conflicts", "web", "zen", "linked-outline", "linked-links"] as const;
 export type AppView = (typeof APP_VIEWS)[number];
 
 export const isAppView = (path: string) => path.startsWith("app:");

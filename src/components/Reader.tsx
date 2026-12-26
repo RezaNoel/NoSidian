@@ -45,7 +45,7 @@ export const scrollReaderTo = (slug: string): boolean => scrollReaderToId(`h-${s
 /** Scroll the reading view to a heading (`h-...`) or a block (`b-...`). */
 function scrollReaderToId(id: string): boolean {
   // The same heading can also stand in an embedded note; the note's own wins.
-  const all = [...document.querySelectorAll<HTMLElement>(`.reader [id="${CSS.escape(id)}"]`)];
+  const all = [...(document.querySelector(".pane.focused") ?? document).querySelectorAll<HTMLElement>(`.reader [id="${CSS.escape(id)}"]`)];
   const at = all.find((x) => !x.closest(".note-embed")) ?? all[0];
   if (!at) return false;
   // A block's id sits at its end; an id on a line of its own comes after its block.
@@ -279,7 +279,7 @@ export async function revealLineInReader(path: string, line: number): Promise<vo
   const head = headings(src).filter((h) => h.line <= line).pop();
   const want = lettersOf((src.split("\n")[line] ?? "").replace(/\]\([^)]*\)|\[\[[^\]|]*\|/g, "")).slice(0, 60);
   for (let i = 0; i < 20 && activePath() === path; i++) {
-    const parts = [...document.querySelectorAll<HTMLElement>("#note-view .reader :is(p, li, h1, h2, h3, h4, h5, h6, td, th, pre, dt, dd)")];
+    const parts = [...document.querySelectorAll<HTMLElement>("#note-view .pane.focused .reader :is(p, li, h1, h2, h3, h4, h5, h6, td, th, pre, dt, dd)")];
     const hits = want ? parts.filter((x) => lettersOf(x.textContent ?? "").includes(want)) : [];
     // The innermost one: a list item also holds the items under it.
     const hit = hits.find((x) => !hits.some((y) => y !== x && x.contains(y)));

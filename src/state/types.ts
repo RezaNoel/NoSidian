@@ -1,3 +1,4 @@
+import type { PaneNode } from "../lib/paneTree";
 import type { CustomFontDef } from "../core/types";
 // Mirrors the Rust types in crates/nosidian-core (serde camelCase / kebab-case).
 import type { LanguageCode } from "../i18n/languages";
@@ -187,8 +188,12 @@ export interface FileMeta { path: string; size: number; modified: number; create
 export interface VaultTree { notes: NoteMeta[]; folders: string[]; files?: FileMeta[] }
 
 export type ViewMode = "editor" | "split" | "reader" | "mindmap" | "kanban";
-export type LeftTab = "files" | "recent" | "search" | "tags" | "starred" | "calendar";
-export type RightTab = "links" | "outline" | "footnotes" | "focus" | "history" | "srs";
+/** Panels that come with the app. A sidebar can also show the other's panels, and notes ("note:<path>"). */
+export type LeftPanel = "files" | "recent" | "search" | "tags" | "starred" | "calendar";
+export type RightPanel = "links" | "outline" | "footnotes" | "focus" | "history" | "srs";
+export type PanelId = LeftPanel | RightPanel | `note:${string}`;
+export type LeftTab = PanelId;
+export type RightTab = PanelId;
 export type SortMode = "name-asc" | "name-desc" | "modified-new" | "modified-old" | "created-new" | "created-old";
 export type FocusProfile = "clean-minimal" | "deep-writing" | "review-quiz" | "full-studio";
 
@@ -205,6 +210,17 @@ export interface WorkspaceProfile {
   /** Tabs kept at the start of the bar; they stay open when others close. */
   pinnedTabs?: string[];
   activeTab: string | null;
+  /** Panes side by side; absent with one. The focused pane's own tabs are the fields above. */
+  layout?: PaneNode;
+  /** The focused pane's id. */
+  pane?: string;
+  /** Side panels moved to the other sidebar, by panel id. */
+  sidePanels?: Record<string, "left" | "right">;
+  /** Order of the right sidebar's buttons. */
+  rightTabs?: string[];
+  rightTabsHidden?: string[];
+  /** Notes kept in a sidebar. */
+  sideNotes?: string[];
   starred: string[];
   recent: { path: string; openedAt: number }[];
   collapsedFolders: string[];

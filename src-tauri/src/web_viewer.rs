@@ -42,7 +42,7 @@ fn is_web(url: &str) -> bool {
     u.starts_with("https://") || u.starts_with("http://")
 }
 
-/// Show page `id` in `area`, opening it at `url` the first time. The other pages are hidden.
+/// Show page `id` in `area`, opening it at `url` the first time. Pages in other panes stay.
 /// `block_ads` only counts when the page is opened.
 #[tauri::command]
 pub async fn web_view_show(app: tauri::AppHandle, id: String, url: String, area: Area, block_ads: bool) -> CmdResult<()> {
@@ -52,10 +52,10 @@ pub async fn web_view_show(app: tauri::AppHandle, id: String, url: String, area:
     imp::on_main(&app, move |app| imp::show(app, id, url, area, block_ads)).await
 }
 
-/// Hide every page (another tab, or a menu over the page).
+/// Hide a page (another tab, or a menu over the page).
 #[tauri::command]
-pub async fn web_view_hide(app: tauri::AppHandle) -> CmdResult<()> {
-    imp::on_main(&app, |_| imp::hide()).await
+pub async fn web_view_hide(app: tauri::AppHandle, id: String) -> CmdResult<()> {
+    imp::on_main(&app, move |_| imp::hide(&id)).await
 }
 
 #[tauri::command]
@@ -92,7 +92,7 @@ mod imp {
         Err(unavailable("not on phones"))
     }
     pub fn show(_: &tauri::AppHandle, _: String, _: String, _: Area, _: bool) -> CmdResult<()> { Ok(()) }
-    pub fn hide() -> CmdResult<()> { Ok(()) }
+    pub fn hide(_: &str) -> CmdResult<()> { Ok(()) }
     pub fn act(_: &str, _: Action) -> CmdResult<()> { Ok(()) }
     pub fn url(_: &str) -> CmdResult<String> { Ok(String::new()) }
     pub fn html(_: &str, _: std::sync::mpsc::Sender<String>) -> CmdResult<()> { Ok(()) }
@@ -101,7 +101,7 @@ mod imp {
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod imp {
     use std::cell::RefCell;
-    use std::collections::HashMap;
+    use std::collections::{HashMap, HashSet};
     use std::sync::mpsc::Sender;
 
     use serde::Serialize;
@@ -114,7 +114,7 @@ mod imp {
     #[derive(Default)]
     struct Pages {
         open: HashMap<String, WebView>,
-        shown: Option<String>,
+        shown: HashSet<String>,
         context: Option<WebContext>,
     }
 
@@ -161,16 +161,11 @@ mod imp {
             PAGES.with_borrow_mut(|p| p.open.insert(id.clone(), view));
         }
         PAGES.with_borrow_mut(|p| {
-            if p.shown.as_deref() != Some(&id) {
-                if let Some(old) = p.shown.take().and_then(|o| p.open.get(&o)) {
-                    let _ = old.set_visible(false);
-                }
-            }
             if let Some(view) = p.open.get(&id) {
                 view.set_bounds(rect(area)).map_err(unavailable)?;
-                if p.shown.is_none() {
+                if !p.shown.contains(&id) {
                     view.set_visible(true).map_err(unavailable)?;
-                    p.shown = Some(id);
+                    p.shown.insert(id);
                 }
             }
             Ok(())
@@ -218,10 +213,12 @@ mod imp {
         builder.build_as_child(&window).map_err(unavailable)
     }
 
-    pub fn hide() -> CmdResult<()> {
-        PAGES.with_borrow_mut(|p| match p.shown.take().and_then(|id| p.open.get(&id)) {
-            Some(view) => view.set_visible(false).map_err(unavailable),
-            None => Ok(()),
+    pub fn hide(id: &str) -> CmdResult<()> {
+        PAGES.with_borrow_mut(|p| {
+            if !p.shown.remove(id) {
+                return Ok(());
+            }
+            p.open.get(id).map_or(Ok(()), |view| view.set_visible(false).map_err(unavailable))
         })
     }
 
@@ -229,9 +226,7 @@ mod imp {
         if matches!(action, Action::Close) {
             // Dropped outside the borrow, since closing can run other events.
             let gone = PAGES.with_borrow_mut(|p| {
-                if p.shown.as_deref() == Some(id) {
-                    p.shown = None;
-                }
+                p.shown.remove(id);
                 p.open.remove(id)
             });
             drop(gone);

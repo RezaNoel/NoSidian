@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { backend } from "../backend";
 import "./commands";
 import { flushAll } from "./flush";
+import { everyTab, splitPane } from "./panes";
 import { mergeNote } from "./noteComposer";
 import { setPref } from "./prefs";
 import { contents, createNote, enterVault, trashEntry, tree } from "./vault";
@@ -88,4 +89,22 @@ it("keeps the address of a web tab that is still open when the vault opens again
   await enterVault(v);
   expect([...profile.openTabs]).toEqual([open]);
   expect(Object.values(webDoc.state.tabs).map((w) => w.url)).toEqual(["https://example.com/a"]);
+});
+
+it("brings split panes back, gives a split web page its own tab, and drops missing notes from every pane", async () => {
+  await enterVault(await backend.createVault("Documents", "Panes test"));
+  await createNote("P1", undefined, "", false);
+  await createNote("P2", undefined, "", false);
+  const web = addWebTab("https://example.com/a");
+  updateProfile((p) => { p.openTabs = ["P1.md", "P2.md", web]; p.activeTab = web; });
+  splitPane("right");
+  const tabs = everyTab();
+  expect(tabs).toHaveLength(4);
+  expect(webDoc.state.tabs[tabs.find((x) => x.startsWith("app:web:") && x !== web)!.slice(8)].url).toBe("https://example.com/a");
+  saveWorkspace("Split");
+  updateProfile((p) => { p.layout = undefined; p.pane = undefined; p.openTabs = []; p.activeTab = null; });
+  await trashEntry("P1.md");
+  await loadWorkspace("Split");
+  expect([...everyTab()].sort()).toEqual(tabs.filter((x) => x !== "P1.md").sort());
+  expect(profile.layout).toBeDefined();
 });
