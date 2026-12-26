@@ -1,6 +1,6 @@
 // Files and searches shown inside a note: PDF pages, a picture of a canvas
 // and the notes a ```query block finds.
-import { For, Show, createResource, createSignal, onCleanup, onMount } from "solid-js";
+import { For, Show, createMemo, createResource, createSignal, onCleanup, onMount } from "solid-js";
 import { render } from "solid-js/web";
 import { ChevronLeft, ChevronRight, FileText, Search } from "lucide-solid";
 import type { PDFDocumentProxy } from "pdfjs-dist";
@@ -11,7 +11,8 @@ import { noteTitle } from "../lib/markdown";
 import { drawPage, loadPdfjs } from "../lib/pdfjs";
 import { openPdfAt } from "../state/pdf";
 import { contents, ensureLoaded, indexRev, openNote } from "../state/vault";
-import { Highlighted, queryTerms } from "./LeftSidebar";
+import { Highlighted, searchMarks } from "./listParts";
+import { searchVault } from "../state/search";
 
 // ---------- PDF ----------
 
@@ -135,10 +136,10 @@ export async function canvasPicture(path: string, spec: ImgSpec): Promise<HTMLEl
 // ---------- Search results ----------
 
 function QueryEmbed(props: { query: string; from: string }) {
-  const [hits] = createResource(() => ({ q: props.query, rev: indexRev() }), ({ q }) => (q ? backend.search(q, "relevance", 200).catch(() => []) : []), { initialValue: [] });
+  const [hits] = createResource(() => ({ q: props.query, rev: indexRev() }), ({ q }) => (q ? searchVault(q, { limit: 200 }).catch(() => []) : []), { initialValue: [] });
   // The note with the query always contains its words.
   const list = () => (hits.latest ?? []).filter((h) => h.path !== props.from);
-  const terms = () => queryTerms(props.query);
+  const marks = createMemo(() => searchMarks(props.query));
   const go = async (path: string, line?: number) => {
     openNote(path);
     if (line !== undefined) (await import("./Editor")).revealLine(path, line);
@@ -152,13 +153,13 @@ function QueryEmbed(props: { query: string; from: string }) {
             {(r) => (
               <li class="search-hit">
                 <button type="button" class="list-row" onClick={() => void go(r.path, r.matches[0]?.line)}>
-                  <span class="list-title" dir="auto"><Highlighted text={r.title} terms={terms()} /></span>
+                  <span class="list-title" dir="auto"><Highlighted text={r.title} marks={marks()} /></span>
                   <Show when={r.path.includes("/")}><span class="list-meta" dir="auto">{r.path.slice(0, r.path.lastIndexOf("/"))}</span></Show>
                 </button>
                 <Show when={r.matches.length}>
                   <ul class="line-matches">
                     <For each={r.matches}>
-                      {(m) => <li><button type="button" class="line-match" onClick={() => void go(r.path, m.line)}><span class="line-no">{m.line + 1}</span><span class="list-snippet" dir="auto"><Highlighted text={m.text} terms={terms()} /></span></button></li>}
+                      {(m) => <li><button type="button" class="line-match" onClick={() => void go(r.path, m.line)}><span class="line-no">{m.line + 1}</span><span class="list-snippet" dir="auto"><Highlighted text={m.text} marks={marks()} /></span></button></li>}
                     </For>
                   </ul>
                 </Show>

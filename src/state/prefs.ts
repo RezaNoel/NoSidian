@@ -27,6 +27,14 @@ export interface Prefs {
   spellLangs: string;
   /** Words added to the dictionary, one per line. */
   spellWords: string;
+  /** Files and folders left out of search and suggestions, one path or /pattern/ per line. */
+  excluded: string;
+  /** Commands kept on top of the palette, comma-separated. */
+  pinnedCommands: string;
+  /** Commands run from the palette lately, newest first. */
+  recentCommands: string;
+  /** Backlinks shown under the note. */
+  backlinksInNote: boolean;
   /** Vim keys in the editor. */
   vimMode: boolean;
   /** Text pasted from web pages becomes Markdown. */
@@ -164,6 +172,10 @@ export const DEFAULT_PREFS: Prefs = {
   spellcheck: false,
   spellLangs: "",
   spellWords: "",
+  excluded: "",
+  pinnedCommands: "",
+  recentCommands: "",
+  backlinksInNote: false,
   vimMode: false,
   pasteHtml: true,
   indentTabs: false,

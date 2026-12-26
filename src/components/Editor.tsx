@@ -480,7 +480,13 @@ export function revealLine(path: string, line: number): void {
   if (activeView && activeViewPath === path && activeView.state.doc.length > 0) {
     pending = null;
     editorGotoLine(line);
+    return;
   }
+  void Promise.all([import("./NoteView"), import("./Reader")]).then(([v, r]) => {
+    if (v.modeOf(path) !== "reader") return;
+    if (pending?.path === path) pending = null;
+    void r.revealLineInReader(path, line);
+  });
 }
 
 /** Put the cursor at a character offset once the editor for `path` has its text ({{cursor}} in templates). */

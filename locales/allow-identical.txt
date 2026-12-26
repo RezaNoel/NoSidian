@@ -351,3 +351,5 @@ de:whats-new-version
 fr:whats-new-pages
 fr:task-question
 de:spell-system
+de:search-op-tag
+it:search-op-tag

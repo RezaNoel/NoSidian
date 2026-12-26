@@ -22,6 +22,7 @@ import { settings } from "../state/settings";
 import { isAppView, openView, tabTitle } from "../state/views";
 import { setSlidesFor } from "../state/ui";
 import { exportHtml, exportMarkdown, printNote } from "../state/export";
+import { NoteBacklinks } from "./LinksPanel";
 import { openMenu, type MenuItem } from "./ContextMenu";
 import { siteMenuItems } from "./siteMenu";
 import { PdfView } from "./PdfView";
@@ -90,6 +91,7 @@ function noteMenu(e: MouseEvent, path: string) {
   openMenu({ clientX: rtl ? r.left : r.right - 240, clientY: r.bottom + 4 }, [
     ...phone,
     { label: t("editor-readable"), checked: pref("readableLine"), sep: phone.length > 0, run: () => setPref("readableLine", !pref("readableLine")) },
+    { label: t("links-in-note"), checked: pref("backlinksInNote"), run: () => setPref("backlinksInNote", !pref("backlinksInNote")) },
     ...(["mindmap", "kanban"].includes(modeOf(path)) ? [] : [{ label: t("find-replace-title"), sep: true, run: () => openFind(true) }]),
     { label: t("slides-present"), sep: true, run: () => setSlidesFor(path) },
     { label: t("export-md"), run: () => void exportMarkdown(path) },
@@ -162,10 +164,10 @@ function NoteBody(props: { path: string }) {
           <div class="panes" data-mode={mode()}>
             <Switch>
               <Match when={mode() === "editor"}><EditorPane path={path} /></Match>
-              <Match when={mode() === "reader"}><div class="pane-scroll"><Reader path={path} /></div></Match>
+              <Match when={mode() === "reader"}><div class="pane-scroll"><Reader path={path} /><Show when={pref("backlinksInNote")}><NoteBacklinks path={path} /></Show></div></Match>
               <Match when={mode() === "split"}>
                 <EditorPane path={path} />
-                <div class="pane-scroll pane-divider" data-sync="reader"><Reader path={path} /></div>
+                <div class="pane-scroll pane-divider" data-sync="reader"><Reader path={path} /><Show when={pref("backlinksInNote")}><NoteBacklinks path={path} /></Show></div>
               </Match>
               <Match when={mode() === "mindmap"}><MindmapView path={path} /></Match>
               <Match when={mode() === "kanban"}><KanbanView path={path} /></Match>
@@ -216,6 +218,7 @@ function EditorPane(props: { path: string }) {
     <div class="editor-pane" dir="auto" onScroll={(e) => syncReaderScroll(e.currentTarget)}>
       <Show when={pref("showProperties")}><Properties path={props.path} /></Show>
       <Editor path={props.path} />
+      <Show when={pref("backlinksInNote") && modeOf(props.path) === "editor"}><NoteBacklinks path={props.path} /></Show>
     </div>
   );
 }

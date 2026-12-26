@@ -187,7 +187,7 @@ export interface VaultTree { notes: NoteMeta[]; folders: string[]; files?: FileM
 
 export type ViewMode = "editor" | "split" | "reader" | "mindmap" | "kanban";
 export type LeftTab = "files" | "recent" | "search" | "tags" | "starred" | "calendar";
-export type RightTab = "links" | "outline" | "focus" | "history" | "srs";
+export type RightTab = "links" | "outline" | "footnotes" | "focus" | "history" | "srs";
 export type SortMode = "name-asc" | "name-desc" | "modified-new" | "modified-old" | "created-new" | "created-old";
 export type FocusProfile = "clean-minimal" | "deep-writing" | "review-quiz" | "full-studio";
 

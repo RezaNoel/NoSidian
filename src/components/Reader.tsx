@@ -5,7 +5,7 @@ import {videoBody} from "../core/videoStudy"
 import { createEffect, createMemo, on, onCleanup } from "solid-js";
 import { t } from "../i18n";
 import { blocksOf, findAnchor, sectionOf, splitTarget } from "../lib/anchors";
-import { folderOf, hrefTarget, joinPath, linkName, renderMarkdown, resolveHref, resolveLink, toggleTask } from "../lib/markdown";
+import { headings, folderOf, hrefTarget, joinPath, linkName, renderMarkdown, resolveHref, resolveLink, toggleTask } from "../lib/markdown";
 import { isNoteTarget } from "../lib/noteLinks";
 import "../state/aliases";
 import { blobUrl, fileKind, resolveAttachment } from "../lib/attachments";
@@ -223,6 +223,24 @@ export function renderFragment(el: HTMLElement, md: string, path: string): () =>
   el.addEventListener("click", (e) => { if (!zoomFrom(e)) clickLink(e, (x) => x.closest<HTMLElement>(".note-embed")?.dataset.path ?? path); });
   void enhance(el, path).then(() => { if (gone) disposePlayers(el); });
   return () => { gone = true; disposePlayers(el); };
+}
+
+const lettersOf = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+/** Scroll the reading view to the part a source line was written as. */
+export async function revealLineInReader(path: string, line: number): Promise<void> {
+  await ensureLoaded(path);
+  const src = contents[path] ?? "";
+  const head = headings(src).filter((h) => h.line <= line).pop();
+  const want = lettersOf((src.split("\n")[line] ?? "").replace(/\]\([^)]*\)|\[\[[^\]|]*\|/g, "")).slice(0, 60);
+  for (let i = 0; i < 20 && activePath() === path; i++) {
+    const parts = [...document.querySelectorAll<HTMLElement>("#note-view .reader :is(p, li, h1, h2, h3, h4, h5, h6, td, th, pre, dt, dd)")];
+    const hits = want ? parts.filter((x) => lettersOf(x.textContent ?? "").includes(want)) : [];
+    // The innermost one: a list item also holds the items under it.
+    const hit = hits.find((x) => !hits.some((y) => y !== x && x.contains(y)));
+    if (hit) { hit.scrollIntoView({ block: "center" }); flash(hit); return; }
+    if (parts.length && (!head || scrollReaderTo(head.slug))) return;
+    await new Promise((r) => setTimeout(r, 60));
+  }
 }
 
 /** Show the heading or block `frag` names in a note that is open, in whichever view it has. */

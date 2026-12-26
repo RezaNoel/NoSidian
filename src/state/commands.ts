@@ -14,7 +14,7 @@ import { pref, resetPref, setPref } from "./prefs";
 import { settings, updateSettings } from "./settings";
 import { profile, updateProfile } from "./workspace";
 import { setOverlay, setTitleEdit, toast } from "./ui";
-import { activePath, closeTab, createFolder, bumpIndex, createNote, openNote, toggleStar } from "./vault";
+import { activePath, closeTab, createFolder, bumpIndex, createNote, markdownPaths, openNote, toggleStar } from "./vault";
 import { openDailyNote } from "./daily";
 import { openView } from "./views";
 import type { ModuleId } from "./types";
@@ -23,6 +23,8 @@ import { setZenOpen } from "./focus";
 import { exportBackup, exportStandalone, importIntoVault } from "./export";
 import { openSettings } from "../components/settings/SettingsWindow";
 import { alignImage, applyCallout, applyFormat, bindSlashCommands, cycleHighlightColor, editorCommands, editorHasFocus, setHeading, type FormatKind } from "../components/Editor";
+import { isExcluded } from "./search";
+import { toggleStarItem } from "./stars";
 import { goBack, goForward } from "./history";
 
 export interface Command {
@@ -136,6 +138,21 @@ export const COMMANDS: Command[] = [
     setTimeout(() => window.dispatchEvent(new Event("nosidian:add-property")), 60);
   } },
   { id: "convert-props", label: "props-convert", run: async () => { await (await import("./vaultEdit")).convertOldProps(); } },
+  { id: "random-note", label: "cmd-random-note", run: () => {
+    const list = markdownPaths().filter((p) => p !== activePath() && !isExcluded(p));
+    if (list.length) openNote(list[Math.floor(Math.random() * list.length)]);
+  } },
+  { id: "backlinks-in-note", label: "links-in-note", when: noteOpen, run: () => setPref("backlinksInNote", !pref("backlinksInNote")) },
+  ...(["links", "outline", "footnotes"] as const).map((tab): Command => ({ id: `panel-${tab}`, label: `cmd-panel-${tab}`, run: () => updateProfile((p) => { p.panels.right = true; p.rightTab = tab; }) })),
+  { id: "star-graph", label: "star-graph", run: async () => {
+    const { graphPrefs } = await import("../components/graph/GraphView");
+    const { askText } = await import("./ui");
+    const title = (await askText(t("star-graph"), t("view-graph"), t("action-save")))?.trim();
+    if (!title) return;
+    const { pins: _, ...options } = JSON.parse(JSON.stringify(graphPrefs.state)) as Record<string, unknown>;
+    toggleStarItem({ type: "graph", title, options });
+    toast(t("star-added"));
+  } },
   { id: "star", label: "action-star", when: hasNote, run: () => toggleStar(activePath()!) },
   { id: "next-theme", label: "cmd-next-theme", run: () => {
     const i = THEMES.indexOf(settings.appearance.theme);

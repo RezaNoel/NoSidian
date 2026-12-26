@@ -3,7 +3,7 @@
 import { For, Show, createMemo, createResource, createSignal } from "solid-js";
 import {
   ArrowUpDown, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Crosshair, FilePlus, FileText, FileType,
-  Copy, CopyPlus, FileStack, ExternalLink, Folder, FolderInput, FolderOpen, FolderPlus, FolderSearch, Link, Palette, Pencil, SlidersHorizontal, Star, Trash2, LayoutDashboard, Workflow, GitMerge } from "lucide-solid";
+  Copy, CopyPlus, FileStack, ExternalLink, Folder, FolderInput, FolderOpen, FolderPlus, FolderSearch, Link, Palette, Pencil, SlidersHorizontal, Star, Trash2, LayoutDashboard, Workflow, GitMerge, Search } from "lucide-solid";
 import { inTauri } from "../state/backend";
 import { locale, t, tPlain } from "../i18n";
 import { buildTree, relativeTime, visibleNodes, type TreeNode } from "../lib/tree";
@@ -15,6 +15,7 @@ import { profile, updateProfile } from "../state/workspace";
 import { askConfirm, askText, isMobile, setDrawer, toast } from "../state/ui";
 import type { NoteSummary, SortMode } from "../state/types";
 import { openMenu, type MenuItem } from "./ContextMenu";
+import { hasStar, toggleStarItem } from "../state/stars";
 import { siteMenuItems } from "./siteMenu";
 import { Dynamic } from "solid-js/web";
 import { themedIcon } from "./Christmas";
@@ -222,6 +223,10 @@ export function FileTree() {
       { label: t("menu-copy-link-as"), icon: <Link />, sep: true, run: () => queueMicrotask(() => copyMenu(e, n)) },
       ...(desktop ? [{ label: t("menu-reveal-os"), icon: <FolderSearch />, run: () => void backend.revealInOs(n.path).catch(() => toast(t("menu-failed"))) }] : []),
       ...siteMenuItems(n.path, n.kind),
+      ...(isFolder ? [
+        { label: t("search-in-folder"), icon: <Search />, sep: true, run: () => window.dispatchEvent(new CustomEvent("nosidian:search", { detail: `path:"${n.path}/" ` })) },
+        { label: t(hasStar({ type: "folder", path: n.path }) ? "star-folder-off" : "star-folder"), icon: <Star />, run: () => void toggleStarItem({ type: "folder", path: n.path }) },
+      ] : []),
       { label: t("entry-style-title"), icon: <Palette />, sep: true, run: () => openEntryStyle(n.path) },
       { label: t("action-rename"), icon: <Pencil />, run: () => void promptRename(n) },
       { label: t("action-move-to"), icon: <FolderInput />, run: () => queueMicrotask(() => moveMenu(e, n)) },

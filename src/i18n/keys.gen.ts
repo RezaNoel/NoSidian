@@ -3636,6 +3636,65 @@ export interface MessageArgs {
   "action-convert": undefined;
   "vault-edit-count": { count: string | number };
   "vault-edit-done": { count: string | number };
+  "search-options": undefined;
+  "search-context": undefined;
+  "search-collapse": undefined;
+  "search-star": undefined;
+  "search-unstar": undefined;
+  "search-copy": undefined;
+  "search-copy-lines": undefined;
+  "search-recent": undefined;
+  "search-recent-clear": undefined;
+  "search-more": undefined;
+  "search-all-lines": undefined;
+  "search-show-lines": { name: string | number };
+  "search-op-path": undefined;
+  "search-op-file": undefined;
+  "search-op-tag": undefined;
+  "search-op-line": undefined;
+  "search-op-block": undefined;
+  "search-op-section": undefined;
+  "search-op-task": undefined;
+  "search-op-task-todo": undefined;
+  "search-op-task-done": undefined;
+  "search-op-content": undefined;
+  "search-op-case": undefined;
+  "search-op-prop": undefined;
+  "search-op-or": undefined;
+  "search-op-regex": undefined;
+  "search-in-folder": undefined;
+  "star-folder": undefined;
+  "star-folder-off": undefined;
+  "star-heading": undefined;
+  "star-block": undefined;
+  "star-graph": undefined;
+  "star-added": undefined;
+  "star-removed": undefined;
+  "star-missing": { name: string | number };
+  "star-new-group": undefined;
+  "star-ungroup": undefined;
+  "star-move-to": { name: string | number };
+  "palette-pin": undefined;
+  "palette-unpin": undefined;
+  "cmd-random-note": undefined;
+  "cmd-panel-links": undefined;
+  "cmd-panel-outline": undefined;
+  "cmd-panel-footnotes": undefined;
+  "tab-footnotes": undefined;
+  "footnotes-none": undefined;
+  "footnote-no-text": undefined;
+  "footnote-unused": undefined;
+  "footnote-edit": undefined;
+  "links-filter": undefined;
+  "links-here-unlinked": undefined;
+  "links-in-note": undefined;
+  "outline-filter": undefined;
+  "outline-collapse": undefined;
+  "outline-expand": undefined;
+  "outline-up": undefined;
+  "outline-down": undefined;
+  "outline-copy": undefined;
+  "outline-moved": { name: string | number };
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -7275,5 +7334,64 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "props-convert",
   "action-convert",
   "vault-edit-count",
-  "vault-edit-done"
+  "vault-edit-done",
+  "search-options",
+  "search-context",
+  "search-collapse",
+  "search-star",
+  "search-unstar",
+  "search-copy",
+  "search-copy-lines",
+  "search-recent",
+  "search-recent-clear",
+  "search-more",
+  "search-all-lines",
+  "search-show-lines",
+  "search-op-path",
+  "search-op-file",
+  "search-op-tag",
+  "search-op-line",
+  "search-op-block",
+  "search-op-section",
+  "search-op-task",
+  "search-op-task-todo",
+  "search-op-task-done",
+  "search-op-content",
+  "search-op-case",
+  "search-op-prop",
+  "search-op-or",
+  "search-op-regex",
+  "search-in-folder",
+  "star-folder",
+  "star-folder-off",
+  "star-heading",
+  "star-block",
+  "star-graph",
+  "star-added",
+  "star-removed",
+  "star-missing",
+  "star-new-group",
+  "star-ungroup",
+  "star-move-to",
+  "palette-pin",
+  "palette-unpin",
+  "cmd-random-note",
+  "cmd-panel-links",
+  "cmd-panel-outline",
+  "cmd-panel-footnotes",
+  "tab-footnotes",
+  "footnotes-none",
+  "footnote-no-text",
+  "footnote-unused",
+  "footnote-edit",
+  "links-filter",
+  "links-here-unlinked",
+  "links-in-note",
+  "outline-filter",
+  "outline-collapse",
+  "outline-expand",
+  "outline-up",
+  "outline-down",
+  "outline-copy",
+  "outline-moved"
 ];

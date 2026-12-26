@@ -1,6 +1,6 @@
 // The editor's right-click menu: spelling, links, formatting, callouts, tasks.
 import type { EditorView } from "@codemirror/view";
-import { BookPlus, ClipboardPaste, ClipboardType, Copy, ExternalLink, Heading, Link, ListPlus, MessageSquareQuote, Pilcrow, Scissors, Search, SpellCheck, SquareCheck, TextSelect, Type } from "lucide-solid";
+import { BookPlus, ClipboardPaste, ClipboardType, Copy, ExternalLink, Heading, Link, ListPlus, MessageSquareQuote, Pilcrow, Scissors, Search, SpellCheck, SquareCheck, Star, TextSelect, Type } from "lucide-solid";
 import { t, type MessageKey } from "../i18n";
 import { blocksOf, idInsert, newBlockId } from "../lib/anchors";
 import { CALLOUTS, calloutName, calloutType } from "../lib/callouts";
@@ -9,6 +9,7 @@ import { headings } from "../lib/markdown";
 import { attachFromComputer } from "../state/dropFiles";
 import { linkTo } from "../state/linkText";
 import { pref } from "../state/prefs";
+import { toggleStarItem } from "../state/stars";
 import { toast } from "../state/ui";
 import { contents, setContent } from "../state/vault";
 import { openMenu, type MenuItem } from "./ContextMenu";
@@ -25,17 +26,27 @@ export const copyText = (text: string): void => void navigator.clipboard?.writeT
 export const TASK_STATES: [string, MessageKey][] = [[" ", "task-todo"], ["x", "task-done"], ["/", "task-half"], ["-", "task-cancelled"], [">", "task-forwarded"], ["!", "task-important"], ["?", "task-question"]];
 const TASK = /^((?:\s*>)*\s*(?:[-*+]|\d+[.)])\s+\[)([^[\]])(\]\s)/;
 
-/** Copy a link to the heading or block at a line; a block without an id gets one. */
-export function copyPlaceLink(path: string, line: number): void {
+/** The `#` part of a link to the heading or block at a line, with its text; a block without an id gets one. */
+function placeAt(path: string, line: number): { frag: string; text: string } | null {
   const src = contents[path] ?? "";
   const head = headings(src).find((h) => h.line === line);
-  if (head) { copyText(linkTo(path, "", { frag: headingFrag(head.text) })); return; }
+  if (head) return { frag: headingFrag(head.text), text: head.text };
   const b = blocksOf(src).find((x) => x.line <= line && x.end > line);
-  if (!b) return;
+  if (!b) return null;
   const id = b.id ?? newBlockId();
   if (!b.id) { const at = idInsert(src, b, id); setContent(path, src.slice(0, at.at) + at.text + src.slice(at.at)); }
-  copyText(linkTo(path, "", { frag: `^${id}` }));
+  return { frag: `^${id}`, text: src.split("\n")[b.line].replace(/\s\^[\w-]+$/, "").replace(/^\s*(?:[-*+>]|\d+[.)])\s+(?:\[.\]\s+)?/, "").trim().slice(0, 60) };
 }
+export function copyPlaceLink(path: string, line: number): void {
+  const at = placeAt(path, line);
+  if (at) copyText(linkTo(path, "", { frag: at.frag }));
+}
+/** Keep a heading or block in the Starred panel. */
+export function starPlace(path: string, line: number): void {
+  const at = placeAt(path, line);
+  if (at) toast(t(toggleStarItem({ type: "file", path, subpath: `#${at.frag}`, title: at.text }) ? "star-added" : "star-removed"));
+}
+export const starPlaceLabel = (path: string, line: number): string => t(headings(contents[path] ?? "").some((h) => h.line === line) ? "star-heading" : "star-block");
 export const placeLinkLabel = (path: string, line: number): string => t(headings(contents[path] ?? "").some((h) => h.line === line) ? "link-copy-heading" : "link-copy-block");
 
 const paste = async (view: EditorView, plain: boolean) => {
@@ -105,6 +116,7 @@ export async function openEditorMenu(e: MouseEvent, view: EditorView, path: stri
       : []),
     ...(task ? [more(t("task-state"), <SquareCheck />, () => TASK_STATES.map(([s, key]) => ({ label: t(key), mark: task[2].toLowerCase() === s, run: () => view.dispatch({ changes: { from: line.from + task[1].length, to: line.from + task[1].length + 1, insert: s } }) })))] : []),
     { label: placeLinkLabel(path, line.number - 1), icon: <Link />, sep: true, disabled: !line.text.trim(), run: () => copyPlaceLink(path, line.number - 1) },
+    { label: starPlaceLabel(path, line.number - 1), icon: <Star />, disabled: !line.text.trim(), run: () => starPlace(path, line.number - 1) },
     ...(sel.trim() ? [{ label: t("menu-search-selection"), icon: <Search />, run: () => window.dispatchEvent(new CustomEvent("nosidian:search", { detail: sel.trim().split("\n")[0] })) }] : []),
     ...editorMenuExtras.flatMap((fn) => fn(view, path)).map((x, i) => (i === 0 ? { ...x, sep: true } : x)),
   ];
