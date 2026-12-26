@@ -152,6 +152,7 @@ export const COMMANDS: Command[] = [
   { id: "move-note", label: "action-move-to", when: noteFile, run: () => noteActions().then((m) => m.moveMenu([activePath()!])) },
   { id: "delete-note", label: "cmd-delete-note", when: noteFile, run: () => noteActions().then((m) => m.confirmTrash([activePath()!])) },
   { id: "duplicate-note", label: "menu-duplicate", when: noteFile, run: () => noteActions().then((m) => m.duplicateEntry(activePath()!)) },
+  { id: "deleted-files", label: "trash-title", run: async () => (await import("../components/TrashDialog")).openTrash() },
   { id: "copy-path", label: "tab-copy-path", when: noteFile, run: () => noteActions().then((m) => m.copyText(activePath()!)) },
   { id: "copy-full-path", label: "copy-link-absolute", when: noteFile, run: () => noteActions().then((m) => m.copyFullPath(activePath()!)) },
   { id: "mode-editor", label: "mode-editor", defaultKey: "Mod+Alt+1", when: hasNote, run: () => setMode("editor") },

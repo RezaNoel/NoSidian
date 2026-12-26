@@ -411,6 +411,7 @@ export const cloudBackend: VaultBackend = {
       v.removed.delete(dest(p));
     }
     for (const f of [...v.folders].filter(under)) { v.folders.delete(f); v.folders.add(dest(f)); }
+    for (const [p, list] of [...history]) if (under(p)) { history.delete(p); history.set(dest(p), list); }
     for (let d = parentOf(to); d; d = parentOf(d)) v.folders.add(d);
     await persist(v);
   },
@@ -474,18 +475,21 @@ export const cloudBackend: VaultBackend = {
   async historyList(path): Promise<Snapshot[]> {
     return (history.get(path) ?? []).map((h) => ({ ts: h.ts, size: h.content.length })).reverse();
   },
-  async historySnapshot(path, content) {
+  async historySnapshot(path, content, keep = 60) {
     const list = history.get(path) ?? [];
     if (list[list.length - 1]?.content === content) return null;
     const ts = Math.max(Date.now(), (list[list.length - 1]?.ts ?? 0) + 1);
     list.push({ ts, content });
-    history.set(path, list.slice(-60));
+    history.set(path, list.slice(-keep));
     return { ts, size: content.length };
   },
   async historyRead(path, ts) {
     const h = history.get(path)?.find((x) => x.ts === ts);
     if (!h) throw { code: "not-found", detail: path };
     return h.content;
+  },
+  async historyClear(path) {
+    if (path === undefined) history.clear(); else history.delete(path);
   },
   async attachments() {
     return [...need().files.keys()].filter((p) => !hidden(p) && !/\.(md|markdown)$/i.test(p)).sort();

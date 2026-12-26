@@ -100,5 +100,8 @@ export function toast(text: string, error = false): void {
 export const slidesFor = ui.slides;
 export const setSlidesFor = ui.setSlides;
 
+/** The list of deleted files is open. */
+export const [trashOpen, setTrashOpen] = createSignal(false);
+
 /** The note whose title should turn into a field (the "rename" command). */
 export const [titleEdit, setTitleEdit] = createSignal<string | null>(null);

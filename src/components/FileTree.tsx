@@ -1,9 +1,9 @@
 // Files explorer: toolbar (new note/folder, sort, reveal, collapse) and an
 // ARIA tree with keyboard navigation and a context menu.
-import { For, Show, createMemo, createResource, createSignal } from "solid-js";
+import { For, Show, createEffect, createMemo, createResource, createSignal, on } from "solid-js";
 import {
   ArrowUpDown, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Crosshair, FilePlus, FileText, FileType,
-  Combine, Table2, Copy, CopyPlus, FileStack, ExternalLink, Folder, FolderInput, FolderOpen, FolderPlus, FolderSearch, Link, Palette, Pencil, SlidersHorizontal, Star, Trash2, LayoutDashboard, Workflow, GitMerge, Search } from "lucide-solid";
+  Combine, Table2, Copy, CopyPlus, FileStack, ExternalLink, Folder, FolderInput, FolderOpen, FolderPlus, FolderSearch, Link, Palette, Pencil, SlidersHorizontal, Star, Trash2, LayoutDashboard, Workflow, GitMerge, Search, SquareCheck, ArchiveRestore, X } from "lucide-solid";
 import { inTauri } from "../state/backend";
 import { locale, t, tPlain } from "../i18n";
 import { buildTree, relativeTime, visibleNodes, type TreeNode } from "../lib/tree";
@@ -17,7 +17,8 @@ import type { NoteSummary, SortMode } from "../state/types";
 import { openMenu, type MenuItem } from "./ContextMenu";
 import { hasStar, toggleStarItem } from "../state/stars";
 import { showPanel } from "../state/sidePanels";
-import { confirmTrash, duplicateEntry, moveMenu, openElsewhere } from "./noteActions";
+import { confirmTrash, duplicateEntry, moveMenu, openElsewhere, topmost } from "./noteActions";
+import { openTrash } from "./TrashDialog";
 import { siteMenuItems } from "./siteMenu";
 import { askMerge, composerOn } from "../state/noteComposer";
 import { basesOn, newBaseFile } from "../state/baseFiles";
@@ -27,6 +28,7 @@ import { hoverRow, leaveRow } from "./HoverPreview";
 import { ENTRY_ICONS, EntryStyleDialog, entryStyle, openEntryStyle } from "./EntryStyle";
 import { pref } from "../state/prefs";
 import { canOpenExternally, fileIconFor, openInDefaultApp } from "./FileView";
+import { isAppView } from "../state/views";
 import { copyDroppedFiles, hasOsFiles } from "../state/dropFiles";
 import { activeRoles, newNoteFolder, roleOfFolder, roleOfPath, sendToRole, setRoleFolder, setupSystem } from "../state/pkm";
 import { roleIcon } from "./pkmIcons";
@@ -135,6 +137,23 @@ export function FileTree() {
   });
   const visible = createMemo(() => visibleNodes(nodes(), collapsed()));
   const [focused, setFocused] = createSignal<string | null>(null);
+  // Several entries at once: Alt+click adds one, Shift+click takes everything up to it.
+  const [picked, setPicked] = createSignal<ReadonlySet<string>>(new Set());
+  const chosen = () => topmost(visible().map((n) => n.path).filter((p) => picked().has(p)));
+  /** What an action on `path` is about: the whole selection when it is part of it. */
+  const about = (path: string) => (picked().has(path) ? chosen() : [path]);
+  const unpick = () => { if (picked().size) setPicked(new Set<string>()); };
+  const pick = (path: string) => {
+    anchor = path;
+    setPicked((was) => { const next = new Set(was); if (!next.delete(path)) next.add(path); return next; });
+  };
+  const pickTo = (path: string) => {
+    const all = visible().map((n) => n.path);
+    const a = Math.max(0, all.indexOf(anchor ?? current() ?? path)), b = all.indexOf(path);
+    anchor = all[a];
+    setPicked(new Set(all.slice(Math.min(a, b), Math.max(a, b) + 1)));
+  };
+  let anchor: string | null = null;
   const current = () => focused() ?? activePath() ?? visible()[0]?.path;
 
   const toggle = (path: string, open?: boolean) =>
@@ -165,8 +184,16 @@ export function FileTree() {
     const back = rtl ? "ArrowRight" : "ArrowLeft";
     const parent = n.path.includes("/") ? n.path.slice(0, n.path.lastIndexOf("/")) : null;
     switch (e.key) {
-      case "ArrowDown": if (items[i + 1]) focusPath(items[i + 1].path); break;
-      case "ArrowUp": if (items[i - 1]) focusPath(items[i - 1].path); break;
+      case "ArrowDown":
+      case "ArrowUp": {
+        const next = items[i + (e.key === "ArrowDown" ? 1 : -1)];
+        if (!next) break;
+        if (e.shiftKey) { anchor ??= n.path; pickTo(next.path); } else { anchor = null; unpick(); }
+        focusPath(next.path);
+        break;
+      }
+      case "Escape": if (!picked().size) return; unpick(); break;
+      case "a": if (!(e.ctrlKey || e.metaKey)) return; setPicked(new Set(items.map((x) => x.path))); break;
       case "Home": if (items[0]) focusPath(items[0].path); break;
       case "End": focusPath(items[items.length - 1].path); break;
       case fwd:
@@ -181,7 +208,7 @@ export function FileTree() {
         break;
       case "Enter": case " ": activate(n); break;
       case "F2": void promptRename(n); break;
-      case "Delete": void confirmTrash([n.path]); break;
+      case "Delete": void confirmTrash(about(n.path)).then(unpick); break;
       case "F10": if (e.shiftKey) { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); menuFor({ clientX: r.left + 24, clientY: r.bottom }, n); } else return; break;
       default: return;
     }
@@ -189,6 +216,7 @@ export function FileTree() {
   };
 
   const menuFor = (e: MouseEvent | { clientX: number; clientY: number }, n: TreeNode) => {
+    if (picked().has(n.path) && picked().size > 1) return manyMenu(e);
     const isFolder = n.kind === "folder";
     const starred = profile.starred.includes(n.path);
     const desktop = inTauri();
@@ -228,6 +256,7 @@ export function FileTree() {
       ] : []),
       { label: t("entry-style-title"), icon: <Palette />, sep: true, run: () => openEntryStyle(n.path) },
       { label: t("action-rename"), icon: <Pencil />, run: () => void promptRename(n) },
+      { label: t("files-select"), icon: <SquareCheck />, run: () => pick(n.path) },
       { label: t("action-move-to"), icon: <FolderInput />, run: () => queueMicrotask(() => moveMenu([n.path], e, (f) => f && toggle(f, true))) },
       ...(isFolder ? [
         { label: open(n.path) ? t("action-collapse") : t("action-expand"), icon: open(n.path) ? <ChevronsDownUp /> : <ChevronsUpDown />, sep: true, run: () => toggle(n.path) },
@@ -236,6 +265,19 @@ export function FileTree() {
     ]);
   };
   const open = (path: string) => !collapsed().has(path);
+  const manyMenu = (e: MouseEvent | { clientX: number; clientY: number }) => {
+    const list = chosen();
+    const files = visible().filter((n) => n.kind !== "folder" && picked().has(n.path)).map((n) => n.path);
+    openMenu(e, [
+      ...(files.length ? [
+        { label: t("files-open-tabs", { count: files.length }), icon: <ExternalLink />, run: () => { for (const p of files) openNote(p, "tab"); unpick(); } },
+        { label: t("action-star"), icon: <Star />, run: () => { for (const p of files) if (!profile.starred.includes(p)) toggleStar(p); unpick(); } },
+      ] : []),
+      { label: t("copy-link-vault"), icon: <Copy />, run: () => void copyText(list.join("\n")) },
+      { label: t("action-move-to"), icon: <FolderInput />, sep: true, run: () => queueMicrotask(() => moveMenu(list, e, (f) => { unpick(); if (f) toggle(f, true); })) },
+      { label: t("action-delete"), icon: <Trash2 />, danger: true, sep: true, run: () => void confirmTrash(list).then(unpick) },
+    ]);
+  };
 
   /** Every way to copy a reference to a file or folder. */
   const copyMenu = (e: MouseEvent | { clientX: number; clientY: number }, n: TreeNode) => {
@@ -274,6 +316,7 @@ export function FileTree() {
     ...(activePath() && !activePath()!.startsWith("app:") ? [{ label: t("action-reveal-active"), icon: <Crosshair />, run: reveal }] : []),
     { label: t("action-collapse-all"), icon: <ChevronsDownUp />, run: collapseAll },
     { label: t("action-expand-all"), icon: <ChevronsUpDown />, run: expandAll },
+    { label: t("trash-title"), icon: <ArchiveRestore />, sep: true, run: openTrash },
     ...(inTauri() ? [{ label: t("menu-reveal-vault"), icon: <FolderSearch />, sep: true, run: () => void backend.revealInOs("") }] : []),
   ]);
   // Long-press opens the context menu on touch screens.
@@ -294,6 +337,14 @@ export function FileTree() {
     });
     focusPath(a);
   };
+
+  // Settings > Files: Files follows the note that opens. The keyboard focus stays where it is.
+  createEffect(on(activePath, (a) => {
+    if (!a || !pref("revealOpen") || isAppView(a)) return;
+    const up = a.split("/").slice(0, -1).map((_, i, all) => all.slice(0, i + 1).join("/"));
+    if (up.some((f) => collapsed().has(f))) updateProfile((p) => { p.collapsedFolders = p.collapsedFolders.filter((f) => !up.includes(f)); });
+    requestAnimationFrame(() => list?.querySelector(`[data-path="${CSS.escape(a)}"]`)?.scrollIntoView({ block: "nearest" }));
+  }));
 
   const show = (k: DisplayKey) => profile.uiButtons[`explorer.${k}`] ?? (k === "updated" || k === "cover");
   const needSummaries = () => show("words") || show("backlinks") || show("tags") || show("cover");
@@ -347,7 +398,7 @@ export function FileTree() {
       setDropOn(folder);
       return;
     }
-    if (!from || !canMoveInto(from, folder)) return;
+    if (!from || !about(from).some((p) => canMoveInto(p, folder))) return;
     e.preventDefault();
     e.stopPropagation();
     if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
@@ -364,8 +415,9 @@ export function FileTree() {
       if (folder) toggle(folder, true);
       return;
     }
-    if (from && canMoveInto(from, folder)) {
-      void moveEntry(from, folder);
+    const going = from ? about(from).filter((p) => canMoveInto(p, folder)) : [];
+    if (going.length) {
+      void (async () => { for (const p of going) await moveEntry(p, folder); unpick(); })();
       if (folder) toggle(folder, true);
     }
   };
@@ -392,7 +444,7 @@ export function FileTree() {
         </div>
       </div>
       <Show when={visible().length} fallback={<p class="empty">{t("links-none")}</p>}>
-        <ul ref={list} class="tree" classList={{ "drop-root": dropOn() === "" }} role="tree" aria-label={t("tab-files")}
+        <ul ref={list} class="tree" classList={{ "drop-root": dropOn() === "" }} role="tree" aria-multiselectable="true" aria-label={t("tab-files")}
           onDragOver={(e) => onDragOver(e, "")} onDragLeave={(e) => { if (e.target === e.currentTarget) setDropOn(null); }} onDrop={(e) => onDrop(e, "")}>
           <For each={visible()}>
             {(n) => {
@@ -405,17 +457,25 @@ export function FileTree() {
                   data-path={n.path}
                   aria-level={n.depth + 1}
                   aria-expanded={isFolder ? open() : undefined}
-                  aria-selected={active()}
+                  aria-selected={picked().size ? picked().has(n.path) : active()}
                   tabIndex={current() === n.path ? 0 : -1}
                   class="tree-row"
-                  classList={{ active: active(), folder: isFolder, "drop-target": isFolder && dropOn() === n.path, dragging: dragging() === n.path }}
+                  classList={{ active: active(), picked: picked().has(n.path), folder: isFolder, "drop-target": isFolder && dropOn() === n.path, dragging: !!dragging() && about(dragging()!).includes(n.path) }}
                   draggable={true}
                   onDragStart={(e) => onDragStart(e, n)}
                   onDragEnd={endDrag}
                   onDragOver={(e) => onDragOver(e, folderFor(n))}
                   onDrop={(e) => onDrop(e, folderFor(n))}
                   style={{ "--depth": n.depth }}
-                  onClick={() => { setFocused(n.path); activate(n); }}
+                  onClick={(e) => {
+                    const other = e.ctrlKey || e.metaKey;
+                    if (e.shiftKey && !other) { pickTo(n.path); return; }
+                    if ((e.altKey && !other) || (isMobile() && picked().size)) { pick(n.path); return; }
+                    anchor = n.path;
+                    unpick();
+                    setFocused(n.path);
+                    activate(n);
+                  }}
                   onKeyDown={(e) => onKey(e, n)}
                   onFocus={() => setFocused(n.path)}
                   onContextMenu={(e) => menuFor(e, n)}
@@ -464,6 +524,14 @@ export function FileTree() {
             }}
           </For>
         </ul>
+      </Show>
+      <Show when={picked().size > (isMobile() ? 0 : 1)}>
+        <div class="tree-picked" role="status">
+          <span>{t("files-selected", { count: chosen().length })}</span>
+          <button class="icon-btn sm" title={t("action-move-to")} aria-label={t("action-move-to")} aria-haspopup="menu" onClick={(e) => { const at = rectPoint(e.currentTarget); moveMenu(chosen(), at, unpick); }}><FolderInput /></button>
+          <button class="icon-btn sm" title={t("action-delete")} aria-label={t("action-delete")} onClick={() => void confirmTrash(chosen()).then(unpick)}><Trash2 /></button>
+          <button class="icon-btn sm" title={t("files-unselect")} aria-label={t("files-unselect")} onClick={unpick}><X /></button>
+        </div>
       </Show>
     </div>
   );

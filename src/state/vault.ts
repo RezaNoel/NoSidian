@@ -395,12 +395,11 @@ export function setContent(path: string, text: string): void {
 }
 
 const lastSnap = new Map<string, number>();
-const SNAP_EVERY_MS = 5 * 60_000;
 function autoSnapshot(path: string, text: string, now: number) {
-  if (!path.toLowerCase().endsWith(".md") || !pref("historyAuto")) return;
-  if (now - (lastSnap.get(path) ?? 0) < SNAP_EVERY_MS) return;
+  if (!/\.(md|canvas)$/i.test(path) || !pref("historyAuto")) return;
+  if (now - (lastSnap.get(path) ?? 0) < pref("historyEvery") * 60_000) return;
   lastSnap.set(path, now);
-  void backend.historySnapshot(path, text).catch(() => undefined);
+  void backend.historySnapshot(path, text, pref("historyKeep")).catch(() => undefined);
 }
 
 const joinPath = (folder: string | undefined, name: string) => (folder ? `${folder}/${name}` : name);
@@ -558,7 +557,7 @@ export function onTrashed(fn: TrashListener): void { trashListeners.push(fn); }
 export async function trashEntry(path: string): Promise<void> {
   try {
     await flushUnder(path);
-    await backend.trash(path);
+    await backend.trash(path, pref("deleteTo"));
     const gone = (p: string) => p === path || p.startsWith(path + "/");
     updateProfile((p) => {
       p.openTabs = p.openTabs.filter((x) => !gone(x));

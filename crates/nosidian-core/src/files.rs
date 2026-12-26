@@ -133,7 +133,7 @@ pub fn add_file(root: &Path, folder: &str, name: &str, bytes: &[u8]) -> CoreResu
 }
 
 /// First free path for `name` in `folder`: `a.pdf`, `a 1.pdf`, `a 2.pdf`...
-fn free_path(root: &Path, folder: &str, name: &str) -> CoreResult<String> {
+pub(crate) fn free_path(root: &Path, folder: &str, name: &str) -> CoreResult<String> {
     let (stem, ext) = name.rsplit_once('.').map_or((name.to_string(), String::new()), |(s, e)| (s.to_string(), format!(".{e}")));
     for i in 0..1000 {
         let candidate = if i == 0 { format!("{stem}{ext}") } else { format!("{stem} {i}{ext}") };

@@ -11,7 +11,7 @@ const samples = import.meta.glob("../../sample-vault/**/*.md", {
 }) as Record<string, string>;
 
 const KEY = "nosidian.memvault";
-interface Stored { name: string; files: Record<string, { content: string; created: number; modified: number }>; folders: string[]; profile: WorkspaceProfile }
+interface Stored { name: string; files: Record<string, { content: string; created: number; modified: number }>; folders: string[]; profile: WorkspaceProfile; trash?: { batch: string; path: string; content: string }[] }
 
 function load(): Stored | null {
   try {
@@ -124,17 +124,47 @@ export const memoryBackend: VaultBackend = {
     } else if (s.folders.includes(from)) {
       for (const p of Object.keys(s.files)) if (p.startsWith(from + "/")) { s.files[to + p.slice(from.length)] = s.files[p]; delete s.files[p]; }
       s.folders = s.folders.map((f) => (f === from || f.startsWith(from + "/") ? to + f.slice(from.length) : f));
+    } else if (bins.has(from)) {
+      bins.set(to, bins.get(from)!);
+      bins.delete(from);
     } else throw { code: "not-found", detail: from };
+    moveHistory(from, to);
     parentsOf(to).forEach((f) => { if (!s.folders.includes(f)) s.folders.push(f); });
     save();
   },
-  async trash(path) {
+  async trash(path, to = "vault") {
     const s = need();
-    delete s.files[path];
-    for (const p of Object.keys(s.files)) if (p.startsWith(path + "/")) delete s.files[p];
+    const batch = String(Date.now());
+    for (const p of Object.keys(s.files)) {
+      if (p !== path && !p.startsWith(path + "/")) continue;
+      if (to === "vault") (s.trash ??= []).unshift({ batch, path: p, content: s.files[p].content });
+      delete s.files[p];
+    }
+    bins.delete(path);
     s.folders = s.folders.filter((f) => f !== path && !f.startsWith(path + "/"));
     save();
     return `.nosidian/trash/${Date.now()}/${path}`;
+  },
+  async trashList() {
+    return (need().trash ?? []).map((x) => ({ batch: x.batch, path: x.path, at: Number(x.batch), size: x.content.length }));
+  },
+  async trashRead(batch, path) {
+    return new TextEncoder().encode(need().trash?.find((x) => x.batch === batch && x.path === path)?.content ?? "");
+  },
+  async trashRestore(batch, path) {
+    const s = need();
+    const x = s.trash?.find((y) => y.batch === batch && y.path === path);
+    if (!x) throw { code: "not-found", detail: path };
+    let to = path;
+    for (let i = 1; s.files[to]; i++) to = path.replace(/(\.[^./]+)?$/, ` ${i}$1`);
+    await this.write(to, x.content);
+    await this.trashPurge!(batch, path);
+    return to;
+  },
+  async trashPurge(batch, path) {
+    const s = need();
+    s.trash = s.trash?.filter((x) => x.batch !== batch || x.path !== path);
+    save();
   },
   async loadProfile() {
     const d = defaultProfile();
@@ -192,18 +222,21 @@ export const memoryBackend: VaultBackend = {
   async historyList(path) {
     return (history.get(path) ?? []).map((h) => ({ ts: h.ts, size: h.content.length })).reverse();
   },
-  async historySnapshot(path, content) {
+  async historySnapshot(path, content, keep = 60) {
     const list = history.get(path) ?? [];
     if (list[list.length - 1]?.content === content) return null;
     const ts = Math.max(Date.now(), (list[list.length - 1]?.ts ?? 0) + 1);
     list.push({ ts, content });
-    history.set(path, list.slice(-60));
+    history.set(path, list.slice(-keep));
     return { ts, size: content.length };
   },
   async historyRead(path, ts) {
     const h = history.get(path)?.find((x) => x.ts === ts);
     if (!h) throw { code: "not-found", detail: path };
     return h.content;
+  },
+  async historyClear(path) {
+    if (path === undefined) history.clear(); else history.delete(path);
   },
   async attachments() {
     return [...bins.keys()];
@@ -309,3 +342,6 @@ export const memoryBackend: VaultBackend = {
 /** Binary files added in this session (attachments dropped into notes). */
 const bins = new Map<string, Uint8Array>();
 const history = new Map<string, { ts: number; content: string }[]>();
+function moveHistory(from: string, to: string): void {
+  for (const [p, list] of [...history]) if (p === from || p.startsWith(from + "/")) { history.delete(p); history.set(to + p.slice(from.length), list); }
+}

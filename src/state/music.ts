@@ -12,7 +12,7 @@ import { toast } from "./ui";
 import { backend } from "../backend";
 import { parseEmbed } from "../lib/mediaEmbeds";
 import { attachmentList, fileKind } from "../lib/attachments";
-import { attachFolder } from "./dropFiles";
+import { sharedAttachFolder } from "./dropFiles";
 import { vault, refresh } from "./vault";
 import type Hls from "hls.js";
 // hls.js (1.4 MB) is loaded only when a live stream plays.
@@ -68,7 +68,7 @@ export function moveItem(fromId: string, toId: string): void {
 // list, also ones copied there by hand or brought by sync.
 
 /** Folder that added songs are saved in. */
-export const musicFolder = () => `${attachFolder() ? `${attachFolder()}/` : ""}attachments/music`;
+export const musicFolder = () => `${sharedAttachFolder() ? `${sharedAttachFolder()}/` : ""}attachments/music`;
 const isVaultSong = (path: string) => fileKind(path) === "audio" && path.split("/").slice(0, -1).some((p) => p.toLowerCase() === "music");
 const songName = (path: string) => path.split("/").pop()!.replace(/\.[^.]+$/, "");
 /** Audio files of the open vault that belong in the list. */

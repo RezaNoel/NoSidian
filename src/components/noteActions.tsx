@@ -44,9 +44,15 @@ export async function duplicateEntry(path: string): Promise<void> {
 
 export async function confirmTrash(paths: string[]): Promise<void> {
   if (!paths.length) return;
-  const ask = paths.length === 1 ? t("confirm-delete-body", { name: nameOf(paths[0]) }) : t("confirm-delete-many", { count: paths.length });
+  const to = pref("deleteTo");
+  const ask = paths.length === 1
+    ? t(to === "vault" ? "confirm-delete-body" : `confirm-delete-body-${to}`, { name: nameOf(paths[0]) })
+    : t(to === "permanent" ? "confirm-delete-many-permanent" : "confirm-delete-many", { count: paths.length });
   if (!pref("confirmDelete") || await askConfirm(t("confirm-delete-title"), ask, t("action-delete"), true, paths.length > 1 ? paths.slice(0, 12).map(nameOf) : undefined)) for (const p of paths) await trashEntry(p);
 }
+
+/** Without the entries that lie in a folder that is in the list too. */
+export const topmost = (paths: string[]): string[] => paths.filter((p) => !paths.some((q) => q !== p && p.startsWith(`${q}/`)));
 
 /** Folder list to move into: small rows, a search field on top, the root first. */
 export function moveMenu(paths: string[], at: Point = middle(), done?: (folder: string) => void): void {

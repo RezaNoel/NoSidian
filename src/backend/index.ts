@@ -32,7 +32,14 @@ export interface VaultBackend {
   createNote(path: string, content: string): Promise<void>;
   createFolder(path: string): Promise<void>;
   rename(from: string, to: string): Promise<void>;
-  trash(path: string): Promise<string>;
+  /** Delete: to the vault's trash (the default), the system's, or for good. */
+  trash(path: string, to?: DeleteTo): Promise<string>;
+  /** Deleted files that can come back, newest first. Missing where the storage keeps its own bin (Google Drive, GitHub). */
+  trashList?(): Promise<Trashed[]>;
+  trashRead?(batch: string, path: string): Promise<Uint8Array>;
+  /** Put a deleted file back; gives its path (a free name when the old one is taken). */
+  trashRestore?(batch: string, path: string): Promise<string>;
+  trashPurge?(batch: string, path: string): Promise<void>;
   loadProfile(): Promise<WorkspaceProfile>;
   saveProfile(p: WorkspaceProfile): Promise<WorkspaceProfile>;
   /** Vault-owned binary assets (banner images), base64 in, data: URL out. */
@@ -60,8 +67,10 @@ export interface VaultBackend {
   appStoreRead<T = unknown>(name: string): Promise<T | null>;
   appStoreWrite(name: string, value: unknown): Promise<void>;
   historyList(path: string): Promise<Snapshot[]>;
-  historySnapshot(path: string, content: string): Promise<Snapshot | null>;
+  historySnapshot(path: string, content: string, keep?: number): Promise<Snapshot | null>;
   historyRead(path: string, ts: number): Promise<string>;
+  /** Forget the versions of one note, or of all notes. */
+  historyClear(path?: string): Promise<void>;
   attachments(): Promise<string[]>;
   fileRead(path: string): Promise<Uint8Array>;
   fileWrite(path: string, base64: string): Promise<void>;
@@ -106,12 +115,16 @@ export interface VaultBackend {
 /** Paths that changed in the vault at `root`, or `many` when there are too many to list. */
 export interface OutsideEvent { root: string; changes: { path: string; exists: boolean }[]; many: boolean }
 
+export type DeleteTo = "vault" | "system" | "permanent";
+export interface Trashed { batch: string; path: string; at: number; size: number }
 export interface Snapshot { ts: number; size: number }
 
 async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   const { invoke } = await import("@tauri-apps/api/core");
   return invoke<T>(cmd, args);
 }
+
+const bytes = (buf: ArrayBuffer | number[]) => (buf instanceof ArrayBuffer ? new Uint8Array(buf) : Uint8Array.from(buf));
 
 let stopWatching: (() => void) | undefined;
 
@@ -134,7 +147,11 @@ const tauriBackend: VaultBackend = {
   createNote: (path, content) => invoke("note_create", { path, content }),
   createFolder: (path) => invoke("folder_create", { path }),
   rename: (from, to) => invoke("entry_rename", { from, to }),
-  trash: (path) => invoke("entry_trash", { path }),
+  trash: (path, to) => invoke("entry_trash", { path, to: to ?? null }),
+  trashList: () => invoke("trash_list"),
+  trashRead: (batch, path) => invoke<ArrayBuffer | number[]>("trash_read", { batch, path }).then(bytes),
+  trashRestore: (batch, path) => invoke("trash_restore", { batch, path }),
+  trashPurge: (batch, path) => invoke("trash_purge", { batch, path }),
   async loadProfile() {
     const p = await invoke<Partial<WorkspaceProfile>>("load_profile");
     const d = defaultProfile();
@@ -163,13 +180,11 @@ const tauriBackend: VaultBackend = {
   appStoreRead: (name) => invoke("app_store_read", { name }),
   appStoreWrite: (name, value) => invoke("app_store_write", { name, value }),
   historyList: (path) => invoke("history_list", { path }),
-  historySnapshot: (path, content) => invoke("history_snapshot", { path, content }),
+  historySnapshot: (path, content, keep) => invoke("history_snapshot", { path, content, keep: keep ?? null }),
+  historyClear: (path) => invoke("history_clear", { path: path ?? null }),
   historyRead: (path, ts) => invoke("history_read", { path, ts }),
   attachments: () => invoke("attachments_list"),
-  async fileRead(path) {
-    const buf = await invoke<ArrayBuffer | number[]>("file_read", { path });
-    return buf instanceof ArrayBuffer ? new Uint8Array(buf) : Uint8Array.from(buf);
-  },
+  fileRead: (path) => invoke<ArrayBuffer | number[]>("file_read", { path }).then(bytes),
   fileWrite: (path, data) => invoke("file_write", { path, data }),
   fileAdd: (folder, name, data) => invoke("file_add", { folder, name, data }),
   async importFiles(folder) {
