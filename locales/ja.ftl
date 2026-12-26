@@ -3611,3 +3611,13 @@ pref-update-links = 名前の変更や移動のあとにリンクを更新
 pref-update-links-hint = ノート、プロパティ、キャンバス内のファイルへのリンクがそのまま使えます。
 outside-conflict = 「{ $name }」は別のアプリでも変更されていました。もう一方の版を隣に残しました。
 outside-app = 別のアプリ
+
+embed-open-browser = ブラウザで開く
+link-not-created = 未作成
+pref-link-format = 新しいリンクの書き方
+pref-link-format-hint = ファイルを選んだりドロップしたりしたときの、リンク内での書き方です。
+link-format-shortest = 区別できる最短の名前
+link-format-relative = ノートのフォルダーからのパス
+link-format-absolute = 保管庫内のフルパス
+pref-wikilinks = 新しいリンクを [[ウィキリンク]] で書く
+pref-wikilinks-hint = オフにすると Markdown リンク [name](file.md) で書きます。[[ と入力すればノートの候補は出ます。

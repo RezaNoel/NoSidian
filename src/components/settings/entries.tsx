@@ -583,6 +583,12 @@ export const ENTRIES: Entry[] = [
       options={[{ value: "name", label: t("link-style-name") }, { value: "card", label: t("link-style-card") }]}
       onChange={(v) => setPref("linkStyle", v)} />
   ), { tags: "link wikilink preview card embed note title" }),
+  e("editor", Link2, ["pref-link-format", "pref-link-format-hint", "link-format-shortest", "link-format-relative", "link-format-absolute"], () => (
+    <Select<"shortest" | "relative" | "absolute"> label={t("pref-link-format")} hint={t("pref-link-format-hint")} value={pref("linkFormat")}
+      options={[{ value: "shortest", label: t("link-format-shortest") }, { value: "relative", label: t("link-format-relative") }, { value: "absolute", label: t("link-format-absolute") }]}
+      onChange={(v) => setPref("linkFormat", v)} />
+  ), { tags: "new link format path relative absolute shortest obsidian" }),
+  e("editor", Link2, ["pref-wikilinks", "pref-wikilinks-hint"], () => <PrefToggle k="useWikilinks" label={t("pref-wikilinks")} hint={t("pref-wikilinks-hint")} />, { tags: "wikilink markdown link brackets obsidian" }),
   e("editor", Link2, ["pref-update-links", "pref-update-links-hint"], () => <PrefToggle k="autoUpdateLinks" label={t("pref-update-links")} hint={t("pref-update-links-hint")} />, { tags: "rename move link update wikilink" }),
   e("editor", Superscript, ["pref-footnotes", "pref-footnotes-hint", "footnotes-end", "footnotes-popup", "footnotes-both"], () => (
     <Select<"end" | "popup" | "both"> label={t("pref-footnotes")} hint={t("pref-footnotes-hint")} value={pref("footnoteMode")}

@@ -3611,3 +3611,13 @@ pref-update-links = 이름 변경이나 이동 후 링크 업데이트
 pref-update-links-hint = 노트, 속성, 캔버스에 있는 파일 링크가 계속 작동합니다.
 outside-conflict = 다른 앱에서도 “{ $name }”을(를) 변경했습니다. 다른 버전은 옆에 보관했습니다.
 outside-app = 다른 앱
+
+embed-open-browser = 브라우저에서 열기
+link-not-created = 아직 만들지 않음
+pref-link-format = 새 링크 형식
+pref-link-format-hint = 파일을 고르거나 놓을 때 링크에 파일을 적는 방식입니다.
+link-format-shortest = 구별되는 가장 짧은 이름
+link-format-relative = 노트 폴더 기준 경로
+link-format-absolute = 보관함 내 전체 경로
+pref-wikilinks = 새 링크를 [[위키링크]]로 쓰기
+pref-wikilinks-hint = 끄면 마크다운 링크 [name](file.md)로 씁니다. [[를 입력하면 여전히 노트가 제안됩니다.

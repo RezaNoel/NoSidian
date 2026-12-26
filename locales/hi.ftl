@@ -3625,3 +3625,13 @@ pref-update-links = नाम बदलने या ले जाने पर 
 pref-update-links-hint = नोट्स, गुणों और कैनवस में फ़ाइल के लिंक काम करते रहते हैं.
 outside-conflict = “{ $name }” को किसी दूसरे ऐप ने भी बदला था. दूसरा संस्करण उसके पास रखा गया है.
 outside-app = दूसरा ऐप
+
+embed-open-browser = ब्राउज़र में खोलें
+link-not-created = अभी नहीं बना
+pref-link-format = नए लिंक में
+pref-link-format-hint = फ़ाइल चुनने या छोड़ने पर लिंक उसका नाम कैसे लिखे।
+link-format-shortest = सबसे छोटा स्पष्ट नाम
+link-format-relative = नोट के फ़ोल्डर से पथ
+link-format-absolute = वॉल्ट में पूरा पथ
+pref-wikilinks = नए लिंक [[विकिलिंक]] के रूप में लिखें
+pref-wikilinks-hint = बंद होने पर मार्कडाउन लिंक लिखता है: [name](file.md)। [[ लिखने पर नोट फिर भी सुझाए जाते हैं।

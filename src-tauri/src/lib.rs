@@ -78,6 +78,7 @@ pub fn run() {
             commands::index_rebuild,
             commands::index_touch,
             commands::index_aliases,
+            commands::index_unresolved,
             watch::vault_watch,
             commands::index_search,
             commands::index_tags,

@@ -650,10 +650,15 @@ impl<'a> Lookup<'a> {
 
     /// The note `link` in the note at `from` opens.
     fn link(&self, link: &Link, from: &str) -> Option<&'a str> {
-        if !link.relative {
-            return self.wiki(&link.target);
-        }
         let folder = from.rsplit_once('/').map_or("", |(f, _)| f);
+        if !link.relative {
+            // `[[../Other/Note]]` starts at the note's own folder.
+            let near = link.target.starts_with("./") || link.target.starts_with("../");
+            return match near.then(|| join_path(folder, &link.target)).flatten() {
+                Some(path) => self.wiki(&path),
+                None => self.wiki(&link.target),
+            };
+        }
         let at = |folder: &str| {
             let p = fold(&join_path(folder, &link.target)?);
             self.by_path.get(p.strip_suffix(".md").unwrap_or(&p)).copied()
@@ -775,6 +780,22 @@ impl VaultIndex {
             .filter(|(_, e)| !e.aliases.is_empty())
             .map(|(p, e)| NoteAliases { path: p.clone(), aliases: e.aliases.iter().map(|(a, _)| a.clone()).collect() })
             .collect()
+    }
+
+    /// Names that links use for notes that do not exist yet, in order of name.
+    pub fn unresolved(&self) -> Vec<String> {
+        let look = self.lookup();
+        let mut out: BTreeMap<String, String> = BTreeMap::new();
+        for e in self.notes.values() {
+            for (l, to) in e.note_links(&look) {
+                let ext = l.target.rsplit('/').next().unwrap_or("").rsplit_once('.').map(|(_, x)| x);
+                let file = ext.is_some_and(|x| (1..=8).contains(&x.len()) && x.chars().all(|c| c.is_ascii_alphanumeric()));
+                if to.is_none() && !l.relative && !file && !l.target.starts_with('.') {
+                    out.entry(fold(&l.target)).or_insert_with(|| l.target.clone());
+                }
+            }
+        }
+        out.into_values().collect()
     }
 
     pub fn search(&self, query: &str, sort: SearchSort, limit: usize) -> Vec<SearchHit> {
@@ -1049,6 +1070,16 @@ mod tests {
         ]);
         assert_eq!(idx.links("A/Two b.md").outgoing[1], Outgoing { target: "No such.md".into(), path: None });
         assert_eq!(idx.summaries().iter().find(|n| n.path == "Hub.md").unwrap().backlinks, 2);
+    }
+
+    #[test]
+    fn relative_wikilinks_and_missing_notes() {
+        let idx = VaultIndex::from_sources([
+            (meta("A/Plan.md", 1), "[[../B/Plan]] [[Not yet]] [[pic.png]]\n"),
+            (meta("B/Plan.md", 1), "[[not yet]] [[./Plan]] [[Other/New one#x|n]]\n"),
+        ]);
+        assert_eq!(idx.links("A/Plan.md").outgoing[0].path.as_deref(), Some("B/Plan.md"));
+        assert_eq!(idx.unresolved(), vec!["Not yet".to_string(), "Other/New one".to_string()]);
     }
 
     #[test]

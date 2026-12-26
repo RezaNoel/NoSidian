@@ -126,7 +126,7 @@ if (typeof window !== "undefined") window.addEventListener("nosidian:search", (e
 });
 
 /** Highlight query terms inside a matched line. */
-function Highlighted(props: { text: string; terms: string[] }) {
+export function Highlighted(props: { text: string; terms: string[] }) {
   const parts = createMemo(() => {
     const terms = props.terms.filter(Boolean).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
     if (!terms.length) return [props.text];
@@ -137,7 +137,7 @@ function Highlighted(props: { text: string; terms: string[] }) {
 }
 
 /** Plain words of a query, for highlighting (operators and exclusions dropped). */
-function queryTerms(q: string): string[] {
+export function queryTerms(q: string): string[] {
   const out: string[] = [];
   for (const m of q.matchAll(/"([^"]+)"|(\S+)/g)) {
     const raw = m[1] ?? m[2];

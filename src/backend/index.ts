@@ -46,6 +46,8 @@ export interface VaultBackend {
   summaries(): Promise<NoteSummary[]>;
   /** Notes that have other names, with those names. */
   aliases(): Promise<NoteAliases[]>;
+  /** Names that links use for notes that do not exist yet. */
+  unresolved(): Promise<string[]>;
   rebuildIndex(): Promise<number>;
   /** Read files again that changed without the app (index only). */
   touchIndex?(paths: string[]): Promise<void>;
@@ -147,6 +149,7 @@ const tauriBackend: VaultBackend = {
   links: (path) => invoke("index_links", { path }),
   summaries: () => invoke("index_summaries"),
   aliases: () => invoke("index_aliases"),
+  unresolved: () => invoke("index_unresolved"),
   rebuildIndex: () => invoke("index_rebuild"),
   touchIndex: (paths) => invoke("index_touch", { paths }),
   async watchVault(onChange) {

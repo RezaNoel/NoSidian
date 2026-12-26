@@ -3611,3 +3611,13 @@ pref-update-links = 重命名或移动后更新链接
 pref-update-links-hint = 笔记、属性和画布中指向该文件的链接会继续有效。
 outside-conflict = “{ $name }”也被其他应用修改过。另一个版本已保存在旁边。
 outside-app = 其他应用
+
+embed-open-browser = 在浏览器中打开
+link-not-created = 尚未创建
+pref-link-format = 新链接使用
+pref-link-format-hint = 选择或拖放文件时，链接中如何书写文件。
+link-format-shortest = 最短的明确名称
+link-format-relative = 从笔记文件夹开始的路径
+link-format-absolute = 仓库中的完整路径
+pref-wikilinks = 新链接写成 [[维基链接]]
+pref-wikilinks-hint = 关闭后写成 Markdown 链接：[name](file.md)。输入 [[ 仍会建议笔记。

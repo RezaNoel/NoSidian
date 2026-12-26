@@ -108,3 +108,68 @@ export function sectionOf(src: string, frag: string): string | null {
   const pad = /^[ \t]*/.exec(lines[0])![0];
   return pad ? lines.map((l) => (l.startsWith(pad) ? l.slice(pad.length) : l)).join("\n") : lines.join("\n");
 }
+
+export interface Block {
+  /** First line, and the line after the last one (0-based). */
+  line: number;
+  end: number;
+  /** Its words, for lists of blocks. */
+  text: string;
+  id?: string;
+  /** A table, quote or code block: its id goes on a line of its own below it. */
+  apart: boolean;
+}
+
+/** The blocks of a note a link can point to: headings, paragraphs, list items, quotes, tables and code. */
+export function blocksOf(src: string): Block[] {
+  const lines = blankComments(src).split("\n").map((l) => l.replace(/\r$/, ""));
+  const [, , start] = splitFrontMatter(src);
+  const out: Block[] = [];
+  const add = (line: number, end: number, apart: boolean) => {
+    const last = blockIdOf(lines[end - 1]);
+    if (last && !last[0].trim() && end - line === 1) {
+      // An id alone names the block above it.
+      const above = out[out.length - 1];
+      if (above) above.id ??= last[1];
+      return;
+    }
+    const own = !apart && last ? last[1] : undefined;
+    const text = lines.slice(line, end).map((l, i, all) => (own && i === all.length - 1 ? last![0] : l)).join(" ").replace(/\s+/g, " ").trim();
+    out.push({ line, end, text, apart, ...(own ? { id: own } : {}) });
+  };
+  for (let i = start; i < lines.length;) {
+    if (!lines[i].trim()) { i++; continue; }
+    const f = FENCE.exec(lines[i])?.[1] ?? (/^\s*\$\$/.test(lines[i]) && !/\$\$.*\$\$/.test(lines[i]) ? "$$" : undefined);
+    let end = i + 1;
+    if (f && !/^\s*>/.test(lines[i])) {
+      while (end < lines.length && !lines[end].trimStart().startsWith(f)) end++;
+      end = Math.min(lines.length, end + 1);
+      add(i, end, true);
+    } else if (HEAD.test(lines[i])) add(i, end, false);
+    else {
+      const apart = /^\s*[>|]/.test(lines[i]);
+      const item = ITEM.test(lines[i]);
+      while (end < lines.length && lines[end].trim() && !HEAD.test(lines[end]) && !FENCE.test(lines[end]) && !ITEM.test(lines[end])
+        && !(blockIdOf(lines[end]) && !blockIdOf(lines[end])![0].trim())) {
+        if (item && blockIdOf(lines[end - 1])) break;
+        end++;
+      }
+      add(i, end, apart);
+    }
+    i = end;
+  }
+  return out;
+}
+
+const ID_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789";
+export const newBlockId = (): string => Array.from({ length: 6 }, () => ID_CHARS[Math.floor(Math.random() * ID_CHARS.length)]).join("");
+
+/** Where a new id for a block goes in the source, and what to write there. */
+export function idInsert(src: string, b: Block, id: string): { at: number; text: string } {
+  const lines = src.split("\n");
+  let at = lines.slice(0, b.end).join("\n").length;
+  if (lines[b.end - 1].endsWith("\r")) at--;
+  const next = lines[b.end];
+  if (b.apart) return { at, text: `\n\n^${id}${next !== undefined && next.trim() ? "\n" : ""}` };
+  return { at, text: `${/\s$/.test(src.slice(0, at)) ? "" : " "}^${id}` };
+}

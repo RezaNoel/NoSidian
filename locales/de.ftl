@@ -3670,3 +3670,13 @@ pref-update-links = Links nach dem Umbenennen oder Verschieben anpassen
 pref-update-links-hint = Links zur Datei funktionieren weiter, in Notizen, Eigenschaften und Canvas-Dateien.
 outside-conflict = „{ $name }“ wurde auch von einer anderen App geändert. Die andere Fassung liegt daneben.
 outside-app = andere App
+
+embed-open-browser = Im Browser öffnen
+link-not-created = Noch nicht erstellt
+pref-link-format = Neue Links verwenden
+pref-link-format-hint = So nennt ein Link seine Datei, wenn du sie auswählst oder ablegst.
+link-format-shortest = Kürzester eindeutiger Name
+link-format-relative = Pfad vom Ordner der Notiz
+link-format-absolute = Vollständiger Pfad im Vault
+pref-wikilinks = Neue Links als [[Wikilinks]] schreiben
+pref-wikilinks-hint = Aus schreibt Markdown-Links: [name](file.md). Bei [[ werden weiter Notizen vorgeschlagen.

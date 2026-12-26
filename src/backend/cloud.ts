@@ -7,7 +7,7 @@
 // rules as the app's sync engine (`isSyncedPath`).
 import { defaultProfile, type Vault, type VaultTree, type WorkspaceProfile } from "../state/types";
 import type { Snapshot, VaultBackend } from "./index";
-import { memoryAliases, memoryLinks, memorySearch, memorySummaries, memoryTags, type Doc } from "./memoryIndex";
+import { memoryAliases, memoryLinks, memorySearch, memorySummaries, memoryTags, memoryUnresolved, type Doc } from "./memoryIndex";
 import { memoryBackend } from "./memory";
 import * as drive from "../web/drive";
 import { driveRemote } from "../web/driveRemote";
@@ -451,6 +451,7 @@ export const cloudBackend: VaultBackend = {
   async links(path) { return memoryLinks(docs(need()), path); },
   async summaries() { return memorySummaries(docs(need())); },
   async aliases() { return memoryAliases(docs(need())); },
+  async unresolved() { return memoryUnresolved(docs(need())); },
   async rebuildIndex() { return Object.keys(docs(need())).length; },
   async storeRead<T>(name: string) {
     const r = cur?.files.get(`.nosidian/${name}.json`);

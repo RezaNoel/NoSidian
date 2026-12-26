@@ -3642,3 +3642,13 @@ pref-update-links = تحديث الروابط بعد إعادة التسمية �
 pref-update-links-hint = تبقى روابط الملف صالحة في الملاحظات والخصائص واللوحات.
 outside-conflict = غيّر تطبيق آخر «{ $name }» أيضًا. حُفظت النسخة الأخرى بجانبها.
 outside-app = تطبيق آخر
+
+embed-open-browser = فتح في المتصفح
+link-not-created = لم تُنشأ بعد
+pref-link-format = تُكتب الروابط الجديدة بـ
+pref-link-format-hint = كيف يُكتب اسم الملف في الرابط عند اختياره أو إفلاته.
+link-format-shortest = أقصر اسم واضح
+link-format-relative = المسار من مجلد الملاحظة
+link-format-absolute = المسار الكامل في الخزنة
+pref-wikilinks = كتابة الروابط الجديدة بصيغة [[ويكي]]
+pref-wikilinks-hint = عند الإيقاف تُكتب روابط ماركداون: ‎[name](file.md)‎. كتابة [[ تظل تقترح الملاحظات.

@@ -3670,3 +3670,13 @@ pref-update-links = Atualizar links ao renomear ou mover
 pref-update-links-hint = Os links para o arquivo continuam funcionando em notas, propriedades e quadros.
 outside-conflict = Outro aplicativo também alterou “{ $name }”. A outra versão foi mantida ao lado.
 outside-app = outro aplicativo
+
+embed-open-browser = Abrir no navegador
+link-not-created = Ainda não criada
+pref-link-format = Novos links usam
+pref-link-format-hint = Como o link indica o arquivo quando você o escolhe ou solta.
+link-format-shortest = Nome mais curto sem ambiguidade
+link-format-relative = Caminho a partir da pasta da nota
+link-format-absolute = Caminho completo no cofre
+pref-wikilinks = Escrever novos links como [[wikilinks]]
+pref-wikilinks-hint = Desligado, escreve links Markdown: [name](file.md). Digitar [[ ainda sugere notas.

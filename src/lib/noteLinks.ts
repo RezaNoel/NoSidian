@@ -2,6 +2,7 @@
 // and Markdown links, in the text and in the properties.
 import { hrefTarget, resolveHref, resolveLink } from "./markdown";
 import { stripCode } from "./noteParts";
+import { fromTop } from "./linkText";
 
 export interface LinkSpan {
   kind: "wiki" | "md";
@@ -60,7 +61,7 @@ export interface NoteLink { target: string; path: string | null; at: number }
 export function noteLinks(src: string, from: string, paths: string[], aliases?: Map<string, string>): NoteLink[] {
   const out: NoteLink[] = [];
   for (const s of linkSpans(src)) {
-    if (s.kind === "wiki") { out.push({ target: s.target, path: resolveLink(s.target, paths, aliases), at: s.at }); continue; }
+    if (s.kind === "wiki") { out.push({ target: s.target, path: resolveLink(fromTop(s.target, from), paths, aliases), at: s.at }); continue; }
     if (s.embed || !isNoteTarget(s.target)) continue;
     const path = resolveHref(s.target, from, paths);
     // `[text](word)` without .md is only a note link when there is such a note.

@@ -3713,3 +3713,13 @@ pref-update-links = Update links after a rename or move
 pref-update-links-hint = Links to the file keep working, in notes, properties and canvases.
 outside-conflict = “{ $name }” was also changed by another app. The other version is kept beside it.
 outside-app = other app
+
+embed-open-browser = Open in browser
+link-not-created = Not created yet
+pref-link-format = New links use
+pref-link-format-hint = How a link names its file when you pick or drop one.
+link-format-shortest = Shortest clear name
+link-format-relative = Path from the note's folder
+link-format-absolute = Full path in the vault
+pref-wikilinks = Write new links as [[wikilinks]]
+pref-wikilinks-hint = Off writes Markdown links: [name](file.md). Typing [[ still suggests notes.

@@ -3625,3 +3625,13 @@ pref-update-links = اصلاح پیوندها بعد از تغییر نام یا
 pref-update-links-hint = پیوندهای فایل در یادداشت‌ها، ویژگی‌ها و بوم‌ها درست می‌مانند.
 outside-conflict = «{ $name }» را برنامه دیگری هم تغییر داده بود. نسخه دیگر کنار آن نگه داشته شد.
 outside-app = برنامه دیگر
+
+embed-open-browser = باز کردن در مرورگر
+link-not-created = هنوز ساخته نشده
+pref-link-format = پیوند تازه نوشته شود با
+pref-link-format-hint = وقتی فایلی را انتخاب می‌کنید یا می‌کشید، پیوند آن چطور نوشته شود.
+link-format-shortest = کوتاه‌ترین نام روشن
+link-format-relative = مسیر از پوشه یادداشت
+link-format-absolute = مسیر کامل در خزانه
+pref-wikilinks = نوشتن پیوند تازه به شکل [[ویکی‌لینک]]
+pref-wikilinks-hint = در حالت خاموش پیوند مارک‌داون نوشته می‌شود: ‎[name](file.md)‎. تایپ [[ باز هم یادداشت‌ها را پیشنهاد می‌دهد.

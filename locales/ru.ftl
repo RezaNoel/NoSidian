@@ -3646,3 +3646,13 @@ pref-update-links = Обновлять ссылки после переимен�
 pref-update-links-hint = Ссылки на файл продолжают работать в заметках, свойствах и на холстах.
 outside-conflict = Файл «{ $name }» также изменило другое приложение. Другая версия сохранена рядом.
 outside-app = другое приложение
+
+embed-open-browser = Открыть в браузере
+link-not-created = Ещё не создана
+pref-link-format = Новые ссылки содержат
+pref-link-format-hint = Как ссылка называет файл, когда вы его выбираете или перетаскиваете.
+link-format-shortest = Самое короткое однозначное имя
+link-format-relative = Путь от папки заметки
+link-format-absolute = Полный путь в хранилище
+pref-wikilinks = Писать новые ссылки как [[вики-ссылки]]
+pref-wikilinks-hint = Если выключено, пишутся ссылки Markdown: [name](file.md). При вводе [[ заметки всё равно предлагаются.

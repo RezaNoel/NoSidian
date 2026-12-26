@@ -3,7 +3,7 @@
 // lines the cursor or selection is on, which show their raw Markdown for
 // editing. With the editor not focused, the whole note reads as rendered.
 import { syntaxTree } from "@codemirror/language";
-import { RangeSetBuilder, type EditorState, type Range, type Text } from "@codemirror/state";
+import { Facet, RangeSetBuilder, StateField, type EditorState, type Range, type Text } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType } from "@codemirror/view";
 import { blobUrl, resolveAttachment } from "../lib/attachments";
 import { liveTables } from "./liveTable";
@@ -16,6 +16,8 @@ import { pref } from "../state/prefs";
 import { t } from "../i18n";
 import { showFootnote } from "./footnotePop";
 import { imageMenuItems } from "./imageMenu";
+import { renderFragment } from "./Reader";
+import { isEmbedUrl } from "../lib/mediaEmbeds";
 
 /** Lines (numbers) that show raw Markdown: those the selection touches, while the editor has focus. */
 function activeLines(view: EditorView): Set<number> {
@@ -63,6 +65,33 @@ class RuleWidget extends WidgetType {
   toDOM() { const s = document.createElement("span"); s.className = "cm-lp-hr"; return s; }
 }
 
+/** The note being edited, for links and embeds that start at its folder. */
+const notePath = Facet.define<string, string>({ combine: (v) => v[0] ?? "" });
+
+/** Something shown the way the reading view shows it: a note, a player, a PDF, a canvas, a web page, search results. */
+class EmbedWidget extends WidgetType {
+  constructor(readonly md: string, readonly path: string) { super(); }
+  eq(o: EmbedWidget) { return o.md === this.md && o.path === this.path; }
+  toDOM(view: EditorView) {
+    const box = document.createElement("div");
+    box.className = "cm-lp-embed markdown-body";
+    box.contentEditable = "false";
+    const body = document.createElement("div");
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "btn xs cm-lp-embed-edit";
+    edit.textContent = t("table-edit-text");
+    edit.addEventListener("mousedown", (e) => e.preventDefault());
+    edit.addEventListener("click", (e) => { e.stopPropagation(); view.dispatch({ selection: { anchor: view.posAtDOM(box) } }); view.focus(); });
+    box.append(body, edit);
+    embedStops.set(box, renderFragment(body, this.md, this.path));
+    return box;
+  }
+  destroy(dom: HTMLElement) { embedStops.get(dom)?.(); embedStops.delete(dom); }
+  ignoreEvent() { return true; }
+}
+const embedStops = new WeakMap<HTMLElement, () => void>();
+
 import {practiceButton} from "./practiceButton"
 import {videoBody} from "../core/videoStudy"
 import {activePath} from "../state/vault"
@@ -83,6 +112,7 @@ class ImageWidget extends WidgetType {
     img.className = "cm-lp-img";
     img.alt = this.spec.text.join(" ");
     img.loading = "lazy";
+    if (/#(.*&)?invert\b/i.test(this.target)) img.classList.add("img-invert");
     if (this.vaultPath) void blobUrl(this.vaultPath).then((u) => { img.src = u; }).catch(() => undefined);
     else img.src = this.src;
     box.append(img);
@@ -193,17 +223,20 @@ const autoDirection = Decoration.line({ attributes: { dir: "auto" } });
 const IMG = /\.(png|jpe?g|gif|webp|svg|avif|bmp)$/i;
 
 /** Wikilinks, embeds and ==highlights==, which the Markdown grammar does not know. */
-function inlineExtras(text: string, from: number, raw: boolean, out: Range<Decoration>[], fn: FnInfo) {
+function inlineExtras(text: string, from: number, raw: boolean, out: Range<Decoration>[], fn: FnInfo, note: string) {
+  const frame = raw ? null : /^\s*<iframe\b[^\n]*<\/iframe>\s*$/i.exec(text);
+  if (frame) { out.push(Decoration.replace({ widget: new EmbedWidget(text.trim(), note) }).range(from, from + text.length)); return; }
   for (const m of text.matchAll(/(!?)\[\[([^\]\n|]+)(?:\|([^\]\n]+))?\]\]/g)) {
     const start = from + m.index!;
     const end = start + m[0].length;
     const target = m[2];
     if (m[1] && IMG.test(target.split("#")[0])) {
       if (raw) { out.push(mark("cm-lp-link").range(start, end)); continue; }
-      const path = resolveAttachment(target);
+      const path = resolveAttachment(target, note);
       out.push(Decoration.replace({ widget: new ImageWidget(target, path, m[0], target, parseImgSpec(m[3] ?? "")) }).range(start, end));
       continue;
     }
+    if (m[1] && !raw) { out.push(Decoration.replace({ widget: new EmbedWidget(m[0], note) }).range(start, end)); continue; }
     const linkMark = Decoration.mark({ class: "cm-lp-link", attributes: { "data-target": target } });
     if (raw) { out.push(linkMark.range(start, end)); continue; }
     // An alias shows instead of the target; otherwise the note's name without its folders.
@@ -396,10 +429,11 @@ function build(view: EditorView, render: boolean): DecorationSet {
             const url = node.node.getChild("URL");
             if (!url) return false;
             const src = doc.sliceString(url.from, url.to);
+            const whole = doc.sliceString(node.from, node.to);
+            if (isEmbedUrl(src)) { out.push(Decoration.replace({ widget: new EmbedWidget(whole, state.facet(notePath)) }).range(node.from, node.to)); return false; }
             let decoded = src;
             try { decoded = decodeURI(src); } catch { /* keep as written */ }
-            const path = /^[a-z]+:/i.test(src) ? null : resolveAttachment(decoded);
-            const whole = doc.sliceString(node.from, node.to);
+            const path = /^[a-z]+:/i.test(src) ? null : resolveAttachment(decoded, state.facet(notePath));
             const alt = /^!\[([^\]\n]*)\]/.exec(whole)?.[1] ?? "";
             out.push(Decoration.replace({ widget: new ImageWidget(src, path, whole, src, parseImgSpec(alt)) }).range(node.from, node.to));
             return false;
@@ -416,7 +450,7 @@ function build(view: EditorView, render: boolean): DecorationSet {
       const l = doc.lineAt(p);
       out.push(autoDirection.range(l.from));
       if (l.from < fmEnd) { p = l.to + 1; continue; }
-      inlineExtras(l.text, l.from, lineRaw(l.number), out, fnInfo);
+      inlineExtras(l.text, l.from, lineRaw(l.number), out, fnInfo, state.facet(notePath));
       p = l.to + 1;
     }
   }
@@ -438,6 +472,28 @@ function build(view: EditorView, render: boolean): DecorationSet {
   return b.finish();
 }
 
+/** ```query blocks show what they find while the cursor is elsewhere; they cover whole lines, so they live in a field. */
+function queryBlocks(state: EditorState): DecorationSet {
+  const out: Range<Decoration>[] = [];
+  const doc = state.doc;
+  syntaxTree(state).iterate({
+    enter: (node) => {
+      if (node.name !== "FencedCode") return;
+      const first = doc.lineAt(node.from), last = doc.lineAt(node.to);
+      if (!/^(```|~~~)\s*query\s*$/i.test(first.text) || last.number === first.number) return false;
+      if (state.selection.ranges.some((r) => r.from <= last.to && r.to >= first.from)) return false;
+      out.push(Decoration.replace({ widget: new EmbedWidget(doc.sliceString(first.from, last.to), state.facet(notePath)), block: true }).range(first.from, last.to));
+      return false;
+    },
+  });
+  return Decoration.set(out, true);
+}
+const liveQueries = StateField.define<DecorationSet>({
+  create: queryBlocks,
+  update: (v, tr) => (tr.docChanged || tr.selection || syntaxTree(tr.startState) !== syntaxTree(tr.state) ? queryBlocks(tr.state) : v),
+  provide: (f) => EditorView.decorations.from(f),
+});
+
 const makePlugin = (render: boolean) => ViewPlugin.fromClass(class {
   decorations: DecorationSet;
   constructor(view: EditorView) { this.decorations = build(view, render); }
@@ -450,10 +506,12 @@ const rendered = makePlugin(true);
 export const sourceLines = makePlugin(false);
 
 /** The live preview: rendered lines, raw Markdown on the lines being edited. `open` follows a [[link]]. */
-export function livePreview(open: (target: string) => void, openUrl: (url: string) => void) {
+export function livePreview(path: string, open: (target: string) => void, openUrl: (url: string) => void) {
   return [
+    notePath.of(path),
     rendered,
     liveTables,
+    liveQueries,
     EditorView.domEventHandlers({
       mousedown: (e) => {
         const el = (e.target as HTMLElement).closest<HTMLElement>(".cm-lp-link[data-target], .cm-lp-url[data-href]");

@@ -3670,3 +3670,13 @@ pref-update-links = Mettre à jour les liens après un renommage ou un déplacem
 pref-update-links-hint = Les liens vers le fichier restent valides dans les notes, les propriétés et les canevas.
 outside-conflict = « { $name } » a aussi été modifié par une autre application. L'autre version est conservée à côté.
 outside-app = autre application
+
+embed-open-browser = Ouvrir dans le navigateur
+link-not-created = Pas encore créée
+pref-link-format = Les nouveaux liens utilisent
+pref-link-format-hint = La façon dont un lien nomme son fichier quand vous le choisissez ou le déposez.
+link-format-shortest = Nom le plus court sans ambiguïté
+link-format-relative = Chemin depuis le dossier de la note
+link-format-absolute = Chemin complet dans le coffre
+pref-wikilinks = Écrire les nouveaux liens en [[wikiliens]]
+pref-wikilinks-hint = Désactivé, écrit des liens Markdown : [name](file.md). Taper [[ propose toujours des notes.

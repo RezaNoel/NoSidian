@@ -13,7 +13,7 @@ import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
 import { tags as tg } from "@lezer/highlight";
 import { t, type MessageKey } from "../i18n";
 import { noteTitle } from "../lib/markdown";
-import { contents, markdownPaths, setContent, indexRev, tree } from "../state/vault";
+import { contents, setContent, indexRev } from "../state/vault";
 import { backend } from "../backend";
 import { formatDailyName } from "../lib/dates";
 import { createResource } from "solid-js";
@@ -25,7 +25,9 @@ import { livePreview, sourceLines } from "./livePreview";
 import { rewriteImage, type ImgAlign } from "../lib/images";
 import { followHref, followLink } from "./Reader";
 import { hrefTarget } from "../lib/markdown";
-import { noteAliases } from "../state/aliases";
+import { fileKind } from "../lib/attachments";
+import { linkSource } from "./linkComplete";
+import { linkTo } from "../state/linkText";
 
 const highlight = HighlightStyle.define([
   // Heading size, face and colour come from the line classes (livePreview.ts) and the type style.
@@ -70,7 +72,7 @@ function prefExtensions(path: string): Extension[] {
     EditorView.contentAttributes.of({ spellcheck: String(pref("spellcheck")) }),
     pref("foldHeadings") ? [foldGutter(), keymap.of(foldKeymap)] : [],
     pref("autopairMarkdown") ? markdownPairs : [],
-    pref("livePreview") ? livePreview((to) => followLink(to, path), (u) => (u.startsWith("#") || hrefTarget(u) ? followHref(u, path) : void backend.openUrl(u))) : sourceLines,
+    pref("livePreview") ? livePreview(path, (to) => followLink(to, path), (u) => (u.startsWith("#") || hrefTarget(u) ? followHref(u, path) : void backend.openUrl(u))) : sourceLines,
   ];
 }
 
@@ -88,15 +90,6 @@ const markdownPairs = EditorView.inputHandler.of((view, from, to, text) => {
 // ---------- Autocomplete: [[links]], #tags and /commands ----------
 const tagStore = createRoot(() => createResource(() => indexRev() + 1, () => backend.tags().catch(() => []), { initialValue: [] })[0]);
 
-function linkSource(ctx: CompletionContext) {
-  const m = ctx.matchBefore(/\[\[[^\]\n]*$/);
-  if (!m) return null;
-  const options: Completion[] = markdownPaths().map((p) => ({ label: noteTitle(p), detail: p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : undefined, apply: `${noteTitle(p)}]]`, type: "text" }));
-  // Another name of a note: the link goes to the note and reads as that name.
-  const here = new Set(markdownPaths());
-  for (const n of noteAliases()) if (here.has(n.path)) for (const a of n.aliases) options.push({ label: a, detail: noteTitle(n.path), apply: `${noteTitle(n.path)}|${a}]]`, type: "text" });
-  return { from: m.from + 2, options, validFor: /^[^\]\n]*$/ };
-}
 /** "@Name" suggests people from the people network and inserts a link to their note. */
 function peopleSource(ctx: CompletionContext) {
   const m = ctx.matchBefore(/(?:^|\s)@[\p{L}\p{N}_ .-]*$/u);
@@ -364,19 +357,8 @@ export function insertBlockAtCursor(md: string): boolean {
 /** Set by the file list when a note or file is dragged. */
 const TREE_DRAG = "application/x-nosidian-path";
 
-/**
- * A link to `target` for a note at `from`: [[Name]] for notes (with the
- * folder when two notes share the name), ![[file]] for images and PDFs.
- */
-export function internalLink(target: string, _from: string): string {
-  const name = target.split("/").pop()!;
-  const isNote = /\.md$/i.test(target);
-  const bare = isNote ? name.replace(/\.md$/i, "") : name;
-  const clash = tree.notes.filter((n) => n.path.split("/").pop()!.toLowerCase() === name.toLowerCase()).length > 1;
-  const ref = clash ? (isNote ? target.replace(/\.md$/i, "") : target) : bare;
-  const embed = /\.(png|jpe?g|gif|webp|svg|avif|bmp|pdf|mp3|wav|ogg|m4a|mp4|webm|mov)$/i.test(name);
-  return `${embed ? "!" : ""}[[${ref}]]`;
-}
+/** A link to `target` for a note at `from`; pictures, players and PDFs are embedded. */
+export const internalLink = (target: string, from: string): string => linkTo(target, from, { embed: !!fileKind(target) });
 
 export const videoCursor=()=>activeView?.state.selection.main.head;
 let activeView: EditorView | null = null;
@@ -440,7 +422,7 @@ export function Editor(props: { path: string }) {
           syntaxHighlighting(highlight),
           keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
           placeholder(t("editor-label")),
-          autocompletion({ override: [linkSource, peopleSource, tagSource, slashSource], icons: false }),
+          autocompletion({ override: [linkSource(() => props.path), peopleSource, tagSource, slashSource], icons: false }),
           EditorView.contentAttributes.of({ "aria-label": `${t("editor-label")}: ${noteTitle(props.path)}`, "aria-multiline": "true" }),
           theme,
           prefsSlot.of(prefExtensions(props.path)),
@@ -485,14 +467,14 @@ export function Editor(props: { path: string }) {
               if (!e.dataTransfer?.files.length) return false;
               e.preventDefault();
               const at = v.posAtCoords({ x: e.clientX, y: e.clientY }) ?? v.state.selection.main.head;
-              void insertFiles(v, e.dataTransfer.files, at);
+              void insertFiles(v, e.dataTransfer.files, at, props.path);
               return true;
             },
             paste: (e, v) => {
               const files = e.clipboardData?.files;
               if (!files?.length) return false;
               e.preventDefault();
-              void insertFiles(v, files, v.state.selection.main.head);
+              void insertFiles(v, files, v.state.selection.main.head, props.path);
               return true;
             },
           }),
@@ -545,8 +527,8 @@ export function Editor(props: { path: string }) {
   return <div ref={host} class="editor-host" />;
 }
 
-async function insertFiles(v: EditorView, files: FileList, at: number) {
-  const md = await embedDroppedFiles(Array.from(files));
+async function insertFiles(v: EditorView, files: FileList, at: number, path: string) {
+  const md = await embedDroppedFiles(Array.from(files), path);
   if (!md) return;
   const line = v.state.doc.lineAt(Math.min(at, v.state.doc.length));
   // Put embeds on their own line so they render as a block.

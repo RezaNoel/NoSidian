@@ -3625,3 +3625,13 @@ pref-update-links = Ad değişince veya taşınınca bağlantıları güncelle
 pref-update-links-hint = Dosyaya giden bağlantılar notlarda, özelliklerde ve tuvallerde çalışmaya devam eder.
 outside-conflict = “{ $name }” başka bir uygulama tarafından da değiştirilmiş. Diğer sürüm yanında saklandı.
 outside-app = başka uygulama
+
+embed-open-browser = Tarayıcıda aç
+link-not-created = Henüz oluşturulmadı
+pref-link-format = Yeni bağlantılar şunu kullanır
+pref-link-format-hint = Bir dosya seçtiğinizde veya bıraktığınızda bağlantının dosyayı nasıl yazacağı.
+link-format-shortest = En kısa ve net ad
+link-format-relative = Notun klasöründen yol
+link-format-absolute = Kasadaki tam yol
+pref-wikilinks = Yeni bağlantıları [[viki bağlantısı]] olarak yaz
+pref-wikilinks-hint = Kapalıyken Markdown bağlantısı yazar: [name](file.md). [[ yazınca notlar yine önerilir.

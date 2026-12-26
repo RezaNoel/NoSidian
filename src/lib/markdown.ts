@@ -4,6 +4,7 @@ import DOMPurify from "dompurify";
 import { cssWidth, parseImgSpec } from "./images";
 import { anchorBlockIds, blankComments, blockIdOf, stripCode, withoutComments } from "./noteParts";
 import { parseList } from "./yamlBlocks";
+import { framedPage, isEmbedUrl } from "./mediaEmbeds";
 
 export { stripCode };
 
@@ -347,6 +348,8 @@ marked.use({
     code({ text, lang }) {
       const language = (lang ?? "").trim().split(/\s+/)[0].toLowerCase();
       if (language === "mermaid") return `<div class="mermaid-block" data-mermaid="${encodeURIComponent(text)}"></div>\n`;
+      // Notes that match a search; elsewhere (an export, the site) the search itself shows.
+      if (language === "query") return `<div class="query-block" data-query="${encodeURIComponent(text.trim())}"><pre><code>${escapeHtml(text)}</code></pre></div>\n`;
       let body: string;
       try {
         body = language && hljs.getLanguage(language) ? hljs.highlight(text, { language, ignoreIllegals: true }).value : escapeHtml(text);
@@ -362,6 +365,7 @@ marked.use({
       const local = !/^(https?:|data:|blob:)/i.test(href);
       const t = title ? ` title="${escapeHtml(title)}"` : "";
       if (local) return `<span class="embed" data-embed="${escapeHtml(safeDecode(href))}" data-alt="${escapeHtml(text)}"></span>`;
+      if (isEmbedUrl(href)) return `<a class="url-embed" href="${escapeHtml(href)}">${escapeHtml(href)}</a>`;
       // `![alt|center|300](https://...)`: size and alignment from the alt text.
       const spec = parseImgSpec(text);
       const style = [spec.width ? `width:${cssWidth(spec.width)}` : "", spec.height && !spec.width?.endsWith("%") ? `height:${spec.height}px;object-fit:cover` : ""].filter(Boolean).join(";");
@@ -395,10 +399,22 @@ export function renderMarkdown(src: string, opts: { breaks?: boolean } = {}): st
   try {
     let html = marked.parse(body, { async: false, breaks: opts.breaks ?? false }) as string;
     html += footnoteSection(opts.breaks ?? false);
+    html = framePlaces(html);
     return DOMPurify.sanitize(html, { ADD_ATTR: ["data-target", "dir", "target"], ADD_TAGS: ["details", "summary"] });
   } finally {
     fn = outer;
   }
+}
+
+/** `<iframe>`s written in the note, as places for a view to put the page in; elsewhere they read as a link. */
+function framePlaces(html: string): string {
+  return html.replace(/<iframe\b((?:"[^"]*"|'[^']*'|[^'">])*)>(?:[^<]*<\/iframe\s*>)?/gi, (_, attrs: string) => {
+    const get = (name: string) => { const m = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, "i").exec(attrs); return m ? unescapeHtml(m[1] ?? m[2] ?? m[3]) : ""; };
+    const page = framedPage(get("src"));
+    if (!page) return "";
+    const size = (v: string) => (/^\d+(?:%|px)?$/.test(v.trim()) ? v.trim() : "");
+    return `<span class="web-embed" data-src="${escapeHtml(page.href)}" data-width="${size(get("width"))}" data-height="${size(get("height"))}"><a href="${escapeHtml(page.href)}">${escapeHtml(get("title") || page.hostname)}</a></span>`;
+  });
 }
 
 // ---------- Footnotes ----------

@@ -3530,6 +3530,15 @@ export interface MessageArgs {
   "pref-update-links-hint": undefined;
   "outside-conflict": { name: string | number };
   "outside-app": undefined;
+  "embed-open-browser": undefined;
+  "link-not-created": undefined;
+  "pref-link-format": undefined;
+  "pref-link-format-hint": undefined;
+  "link-format-shortest": undefined;
+  "link-format-relative": undefined;
+  "link-format-absolute": undefined;
+  "pref-wikilinks": undefined;
+  "pref-wikilinks-hint": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -7063,5 +7072,14 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "pref-update-links",
   "pref-update-links-hint",
   "outside-conflict",
-  "outside-app"
+  "outside-app",
+  "embed-open-browser",
+  "link-not-created",
+  "pref-link-format",
+  "pref-link-format-hint",
+  "link-format-shortest",
+  "link-format-relative",
+  "link-format-absolute",
+  "pref-wikilinks",
+  "pref-wikilinks-hint"
 ];

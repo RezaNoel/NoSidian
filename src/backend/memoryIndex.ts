@@ -3,7 +3,7 @@
 // `#tag`, `tag:`, `title:`, `path:`, "quoted phrases" and `-exclusions`.
 import { aliasesOf, aliasMap, headings, noteTitle, splitFrontMatter, stats, tagsOf } from "../lib/markdown";
 import { backlinks, outgoing, unlinkedMentions } from "../lib/links";
-import { noteLinks } from "../lib/noteLinks";
+import { isNoteTarget, noteLinks } from "../lib/noteLinks";
 import { coverOf } from "../lib/images";
 import type { NoteAliases, NoteLinks, NoteSummary, SearchHit, SearchSort, TagCount } from "../state/types";
 
@@ -77,6 +77,16 @@ const aliasesIn = (c: Record<string, string>, paths: string[]) => aliasMap(paths
 /** The other names of every note that has any. */
 export function memoryAliases(docs: Record<string, Doc>): NoteAliases[] {
   return mdPaths(docs).map((path) => ({ path, aliases: aliasesOf(docs[path].content) })).filter((n) => n.aliases.length);
+}
+
+/** Names that links use for notes that do not exist yet. */
+export function memoryUnresolved(docs: Record<string, Doc>): string[] {
+  const c = texts(docs), paths = mdPaths(docs), names = aliasesIn(c, paths);
+  const out = new Map<string, string>();
+  for (const p of paths) for (const l of noteLinks(c[p], p, paths, names)) {
+    if (!l.path && !l.target.startsWith(".") && isNoteTarget(l.target) && !/\.md$/i.test(l.target) && !out.has(l.target.toLowerCase())) out.set(l.target.toLowerCase(), l.target);
+  }
+  return [...out.values()].sort((a, b) => a.localeCompare(b));
 }
 
 export function memoryLinks(docs: Record<string, Doc>, path: string): NoteLinks {

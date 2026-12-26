@@ -53,6 +53,8 @@ export interface Prefs {
   smartLists: boolean;
   autoUpdateLinks: boolean;
   useWikilinks: boolean;
+  /** How a link to a file names it: shortest clear name, path from the note's folder, or path in the vault. */
+  linkFormat: "shortest" | "relative" | "absolute";
   historyAuto: boolean;
   /** Allow the terminal to run real shell commands (Advanced; off by default). */
   systemShell: boolean;
@@ -166,6 +168,7 @@ export const DEFAULT_PREFS: Prefs = {
   smartLists: true,
   autoUpdateLinks: true,
   useWikilinks: true,
+  linkFormat: "shortest",
   historyAuto: true,
   systemShell: false,
   petFloating: true,
@@ -220,6 +223,7 @@ const ENUMS: Partial<Record<keyof Prefs, readonly string[]>> = {
   editorDefaultMode: ["editor", "split", "reader", "mindmap", "kanban"],
   terminalShell: ["powershell", "cmd", "bash", "sh"],
   linkStyle: ["name", "card"],
+  linkFormat: ["shortest", "relative", "absolute"],
   footnoteMode: ["end", "popup", "both"],
   attachmentMode: ["copy", "move", "link"],
   pkmMethod: ["none", "para", "zettel", "gtd", "ace"],
