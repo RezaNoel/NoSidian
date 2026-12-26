@@ -218,3 +218,10 @@ th:hover > .cm-lp-grip, tr:hover .cm-lp-grip.row { opacity: 1; } .cm-lp-grip:hov
 .note-heading { min-inline-size: 90px; }
 @container (max-width: 720px) { .segmented .seg-label { display: none; } }
 .editor-host .cm-content:focus-visible { box-shadow: none; }
+.tag-node { position: relative; padding-inline-start: calc(var(--depth, 0) * 16px); }
+.tag-kids { position: absolute; inset-inline-start: calc(var(--depth, 0) * 16px - 6px); inset-block-start: 7px; z-index: 1; }
+.tag-kids[aria-expanded="true"] .tag-caret { transform: rotate(90deg); }
+.tag-node:has(> .tag-kids) > .tag-row > .tag-caret { visibility: hidden; }
+.sort-btn[aria-pressed="true"] { color: var(--accent); }
+.tag-row.prop-line { grid-template-columns: 14px 16px minmax(0, 1fr) auto; }
+.prop-day { display: inline-flex; align-items: center; gap: 4px; } .prop-day .input { flex: 1; min-inline-size: 0; }

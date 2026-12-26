@@ -130,6 +130,12 @@ export const COMMANDS: Command[] = [
   { id: "text-bigger", label: "cmd-text-bigger", defaultKey: "Mod+=", run: () => setPref("fontSize", Math.min(26, pref("fontSize") + 1)) },
   { id: "text-smaller", label: "cmd-text-smaller", defaultKey: "Mod+-", run: () => setPref("fontSize", Math.max(11, pref("fontSize") - 1)) },
   { id: "text-reset", label: "cmd-text-reset", defaultKey: "Mod+0", run: () => resetPref("fontSize") },
+  { id: "add-property", label: "props-add", defaultKey: "Mod+;", when: noteOpen, run: () => {
+    if ((profile.noteModes[activePath()!] ?? pref("editorDefaultMode")) === "reader") setMode("editor");
+    if (!pref("showProperties")) setPref("showProperties", true);
+    setTimeout(() => window.dispatchEvent(new Event("nosidian:add-property")), 60);
+  } },
+  { id: "convert-props", label: "props-convert", run: async () => { await (await import("./vaultEdit")).convertOldProps(); } },
   { id: "star", label: "action-star", when: hasNote, run: () => toggleStar(activePath()!) },
   { id: "next-theme", label: "cmd-next-theme", run: () => {
     const i = THEMES.indexOf(settings.appearance.theme);
@@ -275,6 +281,7 @@ export function comboOf(e: Pick<KeyboardEvent, "key" | "code" | "ctrlKey" | "met
   else if (e.code === "BracketLeft") key = "[";
   else if (e.code === "BracketRight") key = "]";
   else if (e.code === "Comma") key = ",";
+  else if (e.code === "Semicolon") key = ";";
   else if (e.code === "Period") key = ".";
   else if (e.code === "Slash") key = "/";
   else if (e.code === "Backquote") key = "`";

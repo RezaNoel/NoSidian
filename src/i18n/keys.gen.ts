@@ -3621,6 +3621,21 @@ export interface MessageArgs {
   "direction-auto": undefined;
   "direction-ltr": undefined;
   "direction-rtl": undefined;
+  "prop-type-datetime": undefined;
+  "props-open-day": undefined;
+  "props-filter": undefined;
+  "props-none": undefined;
+  "props-find-notes": undefined;
+  "prop-rename": undefined;
+  "prop-rename-title": { name: string | number; title: string | number };
+  "tag-rename": undefined;
+  "tag-rename-title": { name: string | number; tag: string | number };
+  "tags-nested": undefined;
+  "vault-edit-none": undefined;
+  "props-convert": undefined;
+  "action-convert": undefined;
+  "vault-edit-count": { count: string | number };
+  "vault-edit-done": { count: string | number };
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -7245,5 +7260,20 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "pref-direction-hint",
   "direction-auto",
   "direction-ltr",
-  "direction-rtl"
+  "direction-rtl",
+  "prop-type-datetime",
+  "props-open-day",
+  "props-filter",
+  "props-none",
+  "props-find-notes",
+  "prop-rename",
+  "prop-rename-title",
+  "tag-rename",
+  "tag-rename-title",
+  "tags-nested",
+  "vault-edit-none",
+  "props-convert",
+  "action-convert",
+  "vault-edit-count",
+  "vault-edit-done"
 ];

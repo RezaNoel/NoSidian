@@ -32,6 +32,7 @@ import { followHref, followLink } from "./Reader";
 import { hrefTarget } from "../lib/markdown";
 import { fileKind } from "../lib/attachments";
 import { linkSource } from "./linkComplete";
+import { cssClassesOf } from "../lib/vaultEdit";
 import { linkTo } from "../state/linkText";
 
 const highlight = HighlightStyle.define([
@@ -651,7 +652,7 @@ export function Editor(props: { path: string }) {
     view?.destroy();
   });
 
-  return <div ref={host} class="editor-host" />;
+  return <div ref={host} class={`editor-host ${cssClassesOf(contents[props.path] ?? "").join(" ")}`} />;
 }
 
 /** Is the cursor in a code block, where pasted text stays as it is? */

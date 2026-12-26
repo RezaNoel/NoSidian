@@ -24,6 +24,7 @@ import { closeFootnote, showFootnote } from "./footnotePop";
 import { audioEmbeds, linkCards, makeResizable, tableTools, tweetEmbeds, webEmbeds, youtubeEmbeds } from "./readerExtras";
 import { mountPdf, mountQuery, canvasPicture } from "./embeds";
 import { openMenu } from "./ContextMenu";
+import { cssClassesOf } from "../lib/vaultEdit";
 import { fromTop } from "../lib/linkText";
 import { drawCalloutIcons } from "../lib/callouts";
 
@@ -372,6 +373,7 @@ export function Reader(props: { path: string; source?: () => string; readOnly?: 
     if (p) hoverRow(e, p, to!.frag); else leaveRow();
   };
   onCleanup(() => { closeFootnote(); if (el) disposePlayers(el); });
+  const css = createMemo(() => cssClassesOf(text()).join(" "));
   const dir = () => "auto" as const;
 
   const onClick = (e: MouseEvent) => {
@@ -456,7 +458,7 @@ export function Reader(props: { path: string; source?: () => string; readOnly?: 
   return (
     <div class="reader-wrap" onDragOver={onDragOver} onDrop={(e) => void onDrop(e)}>
       {pref("propsInReader") && !props.source && <Properties path={props.path} readOnly />}
-      <article ref={el} class="reader markdown-body" classList={{ "fn-popup-only": pref("footnoteMode") === "popup" }} dir={dir()} aria-label={t("mode-reader")} innerHTML={html()} onClick={onClick} onContextMenu={onContext} onKeyDown={onKey} onChange={onChange} onMouseMove={onMove} onMouseLeave={leaveRow} tabIndex={0} />
+      <article ref={el} class={`reader markdown-body ${css()}`} classList={{ "fn-popup-only": pref("footnoteMode") === "popup" }} dir={dir()} aria-label={t("mode-reader")} innerHTML={html()} onClick={onClick} onContextMenu={onContext} onKeyDown={onKey} onChange={onChange} onMouseMove={onMove} onMouseLeave={leaveRow} tabIndex={0} />
     </div>
   );
 }
