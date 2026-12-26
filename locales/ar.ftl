@@ -3879,7 +3879,7 @@ history-clear-all-confirm = ستُحذف كل النسخ القديمة في ه�
 history-cleared = حُذفت النسخ القديمة
 
 copy-app-link = نسخ رابط هذه الملاحظة
-uri-no-vault = لا يوجد مخزن لـ { $name } على هذا الجهاز
+uri-no-vault = لا توجد خزنة لـ { $name } على هذا الجهاز
 uri-no-note = لا توجد ملاحظة باسم { $name }
 uri-saved = حُفظ في { $name }
 outside-title = فتح { $name }
