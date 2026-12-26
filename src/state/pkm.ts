@@ -7,6 +7,7 @@
 import { createEffect, createRoot, on } from "solid-js";
 import { backend } from "../backend";
 import { wikilinks } from "../lib/markdown";
+import { lastNote } from "./panes";
 import { pref, setPref } from "./prefs";
 import { contents, createNote, markdownPaths, moveEntry, refresh, tree, vault } from "./vault";
 
@@ -121,6 +122,10 @@ export function autoNoteFolder(): string {
 
 /** Folder for a new note: the one chosen in settings, else the note system's own. */
 export function newNoteFolder(): string | undefined {
+  if (pref("newNoteFolder") === ".") {
+    const open = lastNote();
+    return open?.includes("/") ? open.slice(0, open.lastIndexOf("/")) : undefined;
+  }
   return pref("newNoteFolder").trim() || autoNoteFolder() || undefined;
 }
 

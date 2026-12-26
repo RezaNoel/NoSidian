@@ -171,16 +171,58 @@ pub fn folder_create(state: State<'_, AppState>, path: String) -> CmdResult<()> 
 pub fn entry_rename(state: State<'_, AppState>, from: String, to: String) -> CmdResult<()> {
     let root = active_root(&state)?;
     notes::rename(&root, &from, &to)?;
+    // The file has moved whatever happens to its old versions.
+    let _ = history::moved(&root, &from, &to);
     touch_index(&state, &root, &[&from, &to]);
     Ok(())
 }
 
 #[tauri::command(async)]
-pub fn entry_trash(state: State<'_, AppState>, path: String) -> CmdResult<String> {
+pub fn entry_trash(state: State<'_, AppState>, path: String, to: Option<String>) -> CmdResult<String> {
     let root = active_root(&state)?;
-    let moved = notes::trash(&root, &path, now_ms())?;
+    let moved = match to.as_deref() {
+        Some("permanent") => {
+            trash::delete_now(&root, &path)?;
+            String::new()
+        }
+        // The vault's own trash catches what the system refuses (a network drive, a phone).
+        Some("system") if system_trash(&notes::resolve(&root, &path)?) => String::new(),
+        _ => notes::trash(&root, &path, now_ms())?,
+    };
     touch_index(&state, &root, &[&path]);
     Ok(moved)
+}
+
+#[cfg(desktop)]
+fn system_trash(path: &std::path::Path) -> bool {
+    ::trash::delete(path).is_ok()
+}
+#[cfg(not(desktop))]
+fn system_trash(_path: &std::path::Path) -> bool {
+    false
+}
+
+#[tauri::command(async)]
+pub fn trash_list(state: State<'_, AppState>) -> CmdResult<Vec<trash::Trashed>> {
+    Ok(trash::list(&active_root(&state)?)?)
+}
+
+#[tauri::command(async)]
+pub fn trash_read(state: State<'_, AppState>, batch: String, path: String) -> CmdResult<tauri::ipc::Response> {
+    Ok(tauri::ipc::Response::new(trash::read(&active_root(&state)?, &batch, &path)?))
+}
+
+#[tauri::command(async)]
+pub fn trash_restore(state: State<'_, AppState>, batch: String, path: String) -> CmdResult<String> {
+    let root = active_root(&state)?;
+    let back = trash::restore(&root, &batch, &path)?;
+    touch_index(&state, &root, &[&back]);
+    Ok(back)
+}
+
+#[tauri::command(async)]
+pub fn trash_purge(state: State<'_, AppState>, batch: String, path: String) -> CmdResult<()> {
+    Ok(trash::purge(&active_root(&state)?, &batch, &path)?)
 }
 
 /// Create (or reopen) the sample vault in the Documents folder and fill it
@@ -300,7 +342,7 @@ pub fn index_summaries(state: State<'_, AppState>) -> CmdResult<Vec<NoteSummary>
 
 // ---------- Feature data stores ----------
 
-use nosidian_core::{files, history, store};
+use nosidian_core::{files, history, store, trash};
 
 /// Read a vault document (`.nosidian/<name>.json`); `null` when missing.
 #[tauri::command(async)]
@@ -334,8 +376,13 @@ pub fn history_list(state: State<'_, AppState>, path: String) -> CmdResult<Vec<h
 }
 
 #[tauri::command(async)]
-pub fn history_snapshot(state: State<'_, AppState>, path: String, content: String) -> CmdResult<Option<history::Snapshot>> {
-    Ok(history::snapshot(&active_root(&state)?, &path, &content, now_ms())?)
+pub fn history_snapshot(state: State<'_, AppState>, path: String, content: String, keep: Option<usize>) -> CmdResult<Option<history::Snapshot>> {
+    Ok(history::snapshot(&active_root(&state)?, &path, &content, now_ms(), keep.unwrap_or(history::MAX_SNAPSHOTS))?)
+}
+
+#[tauri::command(async)]
+pub fn history_clear(state: State<'_, AppState>, path: Option<String>) -> CmdResult<()> {
+    Ok(history::clear(&active_root(&state)?, path.as_deref())?)
 }
 
 #[tauri::command(async)]

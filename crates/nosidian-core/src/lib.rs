@@ -15,6 +15,7 @@ pub mod notes;
 pub mod profile;
 pub mod store;
 pub mod sync;
+pub mod trash;
 pub mod vault;
 
 pub use config::{AppConfig, ConfigStore};

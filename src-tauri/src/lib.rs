@@ -5,6 +5,7 @@ pub mod bridge;
 mod commands;
 mod video;
 mod google;
+mod outside;
 mod updates;
 mod windows_update;
 mod github;
@@ -31,13 +32,18 @@ pub struct AppState {
 pub fn run() {
     #[cfg(windows)]
     windows_update::wait_for_previous_process();
-    let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init()).plugin(tauri_plugin_opener::init()).plugin(tauri_plugin_notification::init());
+    let builder = tauri::Builder::default();
+    // One copy of the app at a time. This plugin has to come first.
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(outside::second_start));
+    let builder = builder.plugin(tauri_plugin_deep_link::init()).plugin(tauri_plugin_dialog::init()).plugin(tauri_plugin_opener::init()).plugin(tauri_plugin_notification::init());
     #[cfg(target_os = "android")]
     let builder = builder.plugin(tauri_plugin_sharekit::init()).plugin(tauri_plugin_nosidian_device::init());
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     let builder = builder.plugin(tauri_plugin_updater::Builder::new().build()).plugin(tauri_plugin_process::init());
     builder
         .manage(bridge::McpBridge::default())
+        .manage(outside::Requests::default())
         .manage(google::Google::default())
         .manage(watch::VaultWatch::default())
         .manage(sync::SyncRunner::default())
@@ -49,12 +55,16 @@ pub fn run() {
                 index: Mutex::new(None),
             });
             open_main_window(app)?;
+            outside::at_start(app.handle());
             #[cfg(windows)]
             windows_update::finish();
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             open_note_window,
+            outside::outside_requests,
+            outside::outside_read,
+            outside::outside_links,
             video::video_origin,
             commands::get_config,
             commands::save_config,
@@ -72,6 +82,10 @@ pub fn run() {
             commands::folder_create,
             commands::entry_rename,
             commands::entry_trash,
+            commands::trash_list,
+            commands::trash_read,
+            commands::trash_restore,
+            commands::trash_purge,
             commands::open_sample_vault,
             commands::asset_write,
             commands::asset_read,
@@ -92,6 +106,7 @@ pub fn run() {
             commands::history_list,
             commands::history_snapshot,
             commands::history_read,
+            commands::history_clear,
             commands::attachments_list,
             commands::file_read,
             commands::file_write,

@@ -317,3 +317,22 @@ th:hover > .cm-lp-grip, tr:hover .cm-lp-grip.row { opacity: 1; } .cm-lp-grip:hov
   .panes[data-mode="split"] > [data-sync="reader"] { display: none; }
   .many .format-bar { display: none; }
 }
+
+/* Several files selected in Files */
+.tree-row.picked { background: var(--accent-soft); color: var(--text-primary); }
+.tree-picked { position: sticky; inset-block-end: 0; display: flex; align-items: center; gap: 4px; margin: 6px; padding: 4px 4px 4px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: rgb(var(--l2)); font-size: 0.86em; }
+.tree-picked:dir(rtl) { padding: 4px 12px 4px 4px; }
+.tree-picked > span { flex: 1; min-inline-size: 0; }
+
+/* Deleted files */
+.trash-head { display: flex; gap: 8px; margin-block-end: 10px; }
+.trash-head > .input { flex: 1; min-inline-size: 0; }
+.trash-list { max-block-size: min(60vh, 560px); overflow-y: auto; }
+.trash-day { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-block-size: 34px; }
+.trash-day h3 { margin: 0; font-size: 0.86em; font-weight: 600; color: var(--text-muted); }
+.trash-row { display: flex; align-items: center; gap: 4px; }
+.trash-name { flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 6px; padding: 7px 4px; border: 0; background: none; color: var(--text-primary); font: inherit; text-align: start; cursor: pointer; }
+.trash-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trash-name svg { flex: none; inline-size: 14px; block-size: 14px; }
+.trash-preview { display: block; max-inline-size: 100%; max-block-size: 260px; margin: 0 0 8px 24px; }
+pre.trash-preview { overflow: auto; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 0.82em; white-space: pre-wrap; overflow-wrap: anywhere; }

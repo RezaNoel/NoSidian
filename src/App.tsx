@@ -11,6 +11,7 @@ import { settings } from "./state/settings";
 import { restoreVault } from "./state/session";
 import { isMobile, overlay, setOverlay, setZenPage, toasts, zenPage } from "./state/ui";
 import { Suspense, lazy } from "solid-js";
+import { TrashDialog } from "./components/TrashDialog";
 const ZenStudioPage = lazy(() => import("./components/focus/ZenStudio"));
 import { vault } from "./state/vault";
 import { BannerSettings } from "./components/Banner";
@@ -210,6 +211,7 @@ export function App() {
         </Show>
       </Show>
       <Lightbox />
+      <TrashDialog />
       <Dialogs />
       <TemplateDialog />
       <PropIconDialog />

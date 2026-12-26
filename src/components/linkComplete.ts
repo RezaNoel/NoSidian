@@ -12,6 +12,7 @@ import { headings, noteTitle, resolveLink, type Heading } from "../lib/markdown"
 import { noteAliases } from "../state/aliases";
 import { linkTo } from "../state/linkText";
 import { pref } from "../state/prefs";
+import { isExcluded } from "../state/search";
 import { contents, ensureLoaded, ensureLoadedMany, indexRev, markdownPaths, setContent, tree } from "../state/vault";
 
 const folder = (p: string) => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : undefined);
@@ -72,7 +73,7 @@ export function linkSource(path: () => string) {
       const from = start + 2;
       if (all[1] === "##") {
         const out: Completion[] = [];
-        for (const n of await vaultHeadings()) for (const h of n.heads) {
+        for (const n of await vaultHeadings()) if (!isExcluded(n.path)) for (const h of n.heads) {
           if (out.length >= MAX) break;
           if (holds(h.text, q)) out.push(opt(h.text, (e) => linkTo(n.path, me, { frag: headingFrag(h.text), embed: e }), { detail: noteTitle(n.path) }));
         }
@@ -80,7 +81,7 @@ export function linkSource(path: () => string) {
       }
       if (!q.length) return { from, options: [], filter: false };
       const hits = await backend.search(all[2].replace(/["#:-]/g, " "), "relevance", 60).catch(() => []);
-      const paths = hits.map((h) => h.path);
+      const paths = hits.map((h) => h.path).filter((p) => !isExcluded(p));
       await ensureLoadedMany(paths);
       if (ctx.aborted) return null;
       const out: Completion[] = [];
@@ -117,7 +118,7 @@ export function linkSource(path: () => string) {
 
     const notes = markdownPaths();
     const here = new Set(notes);
-    const options = notes.map((p) => opt(noteTitle(p), (e) => linkTo(p, me, { embed: e }), { detail: folder(p) }));
+    const options = notes.map((p) => opt(noteTitle(p), (e) => linkTo(p, me, { embed: e }), { detail: folder(p), boost: isExcluded(p) ? -50 : 0 }));
     // Another name of a note: the link goes to the note and reads as that name.
     for (const n of noteAliases()) if (here.has(n.path)) for (const a of n.aliases) options.push(opt(a, (e) => linkTo(n.path, me, { label: a, embed: e }), { detail: noteTitle(n.path) }));
     const files = new Set([...attachmentList(), ...tree.notes.filter((n) => n.kind !== "markdown").map((n) => n.path)]);

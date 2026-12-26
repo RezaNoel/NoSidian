@@ -60,8 +60,13 @@ export interface Prefs {
   /** Matched fonts and heading styles for notes (see core/typeStyles.ts). */
   typeStyle: string;
   lineHeight: number;
+  /** "" = the vault root or the note system's folder, "." = the open note's folder. */
   newNoteFolder: string;
   confirmDelete: boolean;
+  /** Where deleted files go: the vault's trash, the system's, or nowhere. */
+  deleteTo: "vault" | "system" | "permanent";
+  /** The open note is selected in Files, with its folders opened. */
+  revealOpen: boolean;
   /** Files lists images, music, CSS and every other file, not only notes, PDFs and boards. */
   showAllFiles: boolean;
   dailyFolder: string;
@@ -84,6 +89,12 @@ export interface Prefs {
   /** How a link to a file names it: shortest clear name, path from the note's folder, or path in the vault. */
   linkFormat: "shortest" | "relative" | "absolute";
   historyAuto: boolean;
+  /** Minutes between two automatic versions of a note. */
+  historyEvery: number;
+  /** Versions kept per note; the oldest go first. */
+  historyKeep: number;
+  /** nosidian:// aside, obsidian:// links open this app too. */
+  obsidianLinks: boolean;
   /** Allow the terminal to run real shell commands (Advanced; off by default). */
   systemShell: boolean;
   petFloating: boolean;
@@ -102,7 +113,7 @@ export interface Prefs {
   linkStyle: "name" | "card";
   /** Footnotes: listed at the end of the note, opened beside the reference on click or tap, or both. */
   footnoteMode: "end" | "popup" | "both";
-  /** Where pasted or dropped attachments are stored ("" = vault root). */
+  /** Where pasted or dropped attachments are stored: "" = vault root, "./" = beside the note, "./name" = a folder beside the note. */
   attachmentFolder: string;
   /** Files from outside the vault: copy them in, move them in, or keep a link to where they are. */
   attachmentMode: "copy" | "move" | "link";
@@ -194,6 +205,8 @@ export const DEFAULT_PREFS: Prefs = {
   lineHeight: 1.8,
   newNoteFolder: "",
   confirmDelete: true,
+  deleteTo: "vault",
+  revealOpen: false,
   showAllFiles: true,
   dailyFolder: "Daily",
   dailyFormat: "YYYY-MM-DD",
@@ -212,6 +225,9 @@ export const DEFAULT_PREFS: Prefs = {
   useWikilinks: true,
   linkFormat: "shortest",
   historyAuto: true,
+  historyEvery: 5,
+  historyKeep: 60,
+  obsidianLinks: false,
   systemShell: false,
   petFloating: true,
   petTalk: true,
@@ -258,6 +274,8 @@ const LIMITS: Partial<Record<keyof Prefs, [number, number]>> = {
   fontSize: [11, 26],
   lineHeight: [1.2, 2.4],
   lineWidth: [480, 1400],
+  historyEvery: [1, 120],
+  historyKeep: [5, 1000],
 };
 
 const ENUMS: Partial<Record<keyof Prefs, readonly string[]>> = {
@@ -268,6 +286,7 @@ const ENUMS: Partial<Record<keyof Prefs, readonly string[]>> = {
   linkFormat: ["shortest", "relative", "absolute"],
   noteDirection: ["auto", "ltr", "rtl"],
   footnoteMode: ["end", "popup", "both"],
+  deleteTo: ["vault", "system", "permanent"],
   attachmentMode: ["copy", "move", "link"],
   pkmMethod: ["none", "para", "zettel", "gtd", "ace"],
   youtubeStyle: ["player", "card"],

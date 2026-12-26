@@ -9,7 +9,7 @@ import { FEATURES, FeatureList, FeatureSets, FocusLayouts, applyFocusLayout } fr
 import { For, Index, Show, type JSX } from "solid-js";
 import {
   AlignJustify, ArrowDownUp, Blocks, ClipboardPaste, BookOpenCheck, Brush, CalendarDays, CaseSensitive, Columns2, Contrast, Droplets,
-  Eye, FileClock, Files, FilePlus, FileText, FolderOpen, Gauge, Hand, Image, Keyboard, Languages, LayoutPanelLeft, ListOrdered,
+  Eye, EyeOff, FolderSearch, FileClock, Files, FilePlus, FileText, FolderOpen, Gauge, Hand, Image, Keyboard, Languages, LayoutPanelLeft, ListOrdered,
   MessageSquareText, Monitor, Music2, Palette, PanelTop, PartyPopper, Play, Plus, Rocket, RotateCcw, Ruler, ScanEye,
   Sparkles, SpellCheck, SquareRadical, Trash2, User, Library as VaultIcon, Volume2, VolumeX, RefreshCw, Brackets, Type, Cake,
   ListChecks, Paperclip, Film, Link2, Superscript, Users, Network,
@@ -31,7 +31,9 @@ import { Dynamic } from "solid-js/web";
 import { pref, setPref, type DefaultMode, type StartupScreen } from "../../state/prefs";
 import { commandById } from "../../state/commands";
 import { profile, updateProfile } from "../../state/workspace";
-import { setOverlay } from "../../state/ui";
+import { askConfirm, setOverlay, toast } from "../../state/ui";
+import { backend } from "../../backend";
+import { openTrash } from "../TrashDialog";
 import { tree } from "../../state/vault";
 import { personal, playStartSound } from "../../state/personal";
 import { academiaMix, academiaPrefs, type AcademiaPrefs, type AcademiaScene, type AcademiaSound, type AcademiaMode, THEMES, themeIsNew, type Density, type FocusProfile, type ModuleId, type RadiusScale, type ThemeId } from "../../state/types";
@@ -175,6 +177,11 @@ function ModuleToggle(props: { id: ModuleId }) {
 /** All optional features as a grid of switch tiles. */
 
 /** Folder choices for a setting: the vault's folders plus the current value (even before it exists). */
+async function clearAllHistory(): Promise<void> {
+  if (!(await askConfirm(t("history-clear-all"), t("history-clear-all-confirm"), t("action-delete")))) return;
+  await backend.historyClear().then(() => toast(t("history-cleared")), () => toast(t("menu-failed"), true));
+}
+
 function folderOptions(current: string, withRoot = true): { value: string; label: string }[] {
   const folders = new Set([...tree.folders]);
   if (current) folders.add(current);
@@ -647,12 +654,17 @@ export const ENTRIES: Entry[] = [
   // Files and daily notes
   e("files", FilePlus, ["files-new-note-folder", "files-root"], () => (
     <Select<string> label={t("files-new-note-folder")} hint={pref("pkmMethod") !== "none" && !pref("newNoteFolder") ? t("files-new-note-auto-hint", { path: autoNoteFolder() || "/" }) : undefined} value={pref("newNoteFolder")}
-      options={[{ value: "", label: pref("pkmMethod") === "none" ? t("files-root") : t("files-new-note-auto") }, ...[...tree.folders].sort().map((f) => ({ value: f, label: f }))]}
+      options={[{ value: "", label: pref("pkmMethod") === "none" ? t("files-root") : t("files-new-note-auto") }, { value: ".", label: t("files-same-folder") }, ...[...tree.folders].sort().map((f) => ({ value: f, label: f }))]}
       onChange={(v) => setPref("newNoteFolder", v)} />
   ), { tags: "folder location new note where" }),
   e("files", Paperclip, ["pref-attachment-folder", "pref-attachment-mode", "attach-copy", "attach-move", "attach-link"], () => (
     <>
-      <Select<string> label={t("pref-attachment-folder")} value={pref("attachmentFolder")} options={folderOptions(pref("attachmentFolder"))} onChange={(v) => setPref("attachmentFolder", v)} />
+      <Select<string> label={t("pref-attachment-folder")} value={pref("attachmentFolder").startsWith("./") && pref("attachmentFolder") !== "./" ? "./name" : pref("attachmentFolder")}
+        options={[...folderOptions(pref("attachmentFolder").startsWith("./") ? "" : pref("attachmentFolder")).slice(0, 1), { value: "./", label: t("attach-beside") }, { value: "./name", label: t("attach-subfolder") }, ...folderOptions(pref("attachmentFolder").startsWith("./") ? "" : pref("attachmentFolder")).slice(1)]}
+        onChange={(v) => setPref("attachmentFolder", v === "./name" ? "./attachments" : v)} />
+      <Show when={/^\.\/./.test(pref("attachmentFolder"))}>
+        <Row label={t("attach-subfolder-name")}>{(id) => <input id={id} class="input" dir="auto" value={pref("attachmentFolder").slice(2)} onChange={(ev) => setPref("attachmentFolder", `./${ev.currentTarget.value.replace(/^[./\\]+|[/\\]+$/g, "").trim() || "attachments"}`)} />}</Row>
+      </Show>
       <Select<"copy" | "move" | "link"> label={t("pref-attachment-mode")} value={pref("attachmentMode")}
         options={[{ value: "copy", label: t("attach-copy") }, { value: "move", label: t("attach-move") }, { value: "link", label: t("attach-link") }]}
         onChange={(v) => setPref("attachmentMode", v)} />
@@ -696,7 +708,29 @@ export const ENTRIES: Entry[] = [
   ), { tags: "bookmarks links saved web pages read later inbox folder" }),
   e("files", Files, ["files-show-all", "files-show-all-hint"], () => <PrefToggle k="showAllFiles" label={t("files-show-all")} hint={t("files-show-all-hint")} />, { tags: "all files images pictures music audio css attachments extensions show hide other" }),
   e("files", Trash2, ["files-confirm-delete"], () => <Toggle label={t("files-confirm-delete")} checked={pref("confirmDelete")} onChange={(v) => setPref("confirmDelete", v)} />, { tags: "delete trash remove confirm ask" }),
-  e("files", FileClock, ["pref-history-auto"], () => <PrefToggle k="historyAuto" label={t("pref-history-auto")} />, { tags: "history versions snapshots backup undo" }),
+  e("files", Trash2, ["pref-delete-to", "pref-delete-to-hint", "trash-title"], () => (
+    <>
+      <Select<"vault" | "system" | "permanent"> label={t("pref-delete-to")} hint={t("pref-delete-to-hint")} value={pref("deleteTo")}
+        options={(["vault", "system", "permanent"] as const).map((v) => ({ value: v, label: t(`delete-to-${v}`) }))} onChange={(v) => setPref("deleteTo", v)} />
+      <Row label={t("trash-title")}>{() => <button class="btn sm" onClick={openTrash}>{t("trash-open")}</button>}</Row>
+    </>
+  ), { tags: "deleted files trash recycle bin restore recover permanent system" }),
+  e("files", FolderSearch, ["pref-reveal-open"], () => <PrefToggle k="revealOpen" label={t("pref-reveal-open")} />, { tags: "reveal current file select folder tree follow" }),
+  e("files", EyeOff, ["pref-excluded", "pref-excluded-hint"], () => (
+    <Row label={t("pref-excluded")} hint={t("pref-excluded-hint")}>
+      {(id) => <textarea id={id} class="input" rows={4} dir="auto" value={pref("excluded")} onChange={(ev) => setPref("excluded", ev.currentTarget.value.split("\n").map((x) => x.trim()).filter(Boolean).join("\n"))} />}
+    </Row>
+  ), { tags: "exclude ignore hide search suggestions graph folders files", wide: true }),
+  e("files", FileClock, ["pref-history-auto", "pref-history-every", "pref-history-keep", "history-clear-all"], () => (
+    <>
+      <PrefToggle k="historyAuto" label={t("pref-history-auto")} />
+      <Show when={pref("historyAuto")}>
+        <Range label={t("pref-history-every")} value={pref("historyEvery")} min={1} max={60} step={1} show={(v) => t("minutes-n", { count: v })} onChange={(v) => setPref("historyEvery", v)} />
+      </Show>
+      <Range label={t("pref-history-keep")} value={pref("historyKeep")} min={10} max={500} step={10} show={(v) => String(v)} onChange={(v) => setPref("historyKeep", v)} />
+      <Row label={t("history-clear-all")}>{() => <button class="btn sm" onClick={() => void clearAllHistory()}><Trash2 />{t("action-delete")}</button>}</Row>
+    </>
+  ), { tags: "history versions snapshots backup undo" }),
   e("daily", CalendarDays, ["daily-folder"], () => (
     <Row label={t("daily-folder")}>{(id) => <input id={id} class="input" value={pref("dailyFolder")} dir="auto" onChange={(ev) => setPref("dailyFolder", ev.currentTarget.value.trim())} />}</Row>
   ), { tags: "daily journal diary folder" }),

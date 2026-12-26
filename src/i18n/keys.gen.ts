@@ -3719,6 +3719,46 @@ export interface MessageArgs {
   "hotkeys-add": undefined;
   "pref-same-tab": undefined;
   "pref-same-tab-hint": undefined;
+  "files-select": undefined;
+  "files-selected": { count: string | number };
+  "files-unselect": undefined;
+  "files-open-tabs": { count: string | number };
+  "files-same-folder": undefined;
+  "attach-beside": undefined;
+  "attach-subfolder": undefined;
+  "attach-subfolder-name": undefined;
+  "pref-delete-to": undefined;
+  "pref-delete-to-hint": undefined;
+  "delete-to-vault": undefined;
+  "delete-to-system": undefined;
+  "delete-to-permanent": undefined;
+  "confirm-delete-body-system": { name: string | number };
+  "confirm-delete-body-permanent": { name: string | number };
+  "confirm-delete-many-permanent": { count: string | number };
+  "trash-title": undefined;
+  "trash-open": undefined;
+  "trash-filter": undefined;
+  "trash-none": undefined;
+  "trash-cloud": undefined;
+  "trash-restore": undefined;
+  "trash-restore-all": { count: string | number };
+  "trash-restored": { count: string | number };
+  "trash-purge": undefined;
+  "trash-empty": undefined;
+  "trash-more": undefined;
+  "trash-failed": { name: string | number };
+  "trash-no-preview": undefined;
+  "pref-reveal-open": undefined;
+  "pref-excluded": undefined;
+  "pref-excluded-hint": undefined;
+  "pref-history-every": undefined;
+  "pref-history-keep": undefined;
+  "minutes-n": { count: string | number };
+  "history-clear": undefined;
+  "history-clear-confirm": { count: string | number };
+  "history-clear-all": undefined;
+  "history-clear-all-confirm": undefined;
+  "history-cleared": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -7441,5 +7481,45 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "confirm-delete-many",
   "hotkeys-add",
   "pref-same-tab",
-  "pref-same-tab-hint"
+  "pref-same-tab-hint",
+  "files-select",
+  "files-selected",
+  "files-unselect",
+  "files-open-tabs",
+  "files-same-folder",
+  "attach-beside",
+  "attach-subfolder",
+  "attach-subfolder-name",
+  "pref-delete-to",
+  "pref-delete-to-hint",
+  "delete-to-vault",
+  "delete-to-system",
+  "delete-to-permanent",
+  "confirm-delete-body-system",
+  "confirm-delete-body-permanent",
+  "confirm-delete-many-permanent",
+  "trash-title",
+  "trash-open",
+  "trash-filter",
+  "trash-none",
+  "trash-cloud",
+  "trash-restore",
+  "trash-restore-all",
+  "trash-restored",
+  "trash-purge",
+  "trash-empty",
+  "trash-more",
+  "trash-failed",
+  "trash-no-preview",
+  "pref-reveal-open",
+  "pref-excluded",
+  "pref-excluded-hint",
+  "pref-history-every",
+  "pref-history-keep",
+  "minutes-n",
+  "history-clear",
+  "history-clear-confirm",
+  "history-clear-all",
+  "history-clear-all-confirm",
+  "history-cleared"
 ];

@@ -3,7 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { contactProps, planContactSync, type ContactDirection, type PersonInfo, type PhoneContact } from "../core/contacts";
 import { backend } from "../backend";
-import { attachFolder } from "./dropFiles";
+import { sharedAttachFolder } from "./dropFiles";
 import { parseFrontmatter } from "../core/markdown";
 import { createPerson, peoplePaths, personFrontmatter, readPerson } from "./people";
 import { contents, ensureLoaded, ensureLoadedMany, refresh, setContent } from "./vault";
@@ -69,7 +69,7 @@ export async function syncPhoneContacts(direction: ContactDirection, onProgress:
   }
 
   if (wantPhoto.length) {
-    const folder = `${attachFolder() ? `${attachFolder()}/` : ""}attachments/people`;
+    const folder = `${sharedAttachFolder() ? `${sharedAttachFolder()}/` : ""}attachments/people`;
     onProgress({ stage: "photos", done: 0, total: wantPhoto.length });
     for (let i = 0; i < wantPhoto.length; i += PHOTO_BATCH) {
       const batch = wantPhoto.slice(i, i + PHOTO_BATCH);

@@ -55,6 +55,10 @@
     "createUpdaterArtifacts": true
   },
   "plugins": {
+    "deep-link": {
+      "desktop": { "schemes": ["nosidian"] },
+      "mobile": [{ "scheme": ["nosidian"], "appLink": false }]
+    },
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDFBRTJBOTAyRUU0REMxNEIKUldSTHdVM3VBcW5pR29LMFRmWHJoSnVPcG80bzVWZzZaSWZCanl1U0JBM0FoVnp2cUNJczh6OFEK",
       "endpoints": [

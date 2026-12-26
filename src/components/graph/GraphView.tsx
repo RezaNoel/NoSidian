@@ -13,6 +13,7 @@ import type { GraphSettings, Note } from "../../core/types";
 import { corpus, loadAllNotes } from "../../state/corpus";
 import { activePath, contents, ensureLoadedMany, openNote, setContent } from "../../state/vault";
 import { noteItemMenu, tagMenu } from "../itemMenus";
+import { isExcluded } from "../../state/search";
 import { vaultDoc } from "../../state/persist";
 import { noteTitle } from "../../lib/markdown";
 import { reducedMotion, settings } from "../../state/settings";
@@ -87,7 +88,7 @@ export default function GraphView() {
   onMount(() => {
     void loadAllNotes().finally(() => { if (raf !== -1) { setReady(true); kick(); } });
   });
-  const notes = createMemo(() => ready() ? corpus() : []);
+  const notes = createMemo(() => ready() ? corpus().filter((n) => !isExcluded(n.path)) : []);
   const resolveLink = createMemo(() => indexNoteLinks(notes()));
 
   // Positions survive a rebuild (a new link, a changed setting), so the graph does not jump.

@@ -353,3 +353,7 @@ fr:task-question
 de:spell-system
 de:search-op-tag
 it:search-op-tag
+es:minutes-n
+fr:minutes-n
+it:minutes-n
+pt-BR:minutes-n
