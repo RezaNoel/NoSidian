@@ -7,7 +7,8 @@ import { t } from "../i18n";
 import { backend } from "../backend";
 import { blobUrl, fileKind } from "../lib/attachments";
 import { inTauri } from "../state/backend";
-import { isAndroid } from "../state/androidFolders";
+import { isAndroid, isIos, isIos } from "../state/androidFolders";
+import { isIos } from "../lib/platformLinks";
 import { tree } from "../state/vault";
 import { toast } from "../state/ui";
 
@@ -31,7 +32,7 @@ export function fileIconFor(path: string) {
 }
 
 /** Can files be handed to another app here? (Windows, macOS and Linux builds.) */
-export const canOpenExternally = () => inTauri() && !isAndroid();
+export const canOpenExternally = () => inTauri() && !isAndroid() && !isIos();
 
 /** Open a vault file with the app the system uses for it (desktop only). */
 export async function openInDefaultApp(path: string): Promise<void> {

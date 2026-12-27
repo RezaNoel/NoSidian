@@ -427,6 +427,30 @@
           "markdownDescription": "Denies the request_storage_access command without any pre-configured scope."
         },
         {
+          "description": "Enables the share_done command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-share-done",
+          "markdownDescription": "Enables the share_done command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the share_done command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-share-done",
+          "markdownDescription": "Denies the share_done command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the share_take command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-share-take",
+          "markdownDescription": "Enables the share_take command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the share_take command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-share-take",
+          "markdownDescription": "Denies the share_take command without any pre-configured scope."
+        },
+        {
           "description": "Enables the storage_access command without any pre-configured scope.",
           "type": "string",
           "const": "allow-storage-access",
@@ -463,10 +487,10 @@
           "markdownDescription": "Denies the widgets_update command without any pre-configured scope."
         },
         {
-          "description": "Media controls in the notification and lock screen, installing a downloaded update, picking vault folders on the phone, reading or adding phone contacts, and home-screen widgets\n#### This default permission set includes:\n\n- `allow-media-update`\n- `allow-media-stop`\n- `allow-install-apk`\n- `allow-storage-access`\n- `allow-request-storage-access`\n- `allow-pick-folder`\n- `allow-contacts-list`\n- `allow-contacts-add`\n- `allow-contacts-add-data`\n- `allow-contacts-photos`\n- `allow-widgets-update`\n- `allow-widgets-take`\n- `allow-register-listener`\n- `allow-remove-listener`",
+          "description": "Media controls in the notification and lock screen, installing a downloaded update, picking vault folders on the phone, reading or adding phone contacts, and home-screen widgets\n#### This default permission set includes:\n\n- `allow-media-update`\n- `allow-media-stop`\n- `allow-install-apk`\n- `allow-storage-access`\n- `allow-request-storage-access`\n- `allow-pick-folder`\n- `allow-contacts-list`\n- `allow-contacts-add`\n- `allow-contacts-add-data`\n- `allow-contacts-photos`\n- `allow-widgets-update`\n- `allow-widgets-take`\n- `allow-share-take`\n- `allow-share-done`\n- `allow-register-listener`\n- `allow-remove-listener`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Media controls in the notification and lock screen, installing a downloaded update, picking vault folders on the phone, reading or adding phone contacts, and home-screen widgets\n#### This default permission set includes:\n\n- `allow-media-update`\n- `allow-media-stop`\n- `allow-install-apk`\n- `allow-storage-access`\n- `allow-request-storage-access`\n- `allow-pick-folder`\n- `allow-contacts-list`\n- `allow-contacts-add`\n- `allow-contacts-add-data`\n- `allow-contacts-photos`\n- `allow-widgets-update`\n- `allow-widgets-take`\n- `allow-register-listener`\n- `allow-remove-listener`"
+          "markdownDescription": "Media controls in the notification and lock screen, installing a downloaded update, picking vault folders on the phone, reading or adding phone contacts, and home-screen widgets\n#### This default permission set includes:\n\n- `allow-media-update`\n- `allow-media-stop`\n- `allow-install-apk`\n- `allow-storage-access`\n- `allow-request-storage-access`\n- `allow-pick-folder`\n- `allow-contacts-list`\n- `allow-contacts-add`\n- `allow-contacts-add-data`\n- `allow-contacts-photos`\n- `allow-widgets-update`\n- `allow-widgets-take`\n- `allow-share-take`\n- `allow-share-done`\n- `allow-register-listener`\n- `allow-remove-listener`"
         }
       ]
     }

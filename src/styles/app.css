@@ -553,6 +553,7 @@ input[type="range"] { accent-color: var(--accent); inline-size: 100%; }
   background: rgb(var(--l3) / 0.55); -webkit-backdrop-filter: blur(var(--glass-blur)); backdrop-filter: blur(var(--glass-blur));
   border-block-end: 1px solid var(--border);
 }
+.titlebar.mac { padding-left: 82px; }
 .titlebar-brand { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--text-secondary); margin-inline-end: auto; }
 .titlebar-title { flex: 1; min-inline-size: 0; display: flex; justify-content: center; gap: 6px; overflow: hidden; white-space: nowrap; }
 .titlebar-title span { overflow: hidden; text-overflow: ellipsis; }

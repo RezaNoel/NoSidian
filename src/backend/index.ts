@@ -16,6 +16,7 @@ import {
 } from "../state/types";
 import { memoryBackend } from "./memory";
 import { cloudBackend } from "./cloud";
+import { isIos } from "../lib/platformLinks";
 import { isWeb } from "../web/env";
 
 export interface VaultBackend {
@@ -140,6 +141,8 @@ const tauriBackend: VaultBackend = {
   async pickFolder() {
     const android = await import("../state/androidFolders");
     if (android.isAndroid()) return android.pickAndroidFolder();
+    // An iPhone app works in its own folder, which the Files app shows.
+    if (isIos()) return invoke("default_vault_parent");
     const { open } = await import("@tauri-apps/plugin-dialog");
     const res = await open({ directory: true, multiple: false });
     return typeof res === "string" ? res : null;

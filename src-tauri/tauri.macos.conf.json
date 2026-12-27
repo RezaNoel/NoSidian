@@ -1,0 +1,46 @@
+{
+  "app": {
+    "windows": [
+      {
+        "title": "NoSidian",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 640,
+        "minHeight": 520,
+        "transparent": false,
+        "decorations": true,
+        "label": "main",
+        "create": false,
+        "center": true,
+        "dragDropEnabled": false,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": {
+          "x": 14,
+          "y": 20
+        }
+      }
+    ]
+  },
+  "bundle": {
+    "targets": [
+      "app",
+      "dmg"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "12.0",
+      "signingIdentity": "-"
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "md",
+          "markdown"
+        ],
+        "name": "Markdown note",
+        "mimeType": "text/markdown",
+        "role": "Editor"
+      }
+    ]
+  }
+}

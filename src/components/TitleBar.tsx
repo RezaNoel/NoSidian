@@ -11,6 +11,7 @@ import { manyPanes } from "../state/panes";
 import { themedIcon } from "./Christmas";
 import { ChevronDown, Copy, Minus, PanelLeft, PanelRight, Plus, Square, X } from "lucide-solid";
 import { t } from "../i18n";
+import { isAndroid, isIos, isMacApp } from "../lib/platformLinks";
 import { inTauri } from "../state/backend";
 import { openView, tabTitle as noteTitle } from "../state/views";
 import { activePath, openNote, vault } from "../state/vault";
@@ -22,7 +23,7 @@ import { openMenu } from "./ContextMenu";
 
 /** The custom bar is shown in the desktop app, or in a browser with ?titlebar for previews. */
 export const hasTitleBar = () =>
-  (inTauri() && !/Android|iPhone|iPad/i.test(navigator.userAgent)) ||
+  (inTauri() && !isAndroid() && !isIos()) ||
   (typeof location !== "undefined" && location.search.includes("titlebar"));
 
 async function win() {
@@ -32,6 +33,8 @@ async function win() {
 
 export function TitleBar() {
   const [maximized, setMaximized] = createSignal(false);
+  // macOS draws its own window buttons, at the left of the bar in every language.
+  const mac = isMacApp();
   onMount(async () => {
     document.documentElement.dataset.titlebar = "true";
     if (!inTauri()) return;
@@ -55,7 +58,7 @@ export function TitleBar() {
   };
 
   return (
-    <header class="titlebar" data-tauri-drag-region classList={{ maximized: maximized(), "in-vault": !!vault() }}>
+    <header class="titlebar" data-tauri-drag-region classList={{ mac, maximized: maximized(), "in-vault": !!vault() }}>
       <Show
         when={vault()}
         fallback={
@@ -93,13 +96,13 @@ export function TitleBar() {
           </button>
         </div>
       </Show>
-      <div class="caption-buttons">
+      <Show when={!mac}><div class="caption-buttons">
         <button class="caption" title={t("win-minimize")} aria-label={t("win-minimize")} onClick={run((w) => w.minimize())}><Minus /></button>
         <button class="caption" title={maximized() ? t("win-restore") : t("win-maximize")} aria-label={maximized() ? t("win-restore") : t("win-maximize")} onClick={run((w) => w.toggleMaximize())}>
           {maximized() ? <Copy class="restore" /> : <Square />}
         </button>
         <button class="caption close" title={t("win-close")} aria-label={t("win-close")} onClick={run((w) => w.close())}><X /></button>
-      </div>
+      </div></Show>
     </header>
   );
 }

@@ -76,8 +76,24 @@ pub fn create_vault(state: State<'_, AppState>, parent: PathBuf, name: String) -
     Ok(vault)
 }
 
+/// iOS gives the app's folder another path with every update: find the vault
+/// at the same place under the documents folder of now.
+#[cfg(target_os = "ios")]
+fn moved_with_app(app: &tauri::AppHandle, path: PathBuf) -> PathBuf {
+    if path.is_dir() {
+        return path;
+    }
+    let text = path.to_string_lossy();
+    match (text.split_once("/Documents/"), app.path().document_dir()) {
+        (Some((_, rest)), Ok(docs)) if docs.join(rest).is_dir() => docs.join(rest),
+        _ => path,
+    }
+}
+
 #[tauri::command]
 pub fn open_vault(app: tauri::AppHandle, state: State<'_, AppState>, path: PathBuf) -> CmdResult<Vault> {
+    #[cfg(target_os = "ios")]
+    let path = moved_with_app(&app, path);
     let vault = Vault::open(&path, now_ms())?;
     remember_vault(&state, &vault)?;
     warm_index(app, vault.root.clone());
