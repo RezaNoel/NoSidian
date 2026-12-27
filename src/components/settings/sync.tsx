@@ -3,7 +3,7 @@
 // (folder sync tools work too).
 import { For, Show, createSignal, onMount, type JSX } from "solid-js";
 import { Dynamic } from "solid-js/web";
-import { Check, Cloud, CloudOff, FolderSync, GitBranch, GitMerge, HardDrive, LogIn, LogOut, RefreshCw, Server, ShieldCheck, SlidersHorizontal, Undo2 } from "lucide-solid";
+import { Check, Cloud, CloudOff, LockKeyhole, UserPlus, Users, X, FolderSync, GitBranch, GitMerge, HardDrive, LogIn, LogOut, RefreshCw, Server, ShieldCheck, SlidersHorizontal, Undo2 } from "lucide-solid";
 import { locale, t, type MessageKey } from "../../i18n";
 import { backend } from "../../backend";
 import { inTauri } from "../../state/backend";
@@ -12,8 +12,9 @@ import { isWeb } from "../../web/env";
 import {
   cancelDriveSignIn, cancelGithubSignIn, configureSync, restoreSyncTrash, connectDrive, connectGithub, connectWebdav, disconnectDrive, disconnectGithub, disconnectWebdav,
   driveAuthUrl, driveStatus, githubCode, githubStatus,
+  answerInvitation, githubSharing, joinVault, inviteToVault, removeFromVault, sealSync, syncErrorText, syncLocked, unsealSync, vaultInvitations,
   lastReport, refreshSyncInfo, remoteVaults, syncBusy, syncInfo, syncMessage, syncNow, syncPhase, syncPrefs, syncReady,
-  type RemoteVault, type SyncProvider,
+  type Invitation, type RemoteVault, type Sharing, type SyncProvider,
 } from "../../state/sync";
 import { Toggle } from "../controls";
 import { PasteRedirect } from "./PasteRedirect";
@@ -83,6 +84,12 @@ export function SyncSettings() {
         <Show when={provider() !== "" && syncReady()}>
           <Step n={3} title={t("sync-step-folder")} done>
             <LinkedFolder />
+          </Step>
+          <Step icon={LockKeyhole} title={t("sync-seal")}>
+            <SealSettings />
+          </Step>
+          <Step icon={Users} title={t("sync-share")}>
+            <ShareSettings />
           </Step>
           <Step icon={SlidersHorizontal} title={t("sync-step-options")}>
             <SyncOptions />
@@ -285,6 +292,108 @@ function SyncStatusCard() {
       </Show>
       <Show when={syncMessage()}><p class="hint" classList={{ "sync-warn": syncPhase() === "error" }} role="status">{syncMessage()}</p></Show>
       <Show when={report()?.skipped.length}><p class="hint">{t("sync-skipped", { count: report()!.skipped.length, mb: syncInfo()?.config.maxMb ?? 50 })}</p></Show>
+    </div>
+  );
+}
+
+/** End-to-end encryption of the cloud folder: on, off, unlock, another password. */
+function SealSettings() {
+  const [open, setOpen] = createSignal(false);
+  const [one, setOne] = createSignal("");
+  const [two, setTwo] = createSignal("");
+  const sealed = () => !!syncInfo()?.config.sealed && !syncLocked();
+  const unlocking = () => syncLocked();
+  const bad = () => !unlocking() && ((one().length > 0 && [...one()].length < 8) || (two().length > 0 && one() !== two()));
+  const submit = async (e: Event) => {
+    e.preventDefault();
+    if (await sealSync(one(), sealed())) { setOne(""); setTwo(""); setOpen(false); }
+  };
+  return (
+    <div class="stack">
+      <p class="hint">{unlocking() ? t("sync-seal-enter") : sealed() ? t("sync-seal-is-on") : t("sync-seal-about")}</p>
+      <Show when={open() || unlocking()} fallback={
+        <div class="row wrap">
+          <button class="btn" classList={{ primary: !sealed() }} disabled={!!syncBusy()} onClick={() => setOpen(true)}><LockKeyhole />{sealed() ? t("sync-seal-change") : t("sync-seal-turn-on")}</button>
+          <Show when={sealed()}><button class="btn ghost" onClick={() => void unsealSync()}>{t("sync-seal-off")}</button></Show>
+        </div>
+      }>
+        <form class="stack" onSubmit={(e) => void submit(e)}>
+          <label class="field"><span>{t("sync-seal-password")}</span><input class="input" type="password" dir="ltr" autocomplete={unlocking() ? "current-password" : "new-password"} required value={one()} onInput={(e) => setOne(e.currentTarget.value)} /></label>
+          <Show when={!unlocking()}>
+            <label class="field"><span>{t("sync-seal-repeat")}</span><input class="input" type="password" dir="ltr" autocomplete="new-password" required value={two()} onInput={(e) => setTwo(e.currentTarget.value)} /></label>
+            <p class="hint" classList={{ "sync-warn": bad() }} role="status">{bad() ? (one() !== two() && two() ? t("sync-seal-differ") : t("err-sync-weak-password")) : t("sync-seal-forget")}</p>
+            <Show when={!sealed()}>
+              <p class="hint">{t("sync-seal-devices")}</p>
+              <Show when={syncInfo()?.config.provider === "github"}><p class="hint">{t("sync-seal-github")}</p></Show>
+            </Show>
+          </Show>
+          <div class="row wrap">
+            <button class="btn primary" type="submit" disabled={!!syncBusy() || !one() || (!unlocking() && (bad() || one() !== two()))}>{syncBusy() === "seal" ? t("sync-checking") : unlocking() ? t("sync-seal-unlock") : sealed() ? t("sync-seal-change") : t("sync-seal-turn-on")}</button>
+            <Show when={!unlocking()}><button class="btn" type="button" onClick={() => setOpen(false)}>{t("action-cancel")}</button></Show>
+          </div>
+        </form>
+      </Show>
+    </div>
+  );
+}
+
+/** Several people in one vault: invitations on GitHub, the folder's own sharing elsewhere. */
+function ShareSettings() {
+  const repo = () => syncInfo()?.config.githubRepo ?? "";
+  const github = () => syncInfo()?.config.provider === "github";
+  const [info, setInfo] = createSignal<Sharing | null>(null);
+  const [mine, setMine] = createSignal<Invitation[]>([]);
+  const [login, setLogin] = createSignal("");
+  const [busy, setBusy] = createSignal(false);
+  const load = async () => {
+    if (!github()) return;
+    setMine(await vaultInvitations());
+    if (repo()) try { setInfo(await githubSharing(repo())); } catch { setInfo(null); }
+  };
+  onMount(() => void load());
+  const act = async (job: () => Promise<void>, done: string) => {
+    setBusy(true);
+    try { await job(); toast(done); await load(); return true; } catch (e) { toast(syncErrorText(e), true); return false; } finally { setBusy(false); }
+  };
+  return (
+    <div class="stack">
+      <p class="hint">{t(github() ? "sync-share-github" : syncInfo()?.config.provider === "webdav" ? "sync-share-webdav" : "sync-share-drive")}</p>
+      <Show when={syncInfo()?.config.sealed && github()}><p class="hint">{t("sync-share-sealed")}</p></Show>
+      <For each={mine()}>
+        {(i) => (
+          <div class="row wrap sync-person">
+            <span>{t("sync-share-invited-you", { name: i.from, repo: i.repo })}</span><span class="tb-fill" />
+            <button class="btn sm primary" disabled={busy()} onClick={() => void act(async () => { await joinVault(i); }, t("sync-linked", { name: i.repo }))}>{t("sync-share-join")}</button>
+            <button class="btn sm" disabled={busy()} onClick={() => void act(() => answerInvitation(i.id, false), t("sync-share-declined"))}>{t("sync-share-decline")}</button>
+          </div>
+        )}
+      </For>
+      <Show when={github() && info()}>
+        {(s) => (
+          <>
+            <Show when={s().canInvite}>
+              <form class="row wrap" onSubmit={(e) => { e.preventDefault(); void act(() => inviteToVault(repo(), login()), t("sync-share-sent")).then((ok) => { if (ok) setLogin(""); }); }}>
+                <input class="input sync-login" dir="ltr" autocapitalize="off" spellcheck={false} placeholder={t("sync-share-login")} aria-label={t("sync-share-login")} value={login()} onInput={(e) => setLogin(e.currentTarget.value)} />
+                <button class="btn primary" disabled={busy() || !login().trim()}><UserPlus />{t("sync-share-invite")}</button>
+              </form>
+            </Show>
+            <ul class="sync-people">
+              <For each={s().members}>
+                {(m) => (
+                  <li class="sync-person"><bdi>{m.login}</bdi><small class="hint">{t(`sync-share-${m.role}`)}</small><span class="tb-fill" />
+                    <Show when={s().canInvite && m.role !== "owner"}><button class="icon-btn sm" disabled={busy()} aria-label={t("sync-share-remove", { name: m.login })} title={t("sync-share-remove", { name: m.login })} onClick={() => void act(() => removeFromVault(repo(), m.login), t("sync-share-removed"))}><X /></button></Show>
+                  </li>
+                )}
+              </For>
+            </ul>
+            <Show when={s().activity.length}>
+              <details class="sync-activity"><summary>{t("sync-share-activity")}</summary>
+                <ul><For each={s().activity}>{(a) => <li><bdi>{a.login}</bdi> <span dir="auto">{a.message}</span> <small class="hint">{a.at ? new Date(a.at).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" }) : ""}</small></li>}</For></ul>
+              </details>
+            </Show>
+          </>
+        )}
+      </Show>
     </div>
   );
 }

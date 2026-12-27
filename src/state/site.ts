@@ -2,7 +2,8 @@
 // the vault, and sending it to its host.
 import { createRoot, createSignal } from "solid-js";
 import { backend } from "../backend";
-import { buildSite, publishedNotes, type SiteBuild } from "../core/site/build";
+import { buildSite, publishedNotes, type SiteBuild, type SiteFile } from "../core/site/build";
+import type { LockedFile } from "../core/site/lock";
 import type { SiteConfig } from "../core/site/config";
 import { t } from "../i18n";
 import { inTauri } from "./backend";
@@ -80,12 +81,26 @@ export function siteErrorText(e: unknown): string {
   return key ? t(key as "site-err-empty") : `${t("site-err-failed")}${detail ? ` (${detail})` : ""}`;
 }
 
+async function lock(b: SiteBuild, cfg: SiteConfig): Promise<LockedFile[]> {
+  const { lockSite, newSalt } = await import("../core/site/lock");
+  let salt = cfg.lock.salt;
+  if (!salt) { salt = newSalt(); updateSite((c) => { c.lock.salt = salt; }); }
+  return lockSite(b.files, { password: cfg.lock.password, salt, language: cfg.language, title: cfg.title, accent: cfg.theme.light.secondary, baseUrl: cfg.baseUrl }, (source) => backend.fileRead(source));
+}
+
+function toBase64(b: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
 /** Zip of the built site, for any host's upload page. */
-async function zipSite(b: SiteBuild): Promise<Uint8Array> {
+async function zipSite(files: (SiteFile | LockedFile)[]): Promise<Uint8Array> {
   const JSZip = (await import("jszip")).default;
   const zip = new JSZip();
-  for (const f of b.files) {
+  for (const f of files) {
     if ("text" in f) zip.file(f.path, f.text);
+    else if ("bytes" in f) zip.file(f.path, f.bytes);
     else zip.file(f.path, await backend.fileRead(f.source).catch(() => new Uint8Array()));
   }
   return zip.generateAsync({ type: "uint8array", compression: "DEFLATE", compressionOptions: { level: 6 } });
@@ -100,9 +115,11 @@ export async function publish(password = ""): Promise<PublishResult | null> {
     const b = await build(cfg);
     if (!Object.keys(b.pages).length) throw { code: "site-empty" };
     const d = cfg.deploy;
+    // With a password every file is encrypted here, before it leaves.
+    const locked = cfg.lock.on && cfg.lock.password ? await lock(b, cfg) : null;
     let result: PublishResult;
     if (d.target === "zip" || !inTauri()) {
-      const bytes = await zipSite(b);
+      const bytes = await zipSite(locked ?? b.files);
       const ok = await backend.saveBytes(`${slugName(cfg.title)}-site.zip`, bytes, "zip");
       if (!ok) return null;
       result = { sent: b.files.length, removed: 0, unchanged: 0, url: null, at: Date.now() };
@@ -110,7 +127,7 @@ export async function publish(password = ""): Promise<PublishResult | null> {
       if (!inTauri()) throw { code: "site-desktop-only", detail: t("site-err-desktop") };
       const { invoke } = await import("@tauri-apps/api/core");
       const target = targetOf(cfg);
-      const files = b.files.map((f) => ("text" in f ? { path: f.path, text: f.text } : { path: f.path, source: f.source }));
+      const files = (locked ?? b.files).map((f) => ("text" in f ? { path: f.path, text: f.text } : "bytes" in f ? { path: f.path, data: toBase64(f.bytes) } : { path: f.path, source: f.source }));
       let r: Omit<PublishResult, "at">;
       try {
         r = await invoke<Omit<PublishResult, "at">>("site_publish", { target, files, password: password || null });

@@ -6,6 +6,7 @@ import { For, Match, Show, Switch, createEffect, on } from "solid-js";
 import { ArrowLeft, ArrowRight, Check } from "lucide-solid";
 import { locale, t } from "../i18n";
 import { LANGUAGES } from "../i18n/languages";
+import { setSimpleMode, simpleMode } from "../state/simpleMode";
 import { settings, updateSettings } from "../state/settings";
 import { THEMES, themeIsNew, type ExperienceLevel, type UseCase } from "../state/types";
 import { Choice, GlassPreview, Toggle, changeLanguage, changeTheme } from "./controls";
@@ -73,12 +74,16 @@ export function Onboarding(props: { onFinish: () => void }) {
             <div class="level-list" role="radiogroup" aria-labelledby="ob-title">
               <For each={LEVELS}>
                 {(lv) => (
-                  <button role="radio" aria-checked={settings.experienceLevel === lv} class="level-option glass-card" onClick={() => updateSettings((c) => { c.experienceLevel = lv; })}>
+                  <button role="radio" aria-checked={!simpleMode() && settings.experienceLevel === lv} class="level-option glass-card" onClick={() => { setSimpleMode(false); updateSettings((c) => { c.experienceLevel = lv; }); }}>
                     <strong>{t(`experience-${lv}`)}</strong>
                     <span>{t(`experience-${lv}-desc`)}</span>
                   </button>
                 )}
               </For>
+              <button role="radio" aria-checked={simpleMode()} class="level-option glass-card" onClick={() => setSimpleMode(true)}>
+                <strong>{t("simple-mode")}</strong>
+                <span>{t("simple-mode-hint")}</span>
+              </button>
             </div>
           </Match>
           <Match when={step() === 2}>
@@ -106,8 +111,8 @@ export function Onboarding(props: { onFinish: () => void }) {
                 <input id="ob-blur" type="range" min="0" max="40" value={settings.appearance.glassBlur} onInput={(e) => updateSettings((c) => { c.appearance.glassBlur = Number(e.currentTarget.value); })} />
                 <GlassPreview />
               </div>
-              <Toggle label={t("onboarding-pet")} checked={settings.petEnabled} onChange={(v) => updateSettings((c) => { c.petEnabled = v; })} />
-              <Toggle label={t("onboarding-ambient")} checked={settings.ambientEffectsEnabled} onChange={(v) => updateSettings((c) => { c.ambientEffectsEnabled = v; c.appearance.ambientMesh = v; })} />
+              <Show when={!simpleMode()}><Toggle label={t("onboarding-pet")} checked={settings.petEnabled} onChange={(v) => updateSettings((c) => { c.petEnabled = v; })} />
+              <Toggle label={t("onboarding-ambient")} checked={settings.ambientEffectsEnabled} onChange={(v) => updateSettings((c) => { c.ambientEffectsEnabled = v; c.appearance.ambientMesh = v; })} /></Show>
               <Toggle label={t("field-screen-reader")} hint={`${t("field-screen-reader-hint")} ${t("speech-shortcuts")}`} checked={settings.accessibility.screenReaderMode} onChange={(v) => updateSettings((c) => { c.accessibility.screenReaderMode = v; })} />
             </div>
           </Match>

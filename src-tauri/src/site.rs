@@ -36,6 +36,8 @@ pub struct SiteFileIn {
     path: String,
     text: Option<String>,
     source: Option<String>,
+    /// Bytes as base64: files the app encrypted for a site with a password.
+    data: Option<String>,
 }
 
 #[derive(Deserialize, Default)]
@@ -109,9 +111,10 @@ fn load_files(root: &Path, files: Vec<SiteFileIn>) -> CmdResult<Vec<Built>> {
         if !seen.insert(path.clone()) {
             continue;
         }
-        let bytes = match (f.text, f.source) {
-            (Some(t), _) => t.into_bytes(),
-            (None, Some(src)) => {
+        let bytes = match (f.text, f.data, f.source) {
+            (Some(t), _, _) => t.into_bytes(),
+            (None, Some(d), _) => STANDARD.decode(d).map_err(|e| err("site-bad-path", e))?,
+            (None, None, Some(src)) => {
                 let rel = safe_rel(&src).ok_or_else(|| err("site-bad-path", &src))?;
                 match std::fs::read(root.join(&rel)) {
                     Ok(b) => b,
@@ -119,7 +122,7 @@ fn load_files(root: &Path, files: Vec<SiteFileIn>) -> CmdResult<Vec<Built>> {
                     Err(_) => continue,
                 }
             }
-            (None, None) => continue,
+            (None, None, None) => continue,
         };
         let sha = blob_sha(&bytes);
         out.push(Built { path, bytes, sha });

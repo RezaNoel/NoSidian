@@ -23,6 +23,8 @@ pub enum EntryKind {
     Pdf,
     /// JSON Canvas board (`.canvas`), the format Obsidian uses.
     Canvas,
+    /// Table and card views of note properties (`.base`), the format Obsidian uses.
+    Base,
 }
 
 impl EntryKind {
@@ -31,6 +33,7 @@ impl EntryKind {
             "md" | "markdown" => Some(EntryKind::Markdown),
             "pdf" => Some(EntryKind::Pdf),
             "canvas" => Some(EntryKind::Canvas),
+            "base" => Some(EntryKind::Base),
             _ => None,
         }
     }
@@ -71,14 +74,20 @@ pub struct VaultTree {
     pub files: Vec<FileMeta>,
 }
 
+/// Where plugins and themes for Obsidian are kept, with the data they save.
+pub const PLUGIN_DIR: &str = ".nosidian/obsidian/";
+
 /// Validate a vault-relative path and return its absolute location.
+///
+/// The app's own folder is off limits, but for the part that holds plugins and
+/// themes made for Obsidian: those are files like any other.
 pub fn resolve(root: &Path, rel: &str) -> CoreResult<PathBuf> {
     let rel = rel.trim().trim_end_matches('/');
     if rel.is_empty() || rel.starts_with('/') || rel.contains('\\') || rel.contains('\0') {
         return Err(CoreError::InvalidPath(rel.to_string()));
     }
     let p = Path::new(rel);
-    let mut first = true;
+    let mut first = !rel.starts_with(PLUGIN_DIR);
     for c in p.components() {
         match c {
             Component::Normal(s) => {
@@ -107,6 +116,14 @@ fn to_rel(root: &Path, abs: &Path) -> Option<String> {
         .map(|c| c.as_os_str().to_string_lossy().into_owned())
         .collect();
     Some(parts.join("/"))
+}
+
+/// The vault path of a file or folder the app shows, or `None` for one it
+/// leaves out (the app's own data, hidden folders, anything outside the vault).
+pub fn visible_rel(root: &Path, abs: &Path) -> Option<String> {
+    let rel = to_rel(root, abs)?;
+    let hidden = |s: &str| s.starts_with('.') || HIDDEN_DIRS.contains(&s);
+    (!rel.is_empty() && !rel.split('/').any(hidden)).then_some(rel)
 }
 
 fn ms(t: std::io::Result<std::time::SystemTime>) -> Option<u64> {
@@ -322,9 +339,10 @@ mod tests {
         let r = Path::new("/v");
         assert!(resolve(r, "a/b.md").is_ok());
         assert!(resolve(r, "یادداشت.md").is_ok());
-        for bad in ["", "../x.md", "a/../../x.md", "/etc/passwd", ".nosidian/vault.json", "a\\b.md", "a/b?.md", "C:/x.md", "a /b.md"] {
+        for bad in [".nosidian/obsidian", ".nosidian/obsidian/../vault.json", "", "../x.md", "a/../../x.md", "/etc/passwd", ".nosidian/vault.json", "a\\b.md", "a/b?.md", "C:/x.md", "a /b.md"] {
             assert!(resolve(r, bad).is_err(), "{bad} should be rejected");
         }
+        assert!(resolve(r, ".nosidian/obsidian/plugins/x/main.js").is_ok());
     }
 
     #[test]

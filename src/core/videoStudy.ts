@@ -46,3 +46,56 @@ export const link=(id:string,a:number)=>'https://www.youtube.com/watch?v='+id+'&
 export const identity=(id:string,r:Cue)=>JSON.stringify([id,Math.round(r.a*1000),Math.round(r.b*1000),r.text.trim().normalize()])
 export const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
 
+/** A text without its case, marks and punctuation, for searching and comparing. */
+export const plainText = (s: string): string => s.normalize("NFKD").replace(/\p{M}/gu, "").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+/** The words of a line, as written. Languages without spaces are split by the browser's own rules. */
+export function wordsOf(text: string, lang = "en"): string[] {
+  const Segmenter = (Intl as { Segmenter?: new (lang: string, o: { granularity: "word" }) => { segment(text: string): Iterable<{ segment: string; isWordLike?: boolean }> } }).Segmenter;
+  if (Segmenter) {
+    return [...new Segmenter(lang, { granularity: "word" }).segment(text)].filter((s) => s.isWordLike).map((s) => s.segment);
+  }
+  return text.match(/[\p{L}\p{N}'’\p{M}]+/gu) ?? [];
+}
+export type Heard = { word: string; ok: boolean };
+/** Dictation: which words of the line were written, in their order. */
+export function checkDictation(line: string, written: string, lang = "en"): Heard[] {
+  const a = wordsOf(line, lang), x = a.map(plainText), y = wordsOf(written, lang).map(plainText);
+  // Longest common run of words, so that one missed word does not spoil the ones after it.
+  const best = Array.from({ length: x.length + 1 }, () => new Array<number>(y.length + 1).fill(0));
+  for (let i = x.length - 1; i >= 0; i--) for (let j = y.length - 1; j >= 0; j--) best[i][j] = x[i] === y[j] ? best[i + 1][j + 1] + 1 : Math.max(best[i + 1][j], best[i][j + 1]);
+  const out: Heard[] = [];
+  for (let i = 0, j = 0; i < x.length;) {
+    if (j < y.length && x[i] === y[j]) { out.push({ word: a[i++], ok: true }); j++; }
+    else if (j < y.length && best[i][j + 1] > best[i + 1][j]) j++;
+    else out.push({ word: a[i++], ok: false });
+  }
+  return out;
+}
+export type Word = { word: string; count: number; cue: number };
+/** The words a video says most, without the ones already known; `cue` is the first line with it. */
+export function wordList(rows: Cue[], lang: string, known: Set<string>): Word[] {
+  const found = new Map<string, Word>();
+  rows.forEach((r, cue) => {
+    for (const word of wordsOf(r.text, lang)) {
+      const key = plainText(word);
+      if (!key || /^\d+$/.test(key) || known.has(key)) continue;
+      const w = found.get(key);
+      if (w) w.count++; else found.set(key, { word: lang === "de" ? word : word.toLocaleLowerCase(), count: 1, cue });
+    }
+  });
+  return [...found.values()].sort((a, b) => b.count - a.count || a.cue - b.cue);
+}
+/** The lines of a video ready for searching: their words and their translation. */
+export const searchText = (rows: Cue[]): string[] => rows.map((r) => plainText(`${r.text} ${r.tr ?? ""}`));
+/** Which lines say a text. */
+export function said(lines: string[], query: string, limit = 20): number[] {
+  const q = plainText(query), out: number[] = [];
+  if (q) for (let i = 0; i < lines.length && out.length < limit; i++) if (lines[i].includes(q)) out.push(i);
+  return out;
+}
+/** Days in a row with practice, ending today, or yesterday while today has none yet. */
+export function streak(days: Record<string, { s: number }>, at: (back: number) => string): number {
+  let n = 0;
+  for (let i = days[at(0)]?.s ? 0 : 1; days[at(-i)]?.s; i++) n++;
+  return n;
+}

@@ -4,6 +4,7 @@ import { createRoot, createSignal } from "solid-js";
 import { createStore, produce, reconcile, type SetStoreFunction } from "solid-js/store";
 import { backend } from "../backend";
 import { onFlush } from "./flush";
+import { onWindowNews, tellWindows } from "./windows";
 
 export interface Persisted<T extends object> {
   state: T;
@@ -39,7 +40,7 @@ function make<T extends object>(name: string, defaults: () => T, scope: "vault" 
       if (!dirty || !ready() || readOnly) return;
       dirty = false;
       inFlight++;
-      try { await write(name, JSON.parse(JSON.stringify(state))); setFailed(false); }
+      try { await write(name, JSON.parse(JSON.stringify(state))); setFailed(false); tellWindows({ doc: `${scope}:${name}` }); }
       catch { dirty = true; setFailed(true); }
       finally { inFlight--; }
     };
@@ -50,6 +51,8 @@ function make<T extends object>(name: string, defaults: () => T, scope: "vault" 
       timer = setTimeout(() => void flush(), 400);
     };
     onFlush(flush, () => !dirty && inFlight === 0 && early.length === 0);
+    // Another window of this app wrote the document: take its version, unless this one has changes of its own.
+    onWindowNews((n) => { if ("doc" in n && n.doc === `${scope}:${name}` && ready() && !dirty) void read<Partial<T>>(name).then((s) => { if (s && !dirty) setState(reconcile({ ...defaults(), ...s } as T)); }).catch(() => undefined); });
     const api: Persisted<T> = {
       state,
       ready,failed:writeFailed,retry:flush,

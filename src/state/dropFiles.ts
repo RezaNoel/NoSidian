@@ -2,7 +2,8 @@
 // into the vault. Used by the file tree and by notes.
 import { backend } from "../backend";
 import { t } from "../i18n";
-import { refresh } from "./vault";
+import { activePath, refresh } from "./vault";
+import { lastNote } from "./panes";
 import { pref } from "./prefs";
 import { toast } from "./ui";
 
@@ -35,13 +36,25 @@ export async function copyDroppedFiles(files: FileList | File[], folder: string,
   return out;
 }
 
-/** Folder that files dropped or pasted into notes are saved in (Settings > Files; "" is the vault root). */
-export const attachFolder = () => pref("attachmentFolder").trim().replace(/^\/+|\/+$/g, "");
+/**
+ * Folder that files dropped or pasted into a note are saved in (Settings >
+ * Files): one folder for all, the note's own folder ("./") or one inside it
+ * ("./name"). "" is the vault root.
+ */
+export function attachFolder(note = lastNote() ?? ""): string {
+  const set = pref("attachmentFolder").trim();
+  const own = note.includes("/") ? note.slice(0, note.lastIndexOf("/")) : "";
+  if (set.startsWith("./")) return [own, set.slice(2).replace(/^\/+|\/+$/g, "")].filter(Boolean).join("/");
+  return set.replace(/^\/+|\/+$/g, "");
+}
+
+/** The same for files that belong to no note in particular (people photos, music). */
+export const sharedAttachFolder = (): string => (pref("attachmentFolder").trim().startsWith("./") ? "" : attachFolder(""));
 
 /** Markdown that embeds (media, PDFs) or links (anything else) a vault file. */
-export async function attachmentMarkdown(paths: string[]): Promise<string> {
-  const { fileKind } = await import("../lib/attachments");
-  return paths.map((p) => (fileKind(p) ? `![[${p}]]` : `[${p.split("/").pop()}](<${p}>)`)).join("\n");
+export async function attachmentMarkdown(paths: string[], from = activePath() ?? ""): Promise<string> {
+  const [{ fileKind }, { linkTo }] = await Promise.all([import("../lib/attachments"), import("./linkText")]);
+  return paths.map((p) => (fileKind(p) ? linkTo(p, from, { embed: true }) : `[${p.split("/").pop()}](<${p}>)`)).join("\n");
 }
 
 /**
@@ -73,13 +86,13 @@ export async function attachFromComputer(): Promise<string> {
  * embeds them: images, audio, video and PDFs as `![[...]]`, anything else as
  * a link.
  */
-export async function embedDroppedFiles(files: FileList | File[]): Promise<string> {
+export async function embedDroppedFiles(files: FileList | File[], from?: string): Promise<string> {
   const { reloadAttachments } = await import("../lib/attachments");
   const named = Array.from(files).map((f, i) =>
     // Pasted screenshots come in as "image.png"; give them a dated name.
     f.name && f.name !== "image.png" ? f : new File([f], `Pasted image ${new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-")}${i ? `-${i}` : ""}.${(f.type.split("/")[1] || "png").replace("jpeg", "jpg")}`, { type: f.type }),
   );
-  const paths = await copyDroppedFiles(named, attachFolder(), true);
+  const paths = await copyDroppedFiles(named, attachFolder(from), true);
   if (paths.length) await reloadAttachments();
-  return attachmentMarkdown(paths);
+  return attachmentMarkdown(paths, from);
 }

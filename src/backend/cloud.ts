@@ -7,11 +7,12 @@
 // rules as the app's sync engine (`isSyncedPath`).
 import { defaultProfile, type Vault, type VaultTree, type WorkspaceProfile } from "../state/types";
 import type { Snapshot, VaultBackend } from "./index";
-import { memoryLinks, memorySearch, memorySummaries, memoryTags, type Doc } from "./memoryIndex";
+import { memoryAliases, memoryLinks, memorySearch, memorySummaries, memoryTags, memoryUnresolved, type Doc } from "./memoryIndex";
 import { memoryBackend } from "./memory";
 import * as drive from "../web/drive";
 import { driveRemote } from "../web/driveRemote";
 import { createGithubVault, githubRemote, hasGithubToken } from "../web/github";
+import { sealedRemote } from "../web/sealed";
 import { hasToken } from "../web/google";
 import { isSyncedPath, mimeOf, type Put, type Remote, type RemoteEntry } from "../web/remote";
 import { cacheGet, cachePut, vaultGet, vaultPut } from "../web/textCache";
@@ -62,15 +63,15 @@ function remoteOf(v: Open): Remote {
   const key = `${v.kind}:${v.id}`;
   let r = remotes.get(key);
   if (!r) {
-    r = v.kind === "github" ? githubRemote(v.id, v.name, DEVICE) : driveRemote(v.id);
+    r = sealedRemote(v.kind === "github" ? githubRemote(v.id, v.name, DEVICE) : driveRemote(v.id), key);
     remotes.set(key, r);
   }
   return r;
 }
 
-const isText = (path: string) => /\.(md|markdown|canvas|txt|csv)$/i.test(path) || /^\.nosidian\/[^/]+\.json$/.test(path);
+const isText = (path: string) => /\.(md|markdown|canvas|base|txt|csv)$/i.test(path) || /^\.nosidian\/[^/]+\.json$/.test(path);
 const hidden = (path: string) => path.split("/").some((p) => p.startsWith("."));
-const kindOf = (path: string) => (/\.(md|markdown)$/i.test(path) ? ("markdown" as const) : /\.pdf$/i.test(path) ? ("pdf" as const) : /\.canvas$/i.test(path) ? ("canvas" as const) : null);
+const kindOf = (path: string) => (/\.(md|markdown)$/i.test(path) ? ("markdown" as const) : /\.pdf$/i.test(path) ? ("pdf" as const) : /\.canvas$/i.test(path) ? ("canvas" as const) : /\.base$/i.test(path) ? ("base" as const) : null);
 const parentOf = (path: string) => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
 
 function validate(path: string) {
@@ -411,6 +412,7 @@ export const cloudBackend: VaultBackend = {
       v.removed.delete(dest(p));
     }
     for (const f of [...v.folders].filter(under)) { v.folders.delete(f); v.folders.add(dest(f)); }
+    for (const [p, list] of [...history]) if (under(p)) { history.delete(p); history.set(dest(p), list); }
     for (let d = parentOf(to); d; d = parentOf(d)) v.folders.add(d);
     await persist(v);
   },
@@ -450,6 +452,8 @@ export const cloudBackend: VaultBackend = {
   async tags() { return memoryTags(docs(need())); },
   async links(path) { return memoryLinks(docs(need()), path); },
   async summaries() { return memorySummaries(docs(need())); },
+  async aliases() { return memoryAliases(docs(need())); },
+  async unresolved() { return memoryUnresolved(docs(need())); },
   async rebuildIndex() { return Object.keys(docs(need())).length; },
   async storeRead<T>(name: string) {
     const r = cur?.files.get(`.nosidian/${name}.json`);
@@ -472,12 +476,12 @@ export const cloudBackend: VaultBackend = {
   async historyList(path): Promise<Snapshot[]> {
     return (history.get(path) ?? []).map((h) => ({ ts: h.ts, size: h.content.length })).reverse();
   },
-  async historySnapshot(path, content) {
+  async historySnapshot(path, content, keep = 60) {
     const list = history.get(path) ?? [];
     if (list[list.length - 1]?.content === content) return null;
     const ts = Math.max(Date.now(), (list[list.length - 1]?.ts ?? 0) + 1);
     list.push({ ts, content });
-    history.set(path, list.slice(-60));
+    history.set(path, list.slice(-keep));
     return { ts, size: content.length };
   },
   async historyRead(path, ts) {
@@ -485,8 +489,18 @@ export const cloudBackend: VaultBackend = {
     if (!h) throw { code: "not-found", detail: path };
     return h.content;
   },
+  async historyClear(path) {
+    if (path === undefined) history.clear(); else history.delete(path);
+  },
   async attachments() {
     return [...need().files.keys()].filter((p) => !hidden(p) && !/\.(md|markdown)$/i.test(p)).sort();
+  },
+  async filesUnder(folder) { return [...need().files.keys()].filter((p) => p.startsWith(`${folder}/`)); },
+  /** The browser asks by itself, so sites that do not allow it stay out of reach. */
+  async webRequest(req) {
+    const r = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body === undefined ? undefined : Uint8Array.from(atob(req.body), (c) => c.charCodeAt(0)) });
+    const { bytesTo64 } = await import("../lib/base64");
+    return { status: r.status, headers: Object.fromEntries(r.headers), body: bytesTo64(new Uint8Array(await r.arrayBuffer())) };
   },
   async fileRead(path) { return bytesOf(need(), path); },
   async fileWrite(path, data) {

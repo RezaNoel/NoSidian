@@ -10,9 +10,9 @@ export function SrsPanel(props: { path: string }) {
   const cards = createMemo(() => allCards().filter((c) => c.sourcePath === props.path));
   const counts = createMemo(() => countDeck(props.path, allCards()));
   return (
-    <div class="stack">
+    <div class="stack panel-pad">
       <p class="muted">{t("srs-note-counts", { total: counts().total, due: counts().due, fresh: counts().fresh })}</p>
-      <div class="row">
+      <div class="row wrap">
         <button class="btn sm primary" disabled={!cards().length} onClick={() => { startStudy(props.path); void openView("flashcards"); }}>{t("srs-study-note")}</button>
         <button class="btn sm" disabled={!cards().length} onClick={() => { startStudy(props.path, "cram"); void openView("flashcards"); }}>{t("srs-cram-note")}</button>
         <button class="btn sm" onClick={() => void openView("flashcards")}>{t("view-flashcards")}</button>

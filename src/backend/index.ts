@@ -4,6 +4,7 @@
 import { inTauri } from "../state/backend";
 import {
   defaultProfile,
+  type NoteAliases,
   type NoteLinks,
   type NoteSummary,
   type SearchHit,
@@ -15,6 +16,7 @@ import {
 } from "../state/types";
 import { memoryBackend } from "./memory";
 import { cloudBackend } from "./cloud";
+import { isIos } from "../lib/platformLinks";
 import { isWeb } from "../web/env";
 
 export interface VaultBackend {
@@ -31,7 +33,14 @@ export interface VaultBackend {
   createNote(path: string, content: string): Promise<void>;
   createFolder(path: string): Promise<void>;
   rename(from: string, to: string): Promise<void>;
-  trash(path: string): Promise<string>;
+  /** Delete: to the vault's trash (the default), the system's, or for good. */
+  trash(path: string, to?: DeleteTo): Promise<string>;
+  /** Deleted files that can come back, newest first. Missing where the storage keeps its own bin (Google Drive, GitHub). */
+  trashList?(): Promise<Trashed[]>;
+  trashRead?(batch: string, path: string): Promise<Uint8Array>;
+  /** Put a deleted file back; gives its path (a free name when the old one is taken). */
+  trashRestore?(batch: string, path: string): Promise<string>;
+  trashPurge?(batch: string, path: string): Promise<void>;
   loadProfile(): Promise<WorkspaceProfile>;
   saveProfile(p: WorkspaceProfile): Promise<WorkspaceProfile>;
   /** Vault-owned binary assets (banner images), base64 in, data: URL out. */
@@ -43,7 +52,15 @@ export interface VaultBackend {
   tags(): Promise<TagCount[]>;
   links(path: string): Promise<NoteLinks>;
   summaries(): Promise<NoteSummary[]>;
+  /** Notes that have other names, with those names. */
+  aliases(): Promise<NoteAliases[]>;
+  /** Names that links use for notes that do not exist yet. */
+  unresolved(): Promise<string[]>;
   rebuildIndex(): Promise<number>;
+  /** Read files again that changed without the app (index only). */
+  touchIndex?(paths: string[]): Promise<void>;
+  /** Watch the open vault for changes by other apps; false where that is not possible. */
+  watchVault?(onChange: (e: OutsideEvent) => void): Promise<boolean>;
   /** Feature documents in `.nosidian/<name>.json` (null when missing). */
   storeRead<T = unknown>(name: string): Promise<T | null>;
   storeWrite(name: string, value: unknown): Promise<void>;
@@ -51,9 +68,15 @@ export interface VaultBackend {
   appStoreRead<T = unknown>(name: string): Promise<T | null>;
   appStoreWrite(name: string, value: unknown): Promise<void>;
   historyList(path: string): Promise<Snapshot[]>;
-  historySnapshot(path: string, content: string): Promise<Snapshot | null>;
+  historySnapshot(path: string, content: string, keep?: number): Promise<Snapshot | null>;
   historyRead(path: string, ts: number): Promise<string>;
+  /** Forget the versions of one note, or of all notes. */
+  historyClear(path?: string): Promise<void>;
   attachments(): Promise<string[]>;
+  /** Every file below a folder, also one that Files does not show, like `.obsidian`. */
+  filesUnder(folder: string): Promise<string[]>;
+  /** A request to any site, which a page itself may not send; rejects when the platform cannot. */
+  webRequest(req: { url: string; method: string; headers: Record<string, string>; body?: string }): Promise<{ status: number; headers: Record<string, string>; body: string }>;
   fileRead(path: string): Promise<Uint8Array>;
   fileWrite(path: string, base64: string): Promise<void>;
   /** Save a dropped file under a free name in `folder`; returns its path. */
@@ -94,12 +117,21 @@ export interface VaultBackend {
   mcpRespond(id: number, body: string): Promise<void>;
 }
 
+/** Paths that changed in the vault at `root`, or `many` when there are too many to list. */
+export interface OutsideEvent { root: string; changes: { path: string; exists: boolean }[]; many: boolean }
+
+export type DeleteTo = "vault" | "system" | "permanent";
+export interface Trashed { batch: string; path: string; at: number; size: number }
 export interface Snapshot { ts: number; size: number }
 
 async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   const { invoke } = await import("@tauri-apps/api/core");
   return invoke<T>(cmd, args);
 }
+
+const bytes = (buf: ArrayBuffer | number[]) => (buf instanceof ArrayBuffer ? new Uint8Array(buf) : Uint8Array.from(buf));
+
+let stopWatching: (() => void) | undefined;
 
 const tauriBackend: VaultBackend = {
   openSampleVault: () => invoke("open_sample_vault"),
@@ -109,6 +141,8 @@ const tauriBackend: VaultBackend = {
   async pickFolder() {
     const android = await import("../state/androidFolders");
     if (android.isAndroid()) return android.pickAndroidFolder();
+    // An iPhone app works in its own folder, which the Files app shows.
+    if (isIos()) return invoke("default_vault_parent");
     const { open } = await import("@tauri-apps/plugin-dialog");
     const res = await open({ directory: true, multiple: false });
     return typeof res === "string" ? res : null;
@@ -120,7 +154,11 @@ const tauriBackend: VaultBackend = {
   createNote: (path, content) => invoke("note_create", { path, content }),
   createFolder: (path) => invoke("folder_create", { path }),
   rename: (from, to) => invoke("entry_rename", { from, to }),
-  trash: (path) => invoke("entry_trash", { path }),
+  trash: (path, to) => invoke("entry_trash", { path, to: to ?? null }),
+  trashList: () => invoke("trash_list"),
+  trashRead: (batch, path) => invoke<ArrayBuffer | number[]>("trash_read", { batch, path }).then(bytes),
+  trashRestore: (batch, path) => invoke("trash_restore", { batch, path }),
+  trashPurge: (batch, path) => invoke("trash_purge", { batch, path }),
   async loadProfile() {
     const p = await invoke<Partial<WorkspaceProfile>>("load_profile");
     const d = defaultProfile();
@@ -134,19 +172,26 @@ const tauriBackend: VaultBackend = {
   tags: () => invoke("index_tags"),
   links: (path) => invoke("index_links", { path }),
   summaries: () => invoke("index_summaries"),
+  aliases: () => invoke("index_aliases"),
+  unresolved: () => invoke("index_unresolved"),
   rebuildIndex: () => invoke("index_rebuild"),
+  touchIndex: (paths) => invoke("index_touch", { paths }),
+  async watchVault(onChange) {
+    const { listen } = await import("@tauri-apps/api/event");
+    stopWatching?.();
+    stopWatching = await listen<OutsideEvent>("vault-changed", (e) => onChange(e.payload));
+    return invoke<boolean>("vault_watch");
+  },
   storeRead: (name) => invoke("store_read", { name }),
   storeWrite: (name, value) => invoke("store_write", { name, value }),
   appStoreRead: (name) => invoke("app_store_read", { name }),
   appStoreWrite: (name, value) => invoke("app_store_write", { name, value }),
   historyList: (path) => invoke("history_list", { path }),
-  historySnapshot: (path, content) => invoke("history_snapshot", { path, content }),
+  historySnapshot: (path, content, keep) => invoke("history_snapshot", { path, content, keep: keep ?? null }),
+  historyClear: (path) => invoke("history_clear", { path: path ?? null }),
   historyRead: (path, ts) => invoke("history_read", { path, ts }),
   attachments: () => invoke("attachments_list"),
-  async fileRead(path) {
-    const buf = await invoke<ArrayBuffer | number[]>("file_read", { path });
-    return buf instanceof ArrayBuffer ? new Uint8Array(buf) : Uint8Array.from(buf);
-  },
+  fileRead: (path) => invoke<ArrayBuffer | number[]>("file_read", { path }).then(bytes),
   fileWrite: (path, data) => invoke("file_write", { path, data }),
   fileAdd: (folder, name, data) => invoke("file_add", { folder, name, data }),
   async importFiles(folder) {
@@ -166,6 +211,8 @@ const tauriBackend: VaultBackend = {
   openExternalFile: (path) => invoke("open_external_file", { path }),
   openUrl: (url) => invoke("plugin:opener|open_url", { url }),
   streamResolve: (url) => invoke<string | null>("stream_resolve", { url }).catch(() => null),
+  filesUnder: (folder) => invoke<string[]>("site_files", { folder }),
+  webRequest: (req) => invoke("web_request", { ...req, body: req.body ?? null }),
   fetchPage: (url) => invoke<[string, string]>("page_fetch", { url }).then(([at, html]) => ({ url: at, html })).catch(() => null),
   translateFetch: (req) => invoke<string>("translate_fetch", { url: req.url, body: req.body ?? null, auth: req.auth ?? null }),
   async youtubeInfo(id) {

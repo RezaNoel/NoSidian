@@ -22,7 +22,7 @@ export interface Remote {
 }
 
 const SKIP_NAMES = ["node_modules", "Thumbs.db", "desktop.ini", "$RECYCLE.BIN"];
-const LOCAL_ONLY_DOCS = ["vault.json", "workspace.json"];
+const LOCAL_ONLY_DOCS = ["vault.json", "workspace.json", "web-tabs.json"];
 
 /** Paths that travel between devices (port of `is_synced_path`). */
 export function isSyncedPath(rel: string): boolean {

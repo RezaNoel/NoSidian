@@ -445,7 +445,7 @@ pub(crate) fn list_vaults(app: &AppHandle, gh: &GitHub) -> CmdResult<Vec<RemoteV
     let (api, _) = github_api(app, gh)?;
     let mut out = Vec::new();
     for page in 1..=5 {
-        let list = api.json("GET", &format!("/user/repos?affiliation=owner&per_page=100&sort=updated&page={page}"), None).map_err(crate::sync::from_remote)?;
+        let list = api.json("GET", &format!("/user/repos?affiliation=owner,collaborator,organization_member&per_page=100&sort=updated&page={page}"), None).map_err(crate::sync::from_remote)?;
         let Some(items) = list.as_array() else { break };
         for r in items {
             let has_topic = r.get("topics").and_then(|t| t.as_array()).is_some_and(|t| t.iter().any(|x| x.as_str() == Some(TOPIC)));
@@ -468,6 +468,138 @@ pub(crate) fn list_vaults(app: &AppHandle, gh: &GitHub) -> CmdResult<Vec<RemoteV
         }
     }
     Ok(out)
+}
+
+// ---------- A vault for several people ----------
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Member {
+    login: String,
+    /// "owner", "member" or "invited".
+    role: &'static str,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VaultChange {
+    login: String,
+    message: String,
+    at: u64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Sharing {
+    repo: String,
+    /// The signed-in person may invite others.
+    can_invite: bool,
+    members: Vec<Member>,
+    activity: Vec<VaultChange>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Invitation {
+    id: u64,
+    repo: String,
+    from: String,
+}
+
+fn text(v: &Value, at: &str) -> String {
+    v.pointer(at).and_then(|x| x.as_str()).unwrap_or("").to_string()
+}
+
+/// "owner/name" as GitHub allows it, so nothing else can end up in the address.
+fn safe_repo(repo: &str) -> CmdResult<&str> {
+    let part = |p: &str| !p.is_empty() && !p.starts_with('.') && p.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'));
+    match repo.split_once('/') {
+        Some((a, b)) if part(a) && part(b) => Ok(repo),
+        _ => Err(CommandError { code: "github-failed", detail: repo.into() }),
+    }
+}
+
+fn safe_login(login: &str) -> CmdResult<&str> {
+    let l = login.trim().trim_start_matches('@');
+    if !l.is_empty() && l.len() <= 39 && l.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+        Ok(l)
+    } else {
+        Err(CommandError { code: "github-no-person", detail: login.into() })
+    }
+}
+
+/// Who can open the shared vault, and what they last sent.
+#[tauri::command(async)]
+pub fn github_sharing(app: AppHandle, gh: State<'_, GitHub>, repo: String) -> CmdResult<Sharing> {
+    let repo = safe_repo(&repo)?;
+    let (api, _) = github_api(&app, &gh)?;
+    let info = api.json("GET", &format!("/repos/{repo}"), None).map_err(crate::sync::from_remote)?;
+    let owner = text(&info, "/owner/login");
+    let can_invite = info.pointer("/permissions/admin").and_then(|x| x.as_bool()).unwrap_or(false);
+    let list = |path: &str| api.json("GET", path, None).ok().and_then(|v| v.as_array().cloned()).unwrap_or_default();
+    let mut members = vec![Member { login: owner.clone(), role: "owner" }];
+    for m in list(&format!("/repos/{repo}/collaborators?per_page=100")) {
+        let login = text(&m, "/login");
+        if login != owner && !login.is_empty() {
+            members.push(Member { login, role: "member" });
+        }
+    }
+    if can_invite {
+        members.extend(list(&format!("/repos/{repo}/invitations?per_page=100")).iter().map(|m| Member { login: text(m, "/invitee/login"), role: "invited" }));
+    }
+    let activity = list(&format!("/repos/{repo}/commits?per_page=20"))
+        .iter()
+        .map(|c| VaultChange {
+            login: Some(text(c, "/author/login")).filter(|l| !l.is_empty()).unwrap_or_else(|| text(c, "/commit/author/name")),
+            message: text(c, "/commit/message").lines().next().unwrap_or("").to_string(),
+            at: parse_rfc3339(&text(c, "/commit/author/date")),
+        })
+        .collect();
+    Ok(Sharing { repo: repo.to_string(), can_invite, members, activity })
+}
+
+#[tauri::command(async)]
+pub fn github_invite(app: AppHandle, gh: State<'_, GitHub>, repo: String, login: String) -> CmdResult<()> {
+    let (repo, login) = (safe_repo(&repo)?, safe_login(&login)?);
+    let (api, _) = github_api(&app, &gh)?;
+    match api.send("PUT", &format!("/repos/{repo}/collaborators/{login}"), Some(&json!({ "permission": "push" }))) {
+        Ok(_) => Ok(()),
+        Err(e) if e.code == "missing" || e.detail.starts_with("422") => Err(CommandError { code: "github-no-person", detail: login.into() }),
+        Err(e) => Err(crate::sync::from_remote(e)),
+    }
+}
+
+/// Take a person's access away, or take an invitation back.
+#[tauri::command(async)]
+pub fn github_uninvite(app: AppHandle, gh: State<'_, GitHub>, repo: String, login: String) -> CmdResult<()> {
+    let (repo, login) = (safe_repo(&repo)?, safe_login(&login)?);
+    let (api, _) = github_api(&app, &gh)?;
+    let waiting = api.json("GET", &format!("/repos/{repo}/invitations?per_page=100"), None).map_err(crate::sync::from_remote)?;
+    let id = waiting.as_array().into_iter().flatten().find(|i| text(i, "/invitee/login").eq_ignore_ascii_case(login)).and_then(|i| i.get("id")?.as_u64());
+    let path = match id {
+        Some(id) => format!("/repos/{repo}/invitations/{id}"),
+        None => format!("/repos/{repo}/collaborators/{login}"),
+    };
+    api.send("DELETE", &path, None).map(|_| ()).map_err(crate::sync::from_remote)
+}
+
+/// Vaults that others shared with the signed-in person and wait for a yes.
+#[tauri::command(async)]
+pub fn github_invitations(app: AppHandle, gh: State<'_, GitHub>) -> CmdResult<Vec<Invitation>> {
+    let (api, _) = github_api(&app, &gh)?;
+    let v = api.json("GET", "/user/repository_invitations?per_page=100", None).map_err(crate::sync::from_remote)?;
+    Ok(v.as_array()
+        .into_iter()
+        .flatten()
+        .filter(|i| text(i, "/repository/name").starts_with("nosidian-"))
+        .filter_map(|i| Some(Invitation { id: i.get("id")?.as_u64()?, repo: text(i, "/repository/full_name"), from: text(i, "/inviter/login") }))
+        .collect())
+}
+
+#[tauri::command(async)]
+pub fn github_answer(app: AppHandle, gh: State<'_, GitHub>, id: u64, accept: bool) -> CmdResult<()> {
+    let (api, _) = github_api(&app, &gh)?;
+    api.send(if accept { "PATCH" } else { "DELETE" }, &format!("/user/repository_invitations/{id}"), None).map(|_| ()).map_err(crate::sync::from_remote)
 }
 
 // ---------- Sync remote ----------
@@ -682,6 +814,14 @@ impl Remote for GitHubRemote {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn names_for_addresses() {
+        assert!(safe_repo("reza/nosidian-notes").is_ok());
+        assert!(safe_repo("reza/../x").is_err() && safe_repo("reza").is_err() && safe_repo("a/b?x=1").is_err());
+        assert_eq!(safe_login(" @reza-n ").unwrap(), "reza-n");
+        assert!(safe_login("a/b").is_err() && safe_login("").is_err());
+    }
 
     #[test]
     fn slugs() {

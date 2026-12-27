@@ -1,4 +1,7 @@
-import { extractWikilinks, noteBaseName, parseFrontmatter } from './markdown';
+import { fromTop } from '../lib/linkText';
+import { aliasesOf, resolveHref } from '../lib/markdown';
+import { isNoteTarget, linkSpans } from '../lib/noteLinks';
+import { noteBaseName, parseFrontmatter } from './markdown';
 import type {
   DiffLine,
   Flashcard,
@@ -31,7 +34,44 @@ export function indexNoteLinks(notes: Note[]): (target: string) => Note | undefi
     if (path && !index.has(path)) index.set(path, note);
     if (name && !index.has(name)) index.set(name, note);
   }
+  // Other names (`aliases`) only count where no note has that name itself.
+  for (const note of notes) {
+    for (const alias of aliasesOf(note.content)) if (!index.has(alias.toLowerCase())) index.set(alias.toLowerCase(), note);
+  }
   return target => index.get(noteLinkKey(target));
+}
+
+/** Links of a note as written, kept while its text does not change. */
+const spansOf = new WeakMap<Note, { target: string; md: boolean }[]>();
+function linksOf(note: Note) {
+  let list = spansOf.get(note);
+  if (!list) {
+    list = linkSpans(note.content)
+      .filter(s => s.kind === 'wiki' || (!s.embed && isNoteTarget(s.target)))
+      .map(s => ({ target: s.target, md: s.kind === 'md' }));
+    spansOf.set(note, list);
+  }
+  return list;
+}
+
+/** Paths of the notes a note links to: wikilinks and Markdown links, in its text and its properties. */
+export function linkedPaths(note: Note, resolve: (target: string) => Note | undefined, paths: string[]): string[] {
+  const out = new Set<string>();
+  for (const l of linksOf(note)) {
+    const to = l.md ? resolveHref(l.target, note.path, paths) : resolve(fromTop(l.target, note.path))?.path;
+    if (to) out.add(to);
+  }
+  return [...out];
+}
+
+/** What a note names that is no note: files it links to or shows, and notes that do not exist (`note`). */
+export function otherTargets(note: Note, resolve: (target: string) => Note | undefined, paths: string[]): { target: string; note: boolean }[] {
+  const out = new Map<string, boolean>();
+  for (const l of linkSpans(note.content)) {
+    const known = l.kind === 'md' ? resolveHref(l.target, note.path, paths) : resolve(fromTop(l.target, note.path));
+    if (!known) out.set(l.target, isNoteTarget(l.target));
+  }
+  return [...out].map(([target, isNote]) => ({ target, note: isNote }));
 }
 
 export function renameNoteInVault(
@@ -80,13 +120,12 @@ export function getBacklinks(
   const name = noteBaseName(targetNote.path).toLowerCase();
   const linked: Note[] = [];
   const unlinked: Note[] = [];
+  const resolve = indexNoteLinks(notes);
+  const paths = notes.map(n => n.path);
 
   for (const n of notes) {
     if (n.path === targetNote.path) continue;
-    const resolvedPaths = extractWikilinks(n.content)
-      .map(l => resolveNoteByLink(notes, l)?.path)
-      .filter(Boolean);
-    if (resolvedPaths.includes(targetNote.path)) {
+    if (linkedPaths(n, resolve, paths).includes(targetNote.path)) {
       linked.push(n);
     } else if (name.length >= 3 && n.content.toLowerCase().includes(name)) {
       unlinked.push(n);
@@ -130,11 +169,7 @@ export function findSmartRelatedNotes(
   const activeDoc = docs.find(d => d.note.path === activeNote.path);
   if (!activeDoc) return [];
   const vA = vectorize(activeDoc.tokens);
-  const alreadyLinkedPaths = new Set(
-    extractWikilinks(activeNote.content)
-      .map(x => resolveNoteByLink(notes, x)?.path)
-      .filter((p): p is string => Boolean(p))
-  );
+  const alreadyLinkedPaths = new Set(linkedPaths(activeNote, indexNoteLinks(notes), notes.map(n => n.path)));
 
   return docs
     .filter(

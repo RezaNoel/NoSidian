@@ -5,6 +5,7 @@
 // schedules are not written into notes.
 import { createMemo, createRoot } from "solid-js";
 import type { Note } from "../core/types";
+import { aliasesOf } from "../lib/markdown";
 import { extractTags, extractWikilinks, noteBaseName, parseFrontmatter } from "../core/markdown";
 import { DAY_MS, startOfStudyDay } from "../core/srs";
 import { dateKey, dateMs, newNoteEase, noteCardEase, noteScheduleOf, osrSchedule, pageRanks, tagIn, type NoteSchedule } from "../core/osr";
@@ -68,6 +69,7 @@ const m = createRoot(() => {
   const graph = createMemo(() => {
     const byName = new Map<string, string>();
     for (const n of corpus()) { byName.set(noteBaseName(n.path).toLowerCase(), n.path); byName.set(n.path.replace(/\.md$/i, "").toLowerCase(), n.path); }
+    for (const n of corpus()) for (const a of aliasesOf(n.content)) if (!byName.has(a.toLowerCase())) byName.set(a.toLowerCase(), n.path);
     const out = new Map<string, Map<string, number>>();
     const incoming = new Map<string, Map<string, number>>();
     for (const n of corpus()) {

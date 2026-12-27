@@ -1,6 +1,7 @@
 // Settings sections for Phase 3–8 features: editor extras, history, the
 // companion, the MCP bridge, custom CSS, JavaScript plugins and the shell.
-import { For, Show, createSignal } from "solid-js";
+import { shortPath } from "../../lib/shortPath";
+import { For, Show, createEffect, createSignal } from "solid-js";
 import { Copy, FileCode, FolderOpen, FolderPlus, LayoutDashboard, Paintbrush, Play, Plus, RefreshCw, Trash2 } from "lucide-solid";
 import { backend } from "../../backend";
 import { createFolder, tree } from "../../state/vault";
@@ -14,9 +15,11 @@ import { dev, applyCustomCss, newSnippet, scanSnippets, setSnippetOn, snippets, 
 import { DEVELOPER_CSS_PRESETS } from "../../core/devExtensions";
 import { buildClaudeCodeCommand, buildClaudeDesktopConfigSnippet, buildCursorSnippet, buildDirectHttpMcpSnippet, buildVsCodeSnippet, type McpAccessMode } from "../../core/mcp";
 import { exportBackup, exportStandalone, importIntoVault } from "../../state/export";
-import { toast } from "../../state/ui";
+import { isMobile, toast } from "../../state/ui";
 import { inTauri } from "../../state/backend";
 import { Toggle } from "../controls";
+import { openImport } from "../ImportDialog";
+import { askObsidian } from "../ObsidianDialog";
 import { PetModelControls, openPetStudio } from "../pet/PetCard";
 
 export function PrefToggle(props: { k: { [K in keyof Prefs]: Prefs[K] extends boolean ? K : never }[keyof Prefs]; label: string; hint?: string }) {
@@ -155,7 +158,7 @@ export function SnippetSettings() {
         <div class="set-control row">
           <select id="snip-folder" class="select" value={folder()} onChange={(e) => setFolder(e.currentTarget.value)}>
             <option value="">{t("dev-snippets-none")}</option>
-            <For each={folders()}>{(f) => <option value={f}>{f}</option>}</For>
+            <For each={folders()}>{(f) => <option value={f}>{shortPath(f)}</option>}</For>
           </select>
           <Show when={!folder()}>
             <button class="btn sm" onClick={() => void makeFolder()}><FolderPlus />{t("dev-snippets-make")}</button>
@@ -252,10 +255,41 @@ export function ShellSettings() {
   return <Show when={inTauri()}><PrefToggle k="systemShell" label={t("dev-system-shell")} hint={t("dev-system-shell-hint")} /></Show>;
 }
 
+interface CliPlace { program: string | null; ready: boolean }
+/** The command line program: on or off, and putting it where terminals look. */
+export function CliSettings() {
+  const desktop = inTauri() && !isMobile();
+  const [place, setPlace] = createSignal<CliPlace | null>(null);
+  const call = async (cmd: string) => (await import("@tauri-apps/api/core")).invoke<CliPlace>(cmd);
+  createEffect(() => { if (desktop && pref("commandLine")) void call("cli_place").then(setPlace).catch(() => undefined); });
+  const flip = async (on: boolean) => {
+    const m = await import("../../state/cli");
+    try { await (on ? m.startCli() : m.stopCli()); setPref("commandLine", on); } catch { toast(t("menu-failed"), true); }
+  };
+  const install = async () => { try { setPlace(await call("cli_install")); toast(t("cli-ready")); } catch { toast(t("menu-failed"), true); } };
+  return (
+    <Show when={desktop} fallback={<p class="muted small">{t("cli-desktop")}</p>}>
+      <Toggle label={t("cli-title")} hint={t("cli-hint")} checked={pref("commandLine")} onChange={(v) => void flip(v)} />
+      <Show when={pref("commandLine") && place()}>
+        <Show when={place()!.program} fallback={<p class="muted small">{t("cli-missing")}</p>}>
+          <div class="row wrap">
+            <code dir="ltr">nosidian-cli help</code>
+            <Show when={!place()!.ready} fallback={<span class="muted small">{t("cli-ready")}</span>}>
+              <button class="btn sm" onClick={() => void install()}>{t("cli-install")}</button>
+            </Show>
+          </div>
+        </Show>
+      </Show>
+    </Show>
+  );
+}
+
 export function VaultTools() {
   return (
     <div class="row wrap">
       <button class="btn" onClick={() => void importIntoVault()}>{t("import-files")}</button>
+      <button class="btn" onClick={openImport}>{t("import-apps")}</button>
+      <button class="btn" onClick={() => void askObsidian()}>{t("obs-button")}</button>
       <button class="btn" onClick={() => void exportBackup()}>{t("export-backup")}</button>
       <button class="btn" onClick={() => void exportStandalone()}>{t("export-standalone")}</button>
     </div>

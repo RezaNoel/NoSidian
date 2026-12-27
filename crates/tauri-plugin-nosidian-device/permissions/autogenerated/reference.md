@@ -339,6 +339,7 @@ Denies the storage_access command without any pre-configured scope.
 
 </td>
 </tr>
+
 <tr>
 <td>
 
@@ -390,5 +391,4 @@ Denies the widgets_update command without any pre-configured scope.
 
 </td>
 </tr>
-
 </table>

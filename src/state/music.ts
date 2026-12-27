@@ -1,6 +1,7 @@
 // Music: built-in generated tracks, online radio, the user's own files and
 // playlist links (YouTube, Spotify, SoundCloud, Castbox, Apple Podcasts, Deezer). Files and radio play through
 // one <audio> element; links play in an embedded player (see MusicDock).
+import { bytesTo64 } from "../lib/base64";
 import { createEffect, createRoot, createSignal, on } from "solid-js";
 import { t } from "../i18n";
 import { deleteAudio, loadAudio, saveAudio } from "../core/utils/audioStore";
@@ -12,7 +13,7 @@ import { toast } from "./ui";
 import { backend } from "../backend";
 import { parseEmbed } from "../lib/mediaEmbeds";
 import { attachmentList, fileKind } from "../lib/attachments";
-import { attachFolder } from "./dropFiles";
+import { sharedAttachFolder } from "./dropFiles";
 import { vault, refresh } from "./vault";
 import type Hls from "hls.js";
 // hls.js (1.4 MB) is loaded only when a live stream plays.
@@ -68,7 +69,7 @@ export function moveItem(fromId: string, toId: string): void {
 // list, also ones copied there by hand or brought by sync.
 
 /** Folder that added songs are saved in. */
-export const musicFolder = () => `${attachFolder() ? `${attachFolder()}/` : ""}attachments/music`;
+export const musicFolder = () => `${sharedAttachFolder() ? `${sharedAttachFolder()}/` : ""}attachments/music`;
 const isVaultSong = (path: string) => fileKind(path) === "audio" && path.split("/").slice(0, -1).some((p) => p.toLowerCase() === "music");
 const songName = (path: string) => path.split("/").pop()!.replace(/\.[^.]+$/, "");
 /** Audio files of the open vault that belong in the list. */
@@ -446,12 +447,7 @@ export function removeItem(itemId: string): void {
   musicLibrary.update((m) => { m.items = m.items.filter((x) => x.id !== itemId); });
 }
 
-function toBase64(buf: ArrayBuffer): string {
-  const bytes = new Uint8Array(buf);
-  let bin = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(bin);
-}
+const toBase64 = (buf: ArrayBuffer) => bytesTo64(new Uint8Array(buf));
 
 const MIME: Record<string, string> = { mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", oga: "audio/ogg", m4a: "audio/mp4", flac: "audio/flac" };
 async function fileBlob(item: MusicItem): Promise<Blob | undefined> {

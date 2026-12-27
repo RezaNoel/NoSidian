@@ -1,7 +1,7 @@
 // Where the site goes: GitHub Pages, any web host over FTP/FTPS or WebDAV,
 // a folder, or a zip to upload by hand.
 import { For, Match, Show, Switch, createSignal, onMount } from "solid-js";
-import { AlertTriangle, CheckCircle2, ExternalLink, FolderOpen, Link2, Loader2, Rocket, Stethoscope, Upload, Wrench, XCircle } from "lucide-solid";
+import { AlertTriangle, CheckCircle2, ExternalLink, FolderOpen, Link2, Loader2, LockKeyhole, Rocket, Stethoscope, Upload, Wrench, XCircle } from "lucide-solid";
 import { t } from "../../i18n";
 import { Fold } from "./SiteFold";
 import { backend } from "../../backend";
@@ -212,7 +212,7 @@ export default function SitePublish(props: { onPublish: () => void }) {
         </Switch>
 
         <div class="row wrap site-publish-row">
-          <button class="btn primary" disabled={!!siteBusy()} onClick={() => props.onPublish()}><Upload />{siteBusy() === "publish" ? t("site-publishing") : t("site-publish")}</button>
+          <button class="btn primary" disabled={!!siteBusy() || (siteConfig().lock.on && !siteConfig().lock.password)} onClick={() => props.onPublish()}><Upload />{siteBusy() === "publish" ? t("site-publishing") : t("site-publish")}</button>
           <Show when={lastPublish()}>
             {(r) => (
               <span class="hint" aria-live="polite">
@@ -224,6 +224,16 @@ export default function SitePublish(props: { onPublish: () => void }) {
             {(u) => <button class="btn" onClick={() => void backend.openUrl(/^[a-z]+:/i.test(u()) ? u() : `file://${u()}`)}><ExternalLink />{t("site-open")}</button>}
           </Show>
         </div>
+      </Fold>
+
+      <Fold id="site-lock" icon={<LockKeyhole />} title={t("site-lock")}>
+        <Toggle label={t("site-lock-on")} hint={t("site-lock-hint")} checked={siteConfig().lock.on} onChange={(v) => updateSite((c) => { c.lock.on = v; })} />
+        <Show when={siteConfig().lock.on}>
+          <Field label={t("site-lock-password")} hint={siteConfig().lock.password ? t("site-lock-share") : t("site-lock-empty")}>
+            {(id) => <input id={id} class="input" type="text" dir="auto" autocomplete="off" spellcheck={false} value={siteConfig().lock.password} onChange={(e) => updateSite((c) => { c.lock.password = e.currentTarget.value.trim(); })} />}
+          </Field>
+          <p class="hint">{t("site-lock-limits")}</p>
+        </Show>
       </Fold>
 
       <Fold id="site-address" icon={<Link2 />} title={t("site-address")}>

@@ -1,3 +1,4 @@
+import type { PaneNode } from "../lib/paneTree";
 import type { CustomFontDef } from "../core/types";
 // Mirrors the Rust types in crates/nosidian-core (serde camelCase / kebab-case).
 import type { LanguageCode } from "../i18n/languages";
@@ -31,7 +32,8 @@ export type ModuleId =
   | "zen-focus" | "ambient-effects" | "companion-pet" | "project-mode"
   | "dependency-graph" | "integrated-terminal" | "mcp-bridge"
   | "developer-extensions" | "advanced-ribbon-tools"
-  | "meditation" | "mood-log" | "habits" | "bookmarks" | "personal-site";
+  | "meditation" | "mood-log" | "habits" | "bookmarks" | "personal-site"
+  | "bases" | "workspaces" | "note-composer" | "audio-recorder" | "web-viewer";
 
 export interface Appearance {
   theme: ThemeId;
@@ -179,15 +181,19 @@ export function defaultConfig(): AppConfig {
 }
 
 // ---------- Vault contents (mirrors crates/nosidian-core/src/notes.rs) ----------
-export type EntryKind = "markdown" | "pdf" | "canvas";
+export type EntryKind = "markdown" | "pdf" | "canvas" | "base";
 export interface NoteMeta { path: string; kind: EntryKind; size: number; modified: number; created: number }
 /** Any other file in the vault (images, music, CSS...): shown in Files when "Show all files" is on. */
 export interface FileMeta { path: string; size: number; modified: number; created: number }
 export interface VaultTree { notes: NoteMeta[]; folders: string[]; files?: FileMeta[] }
 
 export type ViewMode = "editor" | "split" | "reader" | "mindmap" | "kanban";
-export type LeftTab = "files" | "recent" | "search" | "tags" | "starred" | "calendar";
-export type RightTab = "links" | "outline" | "focus" | "history" | "srs";
+/** Panels that come with the app. A sidebar can also show the other's panels, and notes ("note:<path>"). */
+export type LeftPanel = "files" | "recent" | "search" | "tags" | "starred" | "calendar";
+export type RightPanel = "links" | "outline" | "footnotes" | "focus" | "history" | "srs" | "graph";
+export type PanelId = LeftPanel | RightPanel | `note:${string}` | `view:${string}`;
+export type LeftTab = PanelId;
+export type RightTab = PanelId;
 export type SortMode = "name-asc" | "name-desc" | "modified-new" | "modified-old" | "created-new" | "created-old";
 export type FocusProfile = "clean-minimal" | "deep-writing" | "review-quiz" | "full-studio";
 
@@ -204,6 +210,17 @@ export interface WorkspaceProfile {
   /** Tabs kept at the start of the bar; they stay open when others close. */
   pinnedTabs?: string[];
   activeTab: string | null;
+  /** Panes side by side; absent with one. The focused pane's own tabs are the fields above. */
+  layout?: PaneNode;
+  /** The focused pane's id. */
+  pane?: string;
+  /** Side panels moved to the other sidebar, by panel id. */
+  sidePanels?: Record<string, "left" | "right">;
+  /** Order of the right sidebar's buttons. */
+  rightTabs?: string[];
+  rightTabsHidden?: string[];
+  /** Notes kept in a sidebar. */
+  sideNotes?: string[];
   starred: string[];
   recent: { path: string; openedAt: number }[];
   collapsedFolders: string[];
@@ -273,4 +290,6 @@ export interface OutgoingLink { target: string; path: string | null }
 export interface NoteLinks { backlinks: Mention[]; outgoing: OutgoingLink[]; unlinked: Mention[] }
 export interface TagCount { tag: string; count: number; paths: string[] }
 export interface IndexHeading { level: number; text: string; line: number }
+/** A note's other names (`aliases` in its properties). */
+export interface NoteAliases { path: string; aliases: string[] }
 export interface NoteSummary { path: string; words: number; backlinks: number; tags: string[]; headings: IndexHeading[]; /** Picture from the note's properties. */ cover?: string }

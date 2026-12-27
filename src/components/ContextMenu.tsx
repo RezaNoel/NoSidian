@@ -6,9 +6,13 @@ import { Portal } from "solid-js/web";
 import { Check, ClipboardPaste, Copy, Scissors, TextSelect } from "lucide-solid";
 import { rovingKeydown } from "../a11y/roving";
 import { t } from "../i18n";
+import { PathText } from "./PathText";
+import { tree } from "../state/vault";
 
 export interface MenuItem {
   label: string;
+  /** The folder it is in, on a line of its own. */
+  detail?: string;
   icon?: JSX.Element;
   danger?: boolean;
   /** Shows a check mark and makes the item a checkbox; the menu stays open after toggling. */
@@ -44,6 +48,13 @@ export function openMenu(e: MouseEvent | { clientX: number; clientY: number }, i
   menu.setState({ x: e.clientX, y: e.clientY, items, opener: document.activeElement as HTMLElement | null, at: performance.now(), ...opts });
 }
 
+/** A folder or note in a list: its own name first, the folders above it on the next line. */
+export function pathLabel(path: string): Pick<MenuItem, "label" | "detail"> {
+  const cut = path.lastIndexOf("/"), label = path.slice(cut + 1).replace(/\.md$/i, "");
+  return cut < 0 ? { label } : { label, detail: path.slice(0, cut) };
+}
+const isPath = (v: string) => v.includes("/") && (tree.folders.includes(v) || tree.notes.some((n) => n.path === v));
+
 /** Native <select> elements keep their value and change events, but open this themed list instead of the browser's. */
 export function installSelectEnhancer(): void {
   const open = (sel: HTMLSelectElement) => {
@@ -56,7 +67,7 @@ export function installSelectEnhancer(): void {
     for (const o of Array.from(sel.options)) {
       const g = o.parentElement instanceof HTMLOptGroupElement ? o.parentElement.label : null;
       items.push({
-        label: o.label || o.text,
+        ...(isPath(o.value) ? pathLabel(o.value) : { label: o.label || o.text }),
         mark: o.selected,
         disabled: o.disabled,
         sep: g !== group && items.length > 0,
@@ -121,8 +132,10 @@ function textMenu(target: HTMLElement): MenuItem[] {
 export function installContextMenuGuard(): void {
   window.addEventListener("contextmenu", (e) => {
     if (e.defaultPrevented) return;
-    e.preventDefault();
     const el = e.target as HTMLElement | null;
+    // With Shift, places to write in show the system's menu, which has the system's spelling suggestions.
+    if (e.shiftKey && el?.closest("input, textarea, [contenteditable]")) return;
+    e.preventDefault();
     if (!el) return;
     if (el.closest("input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), textarea, [contenteditable], .cm-editor")) {
       openMenu(e, textMenu(el));
@@ -142,7 +155,7 @@ export function ContextMenu() {
         const [query, setQuery] = createSignal("");
         const shown = createMemo(() => {
           const q = query().trim().toLocaleLowerCase();
-          return q ? s.items.filter((x) => x.label.toLocaleLowerCase().includes(q)) : s.items;
+          return q ? s.items.filter((x) => `${x.detail ? `${x.detail}/` : ""}${x.label}`.toLocaleLowerCase().includes(q)) : s.items;
         });
         onMount(() => {
           // Keep the menu on screen: below the opener when it fits, above it when there is more room there,
@@ -175,7 +188,7 @@ export function ContextMenu() {
             />
             <div
               ref={el}
-              class="glass-modal context-menu"
+              class="glass-modal context-menu menu"
               classList={{ listbox: !!s.listbox, sheet, searchable: !!s.search, compact: !!s.compact }}
               role="menu"
               style={{ left: sheet ? undefined : `${s.x}px`, top: sheet ? undefined : `${s.y}px`, "min-inline-size": s.minWidth ? `${Math.max(160, s.minWidth)}px` : undefined }}
@@ -205,13 +218,14 @@ export function ContextMenu() {
               <For each={shown()}>
                 {(item, i) => (
                   <>
-                    <Show when={item.sep && i() > 0 && !query()}><div class="menu-sep" role="separator" /></Show>
+                    <Show when={item.sep && i() > 0 && !query()}><div class="menu-sep menu-separator" role="separator" /></Show>
                     <button
                       role={item.checked !== undefined ? "menuitemcheckbox" : item.mark !== undefined ? "menuitemradio" : "menuitem"}
                       aria-checked={item.checked ?? item.mark}
                       tabIndex={i() === 0 || item.mark ? 0 : -1}
                       disabled={item.disabled}
-                      classList={{ danger: !!item.danger, check: item.checked !== undefined }}
+                      class="menu-item tappable"
+                      classList={{ "is-warning": !!item.danger, "is-disabled": !!item.disabled, danger: !!item.danger, check: item.checked !== undefined }}
                       onClick={() => {
                         if (item.checked !== undefined) {
                           item.run();
@@ -225,7 +239,7 @@ export function ContextMenu() {
                       <Show when={item.checked !== undefined || item.mark !== undefined} fallback={item.icon}>
                         <span class="menu-check">{item.checked || item.mark ? <Check /> : null}</span>
                       </Show>
-                      <span dir="auto">{item.label}</span>
+                      <span class="menu-item-title" dir="auto"><Show when={item.detail} fallback={item.label}>{(d) => <><span class="menu-main">{item.label}</span><PathText path={d()} /></>}</Show></span>
                     </button>
                   </>
                 )}

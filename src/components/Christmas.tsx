@@ -14,13 +14,13 @@ import {
   CalendarHeart, HeartHandshake, Tv, Flame, Candy, ScrollText, Ribbon, Package, Package2, Telescope, WandSparkles, MailOpen, Hourglass, Sparkles, MountainSnow,
   Hash, Bot, Gamepad2, Radar, Variable, GitCommitHorizontal, Webhook, FolderGit2, ScanSearch, ChevronsLeftRight, FileTerminal, Server, GitPullRequest, Regex, Microchip, FileJson, Container, Braces,
 } from "lucide-solid";
-import { settings } from "../state/settings";
+import { ownTheme, settings } from "../state/settings";
 import { t } from "../i18n";
 import { windowShown } from "../state/activity";
 import { academiaIcon } from "./Academia";
 
-export const isXmas = () => settings.appearance.theme === "christmas" && settings.appearance.themeExtras !== false;
-export const isMatrix = () => settings.appearance.theme === "matrix" && settings.appearance.themeExtras !== false;
+export const isXmas = () => ownTheme() === "christmas" && settings.appearance.themeExtras !== false;
+export const isMatrix = () => ownTheme() === "matrix" && settings.appearance.themeExtras !== false;
 const iconsOn = () => settings.appearance.themeIcons !== false;
 const still = () => settings.accessibility.reduceMotion;
 
@@ -86,7 +86,7 @@ const MATRIX_ICONS: Record<string, IconC> = {
 };
 /** The icon to show for `key`: its themed version while a theme pack is on. */
 export function themedIcon<T>(key: string, normal: T): T {
-  const th = settings.appearance.theme;
+  const th = ownTheme();
   if (!iconsOn()) return normal;
   if (th === "dark-academia") return (academiaIcon(key) ?? normal) as T;
   const map = th === "christmas" ? XMAS_ICONS : th === "matrix" ? MATRIX_ICONS : null;

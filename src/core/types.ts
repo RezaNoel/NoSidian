@@ -288,7 +288,7 @@ export interface DashboardShortcutItem {
   label: string;
   icon: FileIconId;
   color?: string;
-  actionType: 'note' | 'folder' | 'daily' | 'flashcards' | 'graph' | 'new-note' | 'projects' | 'media' | 'terminal';
+  actionType: 'note' | 'folder' | 'daily' | 'flashcards' | 'language' | 'graph' | 'new-note' | 'projects' | 'media' | 'terminal';
   target?: string;
 }
 
@@ -817,6 +817,14 @@ export interface CinemaEntry {
   tags?: string[];
   /** How many times finished again after the first time. */
   repeats?: number;
+  /** Every time it was finished, oldest first. A missing date means it was not noted. */
+  views?: MediaView[];
+  /** Already finished, and wanted again. */
+  again?: boolean;
+  /** Being read or watched once more: finishing it adds a view. */
+  repeating?: boolean;
+  /** Ids of titles to finish before this one. */
+  needs?: string[];
   /** Where to watch it (service or cinema). */
   platform?: string;
   /** Ids of linked books, films or series (kept on both sides). */
@@ -859,6 +867,14 @@ export interface BookEntry {
   tags?: string[];
   /** How many times finished again after the first time. */
   repeats?: number;
+  /** Every time it was finished, oldest first. A missing date means it was not noted. */
+  views?: MediaView[];
+  /** Already finished, and wanted again. */
+  again?: boolean;
+  /** Being read or watched once more: finishing it adds a view. */
+  repeating?: boolean;
+  /** Ids of titles to finish before this one. */
+  needs?: string[];
   /** Paper, e-book or audiobook. */
   format?: 'paper' | 'ebook' | 'audio';
   /** Authors, translators and publishers. `author` keeps the authors' names for older readers. */
@@ -871,6 +887,13 @@ export interface BookEntry {
   updatedAt: number;
 }
 
+/** One time a book was read or a film was seen. */
+export interface MediaView {
+  date?: string;
+  rating?: number;
+  note?: string;
+}
+
 export interface MediaLibraryState {
   movies: CinemaEntry[];
   books: BookEntry[];
@@ -881,6 +904,11 @@ export interface MediaLibraryState {
   bestMovies?: string[];
   /** Book and film series (collections), each in its own order. */
   collections?: MediaCollection[];
+  /** What to read or watch next, in order (ids). */
+  nextBooks?: string[];
+  nextMovies?: string[];
+  /** Pairs ("id|id", smaller first) the person said are different works with the same title. */
+  notSame?: string[];
   /**
    * Titles taken off the shelf, so sync never brings them back from another
    * device's copy and their note (`path`) is not read onto the shelf again.

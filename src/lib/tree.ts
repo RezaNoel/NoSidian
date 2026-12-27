@@ -5,7 +5,7 @@ export interface TreeNode {
   name: string;
   path: string;
   /** "file" is any other file (image, music, CSS...), listed when "Show all files" is on. */
-  kind: "folder" | "markdown" | "pdf" | "canvas" | "file";
+  kind: "folder" | "markdown" | "pdf" | "canvas" | "base" | "file";
   depth: number;
   meta?: NoteMeta;
   children: TreeNode[];

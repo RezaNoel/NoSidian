@@ -3,6 +3,8 @@
 // Each part after the target is a size, an alignment or caption text, in any
 // order; the size is written last so Obsidian still reads it.
 
+import { blankComments } from "./noteParts";
+
 export type ImgAlign = "left" | "center" | "right";
 export interface ImgSpec {
   /** Pixels ("300"), or a percentage of the text column ("40%"). */
@@ -66,8 +68,10 @@ export function rewriteImage(text: string, target: string, change: (s: ImgSpec) 
   const enc = escRe(encodeURI(target));
   const rx = new RegExp(`!\\[\\[(${t})(?:\\|([^\\]\\n]*))?\\]\\]|!\\[([^\\]\\n]*)\\]\\((${t}|${enc}|<${t}>)(\\s+"[^"]*")?\\)`, "g");
   let i = 0;
-  return text.replace(rx, (whole, wiki: string | undefined, wikiSpec: string | undefined, alt: string | undefined, src: string | undefined, title: string | undefined) => {
-    if (i++ !== nth) return whole;
+  // Pictures inside a %%comment%% are not shown, so they do not count.
+  const shown = blankComments(text);
+  return text.replace(rx, (whole, wiki: string | undefined, wikiSpec: string | undefined, alt: string | undefined, src: string | undefined, title: string | undefined, at: number) => {
+    if (shown[at] !== "!" || i++ !== nth) return whole;
     if (wiki !== undefined) {
       const spec = formatImgSpec(change(parseImgSpec(wikiSpec ?? "")));
       return `![[${wiki}${spec ? `|${spec}` : ""}]]`;

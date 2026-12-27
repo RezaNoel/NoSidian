@@ -84,6 +84,9 @@ export interface FillContext {
   dailyName?: (date: Date) => string;
   /** The time now (tests pass one). */
   now?: Date;
+  /** How a date or time without a format of its own is written. */
+  dateFormat?: string;
+  timeFormat?: string;
   vault?: string;
   clipboard?: string;
 }
@@ -97,6 +100,10 @@ export function formatTime(d: Date, fmt = "HH:mm"): string {
   const map: Record<string, string> = { HH: pad(h), H: String(h), hh: pad(h12), h: String(h12), mm: pad(d.getMinutes()), ss: pad(d.getSeconds()), A: h < 12 ? "AM" : "PM", a: h < 12 ? "am" : "pm" };
   return fmt.replace(/\[([^\]]*)\]|HH|H|hh|h|mm|ss|A|a/g, (tok, lit?: string) => (lit !== undefined ? lit : map[tok]));
 }
+
+/** A day in a format like `dddd D MMMM YYYY` (ISO without one). */
+export const writeDate = (d: Date, fmt?: string, names?: DailyNameContext): string =>
+  (fmt ? fmt.split("/").map((part) => (part ? formatDailyName(d, part, names) : "")).join("/") : isoDate(d));
 
 /** `date` moved by n days, weeks, months or years. */
 export function shiftDate(date: Date, n: number, unit = "d"): Date {
@@ -120,7 +127,7 @@ export function fillTemplate(src: string, ctx: FillContext): string {
   const date = ctx.date ?? new Date();
   const now = ctx.now ?? new Date();
   const answers = ctx.answers ?? {};
-  const fmtDate = (d: Date, fmt?: string) => (fmt ? fmt.split("/").map((part) => (part ? formatDailyName(d, part, ctx.names) : "")).join("/") : isoDate(d));
+  const fmtDate = (d: Date, fmt = ctx.dateFormat) => writeDate(d, fmt, ctx.names);
   const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
   return src
     .replace(ASK, (_, inner: string) => {
@@ -133,7 +140,7 @@ export function fillTemplate(src: string, ctx: FillContext): string {
       const d = shiftDate(date, which === "yesterday" ? -1 : 1);
       return fmt ? fmtDate(d, fmt) : ctx.dailyName ? ctx.dailyName(d) : isoDate(d);
     })
-    .replace(/\{\{\s*time\s*(?::\s*([^{}]+?))?\s*\}\}/g, (_, fmt?: string) => formatTime(now, fmt))
+    .replace(/\{\{\s*time\s*(?::\s*([^{}]+?))?\s*\}\}/g, (_, fmt?: string) => formatTime(now, fmt || ctx.timeFormat || undefined))
     .replace(/\{\{\s*id\s*\}\}/g, stamp)
     .replace(/\{\{\s*title\s*\}\}/g, ctx.title)
     .replace(/\{\{\s*folder\s*\}\}/g, ctx.folder ?? "")

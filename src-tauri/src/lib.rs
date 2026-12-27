@@ -15,15 +15,19 @@ async fn studio_memory(window: tauri::WebviewWindow) -> Result<String, String> {
         Err("Windows only".into())
     }
 }
+mod cli;
 mod commands;
 mod video;
 mod google;
+mod outside;
 mod updates;
 mod windows_update;
 mod github;
 mod sync;
 mod site;
 mod site_check;
+mod watch;
+mod web_viewer;
 
 use std::sync::Mutex;
 
@@ -50,14 +54,21 @@ pub fn run() {
     } else { context };
     #[cfg(windows)]
     windows_update::wait_for_previous_process();
-    let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init()).plugin(tauri_plugin_opener::init()).plugin(tauri_plugin_notification::init());
+    let builder = tauri::Builder::default();
+    // One copy of the app at a time. This plugin has to come first.
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(outside::second_start));
+    let builder = builder.plugin(tauri_plugin_deep_link::init()).plugin(tauri_plugin_dialog::init()).plugin(tauri_plugin_opener::init()).plugin(tauri_plugin_notification::init());
     #[cfg(target_os = "android")]
     let builder = builder.plugin(tauri_plugin_sharekit::init()).plugin(tauri_plugin_nosidian_device::init());
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     let builder = builder.plugin(tauri_plugin_updater::Builder::new().build()).plugin(tauri_plugin_process::init());
     builder
         .manage(bridge::McpBridge::default())
+        .manage(cli::CliBridge::default())
+        .manage(outside::Requests::default())
         .manage(google::Google::default())
+        .manage(watch::VaultWatch::default())
         .manage(sync::SyncRunner::default())
         .manage(github::GitHub::default())
         .setup(|app| {
@@ -67,12 +78,18 @@ pub fn run() {
                 index: Mutex::new(None),
             });
             open_main_window(app)?;
+            outside::at_start(app.handle());
             #[cfg(windows)]
             windows_update::finish();
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             studio_memory,
+            open_note_window,
+            outside::outside_requests,
+            outside::outside_read,
+            outside::outside_links,
+            outside::clipboard_text,
             video::video_origin,
             commands::get_config,
             commands::save_config,
@@ -90,11 +107,19 @@ pub fn run() {
             commands::folder_create,
             commands::entry_rename,
             commands::entry_trash,
+            commands::trash_list,
+            commands::trash_read,
+            commands::trash_restore,
+            commands::trash_purge,
             commands::open_sample_vault,
             commands::asset_write,
             commands::asset_read,
             commands::asset_delete,
             commands::index_rebuild,
+            commands::index_touch,
+            commands::index_aliases,
+            commands::index_unresolved,
+            watch::vault_watch,
             commands::index_search,
             commands::index_tags,
             commands::index_links,
@@ -106,6 +131,7 @@ pub fn run() {
             commands::history_list,
             commands::history_snapshot,
             commands::history_read,
+            commands::history_clear,
             commands::attachments_list,
             commands::file_read,
             commands::file_write,
@@ -122,6 +148,8 @@ pub fn run() {
             sync::sync_info,
             sync::sync_configure,
             sync::sync_run,
+            sync::sync_seal,
+            sync::sync_unseal,
             sync::sync_remote_vaults,
             sync::webdav_connect,
             sync::webdav_disconnect,
@@ -137,12 +165,18 @@ pub fn run() {
             sync::sync_cancel,
             sync::sync_restore_trash,
             github::github_disconnect,
+            github::github_sharing,
+            github::github_invite,
+            github::github_uninvite,
+            github::github_invitations,
+            github::github_answer,
             commands::vault_backup,
             commands::reveal_in_os,
             commands::files_move_in,
             commands::open_external_file,
             commands::youtube_info,
             commands::page_fetch,
+            commands::web_request,
             commands::translate_fetch,
             commands::stream_resolve,
             updates::update_latest_release,
@@ -151,10 +185,20 @@ pub fn run() {
             windows_update::install_windows_exe,
             commands::share_temp_file,
             commands::entry_abs_path,
+            web_viewer::web_view_show,
+            web_viewer::web_view_hide,
+            web_viewer::web_view_do,
+            web_viewer::web_view_url,
+            web_viewer::web_view_html,
             bridge::terminal_exec,
             bridge::mcp_start,
             bridge::mcp_stop,
             bridge::mcp_respond,
+            cli::cli_start,
+            cli::cli_stop,
+            cli::cli_respond,
+            cli::cli_place,
+            cli::cli_install,
         ])
         .run(context)
         .expect("error while running NoSidian");
@@ -165,7 +209,27 @@ pub fn run() {
 /// YouTube", Spotify's "Open app") go to the system browser or app instead of
 /// being dropped.
 fn open_main_window(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-    let config = app
+    open_window(app.handle(), None)
+}
+
+/// A window with one note in it. Windows need the command to be async: a
+/// window built on the main thread's turn never finishes there.
+#[cfg(desktop)]
+#[tauri::command(async)]
+fn open_note_window(app: tauri::AppHandle, path: String, title: String) -> Result<(), String> {
+    open_window(&app, Some((path, title))).map_err(|e| e.to_string())
+}
+#[cfg(not(desktop))]
+#[tauri::command(async)]
+fn open_note_window(path: String, title: String) -> Result<(), String> {
+    let _ = (path, title);
+    Err("one window only on this device".into())
+}
+
+/// The main window, or with `note` (path and title) a window of its own for a note.
+fn open_window(app: &tauri::AppHandle, note: Option<(String, String)>) -> Result<(), Box<dyn std::error::Error>> {
+    #[allow(unused_mut)]
+    let mut config = app
         .config()
         .app
         .windows
@@ -173,15 +237,25 @@ fn open_main_window(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> 
         .find(|w| w.label == "main")
         .cloned()
         .ok_or("the main window is missing from tauri.conf.json")?;
-    #[cfg(windows)]
-    let mut config = config;
+    #[cfg(desktop)]
+    if let Some((path, title)) = &note {
+        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+        config.label = format!("note-{stamp}");
+        config.title = title.clone();
+        config.width = 900.0;
+        config.height = 760.0;
+        config.min_width = Some(360.0);
+        config.min_height = Some(320.0);
+        config.url = tauri::WebviewUrl::App(format!("index.html?pop={}", encode(path)).into());
+    }
+    let _ = &note;
     #[cfg(windows)]
     if std::env::var("NOSIDIAN_SOFTWARE_RENDERING").as_deref() == Ok("1") {
         config.additional_browser_args.get_or_insert_default().push_str(" --disable-gpu");
     }
-    let builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?;
+    let builder = tauri::WebviewWindowBuilder::from_config(app, &config)?;
     #[cfg(windows)]
-    let builder = match std::env::var("NOSIDIAN_NATIVE_IDLE_MS").ok().and_then(|s| s.parse::<u32>().ok()) {
+    let builder = match std::env::var("NOSIDIAN_NATIVE_IDLE_MS").ok().filter(|_| note.is_none()).and_then(|s| s.parse::<u32>().ok()) {
         Some(ms) => {
             let motion = std::env::var("NOSIDIAN_NO_MOTION").as_deref() == Ok("1");
             let effects = std::env::var("NOSIDIAN_NO_EFFECTS").as_deref() == Ok("1");
@@ -196,7 +270,7 @@ fn open_main_window(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> 
     };
     #[cfg(desktop)]
     let builder = {
-        let handle = app.handle().clone();
+        let handle = app.clone();
         builder.on_new_window(move |url, _features| {
             if matches!(url.scheme(), "http" | "https" | "mailto" | "tel") {
                 use tauri_plugin_opener::OpenerExt;
@@ -224,4 +298,13 @@ fn isolated_probe() -> bool {
         .ok()
         .and_then(|p| p.file_name().map(|name| name.eq_ignore_ascii_case("StudioBench.exe")))
         .unwrap_or(false)
+}
+
+/// Percent-encode a path for a query string.
+#[cfg(desktop)]
+fn encode(text: &str) -> String {
+    text.bytes().fold(String::new(), |mut out, b| {
+        if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { out.push(b as char) } else { out.push_str(&format!("%{b:02X}")) }
+        out
+    })
 }

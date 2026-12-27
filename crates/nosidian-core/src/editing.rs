@@ -35,7 +35,8 @@ impl Document {
         if current.original != self.original {
             return Err("Changed on disk. Copy your edits to a safe location before reloading.".into());
         }
-        history::snapshot(root, &self.path, &self.original, now_ms()).map_err(|e| e.to_string())?;
+        history::snapshot(root, &self.path, &self.original, now_ms(), history::MAX_SNAPSHOTS)
+            .map_err(|e| e.to_string())?;
         notes::write_text(root, &self.path, &next).map_err(|e| e.to_string())?;
         self.original = next;
         Ok(())

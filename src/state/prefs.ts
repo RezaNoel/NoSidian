@@ -1,6 +1,7 @@
 // Typed view over `AppConfig.prefs`: editor, files, daily notes, startup and
 // hotkey preferences. Missing or invalid values fall back to the defaults, so
 // an older or hand-edited config can't break the UI.
+import { NAV_DEFAULT, TOOLBAR_DEFAULT } from "../core/bars";
 import { settings, updateSettings } from "./settings";
 import { resolveUiFontStack } from "../core/fonts";
 import { applyTypeStyle } from "../core/typeStyles";
@@ -23,6 +24,34 @@ export interface Prefs {
   autopair: boolean;
   tabSize: number;
   spellcheck: boolean;
+  /** Dictionaries of the app's own spell check ("en,fa"); "" uses the system's. */
+  spellLangs: string;
+  /** Words added to the dictionary, one per line. */
+  spellWords: string;
+  /** Files and folders left out of search and suggestions, one path or /pattern/ per line. */
+  excluded: string;
+  /** Commands kept on top of the palette, comma-separated. */
+  pinnedCommands: string;
+  /** Commands run from the palette lately, newest first. */
+  recentCommands: string;
+  /** Backlinks shown under the note. */
+  backlinksInNote: boolean;
+  /** Notes open in the open tab; off opens each in a tab of its own. */
+  sameTab: boolean;
+  /** Vim keys in the editor. */
+  vimMode: boolean;
+  /** Text pasted from web pages becomes Markdown. */
+  pasteHtml: boolean;
+  /** Tab writes a tab character instead of spaces. */
+  indentTabs: boolean;
+  /** Thin lines that show how deep a line is indented. */
+  indentGuides: boolean;
+  /** Direction of lines without letters, and the side the editor starts from. */
+  noteDirection: "auto" | "ltr" | "rtl";
+  /** Ctrl and the mouse wheel change the text size. */
+  wheelZoom: boolean;
+  /** Typeface for code ("" = the app's). */
+  codeFont: string;
   strictBreaks: boolean;
   fontSize: number;
   /** Editor typeface: "" uses the interface font; otherwise a stored font value. */
@@ -32,8 +61,13 @@ export interface Prefs {
   /** Matched fonts and heading styles for notes (see core/typeStyles.ts). */
   typeStyle: string;
   lineHeight: number;
+  /** "" = the vault root or the note system's folder, "." = the open note's folder. */
   newNoteFolder: string;
   confirmDelete: boolean;
+  /** Where deleted files go: the vault's trash, the system's, or nowhere. */
+  deleteTo: "vault" | "system" | "permanent";
+  /** The open note is selected in Files, with its folders opened. */
+  revealOpen: boolean;
   /** Files lists images, music, CSS and every other file, not only notes, PDFs and boards. */
   showAllFiles: boolean;
   dailyFolder: string;
@@ -45,6 +79,8 @@ export interface Prefs {
   dailyTemplate: string;
   dailyOnStartup: boolean;
   formatBar: boolean;
+  /** "Only what Obsidian has": the features from before it, as JSON; empty when off. */
+  simpleMode: string;
   showProperties: boolean;
   propsInReader: boolean;
   scrollSync: boolean;
@@ -53,7 +89,31 @@ export interface Prefs {
   smartLists: boolean;
   autoUpdateLinks: boolean;
   useWikilinks: boolean;
+  /** How a link to a file names it: shortest clear name, path from the note's folder, or path in the vault. */
+  linkFormat: "shortest" | "relative" | "absolute";
   historyAuto: boolean;
+  /** Minutes between two automatic versions of a note. */
+  historyEvery: number;
+  /** Versions kept per note; the oldest go first. */
+  historyKeep: number;
+  /** nosidian:// aside, obsidian:// links open this app too. */
+  obsidianLinks: boolean;
+  /** Answer the command line program. */
+  commandLine: boolean;
+  /** How PDF pages are laid out: one below the other, or pairs that start with an odd or an even page. */
+  pdfPages: "single" | "odd" | "even";
+  /** The paper notes are printed and saved as PDF on. */
+  /** The Obsidian theme in use, by name; empty for this app's own. */
+  obsidianTheme: string;
+  /** Its dark or light side; empty follows the app's own theme. */
+  obsidianMode: "" | "dark" | "light";
+  printSize: string;
+  printLandscape: boolean;
+  printMargin: "default" | "minimal" | "none";
+  /** Size of the text and pictures on paper, in percent. */
+  printScale: number;
+  /** Put the note's name at the top. */
+  printTitle: boolean;
   /** Allow the terminal to run real shell commands (Advanced; off by default). */
   systemShell: boolean;
   petFloating: boolean;
@@ -72,7 +132,7 @@ export interface Prefs {
   linkStyle: "name" | "card";
   /** Footnotes: listed at the end of the note, opened beside the reference on click or tap, or both. */
   footnoteMode: "end" | "popup" | "both";
-  /** Where pasted or dropped attachments are stored ("" = vault root). */
+  /** Where pasted or dropped attachments are stored: "" = vault root, "./" = beside the note, "./name" = a folder beside the note. */
   attachmentFolder: string;
   /** Files from outside the vault: copy them in, move them in, or keep a link to where they are. */
   attachmentMode: "copy" | "move" | "link";
@@ -104,6 +164,16 @@ export interface Prefs {
   whatsNewOff: boolean;
   /** Buttons on the start page, in order (comma-separated ids). */
   startButtons: string;
+  /** Buttons above the editor, in order (core/bars.ts). */
+  toolbar: string;
+  /** Buttons of the phone's bottom bar, in order. */
+  navBar: string;
+  /** Phones: swipe across the page to open and close the sidebars. */
+  swipeSidebars: boolean;
+  /** Phones: the command that pulling the page down runs; empty for none. */
+  pullDown: string;
+  /** Where the quick note went last: "new", "daily" or "note:<path>". */
+  quickTo: string;
   /** Calendar shown in calendars and date pickers, apart from the app language (see lib/dates.ts CalendarMode). */
   calendarMode: string;
   /** A small "add to flashcards" button appears next to selected text anywhere in the app. */
@@ -118,6 +188,9 @@ export interface Prefs {
   translateAuto: boolean;
   /** Folder whose notes are the templates. */
   templatesFolder: string;
+  /** How {{date}}, {{time}} and the insert commands write them ("" = YYYY-MM-DD and HH:mm). */
+  dateFormat: string;
+  timeFormat: string;
   /** Per template: folders it is for, output folder and file name (JSON, see core/templates.ts TemplateRule). */
   templateRules: string;
   /** Folder → the note "New note" fills in there (a folder's subfolders use it too). */
@@ -128,6 +201,18 @@ export interface Prefs {
   calendarTemplates: string;
   /** The calendar day lists notes whose files were made that day, too. */
   calendarMadeNotes: boolean;
+  /** Note composer: a note whose text wraps what is moved ({{content}}, {{fromTitle}}...); "" = as it is. */
+  composerTemplate: string;
+  /** What extracted text leaves behind in its note. */
+  composerLeave: "link" | "embed" | "none";
+  /** Links to web pages open in the web viewer instead of the system browser. */
+  webViewerLinks: boolean;
+  /** Address of the search page for words typed in the web viewer; %s is what was typed. */
+  webSearch: string;
+  /** Pages saved from the web viewer go in this folder. */
+  webClipFolder: string;
+  /** The web viewer keeps well-known ad and tracking servers from loading. */
+  webBlockAds: boolean;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -142,6 +227,20 @@ export const DEFAULT_PREFS: Prefs = {
   autopair: true,
   tabSize: 4,
   spellcheck: false,
+  spellLangs: "",
+  spellWords: "",
+  excluded: "",
+  pinnedCommands: "",
+  recentCommands: "",
+  backlinksInNote: false,
+  sameTab: true,
+  vimMode: false,
+  pasteHtml: true,
+  indentTabs: false,
+  indentGuides: true,
+  noteDirection: "auto",
+  wheelZoom: true,
+  codeFont: "",
   strictBreaks: false,
   fontSize: 15,
   editorFont: "",
@@ -150,6 +249,8 @@ export const DEFAULT_PREFS: Prefs = {
   lineHeight: 1.8,
   newNoteFolder: "",
   confirmDelete: true,
+  deleteTo: "vault",
+  revealOpen: false,
   showAllFiles: true,
   dailyFolder: "Daily",
   dailyFormat: "YYYY-MM-DD",
@@ -158,6 +259,7 @@ export const DEFAULT_PREFS: Prefs = {
   dailyTemplate: "",
   dailyOnStartup: false,
   formatBar: true,
+  simpleMode: "",
   showProperties: true,
   propsInReader: true,
   scrollSync: true,
@@ -166,7 +268,20 @@ export const DEFAULT_PREFS: Prefs = {
   smartLists: true,
   autoUpdateLinks: true,
   useWikilinks: true,
+  linkFormat: "shortest",
   historyAuto: true,
+  historyEvery: 5,
+  historyKeep: 60,
+  obsidianLinks: false,
+  commandLine: false,
+  pdfPages: "single",
+  obsidianTheme: "",
+  obsidianMode: "",
+  printSize: "A4",
+  printLandscape: false,
+  printMargin: "default",
+  printScale: 100,
+  printTitle: true,
   systemShell: false,
   petFloating: true,
   petTalk: true,
@@ -193,7 +308,12 @@ export const DEFAULT_PREFS: Prefs = {
   tutorialSeen: false,
   whatsNewSeen: "",
   whatsNewOff: false,
-  startButtons: "new-note,daily,switcher,palette,flashcards,focus",
+  toolbar: TOOLBAR_DEFAULT,
+  navBar: NAV_DEFAULT,
+  swipeSidebars: true,
+  pullDown: "command-palette",
+  quickTo: "new",
+  startButtons: "quick-note,new-note,daily,switcher,palette,flashcards,focus,web",
   calendarMode: "auto",
   selectionCardButton: true,
   translateProvider: "off",
@@ -201,18 +321,29 @@ export const DEFAULT_PREFS: Prefs = {
   translateTarget: "",
   translateAuto: true,
   templatesFolder: "Templates",
+  dateFormat: "",
+  timeFormat: "",
   templateRules: "",
   folderTemplates: {},
   templaterCode: true,
   calendarTemplates: "",
   calendarMadeNotes: true,
+  composerTemplate: "",
+  composerLeave: "link",
+  webViewerLinks: false,
+  webSearch: "https://www.google.com/search?q=%s",
+  webClipFolder: "Clippings",
+  webBlockAds: true,
 };
 
 const LIMITS: Partial<Record<keyof Prefs, [number, number]>> = {
+  printScale: [10, 100],
   tabSize: [2, 8],
   fontSize: [11, 26],
   lineHeight: [1.2, 2.4],
   lineWidth: [480, 1400],
+  historyEvery: [1, 120],
+  historyKeep: [5, 1000],
 };
 
 const ENUMS: Partial<Record<keyof Prefs, readonly string[]>> = {
@@ -220,13 +351,20 @@ const ENUMS: Partial<Record<keyof Prefs, readonly string[]>> = {
   editorDefaultMode: ["editor", "split", "reader", "mindmap", "kanban"],
   terminalShell: ["powershell", "cmd", "bash", "sh"],
   linkStyle: ["name", "card"],
+  linkFormat: ["shortest", "relative", "absolute"],
+  noteDirection: ["auto", "ltr", "rtl"],
   footnoteMode: ["end", "popup", "both"],
+  pdfPages: ["single", "odd", "even"],
+  printSize: ["A3", "A4", "A5", "letter", "legal", "tabloid"],
+  printMargin: ["default", "minimal", "none"],
+  deleteTo: ["vault", "system", "permanent"],
   attachmentMode: ["copy", "move", "link"],
   pkmMethod: ["none", "para", "zettel", "gtd", "ace"],
   youtubeStyle: ["player", "card"],
   calendarMode: ["auto", "persian", "gregorian", "persian+gregorian", "gregorian+persian"],
   translateProvider: ["off", "google", "google-cloud", "deepl"],
   mediaShelfKind: ["books", "cinema"],
+  composerLeave: ["link", "embed", "none"],
 };
 
 /** Validate one stored value against the default's type and limits. */
@@ -272,6 +410,8 @@ export function applyPrefsToDocument(root: HTMLElement = document.documentElemen
   root.style.setProperty("--editor-font-size", `${pref("fontSize")}px`);
   applyTypeStyle(pref("typeStyle"), root, pref("noteStyleMix"));
   root.style.setProperty("--font-editor", pref("editorFont") ? resolveUiFontStack(pref("editorFont")) : "var(--font-note, var(--font-ui))");
+  if (pref("codeFont")) root.style.setProperty("--font-mono", resolveUiFontStack(pref("codeFont")));
+  else root.style.removeProperty("--font-mono");
   root.style.setProperty("--editor-line-height", String(pref("lineHeight")));
   root.style.setProperty("--editor-max-width", pref("readableLine") ? `${pref("lineWidth")}px` : "none");
 }

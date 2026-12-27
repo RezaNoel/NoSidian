@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The share menu entry and the Quick Settings tile. -->
+<resources>
+    <string name="nosidian_share_label">NoSidian에 추가</string>
+    <string name="nosidian_tile_label">빠른 노트</string>
+</resources>

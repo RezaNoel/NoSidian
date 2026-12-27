@@ -1589,7 +1589,6 @@ export interface MessageArgs {
   "prop-type-link": undefined;
   "prop-type-url": undefined;
   "prop-type-image": undefined;
-  "fmt-attach": undefined;
   "callout-note": undefined;
   "callout-info": undefined;
   "callout-tip": undefined;
@@ -3523,6 +3522,1047 @@ export interface MessageArgs {
   "view-language": undefined;
   "ribbon-language": undefined;
   "module-desc-language": undefined;
+  "props-complex-hint": undefined;
+  "link-place-missing": { name: string | number };
+  "links-updated": { count: string | number };
+  "pref-update-links": undefined;
+  "pref-update-links-hint": undefined;
+  "outside-conflict": { name: string | number };
+  "outside-app": undefined;
+  "module-bases": undefined;
+  "module-workspaces": undefined;
+  "module-note-composer": undefined;
+  "module-audio-recorder": undefined;
+  "module-web-viewer": undefined;
+  "module-desc-bases": undefined;
+  "module-desc-workspaces": undefined;
+  "module-desc-note-composer": undefined;
+  "module-desc-audio-recorder": undefined;
+  "module-desc-web-viewer": undefined;
+  "view-web": undefined;
+  "web-new-tab": undefined;
+  "web-open": undefined;
+  "web-bad-address": undefined;
+  "web-page-unreachable": undefined;
+  "web-no-article": undefined;
+  "web-saved": { path: string | number };
+  "web-save-note": undefined;
+  "web-open-browser": undefined;
+  "web-copy-address": undefined;
+  "web-stop": undefined;
+  "web-reload": undefined;
+  "web-address": undefined;
+  "web-reader": undefined;
+  "web-start-hint": undefined;
+  "web-recent": undefined;
+  "web-unavailable": undefined;
+  "web-links-setting": undefined;
+  "web-links-setting-hint": undefined;
+  "web-search-setting": undefined;
+  "web-search-setting-hint": undefined;
+  "web-clip-folder": undefined;
+  "web-block-ads": undefined;
+  "web-block-ads-hint": undefined;
+  "workspace-saved": { name: string | number };
+  "workspace-loaded": { name: string | number };
+  "workspace-load-named": { name: string | number };
+  "workspace-name-taken": { name: string | number };
+  "workspace-name": undefined;
+  "workspace-update": undefined;
+  "workspace-none": undefined;
+  "workspace-tabs": { count: string | number };
+  "workspace-manage": undefined;
+  "workspace-save-current": undefined;
+  "composer-select-first": undefined;
+  "composer-no-heading": undefined;
+  "composer-merged": { name: string | number };
+  "composer-merged-links": { count: string | number; name: string | number };
+  "composer-kept-source": undefined;
+  "composer-extracted": { name: string | number };
+  "composer-merge": undefined;
+  "composer-extract": undefined;
+  "composer-extract-heading": undefined;
+  "composer-merge-pick": { name: string | number };
+  "composer-hint-merge": undefined;
+  "composer-hint-extract": undefined;
+  "composer-merge-title": undefined;
+  "composer-merge-body": { name: string | number; title: string | number };
+  "composer-into-new": undefined;
+  "composer-merge-do": undefined;
+  "composer-template": undefined;
+  "composer-template-hint": undefined;
+  "composer-leave": undefined;
+  "composer-leave-link": undefined;
+  "composer-leave-embed": undefined;
+  "composer-leave-none": undefined;
+  "recorder-unsupported": undefined;
+  "recorder-no-mic": undefined;
+  "recorder-denied": undefined;
+  "recorder-failed": undefined;
+  "recorder-saved": { name: string | number };
+  "recorder-start": undefined;
+  "recorder-stop": undefined;
+  "recorder-pause": undefined;
+  "recorder-resume": undefined;
+  "recorder-discard": undefined;
+  "recorder-discard-body": undefined;
+  "recorder-asking": undefined;
+  "recorder-saving": undefined;
+  "base-new": undefined;
+  "base-new-name": undefined;
+  "base-view-table": undefined;
+  "base-insert": undefined;
+  "base-add-view": undefined;
+  "base-module-off": undefined;
+  "base-file-name": undefined;
+  "base-file-basename": undefined;
+  "base-file-path": undefined;
+  "base-file-folder": undefined;
+  "base-file-ext": undefined;
+  "base-file-size": undefined;
+  "base-file-ctime": undefined;
+  "base-file-mtime": undefined;
+  "base-file-tags": undefined;
+  "base-file-links": undefined;
+  "base-file-embeds": undefined;
+  "base-file-backlinks": undefined;
+  "base-err-syntax": { name: string | number };
+  "base-err-function": { name: string | number };
+  "base-err-type": { name: string | number };
+  "base-err-loop": { name: string | number };
+  "base-err-args": { name: string | number };
+  "base-err-formula": { name: string | number };
+  "base-none": undefined;
+  "base-reveal": undefined;
+  "base-move-to": { name: string | number };
+  "base-delete-files": { count: string | number };
+  "base-only-notes": undefined;
+  "base-sum-none": undefined;
+  "base-sum-average": undefined;
+  "base-sum-min": undefined;
+  "base-sum-max": undefined;
+  "base-sum-sum": undefined;
+  "base-sum-range": undefined;
+  "base-sum-median": undefined;
+  "base-sum-stddev": undefined;
+  "base-sum-earliest": undefined;
+  "base-sum-latest": undefined;
+  "base-sum-checked": undefined;
+  "base-sum-unchecked": undefined;
+  "base-sum-empty": undefined;
+  "base-sum-filled": undefined;
+  "base-sum-unique": undefined;
+  "base-summary-name": undefined;
+  "base-summary-formula": undefined;
+  "base-summary-add": undefined;
+  "base-summarize": undefined;
+  "base-sort-asc": undefined;
+  "base-sort-desc": undefined;
+  "base-rename-prop": undefined;
+  "base-col-before": undefined;
+  "base-col-after": undefined;
+  "base-hide-prop": undefined;
+  "base-kanban-group": undefined;
+  "base-group": undefined;
+  "base-new-in": { name: string | number };
+  "base-show-more": undefined;
+  "base-move-hint": undefined;
+  "base-move-up": undefined;
+  "base-move-down": undefined;
+  "base-props-note": undefined;
+  "base-props-file": undefined;
+  "base-props-formula": undefined;
+  "base-dir-text-asc": undefined;
+  "base-dir-text-desc": undefined;
+  "base-dir-number-asc": undefined;
+  "base-dir-number-desc": undefined;
+  "base-dir-date-asc": undefined;
+  "base-dir-date-desc": undefined;
+  "base-sort": undefined;
+  "base-direction": undefined;
+  "base-add-sort": undefined;
+  "base-group-none": undefined;
+  "base-group-manual": undefined;
+  "base-group-add": undefined;
+  "base-show-all": undefined;
+  "base-hide-all": undefined;
+  "base-filter-expr": undefined;
+  "base-property": undefined;
+  "base-file-itself": undefined;
+  "base-operator": undefined;
+  "base-op-is": undefined;
+  "base-op-isNot": undefined;
+  "base-op-gt": undefined;
+  "base-op-lt": undefined;
+  "base-op-gte": undefined;
+  "base-op-lte": undefined;
+  "base-op-contains": undefined;
+  "base-op-notContains": undefined;
+  "base-op-starts": undefined;
+  "base-op-ends": undefined;
+  "base-op-empty": undefined;
+  "base-op-notEmpty": undefined;
+  "base-op-hasTag": undefined;
+  "base-op-notTag": undefined;
+  "base-op-inFolder": undefined;
+  "base-op-notFolder": undefined;
+  "base-op-linksTo": undefined;
+  "base-op-notLink": undefined;
+  "base-op-hasProp": undefined;
+  "base-op-notProp": undefined;
+  "base-value": undefined;
+  "base-filter-code": undefined;
+  "base-conj": undefined;
+  "base-conj-and": undefined;
+  "base-conj-or": undefined;
+  "base-conj-not": undefined;
+  "base-add-filter": undefined;
+  "base-add-filter-group": undefined;
+  "base-bad-yaml": undefined;
+  "base-all-views": undefined;
+  "base-this-view": undefined;
+  "base-filter-advanced": undefined;
+  "base-formula-name": undefined;
+  "base-formula": undefined;
+  "base-edit-formula": undefined;
+  "base-find-prop": undefined;
+  "base-add-formula": undefined;
+  "base-view-name": undefined;
+  "base-layout": undefined;
+  "base-layout-table": undefined;
+  "base-layout-cards": undefined;
+  "base-layout-list": undefined;
+  "base-layout-kanban": undefined;
+  "base-row-height": undefined;
+  "base-height-short": undefined;
+  "base-height-medium": undefined;
+  "base-height-tall": undefined;
+  "base-height-extra-tall": undefined;
+  "base-card-size": undefined;
+  "base-column-width": undefined;
+  "base-image": undefined;
+  "base-image-none": undefined;
+  "base-image-fit": undefined;
+  "base-fit-cover": undefined;
+  "base-fit-contain": undefined;
+  "base-image-ratio": undefined;
+  "base-markers": undefined;
+  "base-markers-bullets": undefined;
+  "base-markers-numbers": undefined;
+  "base-markers-none": undefined;
+  "base-indent": undefined;
+  "base-separator": undefined;
+  "base-views-order": undefined;
+  "base-delete-view": undefined;
+  "base-view-settings": undefined;
+  "base-limit": undefined;
+  "base-limit-set": { count: string | number };
+  "base-copy": undefined;
+  "base-export-csv": undefined;
+  "base-results": { count: string | number };
+  "base-filter": undefined;
+  "base-props": undefined;
+  "base-search": undefined;
+  "base-search-hint": undefined;
+  "base-new-item": undefined;
+  "base-unknown-layout": { type: string | number };
+  "base-filter-failed": undefined;
+  "base-empty": undefined;
+  "embed-open-browser": undefined;
+  "link-not-created": undefined;
+  "pref-link-format": undefined;
+  "pref-link-format-hint": undefined;
+  "link-format-shortest": undefined;
+  "link-format-relative": undefined;
+  "link-format-absolute": undefined;
+  "pref-wikilinks": undefined;
+  "pref-wikilinks-hint": undefined;
+  "find-title": undefined;
+  "find-replace-title": undefined;
+  "find-count": { at: string | number; count: string | number };
+  "find-case": undefined;
+  "find-word": undefined;
+  "find-regex": undefined;
+  "find-prev": undefined;
+  "find-next": undefined;
+  "find-replace": undefined;
+  "find-replace-with": undefined;
+  "find-replace-all": undefined;
+  "fmt-h4": undefined;
+  "fmt-h5": undefined;
+  "fmt-h6": undefined;
+  "slash-h4": undefined;
+  "slash-h5": undefined;
+  "slash-h6": undefined;
+  "fmt-body": undefined;
+  "fmt-math-inline": undefined;
+  "fmt-clear": undefined;
+  "callout-fold": undefined;
+  "callout-type": undefined;
+  "link-copy-heading": undefined;
+  "link-copy-block": undefined;
+  "menu-paste-plain": undefined;
+  "menu-paragraph": undefined;
+  "menu-insert": undefined;
+  "menu-search-selection": undefined;
+  "task-state": undefined;
+  "task-todo": undefined;
+  "task-done": undefined;
+  "task-half": undefined;
+  "task-cancelled": undefined;
+  "task-forwarded": undefined;
+  "task-important": undefined;
+  "task-question": undefined;
+  "spell-none": undefined;
+  "spell-add": undefined;
+  "spell-load-failed": undefined;
+  "spell-langs": undefined;
+  "spell-langs-hint": undefined;
+  "spell-system": undefined;
+  "spell-words": undefined;
+  "spell-words-hint": undefined;
+  "note-rename": undefined;
+  "cmd-toggle-reader": undefined;
+  "cmd-toggle-live": undefined;
+  "live-on": undefined;
+  "live-off": undefined;
+  "cmd-text-bigger": undefined;
+  "cmd-text-smaller": undefined;
+  "cmd-text-reset": undefined;
+  "cmd-fold-all": undefined;
+  "cmd-unfold-all": undefined;
+  "cmd-fold-more": undefined;
+  "cmd-fold-less": undefined;
+  "cmd-fold-toggle": undefined;
+  "cmd-cursor-up": undefined;
+  "cmd-cursor-down": undefined;
+  "cmd-paste-plain": undefined;
+  "cmd-copy-place": undefined;
+  "table-row-copy": undefined;
+  "table-row-up": undefined;
+  "table-row-down": undefined;
+  "table-col-copy": undefined;
+  "table-col-back": undefined;
+  "table-col-forth": undefined;
+  "table-drag-row": undefined;
+  "table-drag-col": undefined;
+  "pref-paste-html": undefined;
+  "pref-paste-html-hint": undefined;
+  "pref-vim": undefined;
+  "pref-vim-hint": undefined;
+  "pref-indent-tabs": undefined;
+  "pref-indent-guides": undefined;
+  "pref-wheel-zoom": undefined;
+  "pref-code-font": undefined;
+  "pref-direction": undefined;
+  "pref-direction-hint": undefined;
+  "direction-auto": undefined;
+  "direction-ltr": undefined;
+  "direction-rtl": undefined;
+  "prop-type-datetime": undefined;
+  "props-open-day": undefined;
+  "props-filter": undefined;
+  "props-none": undefined;
+  "props-find-notes": undefined;
+  "prop-rename": undefined;
+  "prop-rename-title": { name: string | number; title: string | number };
+  "tag-rename": undefined;
+  "tag-rename-title": { name: string | number; tag: string | number };
+  "tags-nested": undefined;
+  "vault-edit-none": undefined;
+  "props-convert": undefined;
+  "action-convert": undefined;
+  "vault-edit-count": { count: string | number };
+  "vault-edit-done": { count: string | number };
+  "search-options": undefined;
+  "search-context": undefined;
+  "search-collapse": undefined;
+  "search-star": undefined;
+  "search-unstar": undefined;
+  "search-copy": undefined;
+  "search-copy-lines": undefined;
+  "search-recent": undefined;
+  "search-recent-clear": undefined;
+  "search-more": undefined;
+  "search-all-lines": undefined;
+  "search-show-lines": { name: string | number };
+  "search-op-path": undefined;
+  "search-op-file": undefined;
+  "search-op-tag": undefined;
+  "search-op-line": undefined;
+  "search-op-block": undefined;
+  "search-op-section": undefined;
+  "search-op-task": undefined;
+  "search-op-task-todo": undefined;
+  "search-op-task-done": undefined;
+  "search-op-content": undefined;
+  "search-op-case": undefined;
+  "search-op-prop": undefined;
+  "search-op-or": undefined;
+  "search-op-regex": undefined;
+  "search-in-folder": undefined;
+  "star-folder": undefined;
+  "star-folder-off": undefined;
+  "star-heading": undefined;
+  "star-block": undefined;
+  "star-graph": undefined;
+  "star-added": undefined;
+  "star-removed": undefined;
+  "star-missing": { name: string | number };
+  "star-new-group": undefined;
+  "star-ungroup": undefined;
+  "star-move-to": { name: string | number };
+  "palette-pin": undefined;
+  "palette-unpin": undefined;
+  "cmd-random-note": undefined;
+  "cmd-panel-links": undefined;
+  "cmd-panel-outline": undefined;
+  "cmd-panel-footnotes": undefined;
+  "tab-footnotes": undefined;
+  "footnotes-none": undefined;
+  "footnote-no-text": undefined;
+  "footnote-unused": undefined;
+  "footnote-edit": undefined;
+  "links-filter": undefined;
+  "links-here-unlinked": undefined;
+  "links-in-note": undefined;
+  "outline-filter": undefined;
+  "outline-collapse": undefined;
+  "outline-expand": undefined;
+  "outline-up": undefined;
+  "outline-down": undefined;
+  "outline-copy": undefined;
+  "outline-moved": { name: string | number };
+  "pane-split-right": undefined;
+  "pane-split-down": undefined;
+  "pane-stack": undefined;
+  "pane-window": undefined;
+  "pane-close": undefined;
+  "pane-resize": undefined;
+  "panel-keep-note": undefined;
+  "panel-open-note": undefined;
+  "panel-drop-note": undefined;
+  "panel-to-right": undefined;
+  "panel-to-left": undefined;
+  "view-linked-outline": undefined;
+  "view-linked-links": undefined;
+  "cmd-reopen-tab": undefined;
+  "tab-none-closed": undefined;
+  "cmd-tab-n": { n: string | number };
+  "cmd-tab-last": undefined;
+  "cmd-pane-next": undefined;
+  "cmd-pane-prev": undefined;
+  "cmd-delete-note": undefined;
+  "confirm-delete-many": { count: string | number };
+  "hotkeys-add": undefined;
+  "pref-same-tab": undefined;
+  "pref-same-tab-hint": undefined;
+  "files-select": undefined;
+  "files-selected": { count: string | number };
+  "files-unselect": undefined;
+  "files-open-tabs": { count: string | number };
+  "files-same-folder": undefined;
+  "attach-beside": undefined;
+  "attach-subfolder": undefined;
+  "attach-subfolder-name": undefined;
+  "pref-delete-to": undefined;
+  "pref-delete-to-hint": undefined;
+  "delete-to-vault": undefined;
+  "delete-to-system": undefined;
+  "delete-to-permanent": undefined;
+  "confirm-delete-body-system": { name: string | number };
+  "confirm-delete-body-permanent": { name: string | number };
+  "confirm-delete-many-permanent": { count: string | number };
+  "trash-title": undefined;
+  "trash-open": undefined;
+  "trash-filter": undefined;
+  "trash-none": undefined;
+  "trash-cloud": undefined;
+  "trash-restore": undefined;
+  "trash-restore-all": { count: string | number };
+  "trash-restored": { count: string | number };
+  "trash-purge": undefined;
+  "trash-empty": undefined;
+  "trash-more": undefined;
+  "trash-failed": { name: string | number };
+  "trash-no-preview": undefined;
+  "pref-reveal-open": undefined;
+  "pref-excluded": undefined;
+  "pref-excluded-hint": undefined;
+  "pref-history-every": undefined;
+  "pref-history-keep": undefined;
+  "minutes-n": { count: string | number };
+  "history-clear": undefined;
+  "history-clear-confirm": { count: string | number };
+  "history-clear-all": undefined;
+  "history-clear-all-confirm": undefined;
+  "history-cleared": undefined;
+  "copy-app-link": undefined;
+  "uri-no-vault": { name: string | number };
+  "uri-no-note": { name: string | number };
+  "uri-saved": { name: string | number };
+  "outside-title": { name: string | number };
+  "outside-body": undefined;
+  "outside-copy": undefined;
+  "outside-folder": undefined;
+  "cmd-insert-template": undefined;
+  "cmd-insert-date": undefined;
+  "cmd-insert-time": undefined;
+  "slash-time": undefined;
+  "pref-date-format": undefined;
+  "pref-time-format": undefined;
+  "format-example": { text: string | number };
+  "import-apps": undefined;
+  "obs-button": undefined;
+  "obs-none": undefined;
+  "obs-title": undefined;
+  "obs-body": undefined;
+  "obs-settings": undefined;
+  "obs-hotkeys": undefined;
+  "obs-bookmarks": undefined;
+  "obs-types": undefined;
+  "obs-snippets": undefined;
+  "obs-count": { count: string | number };
+  "obs-plugins": { names: string | number };
+  "obs-skip": undefined;
+  "obs-apply": undefined;
+  "obs-done": undefined;
+  "pref-obsidian-links": undefined;
+  "pref-obsidian-links-hint": undefined;
+  "imp-from": undefined;
+  "imp-csv": undefined;
+  "imp-pages": undefined;
+  "imp-how-notion": undefined;
+  "imp-how-evernote": undefined;
+  "imp-how-onenote": undefined;
+  "imp-how-apple": undefined;
+  "imp-how-keep": undefined;
+  "imp-how-roam": undefined;
+  "imp-how-logseq": undefined;
+  "imp-how-csv": undefined;
+  "imp-how-pages": undefined;
+  "imp-note": undefined;
+  "imp-pick-files": undefined;
+  "imp-pick-folder": undefined;
+  "imp-reading": undefined;
+  "imp-writing": { done: string | number; total: string | number };
+  "imp-done": { count: string | number; folder: string | number };
+  "imp-none": undefined;
+  "imp-files": { count: string | number };
+  "imp-skipped": { count: string | number };
+  "imp-more": undefined;
+  "imp-folder": undefined;
+  "imp-failed": undefined;
+  "obs-graph": undefined;
+  "view-linked-graph": undefined;
+  "cmd-panel-graph": undefined;
+  "graph-canvas-label": undefined;
+  "graph-files": undefined;
+  "graph-missing": undefined;
+  "graph-arrows": undefined;
+  "graph-sec-groups": undefined;
+  "graph-groups-hint": undefined;
+  "graph-group-query": undefined;
+  "graph-group-add": undefined;
+  "graph-depth": { count: string | number };
+  "graph-local-in": undefined;
+  "graph-local-out": undefined;
+  "graph-local-all": undefined;
+  "canvas-open-browser": undefined;
+  "canvas-narrow": undefined;
+  "canvas-whole-note": undefined;
+  "canvas-no-part": undefined;
+  "canvas-to-note": undefined;
+  "canvas-bg-set": undefined;
+  "canvas-bg-cover": undefined;
+  "canvas-bg-ratio": undefined;
+  "canvas-bg-repeat": undefined;
+  "canvas-bg-none": undefined;
+  "canvas-align": undefined;
+  "canvas-al-left": undefined;
+  "canvas-al-center": undefined;
+  "canvas-al-right": undefined;
+  "canvas-al-top": undefined;
+  "canvas-al-middle": undefined;
+  "canvas-al-bottom": undefined;
+  "canvas-al-space-x": undefined;
+  "canvas-al-space-y": undefined;
+  "canvas-al-row": undefined;
+  "canvas-al-column": undefined;
+  "canvas-al-grid": undefined;
+  "canvas-lock": undefined;
+  "canvas-unlock": undefined;
+  "canvas-zoom-sel": undefined;
+  "canvas-go-group": undefined;
+  "pdf-link-label": { name: string | number; page: string | number };
+  "pdf-layout": undefined;
+  "pdf-layout-single": undefined;
+  "pdf-layout-odd": undefined;
+  "pdf-layout-even": undefined;
+  "pdf-copy-page-link": { page: string | number };
+  "pdf-copy-quote": undefined;
+  "pdf-copy-passage": undefined;
+  "print-size": undefined;
+  "print-size-letter": undefined;
+  "print-size-legal": undefined;
+  "print-size-tabloid": undefined;
+  "print-margin": undefined;
+  "print-margin-default": undefined;
+  "print-margin-minimal": undefined;
+  "print-margin-none": undefined;
+  "print-scale": undefined;
+  "print-landscape": undefined;
+  "print-title": undefined;
+  "print-hint": undefined;
+  "print-go": undefined;
+  "stab-community": undefined;
+  "ob-plugins-hint": undefined;
+  "ob-browse": undefined;
+  "ob-browse-themes": undefined;
+  "ob-check-updates": undefined;
+  "ob-up-to-date": undefined;
+  "ob-update-to": { version: string | number };
+  "ob-none": undefined;
+  "ob-from-obsidian": undefined;
+  "ob-plugin-settings": undefined;
+  "ob-trust-title": undefined;
+  "ob-trust-body": undefined;
+  "ob-trust-yes": undefined;
+  "ob-start-failed": { name: string | number };
+  "ob-needs-desktop": { part: string | number };
+  "ob-remove-title": { name: string | number };
+  "ob-remove-body": undefined;
+  "ob-remove-theme-body": undefined;
+  "ob-view-off": undefined;
+  "ob-store-themes": undefined;
+  "ob-search": undefined;
+  "ob-sort": undefined;
+  "ob-sort-downloads": undefined;
+  "ob-sort-updated": undefined;
+  "ob-sort-name": undefined;
+  "ob-install": undefined;
+  "ob-installing": undefined;
+  "ob-installed": undefined;
+  "ob-list-failed": undefined;
+  "ob-install-failed": { name: string | number };
+  "ob-web-install": undefined;
+  "ob-desktop-only": undefined;
+  "ob-open-repo": undefined;
+  "ob-theme": undefined;
+  "ob-theme-none": undefined;
+  "ob-theme-use": undefined;
+  "ob-theme-on": undefined;
+  "ob-mode-dark": undefined;
+  "ob-mode-light": undefined;
+  "ob-no-match": undefined;
+  "ob-turn-on-here": undefined;
+  "cli-title": undefined;
+  "cli-hint": undefined;
+  "cli-desktop": undefined;
+  "cli-missing": undefined;
+  "cli-install": undefined;
+  "cli-ready": undefined;
+  "clip-title": undefined;
+  "clip-hint": undefined;
+  "clip-save": undefined;
+  "clip-saved": undefined;
+  "uri-no-clipboard": undefined;
+  "lp-unclear": undefined;
+  "lp-pronunciation": undefined;
+  "lp-useful": undefined;
+  "lp-again": undefined;
+  "lp-play": undefined;
+  "lp-previous": undefined;
+  "lp-next": undefined;
+  "lp-repeat": undefined;
+  "lp-loop": undefined;
+  "lp-save": undefined;
+  "lp-queue": undefined;
+  "lp-translation": undefined;
+  "lp-target": undefined;
+  "lp-meaning-language": undefined;
+  "lp-settings": undefined;
+  "lp-this-video": undefined;
+  "lp-all-videos": undefined;
+  "lp-reset": undefined;
+  "lp-general": undefined;
+  "lp-resume": undefined;
+  "lp-autoplay": undefined;
+  "lp-follow": undefined;
+  "lp-after": undefined;
+  "lp-quick": undefined;
+  "lp-auto-card": undefined;
+  "lp-left": undefined;
+  "lp-speed": undefined;
+  "lp-repeat-zero": undefined;
+  "lp-size": undefined;
+  "lp-padding": undefined;
+  "lp-factor": undefined;
+  "lp-pause": undefined;
+  "lp-profile": undefined;
+  "lp-vocab": undefined;
+  "lp-card-tag": undefined;
+  "lp-numbered": undefined;
+  "lp-shortcuts": undefined;
+  "lp-conflict": undefined;
+  "lp-listen": undefined;
+  "lp-skip": undefined;
+  "lp-hint": undefined;
+  "lp-original-time": undefined;
+  "lp-word": undefined;
+  "lp-choose": undefined;
+  "lp-back": undefined;
+  "lp-updated": undefined;
+  "lp-large": undefined;
+  "lp-invalid-time": undefined;
+  "lp-read-error": undefined;
+  "lp-queued": undefined;
+  "lp-tomorrow-added": undefined;
+  "lp-added": undefined;
+  "lp-already": undefined;
+  "lp-check-time": undefined;
+  "lp-duplicate": undefined;
+  "lp-saved": undefined;
+  "lp-removed": undefined;
+  "lp-invalid-name": undefined;
+  "lp-create-error": undefined;
+  "lp-start": undefined;
+  "lp-end": undefined;
+  "lp-now": undefined;
+  "lp-options": undefined;
+  "lp-focus": undefined;
+  "lp-previous-line": undefined;
+  "lp-toggle": undefined;
+  "lp-next-line": undefined;
+  "lp-count": undefined;
+  "lp-shadow": undefined;
+  "lp-speak": undefined;
+  "lp-practice-queue": undefined;
+  "lp-more": undefined;
+  "lp-tomorrow": undefined;
+  "lp-range": undefined;
+  "lp-show": undefined;
+  "lp-hide": undefined;
+  "lp-restart": undefined;
+  "lp-stop": undefined;
+  "lp-replay": undefined;
+  "lp-width": undefined;
+  "lp-transcript": undefined;
+  "lp-saved-items": undefined;
+  "lp-add-text": undefined;
+  "lp-add-hint": undefined;
+  "lp-file": undefined;
+  "lp-paste": undefined;
+  "lp-manual": undefined;
+  "lp-search": undefined;
+  "lp-results": undefined;
+  "lp-display": undefined;
+  "lp-tap": undefined;
+  "lp-source": undefined;
+  "lp-both": undefined;
+  "lp-audio": undefined;
+  "lp-subtitles": undefined;
+  "lp-sync": undefined;
+  "lp-offset": undefined;
+  "lp-zero": undefined;
+  "lp-current": undefined;
+  "lp-repeat-range": undefined;
+  "lp-enqueue": undefined;
+  "lp-edit-line": undefined;
+  "lp-meaning": undefined;
+  "lp-edit-hint": undefined;
+  "lp-listening-review": undefined;
+  "lp-filter": undefined;
+  "lp-all": undefined;
+  "lp-no-meaning": undefined;
+  "lp-no-card": undefined;
+  "lp-in-queue": undefined;
+  "lp-empty-saved": undefined;
+  "lp-edit": undefined;
+  "lp-has-card": undefined;
+  "lp-make-card": undefined;
+  "lp-queue-language": undefined;
+  "lp-languages": undefined;
+  "lp-video": undefined;
+  "lp-videos-all": undefined;
+  "lp-reason": undefined;
+  "lp-reasons": undefined;
+  "lp-due": undefined;
+  "lp-pending": undefined;
+  "lp-today": undefined;
+  "lp-by-tomorrow": undefined;
+  "lp-finished": undefined;
+  "lp-oldest": undefined;
+  "lp-begin": undefined;
+  "lp-continue": undefined;
+  "lp-understood": undefined;
+  "lp-later": undefined;
+  "lp-next-date": undefined;
+  "lp-empty-queue": undefined;
+  "lp-done": undefined;
+  "lp-last": undefined;
+  "lp-practice-reason": undefined;
+  "lp-optional": undefined;
+  "lp-card": undefined;
+  "lp-delete": undefined;
+  "lp-link": undefined;
+  "lp-close": undefined;
+  "lp-import-title": undefined;
+  "lp-source-sub": undefined;
+  "lp-timed": undefined;
+  "lp-sub-text": undefined;
+  "lp-lines": undefined;
+  "lp-import": undefined;
+  "lp-original": undefined;
+  "lp-manual-title": undefined;
+  "lp-sentence": undefined;
+  "lp-play-pause": undefined;
+  "lp-save-phrase": undefined;
+  "lp-append": undefined;
+  "lp-check-range": undefined;
+  "lp-split-point": undefined;
+  "lp-apply": undefined;
+  "lp-merge": undefined;
+  "lp-split": undefined;
+  "lp-vocabulary": undefined;
+  "lp-phrase": undefined;
+  "lp-save-card": undefined;
+  "lp-example": undefined;
+  "lp-tags": undefined;
+  "lp-kind": undefined;
+  "lp-broken": undefined;
+  "lp-unlink": undefined;
+  "lp-existing": undefined;
+  "lp-new-name": undefined;
+  "lp-create": undefined;
+  "lp-examples": undefined;
+  "lp-undo": undefined;
+  "lp-access": undefined;
+  "lp-retry": undefined;
+  "lp-round": undefined;
+  "lp-of": undefined;
+  "lp-not-ready": undefined;
+  "lp-your-turn": undefined;
+  "lp-seconds": undefined;
+  "lp-local": undefined;
+  "lp-offline": undefined;
+  "lp-load": undefined;
+  "lp-blocked": undefined;
+  "lp-private": undefined;
+  "lp-youtube-error": undefined;
+  "lp-press": undefined;
+  "lp-videos": undefined;
+  "lp-invalid-url": undefined;
+  "lp-write": undefined;
+  "lp-save-error": undefined;
+  "lp-enable": undefined;
+  "lp-preferences": undefined;
+  "lp-return": undefined;
+  "lp-phrases": undefined;
+  "lp-welcome": undefined;
+  "lp-intro": undefined;
+  "lp-url": undefined;
+  "lp-save-hint": undefined;
+  "lp-review": undefined;
+  "lp-queue-hint": undefined;
+  "lp-practice": undefined;
+  "lp-noun": undefined;
+  "lp-verb": undefined;
+  "lp-adjective": undefined;
+  "lp-preposition": undefined;
+  "lp-adverb": undefined;
+  "lp-conjunction": undefined;
+  "lp-listen-practice": undefined;
+  "lp-youtube": undefined;
+  "lp-missing": undefined;
+  "lp-find": undefined;
+  "lp-no-results": undefined;
+  "lp-resume-at": undefined;
+  "lp-hub-desc": undefined;
+  "hub-language": undefined;
+  "hub-language-desc": undefined;
+  "dash-sc-language": undefined;
+  "learn-cat-language": undefined;
+  "media-joined": { name: string | number };
+  "media-next": undefined;
+  "media-next-add": undefined;
+  "media-next-in": { n: string | number };
+  "media-next-remove": undefined;
+  "media-next-added": undefined;
+  "media-next-with": { name: string | number };
+  "media-next-help": undefined;
+  "media-next-pick": undefined;
+  "media-next-empty": undefined;
+  "media-next-stays": undefined;
+  "media-next-after": { name: string | number };
+  "media-next-start": undefined;
+  "media-again": undefined;
+  "media-read-again": undefined;
+  "media-watch-again": undefined;
+  "media-want-again-books": undefined;
+  "media-want-again-films": undefined;
+  "media-times-books": { n: string | number };
+  "media-times-films": { n: string | number };
+  "media-times-short": { n: string | number };
+  "media-times-edit": undefined;
+  "media-times-close": undefined;
+  "media-times-date": undefined;
+  "media-times-note": undefined;
+  "media-times-add": undefined;
+  "media-order": undefined;
+  "media-needs-add": undefined;
+  "media-needs-empty": undefined;
+  "media-needs-before": undefined;
+  "media-needs-after": undefined;
+  "media-needs-pick": undefined;
+  "media-needs-loop": undefined;
+  "media-first-books": undefined;
+  "media-first-films": undefined;
+  "media-twins-title": { name: string | number };
+  "media-twins-join": undefined;
+  "media-twins-keep": undefined;
+  "media-taken-book": undefined;
+  "media-taken-film": undefined;
+  "media-taken-maybe": undefined;
+  "media-taken-near": undefined;
+  "path-more": undefined;
+  "ob-owns-look": { name: string | number };
+  "ob-owns-look-hint": undefined;
+  "ob-owns-look-back": undefined;
+  "accent-theme-obsidian": undefined;
+  "ob-theme-hint": undefined;
+  "simple-mode": undefined;
+  "simple-mode-hint": undefined;
+  "simple-mode-on": undefined;
+  "simple-mode-off": undefined;
+  "lp-goal": undefined;
+  "lp-today-minutes": { goal: string | number; minutes: string | number };
+  "lp-today-phrases": { n: string | number };
+  "lp-streak": { n: string | number };
+  "lp-find-said": undefined;
+  "lp-said-in": undefined;
+  "lp-search-youtube": { text: string | number };
+  "lp-order": undefined;
+  "lp-order-far": undefined;
+  "lp-order-title": undefined;
+  "lp-order-saved": undefined;
+  "lp-n-saved": { n: string | number };
+  "lp-no-text": undefined;
+  "lp-heard-part": undefined;
+  "lp-phrases-note": undefined;
+  "lp-phrases-note-hint": undefined;
+  "lp-dictation": undefined;
+  "lp-dictation-hint": undefined;
+  "lp-slower": undefined;
+  "lp-write-heard": undefined;
+  "lp-check": undefined;
+  "lp-show-answer": undefined;
+  "lp-missed": undefined;
+  "lp-words-right": undefined;
+  "lp-in-all": undefined;
+  "lp-try-again": undefined;
+  "lp-words": undefined;
+  "lp-words-hint": undefined;
+  "lp-words-none": undefined;
+  "lp-know": undefined;
+  "lp-known": undefined;
+  "err-sync-sealed": undefined;
+  "err-sync-bad-password": undefined;
+  "err-sync-weak-password": undefined;
+  "err-github-no-person": undefined;
+  "sync-progress-seal": { done: string | number; total: string | number };
+  "sync-seal": undefined;
+  "sync-seal-about": undefined;
+  "sync-seal-is-on": undefined;
+  "sync-seal-turn-on": undefined;
+  "sync-seal-change": undefined;
+  "sync-seal-changed": undefined;
+  "sync-seal-created": undefined;
+  "sync-seal-unlocked": undefined;
+  "sync-seal-enter": undefined;
+  "sync-seal-unlock": undefined;
+  "sync-seal-password": undefined;
+  "sync-seal-repeat": undefined;
+  "sync-seal-differ": undefined;
+  "sync-seal-forget": undefined;
+  "sync-seal-devices": undefined;
+  "sync-seal-github": undefined;
+  "sync-seal-off": undefined;
+  "sync-seal-off-body": undefined;
+  "sync-share": undefined;
+  "sync-share-github": undefined;
+  "sync-share-webdav": undefined;
+  "sync-share-drive": undefined;
+  "sync-share-sealed": undefined;
+  "sync-share-login": undefined;
+  "sync-share-invite": undefined;
+  "sync-share-sent": undefined;
+  "sync-share-invited-you": { name: string | number; repo: string | number };
+  "sync-share-join": undefined;
+  "sync-share-decline": undefined;
+  "sync-share-declined": undefined;
+  "sync-share-owner": undefined;
+  "sync-share-member": undefined;
+  "sync-share-invited": undefined;
+  "sync-share-remove": { name: string | number };
+  "sync-share-removed": undefined;
+  "sync-share-activity": undefined;
+  "site-lock": undefined;
+  "site-lock-on": undefined;
+  "site-lock-hint": undefined;
+  "site-lock-password": undefined;
+  "site-lock-share": undefined;
+  "site-lock-empty": undefined;
+  "site-lock-limits": undefined;
+  "stab-bars": undefined;
+  "bar-editor": undefined;
+  "bar-editor-hint": undefined;
+  "bar-nav": undefined;
+  "bar-nav-hint": undefined;
+  "bar-add": undefined;
+  "bar-add-done": undefined;
+  "bar-full": { n: string | number };
+  "bar-find": undefined;
+  "bar-up": { name: string | number };
+  "bar-down": { name: string | number };
+  "bar-remove": { name: string | number };
+  "bar-arrange": undefined;
+  "bar-not-now": { name: string | number };
+  "gest-swipe": undefined;
+  "gest-swipe-hint": undefined;
+  "gest-pull": undefined;
+  "gest-pull-hint": undefined;
+  "gest-none": undefined;
+  "quick-title": undefined;
+  "quick-shared": undefined;
+  "quick-voice": undefined;
+  "quick-placeholder": undefined;
+  "quick-where": undefined;
+  "quick-to-new": undefined;
+  "quick-to-daily": undefined;
+  "quick-to-note": undefined;
+  "quick-find": undefined;
+  "quick-save-open": undefined;
+  "quick-saved": { name: string | number };
+  "quick-note-gone": undefined;
+  "quick-failed": undefined;
+  "fmt-attach": undefined;
+  "fmt-undo": undefined;
+  "fmt-redo": undefined;
+  "fmt-indent": undefined;
+  "fmt-outdent": undefined;
+  "sync-now": undefined;
+  "quick-missed": { count: string | number };
+  "stab-obsidian": undefined;
+  "sgrp-obsidian": undefined;
+  "sgrp-new-files": undefined;
+  "sgrp-file-list": undefined;
+  "sgrp-safety": undefined;
+  "sgrp-web": undefined;
+  "settings-jump": undefined;
+  "recent-none": undefined;
+  "learn-cat-uses": undefined;
+  "learn-cat-obsidian": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -5116,7 +6156,6 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "prop-type-link",
   "prop-type-url",
   "prop-type-image",
-  "fmt-attach",
   "callout-note",
   "callout-info",
   "callout-tip",
@@ -7049,5 +8088,1046 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "tpl-ask-tags",
   "view-language",
   "ribbon-language",
-  "module-desc-language"
+  "module-desc-language",
+  "props-complex-hint",
+  "link-place-missing",
+  "links-updated",
+  "pref-update-links",
+  "pref-update-links-hint",
+  "outside-conflict",
+  "outside-app",
+  "module-bases",
+  "module-workspaces",
+  "module-note-composer",
+  "module-audio-recorder",
+  "module-web-viewer",
+  "module-desc-bases",
+  "module-desc-workspaces",
+  "module-desc-note-composer",
+  "module-desc-audio-recorder",
+  "module-desc-web-viewer",
+  "view-web",
+  "web-new-tab",
+  "web-open",
+  "web-bad-address",
+  "web-page-unreachable",
+  "web-no-article",
+  "web-saved",
+  "web-save-note",
+  "web-open-browser",
+  "web-copy-address",
+  "web-stop",
+  "web-reload",
+  "web-address",
+  "web-reader",
+  "web-start-hint",
+  "web-recent",
+  "web-unavailable",
+  "web-links-setting",
+  "web-links-setting-hint",
+  "web-search-setting",
+  "web-search-setting-hint",
+  "web-clip-folder",
+  "web-block-ads",
+  "web-block-ads-hint",
+  "workspace-saved",
+  "workspace-loaded",
+  "workspace-load-named",
+  "workspace-name-taken",
+  "workspace-name",
+  "workspace-update",
+  "workspace-none",
+  "workspace-tabs",
+  "workspace-manage",
+  "workspace-save-current",
+  "composer-select-first",
+  "composer-no-heading",
+  "composer-merged",
+  "composer-merged-links",
+  "composer-kept-source",
+  "composer-extracted",
+  "composer-merge",
+  "composer-extract",
+  "composer-extract-heading",
+  "composer-merge-pick",
+  "composer-hint-merge",
+  "composer-hint-extract",
+  "composer-merge-title",
+  "composer-merge-body",
+  "composer-into-new",
+  "composer-merge-do",
+  "composer-template",
+  "composer-template-hint",
+  "composer-leave",
+  "composer-leave-link",
+  "composer-leave-embed",
+  "composer-leave-none",
+  "recorder-unsupported",
+  "recorder-no-mic",
+  "recorder-denied",
+  "recorder-failed",
+  "recorder-saved",
+  "recorder-start",
+  "recorder-stop",
+  "recorder-pause",
+  "recorder-resume",
+  "recorder-discard",
+  "recorder-discard-body",
+  "recorder-asking",
+  "recorder-saving",
+  "base-new",
+  "base-new-name",
+  "base-view-table",
+  "base-insert",
+  "base-add-view",
+  "base-module-off",
+  "base-file-name",
+  "base-file-basename",
+  "base-file-path",
+  "base-file-folder",
+  "base-file-ext",
+  "base-file-size",
+  "base-file-ctime",
+  "base-file-mtime",
+  "base-file-tags",
+  "base-file-links",
+  "base-file-embeds",
+  "base-file-backlinks",
+  "base-err-syntax",
+  "base-err-function",
+  "base-err-type",
+  "base-err-loop",
+  "base-err-args",
+  "base-err-formula",
+  "base-none",
+  "base-reveal",
+  "base-move-to",
+  "base-delete-files",
+  "base-only-notes",
+  "base-sum-none",
+  "base-sum-average",
+  "base-sum-min",
+  "base-sum-max",
+  "base-sum-sum",
+  "base-sum-range",
+  "base-sum-median",
+  "base-sum-stddev",
+  "base-sum-earliest",
+  "base-sum-latest",
+  "base-sum-checked",
+  "base-sum-unchecked",
+  "base-sum-empty",
+  "base-sum-filled",
+  "base-sum-unique",
+  "base-summary-name",
+  "base-summary-formula",
+  "base-summary-add",
+  "base-summarize",
+  "base-sort-asc",
+  "base-sort-desc",
+  "base-rename-prop",
+  "base-col-before",
+  "base-col-after",
+  "base-hide-prop",
+  "base-kanban-group",
+  "base-group",
+  "base-new-in",
+  "base-show-more",
+  "base-move-hint",
+  "base-move-up",
+  "base-move-down",
+  "base-props-note",
+  "base-props-file",
+  "base-props-formula",
+  "base-dir-text-asc",
+  "base-dir-text-desc",
+  "base-dir-number-asc",
+  "base-dir-number-desc",
+  "base-dir-date-asc",
+  "base-dir-date-desc",
+  "base-sort",
+  "base-direction",
+  "base-add-sort",
+  "base-group-none",
+  "base-group-manual",
+  "base-group-add",
+  "base-show-all",
+  "base-hide-all",
+  "base-filter-expr",
+  "base-property",
+  "base-file-itself",
+  "base-operator",
+  "base-op-is",
+  "base-op-isNot",
+  "base-op-gt",
+  "base-op-lt",
+  "base-op-gte",
+  "base-op-lte",
+  "base-op-contains",
+  "base-op-notContains",
+  "base-op-starts",
+  "base-op-ends",
+  "base-op-empty",
+  "base-op-notEmpty",
+  "base-op-hasTag",
+  "base-op-notTag",
+  "base-op-inFolder",
+  "base-op-notFolder",
+  "base-op-linksTo",
+  "base-op-notLink",
+  "base-op-hasProp",
+  "base-op-notProp",
+  "base-value",
+  "base-filter-code",
+  "base-conj",
+  "base-conj-and",
+  "base-conj-or",
+  "base-conj-not",
+  "base-add-filter",
+  "base-add-filter-group",
+  "base-bad-yaml",
+  "base-all-views",
+  "base-this-view",
+  "base-filter-advanced",
+  "base-formula-name",
+  "base-formula",
+  "base-edit-formula",
+  "base-find-prop",
+  "base-add-formula",
+  "base-view-name",
+  "base-layout",
+  "base-layout-table",
+  "base-layout-cards",
+  "base-layout-list",
+  "base-layout-kanban",
+  "base-row-height",
+  "base-height-short",
+  "base-height-medium",
+  "base-height-tall",
+  "base-height-extra-tall",
+  "base-card-size",
+  "base-column-width",
+  "base-image",
+  "base-image-none",
+  "base-image-fit",
+  "base-fit-cover",
+  "base-fit-contain",
+  "base-image-ratio",
+  "base-markers",
+  "base-markers-bullets",
+  "base-markers-numbers",
+  "base-markers-none",
+  "base-indent",
+  "base-separator",
+  "base-views-order",
+  "base-delete-view",
+  "base-view-settings",
+  "base-limit",
+  "base-limit-set",
+  "base-copy",
+  "base-export-csv",
+  "base-results",
+  "base-filter",
+  "base-props",
+  "base-search",
+  "base-search-hint",
+  "base-new-item",
+  "base-unknown-layout",
+  "base-filter-failed",
+  "base-empty",
+  "embed-open-browser",
+  "link-not-created",
+  "pref-link-format",
+  "pref-link-format-hint",
+  "link-format-shortest",
+  "link-format-relative",
+  "link-format-absolute",
+  "pref-wikilinks",
+  "pref-wikilinks-hint",
+  "find-title",
+  "find-replace-title",
+  "find-count",
+  "find-case",
+  "find-word",
+  "find-regex",
+  "find-prev",
+  "find-next",
+  "find-replace",
+  "find-replace-with",
+  "find-replace-all",
+  "fmt-h4",
+  "fmt-h5",
+  "fmt-h6",
+  "slash-h4",
+  "slash-h5",
+  "slash-h6",
+  "fmt-body",
+  "fmt-math-inline",
+  "fmt-clear",
+  "callout-fold",
+  "callout-type",
+  "link-copy-heading",
+  "link-copy-block",
+  "menu-paste-plain",
+  "menu-paragraph",
+  "menu-insert",
+  "menu-search-selection",
+  "task-state",
+  "task-todo",
+  "task-done",
+  "task-half",
+  "task-cancelled",
+  "task-forwarded",
+  "task-important",
+  "task-question",
+  "spell-none",
+  "spell-add",
+  "spell-load-failed",
+  "spell-langs",
+  "spell-langs-hint",
+  "spell-system",
+  "spell-words",
+  "spell-words-hint",
+  "note-rename",
+  "cmd-toggle-reader",
+  "cmd-toggle-live",
+  "live-on",
+  "live-off",
+  "cmd-text-bigger",
+  "cmd-text-smaller",
+  "cmd-text-reset",
+  "cmd-fold-all",
+  "cmd-unfold-all",
+  "cmd-fold-more",
+  "cmd-fold-less",
+  "cmd-fold-toggle",
+  "cmd-cursor-up",
+  "cmd-cursor-down",
+  "cmd-paste-plain",
+  "cmd-copy-place",
+  "table-row-copy",
+  "table-row-up",
+  "table-row-down",
+  "table-col-copy",
+  "table-col-back",
+  "table-col-forth",
+  "table-drag-row",
+  "table-drag-col",
+  "pref-paste-html",
+  "pref-paste-html-hint",
+  "pref-vim",
+  "pref-vim-hint",
+  "pref-indent-tabs",
+  "pref-indent-guides",
+  "pref-wheel-zoom",
+  "pref-code-font",
+  "pref-direction",
+  "pref-direction-hint",
+  "direction-auto",
+  "direction-ltr",
+  "direction-rtl",
+  "prop-type-datetime",
+  "props-open-day",
+  "props-filter",
+  "props-none",
+  "props-find-notes",
+  "prop-rename",
+  "prop-rename-title",
+  "tag-rename",
+  "tag-rename-title",
+  "tags-nested",
+  "vault-edit-none",
+  "props-convert",
+  "action-convert",
+  "vault-edit-count",
+  "vault-edit-done",
+  "search-options",
+  "search-context",
+  "search-collapse",
+  "search-star",
+  "search-unstar",
+  "search-copy",
+  "search-copy-lines",
+  "search-recent",
+  "search-recent-clear",
+  "search-more",
+  "search-all-lines",
+  "search-show-lines",
+  "search-op-path",
+  "search-op-file",
+  "search-op-tag",
+  "search-op-line",
+  "search-op-block",
+  "search-op-section",
+  "search-op-task",
+  "search-op-task-todo",
+  "search-op-task-done",
+  "search-op-content",
+  "search-op-case",
+  "search-op-prop",
+  "search-op-or",
+  "search-op-regex",
+  "search-in-folder",
+  "star-folder",
+  "star-folder-off",
+  "star-heading",
+  "star-block",
+  "star-graph",
+  "star-added",
+  "star-removed",
+  "star-missing",
+  "star-new-group",
+  "star-ungroup",
+  "star-move-to",
+  "palette-pin",
+  "palette-unpin",
+  "cmd-random-note",
+  "cmd-panel-links",
+  "cmd-panel-outline",
+  "cmd-panel-footnotes",
+  "tab-footnotes",
+  "footnotes-none",
+  "footnote-no-text",
+  "footnote-unused",
+  "footnote-edit",
+  "links-filter",
+  "links-here-unlinked",
+  "links-in-note",
+  "outline-filter",
+  "outline-collapse",
+  "outline-expand",
+  "outline-up",
+  "outline-down",
+  "outline-copy",
+  "outline-moved",
+  "pane-split-right",
+  "pane-split-down",
+  "pane-stack",
+  "pane-window",
+  "pane-close",
+  "pane-resize",
+  "panel-keep-note",
+  "panel-open-note",
+  "panel-drop-note",
+  "panel-to-right",
+  "panel-to-left",
+  "view-linked-outline",
+  "view-linked-links",
+  "cmd-reopen-tab",
+  "tab-none-closed",
+  "cmd-tab-n",
+  "cmd-tab-last",
+  "cmd-pane-next",
+  "cmd-pane-prev",
+  "cmd-delete-note",
+  "confirm-delete-many",
+  "hotkeys-add",
+  "pref-same-tab",
+  "pref-same-tab-hint",
+  "files-select",
+  "files-selected",
+  "files-unselect",
+  "files-open-tabs",
+  "files-same-folder",
+  "attach-beside",
+  "attach-subfolder",
+  "attach-subfolder-name",
+  "pref-delete-to",
+  "pref-delete-to-hint",
+  "delete-to-vault",
+  "delete-to-system",
+  "delete-to-permanent",
+  "confirm-delete-body-system",
+  "confirm-delete-body-permanent",
+  "confirm-delete-many-permanent",
+  "trash-title",
+  "trash-open",
+  "trash-filter",
+  "trash-none",
+  "trash-cloud",
+  "trash-restore",
+  "trash-restore-all",
+  "trash-restored",
+  "trash-purge",
+  "trash-empty",
+  "trash-more",
+  "trash-failed",
+  "trash-no-preview",
+  "pref-reveal-open",
+  "pref-excluded",
+  "pref-excluded-hint",
+  "pref-history-every",
+  "pref-history-keep",
+  "minutes-n",
+  "history-clear",
+  "history-clear-confirm",
+  "history-clear-all",
+  "history-clear-all-confirm",
+  "history-cleared",
+  "copy-app-link",
+  "uri-no-vault",
+  "uri-no-note",
+  "uri-saved",
+  "outside-title",
+  "outside-body",
+  "outside-copy",
+  "outside-folder",
+  "cmd-insert-template",
+  "cmd-insert-date",
+  "cmd-insert-time",
+  "slash-time",
+  "pref-date-format",
+  "pref-time-format",
+  "format-example",
+  "import-apps",
+  "obs-button",
+  "obs-none",
+  "obs-title",
+  "obs-body",
+  "obs-settings",
+  "obs-hotkeys",
+  "obs-bookmarks",
+  "obs-types",
+  "obs-snippets",
+  "obs-count",
+  "obs-plugins",
+  "obs-skip",
+  "obs-apply",
+  "obs-done",
+  "pref-obsidian-links",
+  "pref-obsidian-links-hint",
+  "imp-from",
+  "imp-csv",
+  "imp-pages",
+  "imp-how-notion",
+  "imp-how-evernote",
+  "imp-how-onenote",
+  "imp-how-apple",
+  "imp-how-keep",
+  "imp-how-roam",
+  "imp-how-logseq",
+  "imp-how-csv",
+  "imp-how-pages",
+  "imp-note",
+  "imp-pick-files",
+  "imp-pick-folder",
+  "imp-reading",
+  "imp-writing",
+  "imp-done",
+  "imp-none",
+  "imp-files",
+  "imp-skipped",
+  "imp-more",
+  "imp-folder",
+  "imp-failed",
+  "obs-graph",
+  "view-linked-graph",
+  "cmd-panel-graph",
+  "graph-canvas-label",
+  "graph-files",
+  "graph-missing",
+  "graph-arrows",
+  "graph-sec-groups",
+  "graph-groups-hint",
+  "graph-group-query",
+  "graph-group-add",
+  "graph-depth",
+  "graph-local-in",
+  "graph-local-out",
+  "graph-local-all",
+  "canvas-open-browser",
+  "canvas-narrow",
+  "canvas-whole-note",
+  "canvas-no-part",
+  "canvas-to-note",
+  "canvas-bg-set",
+  "canvas-bg-cover",
+  "canvas-bg-ratio",
+  "canvas-bg-repeat",
+  "canvas-bg-none",
+  "canvas-align",
+  "canvas-al-left",
+  "canvas-al-center",
+  "canvas-al-right",
+  "canvas-al-top",
+  "canvas-al-middle",
+  "canvas-al-bottom",
+  "canvas-al-space-x",
+  "canvas-al-space-y",
+  "canvas-al-row",
+  "canvas-al-column",
+  "canvas-al-grid",
+  "canvas-lock",
+  "canvas-unlock",
+  "canvas-zoom-sel",
+  "canvas-go-group",
+  "pdf-link-label",
+  "pdf-layout",
+  "pdf-layout-single",
+  "pdf-layout-odd",
+  "pdf-layout-even",
+  "pdf-copy-page-link",
+  "pdf-copy-quote",
+  "pdf-copy-passage",
+  "print-size",
+  "print-size-letter",
+  "print-size-legal",
+  "print-size-tabloid",
+  "print-margin",
+  "print-margin-default",
+  "print-margin-minimal",
+  "print-margin-none",
+  "print-scale",
+  "print-landscape",
+  "print-title",
+  "print-hint",
+  "print-go",
+  "stab-community",
+  "ob-plugins-hint",
+  "ob-browse",
+  "ob-browse-themes",
+  "ob-check-updates",
+  "ob-up-to-date",
+  "ob-update-to",
+  "ob-none",
+  "ob-from-obsidian",
+  "ob-plugin-settings",
+  "ob-trust-title",
+  "ob-trust-body",
+  "ob-trust-yes",
+  "ob-start-failed",
+  "ob-needs-desktop",
+  "ob-remove-title",
+  "ob-remove-body",
+  "ob-remove-theme-body",
+  "ob-view-off",
+  "ob-store-themes",
+  "ob-search",
+  "ob-sort",
+  "ob-sort-downloads",
+  "ob-sort-updated",
+  "ob-sort-name",
+  "ob-install",
+  "ob-installing",
+  "ob-installed",
+  "ob-list-failed",
+  "ob-install-failed",
+  "ob-web-install",
+  "ob-desktop-only",
+  "ob-open-repo",
+  "ob-theme",
+  "ob-theme-none",
+  "ob-theme-use",
+  "ob-theme-on",
+  "ob-mode-dark",
+  "ob-mode-light",
+  "ob-no-match",
+  "ob-turn-on-here",
+  "cli-title",
+  "cli-hint",
+  "cli-desktop",
+  "cli-missing",
+  "cli-install",
+  "cli-ready",
+  "clip-title",
+  "clip-hint",
+  "clip-save",
+  "clip-saved",
+  "uri-no-clipboard",
+  "lp-unclear",
+  "lp-pronunciation",
+  "lp-useful",
+  "lp-again",
+  "lp-play",
+  "lp-previous",
+  "lp-next",
+  "lp-repeat",
+  "lp-loop",
+  "lp-save",
+  "lp-queue",
+  "lp-translation",
+  "lp-target",
+  "lp-meaning-language",
+  "lp-settings",
+  "lp-this-video",
+  "lp-all-videos",
+  "lp-reset",
+  "lp-general",
+  "lp-resume",
+  "lp-autoplay",
+  "lp-follow",
+  "lp-after",
+  "lp-quick",
+  "lp-auto-card",
+  "lp-left",
+  "lp-speed",
+  "lp-repeat-zero",
+  "lp-size",
+  "lp-padding",
+  "lp-factor",
+  "lp-pause",
+  "lp-profile",
+  "lp-vocab",
+  "lp-card-tag",
+  "lp-numbered",
+  "lp-shortcuts",
+  "lp-conflict",
+  "lp-listen",
+  "lp-skip",
+  "lp-hint",
+  "lp-original-time",
+  "lp-word",
+  "lp-choose",
+  "lp-back",
+  "lp-updated",
+  "lp-large",
+  "lp-invalid-time",
+  "lp-read-error",
+  "lp-queued",
+  "lp-tomorrow-added",
+  "lp-added",
+  "lp-already",
+  "lp-check-time",
+  "lp-duplicate",
+  "lp-saved",
+  "lp-removed",
+  "lp-invalid-name",
+  "lp-create-error",
+  "lp-start",
+  "lp-end",
+  "lp-now",
+  "lp-options",
+  "lp-focus",
+  "lp-previous-line",
+  "lp-toggle",
+  "lp-next-line",
+  "lp-count",
+  "lp-shadow",
+  "lp-speak",
+  "lp-practice-queue",
+  "lp-more",
+  "lp-tomorrow",
+  "lp-range",
+  "lp-show",
+  "lp-hide",
+  "lp-restart",
+  "lp-stop",
+  "lp-replay",
+  "lp-width",
+  "lp-transcript",
+  "lp-saved-items",
+  "lp-add-text",
+  "lp-add-hint",
+  "lp-file",
+  "lp-paste",
+  "lp-manual",
+  "lp-search",
+  "lp-results",
+  "lp-display",
+  "lp-tap",
+  "lp-source",
+  "lp-both",
+  "lp-audio",
+  "lp-subtitles",
+  "lp-sync",
+  "lp-offset",
+  "lp-zero",
+  "lp-current",
+  "lp-repeat-range",
+  "lp-enqueue",
+  "lp-edit-line",
+  "lp-meaning",
+  "lp-edit-hint",
+  "lp-listening-review",
+  "lp-filter",
+  "lp-all",
+  "lp-no-meaning",
+  "lp-no-card",
+  "lp-in-queue",
+  "lp-empty-saved",
+  "lp-edit",
+  "lp-has-card",
+  "lp-make-card",
+  "lp-queue-language",
+  "lp-languages",
+  "lp-video",
+  "lp-videos-all",
+  "lp-reason",
+  "lp-reasons",
+  "lp-due",
+  "lp-pending",
+  "lp-today",
+  "lp-by-tomorrow",
+  "lp-finished",
+  "lp-oldest",
+  "lp-begin",
+  "lp-continue",
+  "lp-understood",
+  "lp-later",
+  "lp-next-date",
+  "lp-empty-queue",
+  "lp-done",
+  "lp-last",
+  "lp-practice-reason",
+  "lp-optional",
+  "lp-card",
+  "lp-delete",
+  "lp-link",
+  "lp-close",
+  "lp-import-title",
+  "lp-source-sub",
+  "lp-timed",
+  "lp-sub-text",
+  "lp-lines",
+  "lp-import",
+  "lp-original",
+  "lp-manual-title",
+  "lp-sentence",
+  "lp-play-pause",
+  "lp-save-phrase",
+  "lp-append",
+  "lp-check-range",
+  "lp-split-point",
+  "lp-apply",
+  "lp-merge",
+  "lp-split",
+  "lp-vocabulary",
+  "lp-phrase",
+  "lp-save-card",
+  "lp-example",
+  "lp-tags",
+  "lp-kind",
+  "lp-broken",
+  "lp-unlink",
+  "lp-existing",
+  "lp-new-name",
+  "lp-create",
+  "lp-examples",
+  "lp-undo",
+  "lp-access",
+  "lp-retry",
+  "lp-round",
+  "lp-of",
+  "lp-not-ready",
+  "lp-your-turn",
+  "lp-seconds",
+  "lp-local",
+  "lp-offline",
+  "lp-load",
+  "lp-blocked",
+  "lp-private",
+  "lp-youtube-error",
+  "lp-press",
+  "lp-videos",
+  "lp-invalid-url",
+  "lp-write",
+  "lp-save-error",
+  "lp-enable",
+  "lp-preferences",
+  "lp-return",
+  "lp-phrases",
+  "lp-welcome",
+  "lp-intro",
+  "lp-url",
+  "lp-save-hint",
+  "lp-review",
+  "lp-queue-hint",
+  "lp-practice",
+  "lp-noun",
+  "lp-verb",
+  "lp-adjective",
+  "lp-preposition",
+  "lp-adverb",
+  "lp-conjunction",
+  "lp-listen-practice",
+  "lp-youtube",
+  "lp-missing",
+  "lp-find",
+  "lp-no-results",
+  "lp-resume-at",
+  "lp-hub-desc",
+  "hub-language",
+  "hub-language-desc",
+  "dash-sc-language",
+  "learn-cat-language",
+  "media-joined",
+  "media-next",
+  "media-next-add",
+  "media-next-in",
+  "media-next-remove",
+  "media-next-added",
+  "media-next-with",
+  "media-next-help",
+  "media-next-pick",
+  "media-next-empty",
+  "media-next-stays",
+  "media-next-after",
+  "media-next-start",
+  "media-again",
+  "media-read-again",
+  "media-watch-again",
+  "media-want-again-books",
+  "media-want-again-films",
+  "media-times-books",
+  "media-times-films",
+  "media-times-short",
+  "media-times-edit",
+  "media-times-close",
+  "media-times-date",
+  "media-times-note",
+  "media-times-add",
+  "media-order",
+  "media-needs-add",
+  "media-needs-empty",
+  "media-needs-before",
+  "media-needs-after",
+  "media-needs-pick",
+  "media-needs-loop",
+  "media-first-books",
+  "media-first-films",
+  "media-twins-title",
+  "media-twins-join",
+  "media-twins-keep",
+  "media-taken-book",
+  "media-taken-film",
+  "media-taken-maybe",
+  "media-taken-near",
+  "path-more",
+  "ob-owns-look",
+  "ob-owns-look-hint",
+  "ob-owns-look-back",
+  "accent-theme-obsidian",
+  "ob-theme-hint",
+  "simple-mode",
+  "simple-mode-hint",
+  "simple-mode-on",
+  "simple-mode-off",
+  "lp-goal",
+  "lp-today-minutes",
+  "lp-today-phrases",
+  "lp-streak",
+  "lp-find-said",
+  "lp-said-in",
+  "lp-search-youtube",
+  "lp-order",
+  "lp-order-far",
+  "lp-order-title",
+  "lp-order-saved",
+  "lp-n-saved",
+  "lp-no-text",
+  "lp-heard-part",
+  "lp-phrases-note",
+  "lp-phrases-note-hint",
+  "lp-dictation",
+  "lp-dictation-hint",
+  "lp-slower",
+  "lp-write-heard",
+  "lp-check",
+  "lp-show-answer",
+  "lp-missed",
+  "lp-words-right",
+  "lp-in-all",
+  "lp-try-again",
+  "lp-words",
+  "lp-words-hint",
+  "lp-words-none",
+  "lp-know",
+  "lp-known",
+  "err-sync-sealed",
+  "err-sync-bad-password",
+  "err-sync-weak-password",
+  "err-github-no-person",
+  "sync-progress-seal",
+  "sync-seal",
+  "sync-seal-about",
+  "sync-seal-is-on",
+  "sync-seal-turn-on",
+  "sync-seal-change",
+  "sync-seal-changed",
+  "sync-seal-created",
+  "sync-seal-unlocked",
+  "sync-seal-enter",
+  "sync-seal-unlock",
+  "sync-seal-password",
+  "sync-seal-repeat",
+  "sync-seal-differ",
+  "sync-seal-forget",
+  "sync-seal-devices",
+  "sync-seal-github",
+  "sync-seal-off",
+  "sync-seal-off-body",
+  "sync-share",
+  "sync-share-github",
+  "sync-share-webdav",
+  "sync-share-drive",
+  "sync-share-sealed",
+  "sync-share-login",
+  "sync-share-invite",
+  "sync-share-sent",
+  "sync-share-invited-you",
+  "sync-share-join",
+  "sync-share-decline",
+  "sync-share-declined",
+  "sync-share-owner",
+  "sync-share-member",
+  "sync-share-invited",
+  "sync-share-remove",
+  "sync-share-removed",
+  "sync-share-activity",
+  "site-lock",
+  "site-lock-on",
+  "site-lock-hint",
+  "site-lock-password",
+  "site-lock-share",
+  "site-lock-empty",
+  "site-lock-limits",
+  "stab-bars",
+  "bar-editor",
+  "bar-editor-hint",
+  "bar-nav",
+  "bar-nav-hint",
+  "bar-add",
+  "bar-add-done",
+  "bar-full",
+  "bar-find",
+  "bar-up",
+  "bar-down",
+  "bar-remove",
+  "bar-arrange",
+  "bar-not-now",
+  "gest-swipe",
+  "gest-swipe-hint",
+  "gest-pull",
+  "gest-pull-hint",
+  "gest-none",
+  "quick-title",
+  "quick-shared",
+  "quick-voice",
+  "quick-placeholder",
+  "quick-where",
+  "quick-to-new",
+  "quick-to-daily",
+  "quick-to-note",
+  "quick-find",
+  "quick-save-open",
+  "quick-saved",
+  "quick-note-gone",
+  "quick-failed",
+  "fmt-attach",
+  "fmt-undo",
+  "fmt-redo",
+  "fmt-indent",
+  "fmt-outdent",
+  "sync-now",
+  "quick-missed",
+  "stab-obsidian",
+  "sgrp-obsidian",
+  "sgrp-new-files",
+  "sgrp-file-list",
+  "sgrp-safety",
+  "sgrp-web",
+  "settings-jump",
+  "recent-none",
+  "learn-cat-uses",
+  "learn-cat-obsidian"
 ];

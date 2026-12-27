@@ -38,29 +38,6 @@ pub enum ViewMode {
     Kanban,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "kebab-case")]
-pub enum LeftTab {
-    #[default]
-    Files,
-    Recent,
-    Search,
-    Tags,
-    Starred,
-    Calendar,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "kebab-case")]
-pub enum RightTab {
-    #[default]
-    Links,
-    Outline,
-    Focus,
-    History,
-    Srs,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct PanelVisibility {
@@ -87,8 +64,9 @@ pub struct VaultWorkspaceProfile {
     pub focus_profile: FocusProfile,
     pub view_mode: ViewMode,
     pub panels: PanelVisibility,
-    pub left_tab: LeftTab,
-    pub right_tab: RightTab,
+    /// Panel ids; either sidebar can show any panel, or a note (`note:<path>`).
+    pub left_tab: String,
+    pub right_tab: String,
     pub left_width: u16,
     pub right_width: u16,
     /// Free-form UI button preferences (pinned toolbar buttons etc.).
@@ -164,8 +142,8 @@ impl Default for VaultWorkspaceProfile {
             focus_profile: FocusProfile::default(),
             view_mode: ViewMode::default(),
             panels: PanelVisibility::default(),
-            left_tab: LeftTab::default(),
-            right_tab: RightTab::default(),
+            left_tab: "files".into(),
+            right_tab: "links".into(),
             left_width: LEFT_DEFAULT,
             right_width: RIGHT_DEFAULT,
             ui_buttons: BTreeMap::new(),
@@ -228,7 +206,7 @@ mod tests {
         let mut p = VaultWorkspaceProfile::default();
         p.left_width = 5;
         p.right_width = 9000;
-        p.right_tab = RightTab::Srs;
+        p.right_tab = "srs".into();
         p.banner.height = 9;
         p.banner.opacity = 0;
         let saved = p.save(dir.path()).unwrap();
