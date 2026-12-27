@@ -11,7 +11,7 @@ import {
 } from "lucide-solid";
 import { commandById, formatCombo, keyFor } from "../../state/commands";
 import { Dynamic } from "solid-js/web";
-import { locale, t, type MessageKey } from "../../i18n";
+import { dir, locale, t, type MessageKey } from "../../i18n";
 import { backend } from "../../backend";
 import { GUIDE, GUIDE_CATS, GUIDE_EN, TUTORIAL_URL, TUTORIAL_VIDEO_ID, loadGuide, type GuideCat, type GuideTopic } from "../../core/guide";
 import { openView, type AppView } from "../../state/views";
@@ -40,9 +40,12 @@ createRoot(() => createEffect(() => {
 
 /** {@message-key} becomes the label the app shows in this language. */
 const named = (s: string) => s.replace(/\{@([\w-]+)\}/g, (_, key: string) => (t as (k: string) => string)(key));
+/** File names, search words and code keep their own direction inside a right-to-left sentence. */
+const CODE = /<%.*?%>|<%\*?|%>|(?<!\w)\.[a-z][\w./]*|[a-z-]+:(?:\/\/)?(?!\w)/g;
+const shown = (s: string) => (dir() === "rtl" ? named(s).replace(CODE, "\u2066$&\u2069") : named(s));
 const text = (topic: GuideTopic) => {
   const x = texts()[topic.id];
-  return { title: named(x.title), steps: x.steps.map(named), tip: x.tip && named(x.tip) };
+  return { title: shown(x.title), steps: x.steps.map(shown), tip: x.tip && shown(x.tip) };
 };
 
 /** Words a topic can be found by, in the app's language and in English. */
