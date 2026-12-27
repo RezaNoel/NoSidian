@@ -67,7 +67,13 @@ jobs:
       - name: Measure native vault reads
         if: github.ref == 'refs/heads/preview/graph-view'
         run: cargo run --release -p nosidian-core --example note_read_benchmark
-      - run: npx tauri build --bundles nsis
+      - name: Test and build the native Windows editor
+        run: |
+          cargo test --locked -p nosidian-native
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo build --release --locked -p nosidian-native
+      - name: Build Windows installer with both launchers
+        run: npx tauri build --bundles nsis --config src-tauri/tauri.hybrid.conf.json
         env:
           # Google sign-in for Calendar and Drive sync (desktop OAuth client). Read at compile time by src-tauri.
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
@@ -76,6 +82,18 @@ jobs:
           NOSIDIAN_GITHUB_CLIENT_ID: ${{ vars.NOSIDIAN_GITHUB_CLIENT_ID }}
           # Signs the update package so installed copies accept only releases from this key.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      - name: Assemble the portable Windows pair
+        run: |
+          $preview = New-Item -ItemType Directory -Path target/hybrid
+          Copy-Item target/release/nosidian.exe,target/release/nosidian-native.exe,docs/hybrid-native.md $preview
+          if (Test-Path target/release/WebView2Loader.dll) {
+            Copy-Item target/release/WebView2Loader.dll $preview
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NoSidian-hybrid-windows-x64
+          path: target/hybrid/
+          if-no-files-found: error
       - name: Sign the standalone Windows update
         shell: bash
         run: |

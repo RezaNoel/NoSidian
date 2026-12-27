@@ -1,0 +1,7 @@
+{
+  "bundle": {
+    "resources": {
+      "../target/release/nosidian-native.exe": "nosidian-native.exe"
+    }
+  }
+}
