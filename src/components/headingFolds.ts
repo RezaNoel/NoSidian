@@ -1,6 +1,6 @@
-import { foldable, foldedRanges, foldEffect, unfoldEffect } from "@codemirror/language";
+import { foldable, foldedRanges, foldEffect, syntaxTree, unfoldEffect } from "@codemirror/language";
 import type { EditorState, Line } from "@codemirror/state";
-import { Decoration, type EditorView, WidgetType } from "@codemirror/view";
+import { type BlockInfo, Decoration, type EditorView, GutterMarker, gutter, WidgetType } from "@codemirror/view";
 import { t } from "../i18n";
 
 function foldButton(expanded: boolean) {
@@ -54,6 +54,29 @@ export function headingToggle(state: EditorState, line: Line) {
   const widget = new HeadingToggle(effect.is(foldEffect));
   return Decoration.widget({ widget, side: -1 }).range(line.from);
 }
+
+class FoldMark extends GutterMarker {
+  constructor(readonly expanded: boolean) { super(); }
+  eq(other: FoldMark) { return this.expanded === other.expanded; }
+  toDOM() { const s = document.createElement("span"); s.textContent = this.expanded ? "⌄" : "›"; s.title = this.expanded ? t("action-collapse") : t("action-expand"); return s; }
+}
+const OPEN = new FoldMark(true), SHUT = new FoldMark(false);
+/** Fold arrows beside lists, code and quotes. With `ownHeadings`, headings carry their own arrow and get none here. */
+export const foldMarks = (ownHeadings: boolean) => gutter({
+  class: "cm-foldGutter",
+  lineMarker: (view: EditorView, block: BlockInfo) => {
+    const line = view.state.doc.lineAt(block.from);
+    if (ownHeadings && /^#{1,6}\s/.test(line.text)) return null;
+    const effect = headingEffect(view.state, line);
+    return effect ? (effect.is(foldEffect) ? OPEN : SHUT) : null;
+  },
+  lineMarkerChange: (u) => u.docChanged || u.viewportChanged || foldedRanges(u.startState) !== foldedRanges(u.state) || syntaxTree(u.startState) !== syntaxTree(u.state),
+  domEventHandlers: { click: (view, block) => {
+    const effect = headingEffect(view.state, view.state.doc.lineAt(block.from));
+    if (effect) view.dispatch({ effects: effect });
+    return !!effect;
+  } },
+});
 
 function level(block: Element) {
   return /^H[1-6]$/.test(block.tagName) ? Number(block.tagName[1]) : 0;

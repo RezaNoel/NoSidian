@@ -55,7 +55,7 @@ export function TitleBar() {
   };
 
   return (
-    <header class="titlebar" data-tauri-drag-region classList={{ maximized: maximized(), workspace: !!vault() }}>
+    <header class="titlebar" data-tauri-drag-region classList={{ maximized: maximized(), "in-vault": !!vault() }}>
       <Show
         when={vault()}
         fallback={
@@ -80,10 +80,10 @@ export function TitleBar() {
             </For>
           </div>
         </div>
-        <div class="tb-tabs" data-tauri-drag-region>
+        <div class="tb-tabs mod-root workspace-tab-header-container" data-tauri-drag-region>
           <Show when={!manyPanes()}><TabBar inline /></Show>
-          <button class="tb-btn tb-new" title={t("view-start")} aria-label={t("view-start")} onClick={() => void openView("start")}><Plus /></button>
-          <span class="tb-fill" data-tauri-drag-region />
+          <button class="tb-btn tb-new workspace-tab-header-new-tab" title={t("view-start")} aria-label={t("view-start")} onClick={() => void openView("start")}><Plus /></button>
+          <span class="tb-fill workspace-tab-header-spacer" data-tauri-drag-region />
         </div>
         <div class="tb-group">
           <Show when={!manyPanes() && activePath()} keyed>{(path) => <ModeSwitch path={path} compact />}</Show>

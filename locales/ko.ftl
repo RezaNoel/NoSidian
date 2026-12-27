@@ -4244,7 +4244,6 @@ ob-web-install = 플러그인은 데스크톱과 Android 앱에서 설치할 수
 ob-desktop-only = 데스크톱 전용
 ob-open-repo = 페이지 열기
 ob-theme = Obsidian 테마
-ob-theme-hint = 색상, 글꼴, 노트 스타일이 여기에 적용됩니다. 나머지 규칙은 Obsidian 자체 창을 위한 것입니다.
 ob-theme-none = 없음
 ob-theme-use = 사용
 ob-theme-on = 사용 중
@@ -4534,3 +4533,11 @@ media-taken-book = 이미 서재에 있습니다. 제목이 같은 다른 책이
 media-taken-film = 이미 극장에 있습니다. 제목이 같은 다른 작품이면 연도를 적어 주세요.
 media-taken-maybe = 같은 제목이 책장에 있습니다:
 media-taken-near = 책장에 있음:
+
+path-more = 사이 폴더
+
+ob-owns-look = Obsidian 테마 { $name } 사용 중
+ob-owns-look-hint = 앱 전체의 색과 모양을 정하므로, 되돌리기 전까지 앱 자체 테마와 장식, 강조 색은 꺼져 있습니다.
+ob-owns-look-back = 앱 자체 테마 사용
+accent-theme-obsidian = 이 색은 Obsidian 테마가 정합니다.
+ob-theme-hint = 테마는 창, 사이드바, 탭, 메뉴, 설정, 노트까지 앱 전체를 바꿉니다. Obsidian용 CSS 스니펫은 테마가 있든 없든 동작합니다.

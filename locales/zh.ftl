@@ -4244,7 +4244,6 @@ ob-web-install = 插件可在桌面版和 Android 版中安装。浏览器版可
 ob-desktop-only = 仅桌面版
 ob-open-repo = 打开其页面
 ob-theme = Obsidian 主题
-ob-theme-hint = 其颜色、字体和笔记样式会应用于此处。其余规则用于 Obsidian 自身的窗口。
 ob-theme-none = 无
 ob-theme-use = 使用
 ob-theme-on = 使用中
@@ -4534,3 +4533,11 @@ media-taken-book = 已在书房中。若是同名的另一本书，请填写作�
 media-taken-film = 已在影院中。若是同名的另一部作品，请填写年份。
 media-taken-maybe = 书架上有同名作品：
 media-taken-near = 书架上：
+
+path-more = 中间文件夹
+
+ob-owns-look = 正在使用 Obsidian 主题“{ $name }”
+ob-owns-look-hint = 它决定整个应用的颜色和形状，因此在切换回来之前，应用自带的主题、装饰和强调色都不可用。
+ob-owns-look-back = 使用应用自带的主题
+accent-theme-obsidian = 此颜色由 Obsidian 主题决定。
+ob-theme-hint = 主题会改变整个应用：窗口、侧边栏、标签页、菜单、设置和笔记。为 Obsidian 编写的 CSS 片段无论是否启用主题都能使用。

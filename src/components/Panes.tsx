@@ -7,10 +7,10 @@ import type { Side } from "../lib/paneTree";
 import { focusPane, focusedPane, manyPanes, moveTab, paneActive, paneIds, paneNow, panePlaces, paneTabs, resizePanes, setTabDrag, splitPane, tabDrag } from "../state/panes";
 import { isMobile } from "../state/ui";
 import { openNote } from "../state/vault";
-import { isAppView, tabTitle } from "../state/views";
+import { isAppView, leafType, tabTitle } from "../state/views";
 import { AppViewHost } from "./AppViewHost";
 import { useEditorOf } from "./Editor";
-import { NoteBody } from "./NoteView";
+import { NoteBody, modeOf } from "./NoteView";
 import { StartPage } from "./StartPage";
 import { TabBar } from "./TabBar";
 import { TableDialog } from "./TableDialog";
@@ -19,7 +19,13 @@ import { hasTitleBar } from "./TitleBar";
 const pct = (n: number) => `${(n * 100).toFixed(4)}%`;
 
 function Page(props: { path: string; pane: string }) {
-  return isAppView(props.path) ? <AppViewHost path={props.path} /> : <NoteBody path={props.path} pane={props.pane} />;
+  return (
+    <div class="workspace-leaf" classList={{ "mod-active": focusedPane() === props.pane }}>
+      <div class="workspace-leaf-content" data-type={leafType(props.path)} data-mode={isAppView(props.path) ? undefined : modeOf(props.path) === "reader" ? "preview" : "source"}>
+        {isAppView(props.path) ? <AppViewHost path={props.path} /> : <NoteBody path={props.path} pane={props.pane} />}
+      </div>
+    </div>
+  );
 }
 
 /** Where a tab dropped on a pane goes: to one of its edges, or among its tabs. */
@@ -88,14 +94,14 @@ function Pane(props: { id: string }) {
   const path = () => paneActive(id);
   return (
     <section
-      id={`pane-${id}`} data-pane={id} class="pane" classList={{ focused: focusedPane() === id }}
+      id={`pane-${id}`} data-pane={id} class="pane workspace-tabs mod-top" classList={{ focused: focusedPane() === id, "mod-active": focusedPane() === id, "mod-stacked": !!paneNow(id).stacked }}
       role="tabpanel" aria-label={path() ? tabTitle(path()!) : t("shell-workspace-label")}
       style={at() ? { left: pct(at()!.x), top: pct(at()!.y), width: pct(at()!.w), height: pct(at()!.h) } : { inset: 0 }}
       on:pointerdown={{ capture: true, handleEvent: focus }}
       on:focusin={focus}
     >
-      <Show when={manyPanes() || !hasTitleBar() || isMobile()}><TabBar pane={id} /></Show>
-      <div class="pane-page">
+      <Show when={manyPanes() || !hasTitleBar() || isMobile()}><div class="workspace-tab-header-container"><TabBar pane={id} /></div></Show>
+      <div class="pane-page workspace-tab-container">
         <Show when={paneNow(id).stacked && !isMobile() && paneTabs(id).length > 1} fallback={
           <Show when={path()} keyed fallback={<StartPage />}>{(p) => <Page path={p} pane={id} />}</Show>
         }><Stack id={id} /></Show>

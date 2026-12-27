@@ -102,6 +102,8 @@ export interface Prefs {
   /** The paper notes are printed and saved as PDF on. */
   /** The Obsidian theme in use, by name; empty for this app's own. */
   obsidianTheme: string;
+  /** Its dark or light side; empty follows the app's own theme. */
+  obsidianMode: "" | "dark" | "light";
   printSize: string;
   printLandscape: boolean;
   printMargin: "default" | "minimal" | "none";
@@ -260,6 +262,7 @@ export const DEFAULT_PREFS: Prefs = {
   commandLine: false,
   pdfPages: "single",
   obsidianTheme: "",
+  obsidianMode: "",
   printSize: "A4",
   printLandscape: false,
   printMargin: "default",

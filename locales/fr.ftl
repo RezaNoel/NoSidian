@@ -4315,7 +4315,6 @@ ob-web-install = Les extensions s'installent dans les applications de bureau et 
 ob-desktop-only = Bureau uniquement
 ob-open-repo = Ouvrir sa page
 ob-theme = Thème Obsidian
-ob-theme-hint = Ses couleurs, polices et styles de note s'appliquent ici. Le reste de ses règles concerne les fenêtres d'Obsidian.
 ob-theme-none = Aucun
 ob-theme-use = Utiliser
 ob-theme-on = Utilisé
@@ -4605,3 +4604,11 @@ media-taken-book = Déjà dans votre bibliothèque. Pour un autre livre du même
 media-taken-film = Déjà dans votre cinéma. Pour un autre film ou une autre série du même titre, ajoutez l’année.
 media-taken-maybe = Un titre identique est sur l’étagère :
 media-taken-near = Sur l’étagère :
+
+path-more = Dossiers intermédiaires
+
+ob-owns-look = Le thème Obsidian { $name } est actif
+ob-owns-look-hint = Il définit les couleurs et les formes de toute l'app. Les thèmes de l'app, leurs décors et la couleur d'accent sont en pause jusqu'à votre retour.
+ob-owns-look-back = Utiliser les thèmes de l'app
+accent-theme-obsidian = Le thème Obsidian définit cette couleur.
+ob-theme-hint = Un thème change toute l'app : fenêtre, barres latérales, onglets, menus, réglages et notes. Les extraits CSS écrits pour Obsidian marchent avec ou sans thème.

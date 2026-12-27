@@ -4150,7 +4150,6 @@ export interface MessageArgs {
   "ob-desktop-only": undefined;
   "ob-open-repo": undefined;
   "ob-theme": undefined;
-  "ob-theme-hint": undefined;
   "ob-theme-none": undefined;
   "ob-theme-use": undefined;
   "ob-theme-on": undefined;
@@ -4434,6 +4433,12 @@ export interface MessageArgs {
   "media-taken-film": undefined;
   "media-taken-maybe": undefined;
   "media-taken-near": undefined;
+  "path-more": undefined;
+  "ob-owns-look": { name: string | number };
+  "ob-owns-look-hint": undefined;
+  "ob-owns-look-back": undefined;
+  "accent-theme-obsidian": undefined;
+  "ob-theme-hint": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -8588,7 +8593,6 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "ob-desktop-only",
   "ob-open-repo",
   "ob-theme",
-  "ob-theme-hint",
   "ob-theme-none",
   "ob-theme-use",
   "ob-theme-on",
@@ -8871,5 +8875,11 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "media-taken-book",
   "media-taken-film",
   "media-taken-maybe",
-  "media-taken-near"
+  "media-taken-near",
+  "path-more",
+  "ob-owns-look",
+  "ob-owns-look-hint",
+  "ob-owns-look-back",
+  "accent-theme-obsidian",
+  "ob-theme-hint"
 ];

@@ -549,7 +549,7 @@ export function Reader(props: { path: string; source?: () => string; readOnly?: 
   return (
     <div class="reader-wrap" onDragOver={onDragOver} onDrop={(e) => void onDrop(e)}>
       {pref("propsInReader") && !props.source && <Properties path={props.path} readOnly />}
-      <article ref={el} class={`reader markdown-body ${css()}`} classList={{ "fn-popup-only": pref("footnoteMode") === "popup" }} dir={dir()} aria-label={t("mode-reader")} innerHTML={html()} onClick={onClick} onContextMenu={onContext} onKeyDown={onKey} onChange={onChange} onMouseMove={onMove} onMouseLeave={leaveRow} tabIndex={0} />
+      <article ref={el} class={`reader markdown-body markdown-preview-view markdown-rendered ${css()}`} classList={{ "is-readable-line-width": pref("readableLine"), "fn-popup-only": pref("footnoteMode") === "popup" }} dir={dir()} aria-label={t("mode-reader")} innerHTML={html()} onClick={onClick} onContextMenu={onContext} onKeyDown={onKey} onChange={onChange} onMouseMove={onMove} onMouseLeave={leaveRow} tabIndex={0} />
     </div>
   );
 }

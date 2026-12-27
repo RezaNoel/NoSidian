@@ -61,7 +61,7 @@ function ViewLoadError(props: { err: unknown; retry: () => void }) {
 
 export function AppViewHost(props: { path: string }) {
   return (
-    <div class="app-view" data-view={viewOf(props.path)}>
+    <div class="app-view view-content" data-view={viewOf(props.path)}>
       <ErrorBoundary fallback={(err, retry) => <ViewLoadError err={err} retry={retry} />}>
       <Suspense fallback={<p class="empty">{t("loading")}</p>}>
         <Switch>

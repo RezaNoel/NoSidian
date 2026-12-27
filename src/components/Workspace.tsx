@@ -91,22 +91,22 @@ export function Workspace() {
   return (
     <div
       class="workspace"
-      classList={{ mobile: isMobile(), "ribbon-shut": !isMobile() && !profile.panels.ribbon, "no-left": !showLeft(), "no-right": !showRight(), "float-left": narrowLeft(), "float-right": narrowRight() }}
+      classList={{ mobile: isMobile(), "ribbon-shut": !isMobile() && !profile.panels.ribbon, "no-left": !showLeft(), "is-left-sidedock-open": showLeft(), "is-right-sidedock-open": showRight(), "no-right": !showRight(), "float-left": narrowLeft(), "float-right": narrowRight() }}
       style={{ "--left-width": `${profile.leftWidth}px`, "--right-width": `${profile.rightWidth}px` }}
       onKeyDown={(e) => { if (e.key === "Escape" && isMobile() && drawer() !== "none") setDrawer("none"); }}
     >
       <Show when={!isMobile()}><Ribbon /></Show>
       <Show when={showLeft()}>
-        <div class="slot-left">
+        <div class="slot-left workspace-split mod-horizontal mod-sidedock mod-left-split" classList={{ "workspace-drawer": isMobile(), "mod-left": isMobile() }}>
           <LeftSidebar />
           <Show when={!isMobile()}><ResizeHandle side="left" label={t("resize-left")} /></Show>
         </div>
       </Show>
-      <main class="main glass" id="main" aria-label={t("shell-workspace-label")}>
+      <main class="main glass workspace-split mod-vertical mod-root" id="main" aria-label={t("shell-workspace-label")}>
         <NoteView />
       </main>
       <Show when={showRight()}>
-        <div class="slot-right">
+        <div class="slot-right workspace-split mod-horizontal mod-sidedock mod-right-split" classList={{ "workspace-drawer": isMobile(), "mod-right": isMobile() }}>
           <Show when={!isMobile()}><ResizeHandle side="right" label={t("resize-right")} /></Show>
           <RightSidebar />
         </div>

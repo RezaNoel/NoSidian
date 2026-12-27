@@ -2,6 +2,7 @@
 // from the app language), what the calendar marks on each day, and the Google
 // Calendar connection. Also the templates a calendar day offers, each with the
 // folder its notes go to.
+import { shortPath } from "../../lib/shortPath";
 import { For, Show } from "solid-js";
 import { Plus, X } from "lucide-solid";
 import { noteTitle } from "../../lib/markdown";
@@ -72,8 +73,8 @@ function DayTemplateSettings() {
                 <label class="field"><span>{t("cal-tpl-folder")}</span>
                   <select class="select" value={d.folder} onChange={(e) => update(i(), { folder: e.currentTarget.value })}>
                     <option value="">{t("cal-tpl-folder-own")}</option>
-                    <Show when={d.folder && !tree.folders.includes(d.folder)}><option value={d.folder}>{d.folder}</option></Show>
-                    <For each={folders()}>{(f) => <option value={f}>{f}</option>}</For>
+                    <Show when={d.folder && !tree.folders.includes(d.folder)}><option value={d.folder}>{shortPath(d.folder)}</option></Show>
+                    <For each={folders()}>{(f) => <option value={f}>{shortPath(f)}</option>}</For>
                   </select>
                 </label>
                 <label class="field"><span>{t("cal-tpl-name")}</span>

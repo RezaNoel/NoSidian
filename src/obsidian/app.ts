@@ -615,7 +615,7 @@ export class Plugin extends Component {
   settings?: unknown; _data: Any;
   constructor(public app: App, public manifest: Any) { super(); }
   addRibbonIcon(icon: string, title: string, cb: (e: MouseEvent) => unknown): HTMLElement {
-    const el = makeEl("div", { cls: "clickable-icon side-dock-ribbon-action", attr: { "aria-label": title } });
+    const el = makeEl("div", { cls: "ribbon-plugin-icon", attr: { "aria-label": title } });
     setIcon(el, icon);
     const b = { id: `${this.manifest.id}:${title}`, title, el, run: (e: MouseEvent) => { try { (cb(e) as Any)?.catch?.((x: unknown) => console.error(x)); } catch (x) { console.error(x); } } };
     ribbon = [...ribbon, b];
@@ -690,7 +690,7 @@ export function startApp(): App {
       if (f && f.path !== was) { was = f.path; app.workspace.trigger("file-open", f); }
     }), { defer: true }));
     createEffect(on(() => paneIds().map((id) => `${id}:${paneActive(id)}`).join("|") + everyTab().join("|") + JSON.stringify(profile.noteModes), () => queueMicrotask(() => app.workspace.trigger("layout-change")), { defer: true }));
-    createEffect(on(() => settings.appearance.theme, () => queueMicrotask(() => app.workspace.trigger("css-change")), { defer: true }));
+    createEffect(on(() => [settings.appearance.theme, pref("obsidianMode")], () => queueMicrotask(() => app.workspace.trigger("css-change")), { defer: true }));
   });
   window.addEventListener("resize", () => app.workspace.trigger("resize"));
   window.addEventListener("beforeunload", () => { app.workspace.trigger("quit", { add: () => undefined, addPromise: () => undefined }); stop(); });

@@ -1,6 +1,7 @@
 // Every setting as a searchable entry: its tab, an icon, the message keys and
 // extra English words it can be found by, and how to render it. Settings are
 // rows: icon and label at the start, the control at the end.
+import { shortPath } from "../../lib/shortPath";
 import { DatePicker } from "../DatePicker";
 import { FontPicker } from "./FontPicker";
 import { TYPE_STYLES } from "../../core/typeStyles";
@@ -24,7 +25,7 @@ import { readOpenNote } from "../../a11y/voice";
 import { stopSpeaking } from "../../a11y/speech";
 import { DailyFormatSetting } from "./dailyFormat";
 import { enabledModules } from "../../state/modules";
-import { settings, updateSettings } from "../../state/settings";
+import { obsidianLook, settings, updateSettings } from "../../state/settings";
 import { START_BUTTONS, startButtonIds } from "../StartPage";
 import { PKM_METHODS, activeRoles, autoNoteFolder, setRoleFolder, setupSystem, setupZettel, type PkmMethod } from "../../state/pkm";
 import { roleIcon } from "../pkmIcons";
@@ -94,7 +95,7 @@ function Select<T extends string>(props: { label: string; value: T; options: { v
     <Row label={props.label} hint={props.hint}>
       {(id) => (
         <select id={id} class="select" value={props.value} onChange={(ev) => props.onChange(ev.currentTarget.value as T)}>
-          <For each={props.options}>{(o) => <option value={o.value}>{o.label}</option>}</For>
+          <For each={props.options}>{(o) => <option value={o.value}>{optionText(o)}</option>}</For>
         </select>
       )}
     </Row>
@@ -191,6 +192,8 @@ async function clearAllHistory(): Promise<void> {
   await backend.historyClear().then(() => toast(t("history-cleared")), () => toast(t("menu-failed"), true));
 }
 
+/** Long paths keep their last folder in sight. */
+const optionText = (o: { value: string; label: string }) => (o.value.includes("/") && o.value.replace(/\.md$/i, "") === o.label.replace(/\.md$/i, "") ? shortPath(o.label) : o.label);
 function folderOptions(current: string, withRoot = true): { value: string; label: string }[] {
   const folders = new Set([...tree.folders]);
   if (current) folders.add(current);
@@ -239,6 +242,17 @@ function StartButtonsPicker() {
           }}
         </For>
       </div>
+    </div>
+  );
+}
+
+/** While an Obsidian theme is on, the app's own themes rest; one button brings them back. */
+function OwnThemesOff() {
+  return (
+    <div class="own-themes-off">
+      <Palette aria-hidden="true" />
+      <div><strong>{t("ob-owns-look", { name: obsidianLook() })}</strong><small class="muted">{t("ob-owns-look-hint")}</small></div>
+      <button class="btn sm" onClick={() => setPref("obsidianTheme", "")}>{t("ob-owns-look-back")}</button>
     </div>
   );
 }
@@ -440,10 +454,10 @@ function AcademiaSounds() {
 }
 
 function AccentPicker() {
-  const fixed = () => !!THEME_ACCENT[settings.appearance.theme];
+  const fixed = () => !!obsidianLook() || !!THEME_ACCENT[settings.appearance.theme];
   return (
     <div class="set-row">
-      <span class="set-label"><span>{t("field-accent")}</span><Show when={fixed()}><small class="muted">{t(settings.appearance.theme === "matrix" ? "accent-theme-fixed-matrix" : settings.appearance.theme === "dark-academia" ? "accent-theme-fixed-academia" : "accent-theme-fixed")}</small></Show></span>
+      <span class="set-label"><span>{t("field-accent")}</span><Show when={fixed()}><small class="muted">{t(obsidianLook() ? "accent-theme-obsidian" : settings.appearance.theme === "matrix" ? "accent-theme-fixed-matrix" : settings.appearance.theme === "dark-academia" ? "accent-theme-fixed-academia" : "accent-theme-fixed")}</small></Show></span>
       <div class="set-control accent-row" classList={{ "is-off": fixed() }} role="radiogroup" aria-label={t("field-accent")}>
         <For each={ACCENTS}>
           {(c) => (
@@ -531,7 +545,7 @@ export const ENTRIES: Entry[] = [
   e("you", Sparkles, ["whats-new-title", "whats-new-open", "whats-new-auto"], () => <WhatsNewSettings />, { tags: "what's new changelog release notes changes fixed version update" }),
 
   // Appearance
-  e("appearance", undefined, ["field-theme", "theme-pack-icons", "theme-pack-extras", "theme-night", "da-candle", "da-paper", "da-sounds", "da-scene", "da-scene-custom", ...THEMES.map((x) => `theme-${x}` as MessageKey)], () => <><ThemePicker /><ThemePackOptions /></>, { tags: "dark light color colour mode night", wide: true }),
+  e("appearance", undefined, ["field-theme", "theme-pack-icons", "theme-pack-extras", "theme-night", "da-candle", "da-paper", "da-sounds", "da-scene", "da-scene-custom", ...THEMES.map((x) => `theme-${x}` as MessageKey)], () => <Show when={!obsidianLook()} fallback={<OwnThemesOff />}><ThemePicker /><ThemePackOptions /></Show>, { tags: "dark light color colour mode night", wide: true }),
   e("appearance", undefined, ["ob-theme", "ob-theme-hint", "ob-browse-themes"], () => <ThemeSettings />, { tags: "obsidian community theme css", wide: true }),
   e("appearance", Palette, ["field-accent", "accent-custom"], () => <AccentPicker />, { tags: "color colour highlight tint brand" }),
   e("appearance", Type, ["field-ui-font", "font-search", "font-load-system"], () => (
@@ -713,7 +727,7 @@ export const ENTRIES: Entry[] = [
             <div class="pkm-role-row">
               <span class="pkm-role-name"><Dynamic component={roleIcon(r.id)} aria-hidden="true" />{t(`para-${r.id}` as "para-projects")}</span>
               <select class="select sm" aria-label={t(`para-${r.id}` as "para-projects")} value={r.folder} onChange={(ev) => { setRoleFolder(r.id, ev.currentTarget.value); void setupSystem(); }}>
-                <For each={folderOptions(r.folder, false)}>{(o) => <option value={o.value}>{o.label}</option>}</For>
+                <For each={folderOptions(r.folder, false)}>{(o) => <option value={o.value}>{optionText(o)}</option>}</For>
               </select>
             </div>
           )}</For>

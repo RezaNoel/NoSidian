@@ -3,6 +3,7 @@
 // folder copied into the site as it is (a built React or Angular app,
 // extra HTML pages, fonts, a CNAME file). Code sections of single pages
 // live in the Pages tab.
+import { shortPath } from "../../lib/shortPath";
 import { For } from "solid-js";
 import { Code2, FolderOpen } from "lucide-solid";
 import { t } from "../../i18n";
@@ -47,7 +48,7 @@ export default function SiteCode() {
           {(id) => (
             <select id={id} value={c().code.folder} onChange={(e) => updateSite((s) => { s.code.folder = e.currentTarget.value; })}>
               <option value="">{t("site-own-folder-none")}</option>
-              <For each={[...tree.folders].filter((f) => !f.startsWith(".")).sort()}>{(f) => <option value={f}>{f}</option>}</For>
+              <For each={[...tree.folders].filter((f) => !f.startsWith(".")).sort()}>{(f) => <option value={f}>{shortPath(f)}</option>}</For>
             </select>
           )}
         </Field>

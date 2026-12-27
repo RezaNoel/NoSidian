@@ -12,7 +12,7 @@ import { backend } from "../backend";
 import { THEMES } from "./types";
 import { enabledModules } from "./modules";
 import { pref, resetPref, setPref } from "./prefs";
-import { settings, updateSettings } from "./settings";
+import { obsidianLook, settings, updateSettings } from "./settings";
 import { profile, updateProfile } from "./workspace";
 import { isMobile, setOverlay, setTitleEdit, toast } from "./ui";
 import { activePath, closeTab, createFolder, bumpIndex, createNote, markdownPaths, openNote, rememberClosed, reopenTab, togglePinTab, toggleStar } from "./vault";
@@ -195,7 +195,7 @@ export const COMMANDS: Command[] = [
     toast(t("star-added"));
   } },
   { id: "star", label: "action-star", when: hasNote, run: () => toggleStar(activePath()!) },
-  { id: "next-theme", label: "cmd-next-theme", run: () => {
+  { id: "next-theme", label: "cmd-next-theme", when: () => !obsidianLook(), run: () => {
     const i = THEMES.indexOf(settings.appearance.theme);
     const next = THEMES[(i + 1) % THEMES.length];
     updateSettings((c) => { c.appearance.theme = next; });

@@ -4258,7 +4258,6 @@ ob-web-install = प्लगइन डेस्कटॉप और Android ऐ�
 ob-desktop-only = केवल डेस्कटॉप
 ob-open-repo = इसका पेज खोलें
 ob-theme = Obsidian थीम
-ob-theme-hint = इसके रंग, फ़ॉन्ट और नोट शैलियाँ यहाँ लागू होती हैं। बाकी नियम Obsidian की अपनी विंडो के लिए हैं।
 ob-theme-none = कोई नहीं
 ob-theme-use = उपयोग करें
 ob-theme-on = उपयोग में
@@ -4548,3 +4547,11 @@ media-taken-book = यह आपकी लाइब्रेरी में ह
 media-taken-film = यह आपके सिनेमा में है। इसी नाम की दूसरी फ़िल्म या सीरीज़ हो तो साल जोड़ें।
 media-taken-maybe = इसी नाम का एक शीर्षक शेल्फ़ पर है:
 media-taken-near = आपके शेल्फ़ पर:
+
+path-more = बीच के फ़ोल्डर
+
+ob-owns-look = Obsidian थीम { $name } चालू है
+ob-owns-look-hint = यह पूरे ऐप के रंग और आकार तय करती है, इसलिए ऐप की अपनी थीम, उनकी सजावट और एक्सेंट रंग वापस जाने तक बंद रहते हैं।
+ob-owns-look-back = ऐप की अपनी थीम इस्तेमाल करें
+accent-theme-obsidian = यह रंग Obsidian थीम तय करती है।
+ob-theme-hint = थीम पूरे ऐप को बदलती है: विंडो, साइडबार, टैब, मेनू, सेटिंग और नोट। Obsidian के लिए लिखे CSS स्निपेट थीम के साथ और बिना भी चलते हैं।

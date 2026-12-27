@@ -4,7 +4,8 @@ import { createEffect, createRoot, onCleanup, onMount } from "solid-js";
 import { peoplePaths } from "../state/people";
 import { Compartment, EditorSelection, EditorState, Prec, type Extension } from "@codemirror/state";
 import { autocompletion, closeBrackets, closeBracketsKeymap, type Completion, type CompletionContext } from "@codemirror/autocomplete";
-import { foldGutter, foldKeymap, indentUnit } from "@codemirror/language";
+import { codeFolding, foldKeymap, indentUnit } from "@codemirror/language";
+import { foldMarks } from "./headingFolds";
 import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, placeholder } from "@codemirror/view";
 import { addCursorAbove, addCursorBelow, defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
@@ -17,7 +18,7 @@ import { htmlToMarkdown } from "../lib/htmlToMarkdown";
 import { pluginEditor } from "../obsidian/hooks";
 import { openEditorMenu, pastePlain } from "./editorMenu";
 import { ownSpellcheck, ownSpelling } from "./spellcheck";
-import { tags as tg } from "@lezer/highlight";
+import { tagHighlighter, tags as tg } from "@lezer/highlight";
 import { t, type MessageKey } from "../i18n";
 import { noteTitle } from "../lib/markdown";
 import { contents, setContent, indexRev } from "../state/vault";
@@ -53,6 +54,12 @@ export const highlight = HighlightStyle.define([
   { tag: tg.quote, color: "var(--text-secondary)" },
 ]);
 
+/** Obsidian's names for styled text, for its themes and snippets. */
+const obsidianNames = tagHighlighter([
+  { tag: tg.strong, class: "cm-strong" }, { tag: tg.emphasis, class: "cm-em" }, { tag: tg.strikethrough, class: "cm-strikethrough" }, { tag: tg.processingInstruction, class: "cm-formatting" }, { tag: tg.quote, class: "cm-quote" },
+  { tag: tg.heading1, class: "cm-header cm-header-1" }, { tag: tg.heading2, class: "cm-header cm-header-2" }, { tag: tg.heading3, class: "cm-header cm-header-3" }, { tag: tg.heading4, class: "cm-header cm-header-4" }, { tag: tg.heading5, class: "cm-header cm-header-5" }, { tag: tg.heading6, class: "cm-header cm-header-6" },
+]);
+
 export const editorTheme = EditorView.theme({
   "&": { height: "100%", backgroundColor: "transparent", color: "var(--text-primary)", fontSize: "calc(var(--editor-font-size) * var(--note-scale, 1))" },
   // The pane around the editor scrolls (so the properties above the text scroll with it).
@@ -84,7 +91,7 @@ function prefExtensions(path: string): Extension[] {
     EditorView.contentAttributes.of({ spellcheck: String(pref("spellcheck") && !ownSpelling()), ...(pref("noteDirection") === "auto" ? {} : { dir: pref("noteDirection") }) }),
     ownSpelling() ? ownSpellcheck : [],
     pref("indentGuides") ? indentGuides : [],
-    pref("foldHeadings") ? [foldGutter(), keymap.of(foldKeymap)] : [],
+    pref("foldHeadings") ? [codeFolding(), foldMarks(pref("livePreview")), keymap.of(foldKeymap)] : [],
     pref("autopairMarkdown") ? markdownPairs : [],
     pref("livePreview") ? livePreview(path, (to) => followLink(to, path), openUrlFrom(path)) : sourceLines,
   ];
@@ -574,6 +581,7 @@ export function Editor(props: { path: string }) {
           // Setext headings off: YAML front matter's closing --- would turn the last key into a heading.
           markdown({ base: markdownLanguage, extensions: { remove: ["SetextHeading"] } }),
           syntaxHighlighting(highlight),
+          syntaxHighlighting(obsidianNames),
           keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap.filter((k) => !/^(Mod-f|Escape)$/.test(k.key ?? "")), indentWithTab]),
           placeholder(t("editor-label")),
           autocompletion({ override: [linkSource(() => props.path), peopleSource, tagSource, slashSource], icons: false }),

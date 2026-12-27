@@ -16,8 +16,9 @@ import { noteAliases } from "../state/aliases";
 import { createNote, openNote, tree } from "../state/vault";
 import { newNoteFolder } from "../state/pkm";
 import { Modal } from "./Modal";
+import { PathText } from "./PathText";
 
-interface Row { id: string; label: string; detail?: string; match?: FuzzyResult; icon: JSX.Element; hint?: string; run: () => unknown; /** Kept on top of the list; undefined for rows that cannot be. */ pinned?: boolean; pin?: () => void }
+interface Row { id: string; label: string; detail?: string; /** The second line is a folder path. */ folder?: boolean; match?: FuzzyResult; icon: JSX.Element; hint?: string; run: () => unknown; /** Kept on top of the list; undefined for rows that cannot be. */ pinned?: boolean; pin?: () => void }
 
 function Marked(props: { text: string; indices?: number[] }) {
   const set = () => new Set(props.indices ?? []);
@@ -51,9 +52,9 @@ function PaletteList(props: { title: string; placeholder: string; rows: (q: stri
     }
   };
   return (
-    <Modal title={props.title} hideTitle onClose={close} class="palette">
+    <Modal title={props.title} hideTitle onClose={close} class="palette prompt">
       <input
-        class="input palette-input"
+        class="input palette-input prompt-input"
         role="combobox"
         aria-expanded="true"
         aria-controls={listId}
@@ -67,30 +68,30 @@ function PaletteList(props: { title: string; placeholder: string; rows: (q: stri
         onInput={(e) => { setQ(e.currentTarget.value); setSel(0); }}
         onKeyDown={onKey}
       />
-      <ul id={listId} class="palette-list" role="listbox" aria-label={props.title}>
+      <ul id={listId} class="palette-list prompt-results" role="listbox" aria-label={props.title}>
         <For each={rows()} fallback={<li class="empty sm" role="presentation">{t("no-results")}</li>}>
           {(r, i) => (
             <li
               id={`${listId}-${i()}`}
               role="option"
               aria-selected={sel() === i()}
-              class="palette-row"
-              classList={{ selected: sel() === i() }}
+              class="palette-row suggestion-item mod-complex"
+              classList={{ selected: sel() === i(), "is-selected": sel() === i() }}
               onMouseMove={() => setSel(i())}
               onClick={() => pick(r)}
             >
               <span class="palette-icon" aria-hidden="true">{r.icon}</span>
-              <span class="palette-text">
-                <span class="palette-label" dir="auto"><Marked text={r.label} indices={r.match?.indices} /></span>
-                <Show when={r.detail}><span class="palette-detail" dir="auto">{r.detail}</span></Show>
+              <span class="palette-text suggestion-content">
+                <span class="palette-label suggestion-title" dir="auto"><Marked text={r.label} indices={r.match?.indices} /></span>
+                <Show when={r.detail}><span class="palette-detail suggestion-note" dir="auto">{r.folder ? <PathText path={r.detail!} /> : r.detail}</span></Show>
               </span>
               <Show when={r.pin}><button class="icon-btn xs palette-pin" tabIndex={-1} aria-pressed={r.pinned} title={t(r.pinned ? "palette-unpin" : "palette-pin")} aria-label={t(r.pinned ? "palette-unpin" : "palette-pin")} onClick={(e) => { e.stopPropagation(); r.pin!(); }}><Show when={r.pinned} fallback={<Pin />}><PinOff /></Show></button></Show>
-              <Show when={r.hint}><kbd class="kbd">{r.hint}</kbd></Show>
+              <Show when={r.hint}><kbd class="kbd suggestion-hotkey">{r.hint}</kbd></Show>
             </li>
           )}
         </For>
       </ul>
-      <Show when={props.hint}><p class="palette-hint">{props.hint}</p></Show>
+      <Show when={props.hint}><p class="palette-hint prompt-instructions">{props.hint}</p></Show>
     </Modal>
   );
 }
@@ -126,7 +127,8 @@ export function QuickSwitcher() {
     const hits = rank(names, q, (n) => n.alias || noteTitle(n.path), 120).filter(({ item }) => !listed.has(item.path) && !!listed.add(item.path)).slice(0, 60).map(({ item, match }): Row => ({
       id: item.path,
       label: item.alias || noteTitle(item.path),
-      detail: item.alias ? noteTitle(item.path) : folderOf(item.path) || undefined,
+      detail: item.alias ? item.path.replace(/\.md$/i, "") : folderOf(item.path) || undefined,
+      folder: true,
       match,
       icon: <FileText />,
       run: () => openNote(item.path),
@@ -138,7 +140,7 @@ export function QuickSwitcher() {
       const have = new Set(hits.map((h) => h.id));
       for (const h of textHits().hits) {
         if (have.has(h.path)) continue;
-        hits.push({ id: h.path, label: h.title || noteTitle(h.path), detail: h.matches[0]?.text ?? (folderOf(h.path) || undefined), icon: <TextSearch />, run: () => { openNote(h.path); if (h.matches[0]) revealLine(h.path, h.matches[0].line); } });
+        hits.push({ id: h.path, label: h.title || noteTitle(h.path), detail: h.matches[0]?.text ?? (folderOf(h.path) || undefined), folder: !h.matches[0], icon: <TextSearch />, run: () => { openNote(h.path); if (h.matches[0]) revealLine(h.path, h.matches[0].line); } });
       }
     }
     const name = q.trim();

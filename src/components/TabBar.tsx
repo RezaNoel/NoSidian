@@ -4,7 +4,7 @@ import { For, Show, createSignal } from "solid-js";
 import { AppWindow, Copy, FolderSearch, Layers, PanelRight, Pencil, Pin, PinOff, SplitSquareHorizontal, SplitSquareVertical, Star, X } from "lucide-solid";
 import { t } from "../i18n";
 import { rovingKeydown } from "../a11y/roving";
-import { isAppView, tabTitle as noteTitle } from "../state/views";
+import { isAppView, leafType, tabTitle as noteTitle } from "../state/views";
 import { closeTab, isPinned, openNote, rememberClosed, toggleStar, togglePinTab } from "../state/vault";
 import { closePane, focusPane, focusedPane, manyPanes, moveTab, paneActive, paneNow, paneTabs, setStacked, setTabDrag, splitPane, tabDrag } from "../state/panes";
 import { keepInSidebar } from "../state/sidePanels";
@@ -80,7 +80,7 @@ export function TabBar(props: { inline?: boolean; pane?: string }) {
     moveTab(d.path, d.from, pane(), i);
   };
   return (
-    <div class="tabbar" classList={{ inline: props.inline }} role="tablist" aria-label={t("tabs-label")} onKeyDown={rovingKeydown("[role=tab]", "horizontal")}
+    <div class="tabbar workspace-tab-header-container-inner" classList={{ inline: props.inline }} role="tablist" aria-label={t("tabs-label")} onKeyDown={rovingKeydown("[role=tab]", "horizontal")}
       onDragOver={(e) => { if (tabDrag()) { e.preventDefault(); setDrop(paneTabs(pane()).length); } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrop(null); }}
       onDrop={(e) => dropAt(e, paneTabs(pane()).length)}
@@ -100,7 +100,7 @@ export function TabBar(props: { inline?: boolean; pane?: string }) {
           const show = () => { focusPane(pane()); openNote(path, "tab"); };
           const close = () => { focusPane(pane()); closeTab(path); };
           return (
-            <div class="tab" classList={{ active: active(), pinned: pinned(), "drop-before": drop() === i(), "drop-after": drop() === i() + 1 && i() === paneTabs(pane()).length - 1 }}
+            <div class="tab workspace-tab-header tappable" data-type={leafType(path)} aria-label={noteTitle(path)} classList={{ active: active(), "is-active": active(), "mod-active": active() && focusedPane() === pane(), pinned: pinned(), "drop-before": drop() === i(), "drop-after": drop() === i() + 1 && i() === paneTabs(pane()).length - 1 }}
               draggable={!isMobile()}
               onDragStart={(e) => { leaveTab(); setTabDrag({ path, from: pane() }); e.dataTransfer!.effectAllowed = "move"; e.dataTransfer!.setData("application/x-nosidian-tab", path); }}
               onDragEnd={() => { setTabDrag(null); setDrop(null); }}
@@ -112,15 +112,15 @@ export function TabBar(props: { inline?: boolean; pane?: string }) {
                 aria-selected={active()}
                 aria-controls={`pane-${pane()}`}
                 tabIndex={active() ? 0 : -1}
-                class="tab-main"
+                class="tab-main workspace-tab-header-inner"
                 onClick={show}
                 onKeyDown={(e) => { if (e.key === "Delete") { e.preventDefault(); close(); } }}
               >
                 <Show when={pinned()}><Pin class="tab-pin" aria-label={t("tab-pinned")} /></Show>
-                <span dir="auto">{noteTitle(path)}</span>
+                <span class="workspace-tab-header-inner-title" dir="auto">{noteTitle(path)}</span>
               </button>
               <Show when={!pinned()}>
-              <button class="tab-close" tabIndex={-1} aria-label={`${t("action-close-tab")}: ${noteTitle(path)}`} title={t("action-close-tab")} onClick={close}>
+              <button class="tab-close workspace-tab-header-inner-close-button" tabIndex={-1} aria-label={`${t("action-close-tab")}: ${noteTitle(path)}`} title={t("action-close-tab")} onClick={close}>
                 <X />
               </button>
               </Show>

@@ -304,7 +304,7 @@ function inlineExtras(text: string, from: number, raw: boolean, out: Range<Decor
       continue;
     }
     if (m[1] && !raw) { out.push(Decoration.replace({ widget: new EmbedWidget(m[0], note) }).range(start, end)); continue; }
-    const linkMark = Decoration.mark({ class: "cm-lp-link", attributes: { "data-target": target } });
+    const linkMark = Decoration.mark({ class: "cm-lp-link cm-hmd-internal-link", attributes: { "data-target": target } });
     if (raw) { out.push(linkMark.range(start, end)); continue; }
     // An alias shows instead of the target; otherwise the note's name without its folders.
     const shown = m[3] ? start + m[1].length + 2 + target.length + 1 : start + m[1].length + 2 + (target.split("#")[0].lastIndexOf("/") + 1);
@@ -322,7 +322,7 @@ function inlineExtras(text: string, from: number, raw: boolean, out: Range<Decor
     const open = m[0].indexOf(">") + 1;
     const end = start + m[0].length;
     const color = m[1].trim();
-    const colored = Decoration.mark({ class: "cm-lp-mark", attributes: { style: `background-color: ${color}` } });
+    const colored = Decoration.mark({ class: "cm-lp-mark cm-highlight", attributes: { style: `background-color: ${color}` } });
     if (raw) { out.push(colored.range(start + open, end - 7)); continue; }
     out.push(hide.range(start, start + open));
     out.push(colored.range(start + open, end - 7));
@@ -401,7 +401,7 @@ function build(view: EditorView, render: boolean): DecorationSet {
         const h = /^ATXHeading(\d)$/.exec(name);
         if (h) {
           const heading = doc.lineAt(node.from);
-          out.push(line(`cm-lp-h cm-lp-h${h[1]}`).range(heading.from));
+          out.push(line(`cm-lp-h cm-lp-h${h[1]} HyperMD-header HyperMD-header-${h[1]}`).range(heading.from));
           if (node.node.parent?.name === "Document" && pref("foldHeadings") && state.field(foldState, false)) {
             const toggle = headingToggle(state, heading);
             if (toggle) out.push(toggle);
@@ -432,13 +432,13 @@ function build(view: EditorView, render: boolean): DecorationSet {
             return;
           }
           case "CodeInfo": return;
-          case "InlineCode": code.push([node.from, node.to]); out.push(mark("cm-lp-code").range(node.from, node.to)); return;
+          case "InlineCode": code.push([node.from, node.to]); out.push(mark("cm-lp-code cm-inline-code").range(node.from, node.to)); return;
           case "CodeBlock": code.push([node.from, node.to]); return;
           case "FencedCode": {
             code.push([node.from, node.to]);
             for (let p = node.from; p <= node.to;) {
               const l = doc.lineAt(p);
-              out.push(line("cm-lp-codeblock").range(l.from));
+              out.push(line("cm-lp-codeblock HyperMD-codeblock HyperMD-codeblock-bg").range(l.from));
               p = l.to + 1;
             }
             return;
@@ -467,7 +467,7 @@ function build(view: EditorView, render: boolean): DecorationSet {
             }
             for (let p = node.from; p <= node.to;) {
               const l = doc.lineAt(p);
-              out.push(line("cm-lp-quote").range(l.from));
+              out.push(line("cm-lp-quote HyperMD-quote HyperMD-quote-1").range(l.from));
               p = l.to + 1;
             }
             return;
@@ -518,7 +518,7 @@ function build(view: EditorView, render: boolean): DecorationSet {
             if (marks.length >= 2) {
               const url = node.node.getChild("URL");
               out.push(hide.range(marks[0].from, marks[0].to));
-              out.push(Decoration.mark({ class: "cm-lp-url", attributes: url ? { "data-href": doc.sliceString(url.from, url.to).replace(/^<|>$/g, "") } : {} }).range(marks[0].to, marks[1].from));
+              out.push(Decoration.mark({ class: "cm-lp-url cm-link cm-url", attributes: url ? { "data-href": doc.sliceString(url.from, url.to).replace(/^<|>$/g, "") } : {} }).range(marks[0].to, marks[1].from));
               out.push(hide.range(marks[1].from, node.to));
             }
             return false;

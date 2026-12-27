@@ -13,8 +13,8 @@ import { openSettings } from "./settings/SettingsWindow";
 
 export function VaultFooter() {
   return (
-    <div class="sidebar-footer">
-      <button class="vault-switch" onClick={() => setOverlay("vaults")} title={t("vault-switcher-title")} aria-haspopup="dialog"
+    <div class="sidebar-footer workspace-sidedock-vault-profile">
+      <button class="vault-switch workspace-drawer-vault-switcher" onClick={() => setOverlay("vaults")} title={t("vault-switcher-title")} aria-haspopup="dialog"
         onContextMenu={(e) => openMenu(e, [
           { label: t("vault-switcher-title"), icon: <VaultIcon />, run: () => setOverlay("vaults") },
           { label: t("vault-close"), icon: <LogOut class="flip-rtl" />, sep: true, run: () => void closeVault() },

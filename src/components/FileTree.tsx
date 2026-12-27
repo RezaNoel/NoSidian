@@ -14,7 +14,7 @@ import { activePath, canMoveInto, indexRev, moveEntry, createFolder, createNote,
 import { profile, updateProfile } from "../state/workspace";
 import { askText, isMobile, setDrawer, toast } from "../state/ui";
 import type { NoteSummary, SortMode } from "../state/types";
-import { openMenu, type MenuItem } from "./ContextMenu";
+import { openMenu, pathLabel, type MenuItem } from "./ContextMenu";
 import { hasStar, toggleStarItem } from "../state/stars";
 import { showPanel } from "../state/sidePanels";
 import { confirmTrash, copyAppLink, duplicateEntry, moveMenu, openElsewhere, topmost } from "./noteActions";
@@ -83,7 +83,7 @@ function defaultTemplateMenu(e: MouseEvent | { clientX: number; clientY: number 
   openMenu(e, [
     { label: inherited ? t("tpl-default-inherit", { name: noteTitle(inherited) }) : t("tpl-default-none"), icon: <FilePlus />, mark: !own, run: () => { setFolderTemplate(folder, ""); toast(t("tpl-default-cleared")); } },
     ...tpls.map((p, i) => ({ label: noteTitle(p), icon: <FileStack />, mark: p === own, sep: i === 0, run: () => { setFolderTemplate(folder, p); toast(t("tpl-default-set", { name: noteTitle(p) })); } })),
-    ...rest.map((p, i) => ({ label: p.replace(/\.md$/i, ""), icon: <FileText />, mark: p === own, sep: i === 0, run: () => { setFolderTemplate(folder, p); toast(t("tpl-default-set", { name: noteTitle(p) })); } })),
+    ...rest.map((p, i) => ({ ...pathLabel(p), icon: <FileText />, mark: p === own, sep: i === 0, run: () => { setFolderTemplate(folder, p); toast(t("tpl-default-set", { name: noteTitle(p) })); } })),
   ], { search: true, compact: true });
 }
 
@@ -430,38 +430,23 @@ export function FileTree() {
       run: () => updateProfile((p) => { p.sort = s; }),
     })));
 
-  return (
-    <div class="panel files-panel" onContextMenu={(e) => { if (!e.defaultPrevented && !(e.target as Element).closest("input, textarea")) areaMenu(e); }}>
-      <EntryStyleDialog />
-      <div class="panel-head tools-only">
-        <h2 class="sr-only">{t("tab-files")}</h2>
-        <div class="panel-tools" role="toolbar" aria-label={t("tab-files")}>
-          <button class="icon-btn sm" title={t("action-new-note")} aria-label={t("action-new-note")} onClick={() => void promptNewNote()}><Dynamic component={themedIcon("explorer-new-note", FilePlus)} /></button>
-          <button class="icon-btn sm" title={t("action-new-folder")} aria-label={t("action-new-folder")} onClick={() => void promptNewFolder()}><Dynamic component={themedIcon("explorer-new-folder", FolderPlus)} /></button>
-          <button class="icon-btn sm" title={`${t("action-sort")}: ${t(`sort-${profile.sort}`)}`} aria-label={t("action-sort")} aria-haspopup="menu" onClick={cycleSort}><ArrowUpDown /></button>
-          <button class="icon-btn sm" title={t("explorer-display")} aria-label={t("explorer-display")} aria-haspopup="menu" onClick={displayMenu}><SlidersHorizontal /></button>
-          <button class="icon-btn sm" title={t("action-reveal-active")} aria-label={t("action-reveal-active")} onClick={reveal} disabled={!activePath()}><Crosshair /></button>
-          <button class="icon-btn sm" title={t("action-collapse-all")} aria-label={t("action-collapse-all")} onClick={collapseAll}><Dynamic component={themedIcon("explorer-collapse", ChevronsDownUp)} /></button>
-        </div>
-      </div>
-      <Show when={visible().length} fallback={<p class="empty">{t("links-none")}</p>}>
-        <ul ref={list} class="tree" classList={{ "drop-root": dropOn() === "" }} role="tree" aria-multiselectable="true" aria-label={t("tab-files")}
-          onDragOver={(e) => onDragOver(e, "")} onDragLeave={(e) => { if (e.target === e.currentTarget) setDropOn(null); }} onDrop={(e) => onDrop(e, "")}>
-          <For each={visible()}>
-            {(n) => {
+  // Folders hold their contents, with the same names on the parts as in Obsidian, so its CSS fits.
+  const Row = (props: { n: TreeNode }) => {
+              const n = props.n;
               const isFolder = n.kind === "folder";
               const open = () => isFolder && !collapsed().has(n.path);
               const active = () => activePath() === n.path;
               return (
-                <li
+                <div role="none" class="tree-item" classList={{ "nav-folder": isFolder, "nav-file": !isFolder, "is-collapsed": isFolder && !open() }}>
+                <div
                   role="treeitem"
                   data-path={n.path}
                   aria-level={n.depth + 1}
                   aria-expanded={isFolder ? open() : undefined}
                   aria-selected={picked().size ? picked().has(n.path) : active()}
                   tabIndex={current() === n.path ? 0 : -1}
-                  class="tree-row"
-                  classList={{ active: active(), picked: picked().has(n.path), folder: isFolder, "drop-target": isFolder && dropOn() === n.path, dragging: !!dragging() && about(dragging()!).includes(n.path) }}
+                  class={`tree-row tree-item-self is-clickable ${isFolder ? "nav-folder-title mod-collapsible" : "nav-file-title tappable"}`}
+                  classList={{ active: active(), "is-active": active(), "has-focus": current() === n.path && focused() === n.path, picked: picked().has(n.path), folder: isFolder, "is-selected": picked().has(n.path), "is-being-dragged-over": isFolder && dropOn() === n.path, "drop-target": isFolder && dropOn() === n.path, dragging: !!dragging() && about(dragging()!).includes(n.path) }}
                   draggable={true}
                   onDragStart={(e) => onDragStart(e, n)}
                   onDragEnd={endDrag}
@@ -486,7 +471,7 @@ export function FileTree() {
                   onTouchEnd={cancelPress}
                   onTouchMove={cancelPress}
                 >
-                  <span class="tree-chevron" aria-hidden="true">
+                  <span class="tree-chevron" classList={{ "tree-item-icon": isFolder, "collapse-icon": isFolder, "is-collapsed": isFolder && !open() }} aria-hidden="true">
                     <Show when={isFolder}>{open() ? <ChevronDown /> : <ChevronRight class="flip-rtl" />}</Show>
                   </span>
                   <span class="tree-icon" aria-hidden="true" style={{ color: entryStyle(n.path)?.color }}>
@@ -503,7 +488,7 @@ export function FileTree() {
                     })()}
                   </span>
                   <span class="tree-label">
-                    <span class="tree-name" dir="auto" style={{ color: entryStyle(n.path)?.tint ? entryStyle(n.path)?.color : undefined }}>{n.kind === "markdown" || n.kind === "canvas" || n.kind === "base" ? noteTitle(n.path) : n.name}</span>
+                    <span class={`tree-name tree-item-inner ${isFolder ? "nav-folder-title-content" : "nav-file-title-content"}`} dir="auto" style={{ color: entryStyle(n.path)?.tint ? entryStyle(n.path)?.color : undefined }}>{n.kind === "markdown" || n.kind === "canvas" || n.kind === "base" ? noteTitle(n.path) : n.name}</span>
                     <Show when={!isFolder && n.meta && metaOf(n.path, n.meta.modified)}>
                       <span class="tree-meta">{metaOf(n.path, n.meta!.modified)}</span>
                     </Show>
@@ -520,10 +505,32 @@ export function FileTree() {
                         onClick={(e) => { e.stopPropagation(); openConflict(n.path); }}><GitMerge /></button>
                     )}
                   </Show>
-                </li>
+                </div>
+                <Show when={open() && n.children.length}><div role="group" class="nav-folder-children tree-item-children"><For each={n.children}>{(c) => <Row n={c} />}</For></div></Show>
+                </div>
               );
-            }}
-          </For>
+  };
+
+  return (
+    <div class="panel files-panel" onContextMenu={(e) => { if (!e.defaultPrevented && !(e.target as Element).closest("input, textarea")) areaMenu(e); }}>
+      <EntryStyleDialog />
+      <div class="panel-head tools-only nav-header">
+        <h2 class="sr-only">{t("tab-files")}</h2>
+        <div class="panel-tools nav-buttons-container" role="toolbar" aria-label={t("tab-files")}>
+          <button class="icon-btn sm nav-action-button" title={t("action-new-note")} aria-label={t("action-new-note")} onClick={() => void promptNewNote()}><Dynamic component={themedIcon("explorer-new-note", FilePlus)} /></button>
+          <button class="icon-btn sm nav-action-button" title={t("action-new-folder")} aria-label={t("action-new-folder")} onClick={() => void promptNewFolder()}><Dynamic component={themedIcon("explorer-new-folder", FolderPlus)} /></button>
+          <button class="icon-btn sm nav-action-button" title={`${t("action-sort")}: ${t(`sort-${profile.sort}`)}`} aria-label={t("action-sort")} aria-haspopup="menu" onClick={cycleSort}><ArrowUpDown /></button>
+          <button class="icon-btn sm nav-action-button" title={t("explorer-display")} aria-label={t("explorer-display")} aria-haspopup="menu" onClick={displayMenu}><SlidersHorizontal /></button>
+          <button class="icon-btn sm nav-action-button" title={t("action-reveal-active")} aria-label={t("action-reveal-active")} onClick={reveal} disabled={!activePath()}><Crosshair /></button>
+          <button class="icon-btn sm nav-action-button" title={t("action-collapse-all")} aria-label={t("action-collapse-all")} onClick={collapseAll}><Dynamic component={themedIcon("explorer-collapse", ChevronsDownUp)} /></button>
+        </div>
+      </div>
+      <Show when={visible().length} fallback={<p class="empty">{t("links-none")}</p>}>
+        <ul ref={list} class="tree nav-files-container node-insert-event" classList={{ "drop-root": dropOn() === "" }} role="tree" aria-multiselectable="true" aria-label={t("tab-files")}
+          onDragOver={(e) => onDragOver(e, "")} onDragLeave={(e) => { if (e.target === e.currentTarget) setDropOn(null); }} onDrop={(e) => onDrop(e, "")}>
+          <li role="none" class="nav-folder mod-root tree-item">
+            <div role="none" class="nav-folder-children tree-item-children"><For each={nodes()}>{(n) => <Row n={n} />}</For></div>
+          </li>
         </ul>
       </Show>
       <Show when={picked().size > (isMobile() ? 0 : 1)}>

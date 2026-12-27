@@ -25,10 +25,10 @@ export function LeftSidebar() {
   // Older vaults saved the tags as a panel of their own; they are part of the search now.
   createEffect(() => { if (profile.leftTab === "tags") { setSearchMode("tags"); updateProfile((p) => { p.leftTab = "search"; }); } });
   return (
-    <aside class="sidebar left glass" aria-label={t("shell-left-sidebar-label")} {...panelDropArea("left")}>
+    <aside class="sidebar left glass workspace-tabs mod-top mod-top-left-space" aria-label={t("shell-left-sidebar-label")} {...panelDropArea("left")}>
       <VaultBanner />
       <Show when={stripTabs().length}><PanelTabs side="left" ids={stripTabs()} label={t("left-tabs-label")} /></Show>
-      <div id="left-panel" class="sidebar-body" role="tabpanel" aria-label={t("shell-left-sidebar-label")}>
+      <div id="left-panel" class="sidebar-body workspace-tab-container" role="tabpanel" aria-label={t("shell-left-sidebar-label")}>
         <Show when={shownPanel("left")} keyed>{(id) => <PanelBody id={id} />}</Show>
       </div>
       <VaultFooter />

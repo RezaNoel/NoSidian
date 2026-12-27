@@ -25,3 +25,12 @@ export async function openView(v: AppView): Promise<void> {
   const { openNote } = await import("./vault");
   openNote(viewPath(v));
 }
+
+/** What Obsidian calls this kind of tab, for CSS written there. */
+export function leafType(path: string): string {
+  if (path.startsWith("app:plugin:")) return path.slice(11);
+  if (isWebTab(path)) return "webviewer";
+  if (isAppView(path)) return ({ start: "empty", "linked-outline": "outline", "linked-links": "backlink", "linked-graph": "localgraph" } as Record<string, string>)[viewOf(path)] ?? viewOf(path);
+  const ext = path.slice(path.lastIndexOf(".") + 1).toLowerCase();
+  return ext === "md" || ext === "markdown" ? "markdown" : ext === "canvas" || ext === "pdf" ? ext : ext === "base" ? "bases" : /^(png|jpe?g|gif|webp|svg|avif|bmp)$/.test(ext) ? "image" : /^(mp3|wav|m4a|ogg|flac|webm|3gp)$/.test(ext) ? "audio" : /^(mp4|mov|mkv|ogv)$/.test(ext) ? "video" : "markdown";
+}

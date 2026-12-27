@@ -1,5 +1,6 @@
 // Hold Ctrl over a note or a canvas in the explorer to see a small preview
 // beside the mouse. A canvas shows a picture of the board.
+import { PathText } from "./PathText";
 import { Show, createResource, createRoot, createSignal, onCleanup, onMount } from "solid-js";
 import { Portal } from "solid-js/web";
 import { backend } from "../backend";
@@ -91,7 +92,7 @@ export function HoverPreview() {
           <Portal>
             <div class="hover-preview glass-modal" classList={{ "tab-preview": !!h().tab }} style={pos()} aria-hidden="true">
               <strong dir="auto">{h().tab ? tabTitle(h().path) : noteTitle(h().path)}</strong>
-              <Show when={h().tab && h().path.includes("/")}><span class="hp-path" dir="auto">{h().path.slice(0, h().path.lastIndexOf("/"))}</span></Show>
+              <Show when={h().tab && h().path.includes("/")}><span class="hp-path" dir="auto"><PathText path={h().path.slice(0, h().path.lastIndexOf("/"))} /></span></Show>
               <Show when={/\.md$/i.test(h().path)}><p dir="auto">{text() || t("tab-preview-empty")}</p></Show>
               <Show when={/\.canvas$/i.test(h().path)}>
                 <Show when={text()} fallback={<p dir="auto">{t("canvas-empty-export")}</p>}><img class="hover-board" src={text()} alt="" /></Show>

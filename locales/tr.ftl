@@ -4258,7 +4258,6 @@ ob-web-install = Eklentiler masaüstü ve Android uygulamalarında yüklenebilir
 ob-desktop-only = Yalnızca masaüstü
 ob-open-repo = Sayfasını aç
 ob-theme = Obsidian teması
-ob-theme-hint = Renkleri, yazı tipleri ve not stilleri burada uygulanır. Kalan kuralları Obsidian'ın kendi pencereleri içindir.
 ob-theme-none = Yok
 ob-theme-use = Kullan
 ob-theme-on = Kullanılıyor
@@ -4548,3 +4547,11 @@ media-taken-book = Zaten kitaplığınızda. Aynı adlı başka bir kitapsa yaza
 media-taken-film = Zaten sinemanızda. Aynı adlı başka bir film ya da diziyse yılını ekleyin.
 media-taken-maybe = Rafta bu adda bir başlık var:
 media-taken-near = Rafınızda:
+
+path-more = Aradaki klasörler
+
+ob-owns-look = Obsidian teması { $name } açık
+ob-owns-look-hint = Tüm uygulamanın renklerini ve biçimlerini belirler; geri dönene kadar uygulamanın kendi temaları, süsleri ve vurgu rengi kapalıdır.
+ob-owns-look-back = Uygulamanın temalarını kullan
+accent-theme-obsidian = Bu rengi Obsidian teması belirler.
+ob-theme-hint = Tema tüm uygulamayı değiştirir: pencere, kenar çubukları, sekmeler, menüler, ayarlar ve notlar. Obsidian için yazılmış CSS parçacıkları temayla da temasız da çalışır.

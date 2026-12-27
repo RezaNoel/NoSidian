@@ -17,7 +17,7 @@ import { askConfirm, isMobile, setTitleEdit, toast } from "../state/ui";
 import { canMoveInto, contents, createNote, moveEntry, trashEntry, tree, vault } from "../state/vault";
 import { noteUri } from "../lib/appUri";
 import { canPopOut, openInWindow } from "../state/windows";
-import { openMenu, type MenuItem } from "./ContextMenu";
+import { pathLabel, openMenu, type MenuItem } from "./ContextMenu";
 import { entryStyle } from "./EntryStyle";
 import { canOpenExternally, openInDefaultApp } from "./FileView";
 import { roleIcon } from "./pkmIcons";
@@ -61,7 +61,7 @@ export function moveMenu(paths: string[], at: Point = middle(), done?: (folder: 
   openMenu(at, ["", ...[...tree.folders].sort((a, b) => a.localeCompare(b))].filter((f) => paths.some((p) => canMoveInto(p, f)) && paths.every((p) => f !== p && !f.startsWith(`${p}/`))).map((f) => {
     const role = f ? roleOfFolder(f) : null;
     return {
-      label: f || `/ ${t("files-root")}`,
+      ...(f ? pathLabel(f) : { label: `/ ${t("files-root")}` }),
       icon: role ? <Dynamic component={roleIcon(role)} /> : <Folder style={{ color: entryStyle(f)?.color }} />,
       run: () => { void (async () => { for (const p of paths) await moveEntry(p, f); done?.(f); })(); },
     };

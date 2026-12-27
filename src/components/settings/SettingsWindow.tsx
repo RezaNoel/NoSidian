@@ -158,14 +158,14 @@ export function SettingsWindow() {
   );
 
   return (
-    <Modal title={t("footer-settings")} hideTitle onClose={close} closeButton={false} class="settings-window" focusBox={phone}>
-      <div class="settings-layout" classList={{ detail: mobileDetail() || !!query().trim(), searching: !!query().trim() }}>
-        <nav class="settings-nav" aria-label={t("settings-tabs-label")}>
+    <Modal title={t("footer-settings")} hideTitle onClose={close} closeButton={false} class="settings-window mod-settings mod-sidebar-layout" focusBox={phone}>
+      <div class="settings-layout vertical-tabs-container" classList={{ detail: mobileDetail() || !!query().trim(), searching: !!query().trim() }}>
+        <nav class="settings-nav vertical-tab-header" aria-label={t("settings-tabs-label")}>
           <div class="settings-search">
             <Search aria-hidden="true" />
             <input class="input" type="search" placeholder={t("settings-search")} aria-label={t("settings-search")} value={query()} onInput={(e) => setQuery(e.currentTarget.value)} dir="auto" autofocus={!phone} />
           </div>
-          <div class="settings-tabs" role="tablist" aria-orientation="vertical" aria-label={t("settings-tabs-label")} onKeyDown={rovingKeydown("[role=tab]", "vertical")}>
+          <div class="settings-tabs vertical-tab-header-group-items" role="tablist" aria-orientation="vertical" aria-label={t("settings-tabs-label")} onKeyDown={rovingKeydown("[role=tab]", "vertical")}>
             <For each={CATEGORIES}>
               {(x) => (
                 <button
@@ -174,7 +174,8 @@ export function SettingsWindow() {
                   aria-controls="settings-panel"
                   aria-selected={!results() && tab() === x.id}
                   tabIndex={tab() === x.id ? 0 : -1}
-                  class="settings-tab"
+                  class="settings-tab vertical-tab-nav-item"
+                  classList={{ "is-active": !results() && tab() === x.id }}
                   title={label(x.label)}
                   onClick={() => { setMobileDetail(true); go(x.id); }}
                 >
@@ -185,13 +186,13 @@ export function SettingsWindow() {
             </For>
           </div>
         </nav>
-        <section id="settings-panel" class="settings-panel" role="tabpanel" aria-labelledby={results() ? undefined : `stab-${tab()}`} aria-label={results() ? t("settings-search") : undefined}>
+        <section id="settings-panel" class="settings-panel vertical-tab-content-container" role="tabpanel" aria-labelledby={results() ? undefined : `stab-${tab()}`} aria-label={results() ? t("settings-search") : undefined}>
           <header class="settings-panel-head">
             <button class="icon-btn settings-back" title={t("action-back")} aria-label={t("action-back")} onClick={() => { setQuery(""); setMobileDetail(false); }}><ChevronLeft class="flip-rtl" aria-hidden="true" /></button>
             <h2 class="modal-title">{results() ? t("settings-results") : t(categoryOf(tab()).label)}</h2>
             <button class="icon-btn" title={t("action-close")} aria-label={t("action-close")} onClick={close}><X /></button>
           </header>
-          <div class="settings-scroll">
+          <div class="settings-scroll vertical-tab-content">
             <Switch>
               <Match when={results()}>
                 {(r) => (

@@ -1,5 +1,6 @@
 // Settings sections for Phase 3–8 features: editor extras, history, the
 // companion, the MCP bridge, custom CSS, JavaScript plugins and the shell.
+import { shortPath } from "../../lib/shortPath";
 import { For, Show, createEffect, createSignal } from "solid-js";
 import { Copy, FileCode, FolderOpen, FolderPlus, LayoutDashboard, Paintbrush, Play, Plus, RefreshCw, Trash2 } from "lucide-solid";
 import { backend } from "../../backend";
@@ -157,7 +158,7 @@ export function SnippetSettings() {
         <div class="set-control row">
           <select id="snip-folder" class="select" value={folder()} onChange={(e) => setFolder(e.currentTarget.value)}>
             <option value="">{t("dev-snippets-none")}</option>
-            <For each={folders()}>{(f) => <option value={f}>{f}</option>}</For>
+            <For each={folders()}>{(f) => <option value={f}>{shortPath(f)}</option>}</For>
           </select>
           <Show when={!folder()}>
             <button class="btn sm" onClick={() => void makeFolder()}><FolderPlus />{t("dev-snippets-make")}</button>

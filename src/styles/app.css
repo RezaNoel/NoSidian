@@ -118,6 +118,10 @@ body.resizing { cursor: col-resize; user-select: none; }
 .resize-handle:hover::after, .resize-handle.dragging::after, .resize-handle:focus-visible::after { opacity: 0.8; }
 .resize-handle:focus-visible { box-shadow: none; }
 
+/* The panel inside a sidebar carries Obsidian's names, for CSS written there. */
+.sidebar-body > .workspace-leaf, .sidebar-body > .workspace-leaf > .workspace-leaf-content { display: flex; flex-direction: column; min-block-size: 100%; }
+.sidebar-body > .workspace-leaf > .workspace-leaf-content { flex: 1; position: relative; }
+.sidebar-body > .workspace-leaf > .workspace-leaf-content > * { flex: 1 0 auto; min-inline-size: 0; }
 /* ---------- File tree ---------- */
 .tree, .list, .outline { list-style: none; margin: 0; padding: 2px 6px 10px; }
 .tree-row {
@@ -228,7 +232,12 @@ body.resizing { cursor: col-resize; user-select: none; }
   display: flex; align-items: center; gap: 10px; padding: 12px 18px 10px; border-block-end: 1px solid var(--border); flex: none;
 }
 .note-heading { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; }
-.note-crumbs { font-size: 0.75em; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-crumbs { display: flex; align-items: center; gap: 4px; min-inline-size: 0; font-size: 0.75em; color: var(--text-muted); white-space: nowrap; }
+.crumb { flex: 0 1 auto; min-inline-size: 3ch; overflow: hidden; text-overflow: ellipsis; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; border-radius: 4px; }
+/* The folder the note is in gives way last. */
+.crumb:last-child { flex-shrink: 0.25; }
+.crumb.more { flex: none; padding-inline: 4px; }
+.crumb:hover, .crumb:focus-visible { color: var(--text-primary); text-decoration: underline; }
 .note-title { margin: 0; font-size: 1.15em; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .icon-btn svg.filled { fill: #f5b83d; color: #f5b83d; }
 .segmented {
@@ -342,6 +351,13 @@ button.status-item:hover { background: var(--hover); color: var(--text-primary);
 .context-menu { max-block-size: calc(100dvh - 16px); max-inline-size: min(380px, calc(100vw - 16px)); overflow-y: auto; overscroll-behavior: contain; }
 .context-menu button > span:last-child { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .context-menu .menu-search { position: sticky; inset-block-start: -5px; z-index: 1; margin: -5px -5px 4px; inline-size: calc(100% + 10px); border-radius: var(--radius-md) var(--radius-md) 0 0; border-width: 0 0 1px; background: var(--bg-modal); }
+.menu-item-title .menu-main { display: block; overflow-wrap: anywhere; white-space: normal; }
+.menu-item-title:has(.menu-main) { white-space: normal !important; }
+.path-text { display: inline; color: var(--text-muted); font-size: 0.86em; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
+.menu-item-title .path-text { display: block; padding-block-start: 1px; }
+.path-text bdi { white-space: nowrap; }
+.path-sep { padding-inline: 4px; opacity: 0.6; }
+.palette-detail:has(.path-text), .list-meta:has(.path-text) { white-space: normal; overflow: visible; }
 .context-menu .empty.sm { margin: 6px 10px; }
 .menu-sep { block-size: 1px; margin: 4px 6px; background: var(--border); flex: none; }
 .menu-check { inline-size: 15px; block-size: 15px; display: grid; place-items: center; flex: none; }
@@ -728,7 +744,7 @@ label.btn:focus-within { box-shadow: var(--focus-ring); }
 .icon-btn:disabled { opacity: 0.3; cursor: default; pointer-events: none; }
 
 /* Title bar in the workspace: tools | tabs | view and right panel | window buttons */
-.titlebar.workspace { gap: 6px; padding-inline-start: 8px; }
+.titlebar.in-vault { gap: 6px; padding-inline-start: 8px; }
 .tb-group { display: flex; align-items: center; gap: 2px; flex: none; }
 .tb-sections { display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: 10px; background: rgb(var(--l2) / 0.55); margin-inline-start: 2px; }
 .tb-btn.tb-section { inline-size: 36px; block-size: 30px; border-radius: 8px; }

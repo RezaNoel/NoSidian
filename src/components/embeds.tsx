@@ -1,5 +1,6 @@
 // Files and searches shown inside a note: PDF pages, a picture of a canvas
 // and the notes a ```query block finds.
+import { PathText } from "./PathText";
 import { For, Show, createMemo, createResource, createSignal, onCleanup, onMount } from "solid-js";
 import { render } from "solid-js/web";
 import { ChevronLeft, ChevronRight, FileText, Search } from "lucide-solid";
@@ -154,7 +155,7 @@ function QueryEmbed(props: { query: string; from: string }) {
               <li class="search-hit">
                 <button type="button" class="list-row" onClick={() => void go(r.path, r.matches[0]?.line)}>
                   <span class="list-title" dir="auto"><Highlighted text={r.title} marks={marks()} /></span>
-                  <Show when={r.path.includes("/")}><span class="list-meta" dir="auto">{r.path.slice(0, r.path.lastIndexOf("/"))}</span></Show>
+                  <Show when={r.path.includes("/")}><span class="list-meta" dir="auto"><PathText path={r.path.slice(0, r.path.lastIndexOf("/"))} /></span></Show>
                 </button>
                 <Show when={r.matches.length}>
                   <ul class="line-matches">

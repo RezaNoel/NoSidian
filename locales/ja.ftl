@@ -4244,7 +4244,6 @@ ob-web-install = プラグインはデスクトップ版とAndroid版でイン�
 ob-desktop-only = デスクトップのみ
 ob-open-repo = ページを開く
 ob-theme = Obsidianテーマ
-ob-theme-hint = 色、フォント、ノートのスタイルが適用されます。それ以外の規則はObsidian自身のウィンドウ用です。
 ob-theme-none = なし
 ob-theme-use = 使う
 ob-theme-on = 使用中
@@ -4534,3 +4533,11 @@ media-taken-book = すでに書庫にあります。同名の別の本なら著�
 media-taken-film = すでにシアターにあります。同名の別の作品なら年を入力してください。
 media-taken-maybe = 同じ題名の作品が棚にあります:
 media-taken-near = 棚にあるもの:
+
+path-more = 間のフォルダー
+
+ob-owns-look = Obsidianテーマ「{ $name }」を使用中
+ob-owns-look-hint = アプリ全体の色と形を決めるため、戻すまではアプリ独自のテーマ、装飾、アクセントカラーは使えません。
+ob-owns-look-back = アプリ独自のテーマに戻す
+accent-theme-obsidian = この色はObsidianテーマが決めます。
+ob-theme-hint = テーマはウィンドウ、サイドバー、タブ、メニュー、設定、ノートなどアプリ全体を変えます。Obsidian用のCSSスニペットはテーマの有無にかかわらず動きます。

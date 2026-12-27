@@ -49,8 +49,16 @@ const paneType = (id: string) => (id.startsWith("view:") ? id.slice(5) : null);
 export const panelIcon = (id: PanelId): Icon => { const v = paneType(id); return v !== null ? ((() => <PluginIcon type={v} />) as unknown as Icon) : PANELS[id]?.icon ?? FileText; };
 export const panelLabel = (id: PanelId): string => { const n = panelNote(id), v = paneType(id); if (v !== null) return pluginPanes().find((x) => x.type === v)?.title() ?? v; return n !== null ? noteTitle(n) : t(PANELS[id].label); };
 
+/** What Obsidian calls the panes that both apps have; its CSS names them this way. */
+const OB_TYPES: Record<string, string> = { files: "file-explorer", recent: "recent-files", starred: "bookmarks", links: "backlink", graph: "localgraph" };
+const panelType = (id: PanelId): string => (panelNote(id) !== null ? "markdown" : paneType(id) ?? OB_TYPES[id] ?? id);
+
 /** A panel's content. */
 export function PanelBody(props: { id: PanelId }) {
+  if (paneType(props.id) !== null) return <PanelInside id={props.id} />;
+  return <div class="workspace-leaf mod-active"><div class="workspace-leaf-content" data-type={panelType(props.id)}><PanelInside id={props.id} /></div></div>;
+}
+function PanelInside(props: { id: PanelId }) {
   const id = props.id, note = panelNote(id);
   if (note !== null) return <Suspense><SideNote path={note} /></Suspense>;
   const type = paneType(id);
@@ -126,7 +134,7 @@ export function PanelTabs(props: { side: SideName; ids: PanelId[]; label: string
   const side = props.side;
   const shown = createMemo(() => shownPanel(side));
   return (
-    <div class="sidebar-tabs" classList={{ "drop-end": dropsOn(`${side}-end`) }} role="tablist" aria-label={props.label} onKeyDown={rovingKeydown("[role=tab]", "horizontal")} {...panelDropArea(side)}>
+    <div class="sidebar-tabs workspace-tab-header-container" classList={{ "drop-end": dropsOn(`${side}-end`) }} role="tablist" aria-label={props.label} onKeyDown={rovingKeydown("[role=tab]", "horizontal")} {...panelDropArea(side)}>
       <For each={props.ids}>
         {(id) => {
           const Icon = panelIcon(id);
@@ -137,8 +145,9 @@ export function PanelTabs(props: { side: SideName; ids: PanelId[]; label: string
               aria-controls={`${side}-panel`}
               aria-selected={shown() === id}
               tabIndex={shown() === id ? 0 : -1}
-              class="icon-btn"
-              classList={{ "drop-here": dropsOn(id) }}
+              class="icon-btn workspace-tab-header"
+              data-type={panelType(id)}
+              classList={{ "is-active": shown() === id, "drop-here": dropsOn(id) }}
               title={panelLabel(id)}
               aria-label={panelLabel(id)}
               onClick={() => showPanel(id)}

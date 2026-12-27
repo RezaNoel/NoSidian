@@ -13,6 +13,7 @@ import { isMobile, setTitleEdit, titleEdit } from "../state/ui";
 import type { ViewMode } from "../state/types";
 import { FindBar, findOpen, openFind } from "./FindBar";
 import { Editor, syncReaderScroll, withEditor } from "./Editor";
+import { Crumbs } from "./PathText";
 import { Reader } from "./Reader";
 import { hasTitleBar } from "./TitleBar";
 import { setNoteSource } from "../a11y/voice";
@@ -130,7 +131,7 @@ function NoteTitle(props: { path: string }) {
   };
   createEffect(() => { if (titleEdit() === props.path) { setTitleEdit(null); setEditing(true); } });
   return (
-    <h1 class="note-title" dir="auto">
+    <h1 class="note-title view-header-title" dir="auto">
       <Show when={editing()} fallback={<button class="note-title-btn" dir="auto" title={withKey(t("note-rename"), "rename-note")} onClick={() => setEditing(true)}>{noteTitle(props.path)}</button>}>
         <input class="note-title-input" dir="auto" aria-label={t("note-rename")} value={noteTitle(props.path)} ref={(el) => queueMicrotask(() => { el.focus(); el.select(); })}
           onBlur={(e) => save(e.currentTarget)}
@@ -155,10 +156,10 @@ export function NoteBody(props: { path: string; pane: string }) {
   const pluginView = createMemo(() => (pluginEditor() && fileViews() ? hooks.fileView?.(path) ?? null : null));
   return (
     <>
-      <header class="note-header">
+      <header class="note-header view-header">
         <Show when={!isMobile() && !side}><NavButtons /></Show>
-        <div class="note-heading">
-          <Show when={folder}><span class="note-crumbs" dir="auto">{folder.split("/").join(" / ")}</span></Show>
+        <div class="note-heading view-header-title-container">
+          <Show when={folder}><Crumbs folder={folder} /></Show>
           <NoteTitle path={path} />
         </div>
         <Show when={!isMobile()}>
@@ -176,6 +177,7 @@ export function NoteBody(props: { path: string; pane: string }) {
           <Show when={(!hasTitleBar() || manyPanes()) && !isMobile() && !side}><Show when={manyPanes()} fallback={<ModeSwitch path={path} />}><ModeButton path={path} /></Show></Show>
         </Show>
       </header>
+      <div class="view-content">
       <Show when={!pluginView()} fallback={<Show when={pluginView()} keyed>{(type) => <PluginFileView type={type} path={path} />}</Show>}>
       <Show when={!isOtherFile(path)} fallback={<FileView path={path} />}>
       <Show when={/\.(pdf|canvas|base)$/i.test(path)} fallback={
@@ -187,10 +189,10 @@ export function NoteBody(props: { path: string; pane: string }) {
           <div class="panes" data-mode={mode()}>
             <Switch>
               <Match when={mode() === "editor"}><EditorPane path={path} /></Match>
-              <Match when={mode() === "reader"}><div class="pane-scroll"><Reader path={path} /><Show when={pref("backlinksInNote")}><NoteBacklinks path={path} /></Show></div></Match>
+              <Match when={mode() === "reader"}><div class="pane-scroll markdown-reading-view"><Reader path={path} /><Show when={pref("backlinksInNote")}><NoteBacklinks path={path} /></Show></div></Match>
               <Match when={mode() === "split"}>
                 <EditorPane path={path} />
-                <div class="pane-scroll pane-divider" data-sync="reader"><Reader path={path} /><Show when={pref("backlinksInNote")}><NoteBacklinks path={path} /></Show></div>
+                <div class="pane-scroll pane-divider markdown-reading-view" data-sync="reader"><Reader path={path} /><Show when={pref("backlinksInNote")}><NoteBacklinks path={path} /></Show></div>
               </Match>
               <Match when={mode() === "mindmap"}><MindmapView path={path} /></Match>
               <Match when={mode() === "kanban"}><KanbanView path={path} /></Match>
@@ -210,6 +212,7 @@ export function NoteBody(props: { path: string; pane: string }) {
       </Show>
       </Show>
       </Show>
+      </div>
     </>
   );
 }
@@ -218,7 +221,7 @@ export function NoteBody(props: { path: string; pane: string }) {
 export function NavButtons() {
   const back = withKey(t("nav-back"), "nav-back"), fwd = withKey(t("nav-forward"), "nav-forward");
   return (
-    <div class="nav-btns" role="group" aria-label={t("nav-history")}>
+    <div class="nav-btns view-header-nav-buttons" role="group" aria-label={t("nav-history")}>
       <button class="icon-btn" disabled={!canGoBack()} title={back} aria-label={t("nav-back")} onClick={goBack}><ArrowLeft class="flip-rtl" /></button>
       <button class="icon-btn" disabled={!canGoForward()} title={fwd} aria-label={t("nav-forward")} onClick={goForward}><ArrowRight class="flip-rtl" /></button>
     </div>
@@ -243,7 +246,7 @@ function ConflictBanner(props: { path: string }) {
 
 function EditorPane(props: { path: string }) {
   return (
-    <div class="editor-pane" dir="auto" onScroll={(e) => syncReaderScroll(e.currentTarget)}>
+    <div class="editor-pane markdown-source-view mod-cm6 cm-s-obsidian is-folding" classList={{ "is-live-preview": pref("livePreview"), "is-readable-line-width": pref("readableLine") }} dir="auto" onScroll={(e) => syncReaderScroll(e.currentTarget)}>
       <Show when={pref("showProperties")}><Properties path={props.path} /></Show>
       <Editor path={props.path} />
       <Show when={pref("backlinksInNote") && modeOf(props.path) === "editor"}><NoteBacklinks path={props.path} /></Show>

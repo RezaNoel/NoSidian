@@ -240,7 +240,7 @@ export function App() {
       <PropIconDialog />
       <ContextMenu />
       <div class="toasts" aria-hidden="true">
-        <For each={toasts()}>{(x) => <div class="toast glass-modal" classList={{ error: x.error }}>{x.text}</div>}</For>
+        <For each={toasts()}>{(x) => <div class="toast glass-modal notice" classList={{ error: x.error }}>{x.text}</div>}</For>
       </div>
       <LiveAnnouncer />
     </>

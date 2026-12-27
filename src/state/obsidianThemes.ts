@@ -1,15 +1,17 @@
-// Themes made for Obsidian. A theme's own variables set this app's colours and
-// fonts, and its rules for notes (headings, callouts, code, lists) apply to
-// notes here. Rules for Obsidian's own windows and buttons are left out: this
-// app is built differently.
+// Themes made for Obsidian. The app's parts have Obsidian's names, so all the
+// rules of a theme apply: window, sidebars, tabs, menus, dialogs and notes.
+// Below the theme lies obsidianBase.css, the plain look that themes build on;
+// what Obsidian has no word for takes its colours from the theme's variables.
 import { createEffect, createRoot, createSignal, on, untrack } from "solid-js";
 import { backend } from "../backend";
 import { t } from "../i18n";
 import { bytesTo64 } from "../lib/base64";
-import { sortTheme } from "../lib/themeCss";
+import base from "../styles/obsidianBase.css?raw";
+import { fitCss } from "../lib/themeCss";
 import { getJson, getText, raw, readText, type Manifest } from "./communityPlugins";
+import { raiseSnippets } from "./devtools";
 import { pref, setPref } from "./prefs";
-import { settings, updateSettings } from "./settings";
+import { setObsidianLook, settings } from "./settings";
 import { askConfirm, toast } from "./ui";
 import { vault } from "./vault";
 
@@ -44,7 +46,7 @@ export async function scanThemes(): Promise<InstalledTheme[]> {
 }
 
 // ---------- putting a theme on ----------
-let styles: { theme: HTMLStyleElement; map: HTMLStyleElement } | null = null;
+let styles: { base: HTMLStyleElement; theme: HTMLStyleElement; map: HTMLStyleElement } | null = null;
 const canvas = () => { const c = document.createElement("canvas"); c.width = c.height = 1; return c.getContext("2d", { willReadFrequently: true }); };
 
 /** What a colour of the theme comes out as, over `under` where it is see-through. */
@@ -103,20 +105,28 @@ async function putOn(name: string): Promise<void> {
   const css = theme ? await readText(theme.path).catch(() => "") : "";
   if (n !== run) return;
   if (!css) {
-    styles?.theme.remove(); styles?.map.remove(); styles = null;
+    styles?.base.remove(); styles?.theme.remove(); styles?.map.remove(); styles = null;
+    setObsidianLook("");
     document.body.classList.remove("ob-theme");
     window.dispatchEvent(new Event("nosidian:css"));
     return;
   }
   await import("../obsidian/skin");
   if (n !== run) return;
-  styles ??= { theme: document.createElement("style"), map: document.createElement("style") };
+  styles ??= { base: document.createElement("style"), theme: document.createElement("style"), map: document.createElement("style") };
+  styles.base.id = "ob-base-css";
+  styles.base.textContent = fitCss(base);
   styles.theme.id = "ob-theme-css";
-  styles.theme.textContent = sortTheme(css);
+  styles.theme.textContent = fitCss(css);
   styles.map.textContent = "";
-  document.head.append(styles.theme, styles.map);
+  // Before the snippets, which come last and win.
+  document.head.append(styles.base, styles.theme, styles.map);
   document.body.classList.add("ob-theme");
+  setObsidianLook(name);
+  void raiseSnippets();
   remap();
+  // Once more when dark or light has settled.
+  requestAnimationFrame(remap);
 }
 /** Work the app's colours out again: the theme, or light and dark, changed. */
 function remap(): void {
@@ -132,13 +142,13 @@ export function startThemes(): void {
   started = true;
   createRoot(() => {
     createEffect(on(() => [pref("obsidianTheme"), vault()?.root] as const, ([name]) => void putOn(name)));
-    createEffect(on(() => settings.appearance.theme, () => requestAnimationFrame(remap), { defer: true }));
+    createEffect(on(() => [settings.appearance.theme, pref("obsidianMode")], () => requestAnimationFrame(remap), { defer: true }));
   });
 }
 
-export const isDark = (): boolean => { void settings.appearance.theme; return document.documentElement.dataset.scheme !== "light"; };
+export const isDark = (): boolean => { void settings.appearance.theme; void pref("obsidianMode"); return document.documentElement.dataset.scheme !== "light"; };
 /** Light or dark, for themes that have both. */
-export const setDark = (dark: boolean): void => updateSettings((c) => { c.appearance.theme = dark ? "obsidian-slate" : "paper-daylight"; });
+export const setDark = (dark: boolean): void => setPref("obsidianMode", dark ? "dark" : "light");
 export async function applyTheme(name: string): Promise<void> {
   if (name && name === untrack(() => pref("obsidianTheme"))) { await putOn(name); return; }
   setPref("obsidianTheme", name);

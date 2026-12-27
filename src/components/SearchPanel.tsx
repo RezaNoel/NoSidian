@@ -1,4 +1,5 @@
 // The search panel: notes, tags or properties.
+import { PathText } from "./PathText";
 import { For, Show, createEffect, createMemo, createResource, createSignal, on, onCleanup } from "solid-js";
 import { ChevronRight, Clock, Copy, Ellipsis, ListTree, Search, Star, Tags } from "lucide-solid";
 import { openMenu } from "./ContextMenu";
@@ -59,7 +60,7 @@ function Hit(props: { hit: SearchHit; q: string; marks: RegExp | null }) {
         <button class="icon-btn xs" disabled={!props.hit.matches.length} aria-expanded={open()} aria-label={t("search-show-lines", { name: props.hit.title })} onClick={() => setOpen(!open())}><ChevronRight class="tag-caret flip-rtl" classList={{ open: open() }} /></button>
         <button class="list-row" classList={{ active: activePath() === path }} onClick={() => go(props.hit.matches[0]?.line)} onContextMenu={(e) => noteItemMenu(e, path)}>
           <span class="list-title" dir="auto"><Highlighted text={props.hit.title} marks={props.marks} /></span>
-          <Show when={path.includes("/")}><span class="list-meta" dir="auto">{path.slice(0, path.lastIndexOf("/"))}</span></Show>
+          <Show when={path.includes("/")}><span class="list-meta" dir="auto"><PathText path={path.slice(0, path.lastIndexOf("/"))} /></span></Show>
         </button>
       </div>
       <Show when={open() && lines().length}>

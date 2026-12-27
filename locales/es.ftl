@@ -4315,7 +4315,6 @@ ob-web-install = Los plugins se instalan en las apps de escritorio y Android. La
 ob-desktop-only = Solo escritorio
 ob-open-repo = Abrir su página
 ob-theme = Tema de Obsidian
-ob-theme-hint = Aquí se aplican sus colores, fuentes y estilos de nota. El resto de sus reglas es para las ventanas de Obsidian.
 ob-theme-none = Ninguno
 ob-theme-use = Usar
 ob-theme-on = En uso
@@ -4605,3 +4604,11 @@ media-taken-book = Ya está en tu biblioteca. Si es otro libro con ese título, 
 media-taken-film = Ya está en tu cine. Si es otra película o serie con ese título, añade su año.
 media-taken-maybe = Hay uno con ese título en tu estantería:
 media-taken-near = En tu estantería:
+
+path-more = Carpetas intermedias
+
+ob-owns-look = El tema de Obsidian { $name } está activo
+ob-owns-look-hint = Define los colores y las formas de toda la app, así que los temas propios, sus adornos y el color de acento quedan apagados hasta que vuelvas.
+ob-owns-look-back = Usar los temas de la app
+accent-theme-obsidian = El tema de Obsidian define este color.
+ob-theme-hint = Un tema cambia toda la app: ventana, barras laterales, pestañas, menús, ajustes y notas. Los fragmentos CSS escritos para Obsidian funcionan con él y sin él.
