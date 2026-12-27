@@ -4592,17 +4592,10 @@ lp-find = Search videos and phrases
 lp-no-results = No matches
 lp-resume-at = Resume at
 lp-hub-desc = Videos, listening cards and daily practice
-lp-guide-start = Paste a YouTube link and import SRT or VTT subtitles.
-lp-guide-save = Select a phrase and save it or create a card.
-lp-guide-review = Use + to queue a sentence, then start practice.
 hub-language = Language practice
 hub-language-desc = Videos, listening cards and daily practice
 dash-sc-language = Language practice
 learn-cat-language = Language practice
-lp-guide-setup = Enable Language practice in Features, then open Settings in the player to choose both languages.
-lp-guide-repeat = Select a sentence and use pronunciation practice to repeat it during the pause.
-lp-guide-cards = Play a saved phrase at its timestamp, then review its card in Flashcards.
-lp-guide-dashboard = Create a dashboard hub from the Language practice template and open the video shortcut.
 
 media-joined = Joined titles that were on the shelf twice: { $name }
 media-next = Next

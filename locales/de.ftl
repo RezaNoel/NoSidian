@@ -4549,17 +4549,10 @@ lp-find = Videos und Ausdrücke suchen
 lp-no-results = Keine Treffer
 lp-resume-at = Weiter bei
 lp-hub-desc = Videos, Hörkarten und tägliches Üben
-lp-guide-start = YouTube-Link einfügen und SRT- oder VTT-Untertitel laden.
-lp-guide-save = Ausdruck markieren und speichern oder eine Karte erstellen.
-lp-guide-review = Satz mit + vormerken und Übung starten.
 hub-language = Sprachtraining
 hub-language-desc = Videos, Hörkarten und tägliches Üben
 dash-sc-language = Sprachtraining
 learn-cat-language = Sprachtraining
-lp-guide-setup = Aktiviere das Sprachtraining unter Funktionen und wähle beide Sprachen in den Player-Einstellungen.
-lp-guide-repeat = Wähle einen Satz für die Ausspracheübung und sprich ihn in der Pause nach.
-lp-guide-cards = Spiele eine gespeicherte Phrase über ihren Zeitstempel ab und wiederhole die Karte unter Lernkarten.
-lp-guide-dashboard = Erstelle im Dashboard einen Bereich mit der Sprachvorlage und öffne die Videoverknüpfung.
 
 media-joined = Doppelte Titel im Regal zusammengeführt: { $name }
 media-next = Als Nächstes

@@ -4478,17 +4478,10 @@ lp-find = 動画と表現を検索
 lp-no-results = 該当なし
 lp-resume-at = 続きから
 lp-hub-desc = 動画、音声カード、毎日の練習
-lp-guide-start = YouTube リンクを貼り SRT または VTT 字幕を読み込みます。
-lp-guide-save = 表現を選んで保存するかカードを作ります。
-lp-guide-review = + で文をキューに追加して練習を始めます。
 hub-language = 語学練習
 hub-language-desc = 動画、音声カード、毎日の練習
 dash-sc-language = 語学練習
 learn-cat-language = 語学練習
-lp-guide-setup = 機能で語学練習を有効にし、プレーヤーの設定で学習言語と翻訳言語を選びます。
-lp-guide-repeat = 文を選んで発音練習を始め、休止中に繰り返してください。
-lp-guide-cards = 保存した表現の時刻を押して聞き、フラッシュカードで復習します。
-lp-guide-dashboard = ダッシュボードに語学練習テンプレートでハブを作り、動画のショートカットを開きます。
 
 media-joined = 棚に重複していた作品をまとめました: { $name }
 media-next = 次に見る・読む

@@ -4478,17 +4478,10 @@ lp-find = 搜索视频和短语
 lp-no-results = 没有匹配项
 lp-resume-at = 继续播放位置
 lp-hub-desc = 视频、听力卡片和每日练习
-lp-guide-start = 粘贴 YouTube 链接并导入 SRT 或 VTT 字幕。
-lp-guide-save = 选择短语并保存或制作卡片。
-lp-guide-review = 点击 + 将句子加入队列，然后开始练习。
 hub-language = 语言练习
 hub-language-desc = 视频、听力卡片和每日练习
 dash-sc-language = 语言练习
 learn-cat-language = 语言练习
-lp-guide-setup = 在功能中启用语言练习，然后在播放器设置中选择学习语言和翻译语言。
-lp-guide-repeat = 选择句子并开始发音练习，在停顿时跟读。
-lp-guide-cards = 点击已保存短语的时间戳收听，然后在闪卡中复习。
-lp-guide-dashboard = 在仪表板中使用语言练习模板新建分区，打开视频快捷方式。
 
 media-joined = 已合并书架上重复的条目：{ $name }
 media-next = 接下来

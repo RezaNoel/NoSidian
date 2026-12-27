@@ -4379,17 +4379,10 @@ export interface MessageArgs {
   "lp-no-results": undefined;
   "lp-resume-at": undefined;
   "lp-hub-desc": undefined;
-  "lp-guide-start": undefined;
-  "lp-guide-save": undefined;
-  "lp-guide-review": undefined;
   "hub-language": undefined;
   "hub-language-desc": undefined;
   "dash-sc-language": undefined;
   "learn-cat-language": undefined;
-  "lp-guide-setup": undefined;
-  "lp-guide-repeat": undefined;
-  "lp-guide-cards": undefined;
-  "lp-guide-dashboard": undefined;
   "media-joined": { name: string | number };
   "media-next": undefined;
   "media-next-add": undefined;
@@ -8953,17 +8946,10 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "lp-no-results",
   "lp-resume-at",
   "lp-hub-desc",
-  "lp-guide-start",
-  "lp-guide-save",
-  "lp-guide-review",
   "hub-language",
   "hub-language-desc",
   "dash-sc-language",
   "learn-cat-language",
-  "lp-guide-setup",
-  "lp-guide-repeat",
-  "lp-guide-cards",
-  "lp-guide-dashboard",
   "media-joined",
   "media-next",
   "media-next-add",

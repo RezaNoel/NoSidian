@@ -4478,17 +4478,10 @@ lp-find = 동영상과 표현 검색
 lp-no-results = 결과 없음
 lp-resume-at = 이어서 재생
 lp-hub-desc = 동영상, 듣기 카드와 매일 연습
-lp-guide-start = YouTube 링크를 붙이고 SRT 또는 VTT 자막을 불러오세요.
-lp-guide-save = 표현을 선택해 저장하거나 카드를 만드세요.
-lp-guide-review = +로 문장을 추가하고 연습을 시작하세요.
 hub-language = 언어 연습
 hub-language-desc = 동영상, 듣기 카드와 매일 연습
 dash-sc-language = 언어 연습
 learn-cat-language = 언어 연습
-lp-guide-setup = 기능에서 언어 연습을 켜고 플레이어 설정에서 두 언어를 선택하세요.
-lp-guide-repeat = 문장을 선택한 후 발음 연습을 시작하고 멈춘 동안 따라 말하세요.
-lp-guide-cards = 저장한 표현의 시간을 눌러 듣고 플래시카드에서 복습하세요.
-lp-guide-dashboard = 대시보드에서 언어 연습 템플릿으로 허브를 만들고 동영상 바로가기를 여세요.
 
 media-joined = 책장에 중복된 작품을 합쳤습니다: { $name }
 media-next = 다음 차례

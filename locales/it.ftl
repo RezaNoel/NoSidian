@@ -4549,17 +4549,10 @@ lp-find = Cerca video e frasi
 lp-no-results = Nessun risultato
 lp-resume-at = Riprendi da
 lp-hub-desc = Video, schede audio ed esercizi quotidiani
-lp-guide-start = Incolla un link YouTube e importa sottotitoli SRT o VTT.
-lp-guide-save = Seleziona una frase e salvala o crea una scheda.
-lp-guide-review = Aggiungi una frase con + e inizia l’esercizio.
 hub-language = Pratica linguistica
 hub-language-desc = Video, schede audio ed esercizi quotidiani
 dash-sc-language = Pratica linguistica
 learn-cat-language = Pratica linguistica
-lp-guide-setup = Attiva la pratica linguistica in Funzionalità e scegli entrambe le lingue nelle impostazioni del lettore.
-lp-guide-repeat = Seleziona una frase e ripetila durante la pausa dell’esercizio di pronuncia.
-lp-guide-cards = Premi il tempo della frase salvata per ascoltarla, poi ripassa la scheda.
-lp-guide-dashboard = Crea uno spazio nella dashboard con il modello di pratica linguistica e apri la scorciatoia video.
 
 media-joined = Uniti i titoli doppi sullo scaffale: { $name }
 media-next = Prossimi

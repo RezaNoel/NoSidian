@@ -4492,17 +4492,10 @@ lp-find = Video ve ifade ara
 lp-no-results = Sonuç yok
 lp-resume-at = Devam noktası
 lp-hub-desc = Videolar, dinleme kartları ve günlük çalışma
-lp-guide-start = YouTube bağlantısı yapıştırıp SRT veya VTT altyazısı yükleyin.
-lp-guide-save = İfadeyi seçip kaydedin veya kart oluşturun.
-lp-guide-review = Cümleyi + ile kuyruğa ekleyip çalışmaya başlayın.
 hub-language = Dil çalışması
 hub-language-desc = Videolar, dinleme kartları ve günlük çalışma
 dash-sc-language = Dil çalışması
 learn-cat-language = Dil çalışması
-lp-guide-setup = Özelliklerde dil çalışmasını açın ve oynatıcı ayarlarından iki dili seçin.
-lp-guide-repeat = Bir cümle seçin ve telaffuz alıştırmasında verilen arada tekrarlayın.
-lp-guide-cards = Kayıtlı ifadenin zamanına basarak dinleyin ve bilgi kartlarında tekrar edin.
-lp-guide-dashboard = Panoda dil çalışması şablonuyla bir bölüm oluşturup video kısayolunu açın.
 
 media-joined = Raftaki yinelenen başlıklar birleştirildi: { $name }
 media-next = Sırada

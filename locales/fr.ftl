@@ -4549,17 +4549,10 @@ lp-find = Rechercher des vidéos et expressions
 lp-no-results = Aucun résultat
 lp-resume-at = Reprendre à
 lp-hub-desc = Vidéos, cartes audio et exercices quotidiens
-lp-guide-start = Collez un lien YouTube et importez les sous-titres SRT ou VTT.
-lp-guide-save = Sélectionnez une expression et enregistrez-la ou créez une carte.
-lp-guide-review = Ajoutez une phrase avec + et lancez l’exercice.
 hub-language = Pratique des langues
 hub-language-desc = Vidéos, cartes audio et exercices quotidiens
 dash-sc-language = Pratique des langues
 learn-cat-language = Pratique des langues
-lp-guide-setup = Activez la pratique des langues dans Fonctionnalités et choisissez les deux langues dans les réglages du lecteur.
-lp-guide-repeat = Choisissez une phrase et répétez-la pendant la pause de l’exercice de prononciation.
-lp-guide-cards = Touchez l’horodatage pour écouter l’expression enregistrée puis révisez sa carte.
-lp-guide-dashboard = Créez un espace du tableau de bord avec le modèle de langues et ouvrez le raccourci vidéo.
 
 media-joined = Titres en double réunis sur l’étagère : { $name }
 media-next = À suivre

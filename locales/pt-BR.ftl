@@ -4549,17 +4549,10 @@ lp-find = Pesquisar vídeos e frases
 lp-no-results = Nada encontrado
 lp-resume-at = Retomar em
 lp-hub-desc = Vídeos, cartões de áudio e prática diária
-lp-guide-start = Cole um link do YouTube e importe legendas SRT ou VTT.
-lp-guide-save = Selecione uma frase e salve ou crie um cartão.
-lp-guide-review = Adicione uma frase com + e comece a prática.
 hub-language = Prática de idiomas
 hub-language-desc = Vídeos, cartões de áudio e prática diária
 dash-sc-language = Prática de idiomas
 learn-cat-language = Prática de idiomas
-lp-guide-setup = Ative a prática de idiomas em Recursos e escolha os dois idiomas nos ajustes do player.
-lp-guide-repeat = Escolha uma frase e repita durante a pausa do treino de pronúncia.
-lp-guide-cards = Clique no horário da frase salva para ouvir e revise o cartão na área de flashcards.
-lp-guide-dashboard = Crie um espaço no painel com o modelo de idiomas e abra o atalho de vídeo.
 
 media-joined = Títulos repetidos na estante foram unidos: { $name }
 media-next = A seguir

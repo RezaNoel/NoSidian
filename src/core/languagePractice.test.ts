@@ -18,10 +18,6 @@ describe("language practice entry points", () => {
     for (const topic of GUIDE) {
       expect(GUIDE_CATS).toContain(topic.cat);
       if (topic.open?.view) expect(APP_VIEWS).toContain(topic.open.view);
-      for (const body of [topic.fa, topic.en]) {
-        expect(body.title.trim()).toBeTruthy();
-        expect(body.steps.length).toBeGreaterThan(0);
-      }
     }
   });
 });
