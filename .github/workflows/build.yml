@@ -86,7 +86,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       - name: Assemble the portable Windows pair
         run: |
-          $preview = New-Item -ItemType Directory -Path target/hybrid
+          $preview = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "nosidian-portable-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT") -Force
           Copy-Item target/release/nosidian.exe,target/release/nosidian-native.exe,docs/hybrid-native.md $preview
           if (Test-Path target/release/WebView2Loader.dll) {
             Copy-Item target/release/WebView2Loader.dll $preview
@@ -94,7 +94,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: NoSidian-hybrid-windows-x64
-          path: target/hybrid/
+          path: ${{ runner.temp }}/nosidian-portable-${{ github.run_id }}-${{ github.run_attempt }}/
           if-no-files-found: error
       - name: Sign the standalone Windows update
         shell: bash
