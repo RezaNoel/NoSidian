@@ -1,8 +1,8 @@
 import { dir, t, locale } from "../i18n"
 import {createSignal,createMemo,createEffect,For,Show,onMount,onCleanup,untrack} from "solid-js"
-import {Headphones,Plus,Repeat,Maximize,Settings,ChevronLeft,ChevronRight,Minimize,Bookmark,Pause,Play} from "lucide-solid"
-import {cardsEnabled,data,study,defaults,practiceDefaults,emptyTrack,profileFor,kinds,choices,choose,launch,initialTab,type Options,type Profile,type Clip,type Task} from "../state/videoStudy"
-import {stamp,day,subtitles,identity,link,cueFinder,uid,type Video,type Cue} from "../core/videoStudy"
+import {Headphones,Plus,Repeat,Maximize,Settings,ChevronLeft,ChevronRight,Minimize,Bookmark,Pause,Play,PenLine,ListOrdered} from "lucide-solid"
+import {cardsEnabled,data,study,defaults,practiceDefaults,emptyTrack,profileFor,kinds,titleOf,learnTitle,practiced,choices,choose,launch,initialTab,type Options,type Profile,type Clip,type Task} from "../state/videoStudy"
+import {stamp,day,subtitles,identity,link,cueFinder,uid,checkDictation,wordList,plainText,type Heard,type Video,type Cue} from "../core/videoStudy"
 import {activePath,contents,markdownPaths,createNote,openNote} from "../state/vault"
 import {loadAllNotes} from "../state/corpus"
 import {comboOf,COMMANDS,keyFor} from "../state/commands"
@@ -18,6 +18,7 @@ function names() {
  if (!languageNames.has(code)) languageNames.set(code, new Intl.DisplayNames([code], { type: "language" }))
  return languageNames.get(code)!
 }
+export const languageName=(l:string)=>names().of(l)||l
 const langs=["ar", "de", "en", "es", "fa", "fr", "hi", "hy", "it", "ja", "ko", "nl", "pt", "ru", "sv", "tr", "zh"]
 const labels: Record<string, import("../i18n").MessageKey> = {
   "متوجه نشدم": "lp-unclear",
@@ -53,7 +54,7 @@ export function VideoSettings(p:{video?:Video}){
  <div class="vs-line"><Languages o={o()} set={set}/><button class="btn" onClick={()=>study.update(d=>{if(p.video)d.tracks[p.video.id].options={};else d.prefs=practiceDefaults()})}>{t("lp-reset")} {p.video?t("lp-this-video"):t("lp-general")}</button>
  </div>
  <div class="vs-grid"><For each={Object.entries({resume:"lp-resume",auto:"lp-autoplay",follow:"lp-follow",after:"lp-after",quick:"lp-quick",cards:"lp-auto-card",side:"lp-left"} as const)}>{([k,l])=><label><input type="checkbox" checked={!!o()[k as keyof Options]} onChange={e=>set({[k]:e.currentTarget.checked})}/>{t(l)}</label>}</For>
- <For each={Object.entries({speed:["lp-speed",.25,2,.25],count:["lp-repeat-zero",0,5,1],size:["lp-size",14,40,1],small:["lp-translation",12,36,1],pad:["lp-padding",0,5,.1],factor:["lp-factor",.5,2,.1],fixed:["lp-pause",0,60,.5]} as const)}>{([k,[title,min,max,step]])=><label>{t(title)}<input type="number" min={min} max={max} step={step} value={Number(o()[k as keyof Options])} onChange={e=>{if(e.currentTarget.validity.valid)set({[k]:+e.currentTarget.value})}}/></label>}</For></div>
+ <For each={Object.entries({speed:["lp-speed",.25,2,.25],count:["lp-repeat-zero",0,5,1],size:["lp-size",14,40,1],small:["lp-translation",12,36,1],pad:["lp-padding",0,5,.1],factor:["lp-factor",.5,2,.1],fixed:["lp-pause",0,60,.5],goal:["lp-goal",0,240,5]} as const).filter(([k])=>k!=="goal"||!p.video)}>{([k,[title,min,max,step]])=><label>{t(title)}<input type="number" min={min} max={max} step={step} value={Number(o()[k as keyof Options])} onChange={e=>{if(e.currentTarget.validity.valid)set({[k]:+e.currentTarget.value})}}/></label>}</For></div>
  <h4>{t("lp-profile")} {o().lang}</h4>
  <label>{t("lp-vocab")}<input dir="ltr" value={profile().folder} onChange={e=>change(x=>x.folder=e.currentTarget.value)}/></label>
  <label>{t("lp-card-tag")}<input dir="ltr" value={profile().tag} onChange={e=>change(x=>x.tag=e.currentTarget.value)}/></label>
@@ -127,9 +128,25 @@ function Studio(p:{v:Video,tab:number,setTab:(t:number)=>void,large:boolean,expa
  function info(s:string,fn?:()=>void){msg(s);revert(()=>fn);clearTimeout(toastTimer);toastTimer=window.setTimeout(()=>msg(""),5000)}
  const start=o().resume?track().pos:0
  function remember(){if(player.ready()&&Math.abs(track().pos-player.time())>.3)patch({pos:player.time()})}
- const timer=setInterval(remember,4000)
+ const timer=setInterval(()=>{remember();if(player.playing())practiced(4)},4000)
  onCleanup(()=>{clearInterval(timer);clearTimeout(toastTimer);remember();player.stop()})
- onMount(()=>{root.focus();void loadAllNotes()})
+ onMount(()=>{root.focus();void loadAllNotes();void learnTitle(id)})
+ // Dictation: hear a line, write it, see which words were heard.
+ const [write,setWrite]=createSignal(-1),[written,setWritten]=createSignal(""),[heard,setHeard]=createSignal<Heard[]>()
+ const [scores,score]=createSignal({right:0,all:0})
+ function hear(i=write(),rate=1){const c=rows()[i];if(!c)return;player.setSpeed(o().speed*rate);player.start(shifted(c),{...o(),after:false},false,1)}
+ function dictate(i:number){if(!rows()[i])return;show("write");setWrite(i);setWritten("");setHeard(undefined);hear(i)}
+ function check(){
+ const c=rows()[write()];if(!c||heard())return
+ const result=checkDictation(c.text,written(),o().lang)
+ setHeard(result);score(s=>({right:s.right+result.filter(x=>x.ok).length,all:s.all+result.length}))
+ }
+ createEffect(()=>{if(panel()!=="write"&&write()>=0){setWrite(-1);player.setSpeed(o().speed);player.stop()}})
+ // The words this video says most.
+ const known=createMemo(()=>new Set(data.known[o().lang]??[]))
+ const words=createMemo(()=>panel()==="words"?wordList(rows(),o().lang,known()):[])
+ const savedText=createMemo(()=>new Set(data.clips.filter(c=>c.lang===o().lang).map(c=>plainText(c.text))))
+ const know=(word:string,on=true)=>{const l=o().lang,key=plainText(word);study.update(d=>{const list=(d.known[l]??=[]).filter(x=>x!==key);if(on)list.push(key);d.known[l]=list})}
  const matches=createMemo(()=>query().trim()?rows().flatMap((r,i)=>(r.text+" "+(r.tr||"")).toLowerCase().includes(query().trim().toLowerCase())?[i]:[]):[])
  function scroll(i:number){const el=list?.children[i] as HTMLElement|undefined;if(el&&list)list.scrollTop=el.offsetTop-list.clientHeight/2+el.offsetHeight/2}
  createEffect(()=>{const i=idx();if(follow()&&p.tab===0&&i>=0&&!panel()&&!selected())queueMicrotask(()=>scroll(i))})
@@ -181,6 +198,7 @@ function Studio(p:{v:Video,tab:number,setTab:(t:number)=>void,large:boolean,expa
  if(!x.text.trim()||x.a<0||x.b<=x.a)return info(t("lp-check-time"))
  const old=data.clips.find(c=>c.id===x.id),before=old&&copy(old)
  if(data.clips.some(y=>y.id!==x.id&&identity(y.video.id,y)===identity(x.video.id,x)))return info(t("lp-duplicate"))
+ if(!old)practiced(0,1)
  study.update(d=>{const i=d.clips.findIndex(c=>c.id===x.id);const item={...copy(x),url:link(x.video.id,x.a)};if(i<0)d.clips.unshift(item);else d.clips[i]=item})
  info(t("lp-saved"),()=>study.update(d=>{const i=d.clips.findIndex(c=>c.id===x.id);if(i>=0){if(before)d.clips[i]=before;else d.clips.splice(i,1)}}))
  show("");select()
@@ -276,7 +294,7 @@ function Studio(p:{v:Video,tab:number,setTab:(t:number)=>void,large:boolean,expa
  createEffect(()=>{if(player.ready()&&pendingSeek!==undefined){const t=pendingSeek;pendingSeek=undefined;player.seek(t)}})
  const [peek,peekAt]=createSignal("")
  return <div class="vs-root" ref={root} tabIndex={-1} onKeyDown={hot}>
- <header class="vs-line"><button class="btn" onClick={()=>choose([])}><ChevronRight/>{t("lp-back")}</button><strong dir="auto">{v.title}</strong>
+ <header class="vs-line"><button class="btn" onClick={()=>choose([])}><ChevronRight/>{t("lp-back")}</button><strong dir="auto">{titleOf(v)}</strong>
  <Languages o={o()} set={set}/><button class="btn" aria-label={t("lp-options")} onClick={()=>show("settings")}><Settings/></button><button class="btn" aria-label={t("lp-focus")} onClick={p.expand}>{p.large?<Minimize/>:<Maximize/>}</button></header>
  <div class="vs-body" classList={{swap:o().side}} style={{"--width":o().width+"%"}}>
  <section class="vs-player">
@@ -289,6 +307,8 @@ function Studio(p:{v:Video,tab:number,setTab:(t:number)=>void,large:boolean,expa
  <select aria-label={t("lp-count")} value={o().count} onChange={e=>set({count:+e.currentTarget.value})}><For each={[1,2,3,5,0]}>{n=><option value={n}>{n||"∞"}</option>}</For></select>
  <select aria-label={t("lp-speed")} value={o().speed} onChange={e=>set({speed:+e.currentTarget.value})}><For each={player.rates()}>{n=><option value={n}>{n}×</option>}</For></select>
  <button class="btn" title={t("lp-shadow")} onClick={()=>player.start(current(),o(),true)}><Headphones/>{t("lp-speak")}</button>
+ <Show when={rows().length}><button class="btn" title={t("lp-dictation-hint")} onClick={()=>dictate(Math.max(0,idx()))}><PenLine/>{t("lp-dictation")}</button>
+ <button class="btn" title={t("lp-words-hint")} onClick={()=>show("words")}><ListOrdered/>{t("lp-words")}</button></Show>
  <button class="btn" onClick={()=>enqueue()}><Plus/>{t("lp-practice-queue")}</button>
  <button class="btn primary" onClick={()=>save()}><Bookmark/>{t("lp-save")}</button>
  <details class="vs-more"><summary class="btn" title={t("lp-more")} aria-label={t("lp-more")}>•••</summary><div onClick={e=>{if((e.target as Element).closest("button"))e.currentTarget.parentElement?.removeAttribute("open")}}>
@@ -353,6 +373,21 @@ function Studio(p:{v:Video,tab:number,setTab:(t:number)=>void,large:boolean,expa
 
  <Show when={panel()}><div class="vs-sheet"><div class="vs-line"><button class="btn" onClick={()=>{show("");root.focus()}}>{t("lp-close")}</button></div>
  <Show when={panel()==="settings"}><VideoSettings video={v}/></Show>
+ <Show when={panel()==="write"&&rows()[write()]}>{c=><form class="vs-write" onSubmit={e=>{e.preventDefault();if(heard())dictate(write()+1);else check()}}>
+ <h3>{t("lp-dictation")} <bdi>{write()+1} / {rows().length}</bdi></h3><p>{t("lp-dictation-hint")}</p>
+ <div class="vs-line"><button type="button" class="btn" onClick={()=>hear()}><Headphones/>{t("lp-listen")}</button><button type="button" class="btn" onClick={()=>hear(write(),.75)}>{t("lp-slower")}</button></div>
+ <textarea rows={3} dir="auto" lang={o().lang} spellcheck={false} autocapitalize="off" autocomplete="off" aria-label={t("lp-write-heard")} placeholder={t("lp-write-heard")} readOnly={!!heard()} value={written()} ref={el=>queueMicrotask(()=>el.focus())} onInput={e=>setWritten(e.currentTarget.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.currentTarget.form?.requestSubmit()}}}/>
+ <Show when={heard()} fallback={<div class="vs-line"><button class="btn primary">{t("lp-check")}</button><button type="button" class="btn" onClick={check}>{t("lp-show-answer")}</button></div>}>{h=><>
+ <p class="vs-heard" dir="auto" role="status"><For each={h()}>{w=><><span classList={{missed:!w.ok}}>{w.word}<Show when={!w.ok}><span class="sr-only"> ({t("lp-missed")})</span></Show></span> </>}</For></p>
+ <Show when={c().tr}><p dir="auto">{c().tr}</p></Show>
+ <p><bdi>{h().filter(x=>x.ok).length} / {h().length}</bdi> {t("lp-words-right")} · {t("lp-in-all")} <bdi>{scores().right} / {scores().all}</bdi></p>
+ <div class="vs-line"><button class="btn primary" disabled={write()+1>=rows().length}>{t("lp-next-line")}</button><button type="button" class="btn" onClick={()=>dictate(write())}>{t("lp-try-again")}</button><button type="button" class="btn" onClick={()=>enqueue(shifted(c()))}><Plus/>{t("lp-queue")}</button></div></>}</Show></form>}</Show>
+ <Show when={panel()==="words"}><h3>{t("lp-words")} <bdi>{words().length}</bdi></h3><p>{t("lp-words-hint")}</p>
+ <ul class="vs-words"><For each={words().slice(0,150)} fallback={<li>{t("lp-words-none")}</li>}>{w=><li>
+ <strong dir="auto" lang={o().lang}>{w.word}</strong><small>{w.count}×</small>
+ <button class="btn" aria-label={t("lp-listen")+": "+w.word} title={t("lp-listen")} onClick={()=>player.start(shifted(rows()[w.cue]),o(),false,1)}><Headphones/></button>
+ <button class="btn" disabled={savedText().has(plainText(w.word))} onClick={()=>{const r=rows()[w.cue];save({...clip({...shifted(r),text:w.word,tr:undefined},r.text)},false,true)}}>{savedText().has(plainText(w.word))?t("lp-saved"):t("lp-save")}</button>
+ <button class="btn" onClick={()=>{know(w.word);info(t("lp-known"),()=>know(w.word,false))}}>{t("lp-know")}</button></li>}</For></ul></Show>
  <Show when={panel()==="import"}><h3>{t("lp-import-title")}</h3>
  <label>{t("lp-source-sub")}<input type="file" accept=".srt,.vtt,.txt" onChange={e=>void read(e.currentTarget.files?.[0])}/></label>
  <label>{t("lp-timed")}<input type="file" accept=".srt,.vtt" onChange={e=>void read(e.currentTarget.files?.[0],true)}/></label>

@@ -71,5 +71,5 @@ export function transport(){
  return <><Show when={origin()}><iframe class="video-frame" title="YouTube" sandbox={origin()===location.origin?"allow-scripts":"allow-scripts allow-same-origin allow-presentation"} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" ref={frame} src={origin()+"/study-player.html?retry="+reload()+"#"+p.id}/></Show>
  <Show when={error()}><div role="alert">{error()} <button class="btn" onClick={()=>{init();setReload(x=>x+1)}}>{t("lp-retry")}</button></div></Show></>
  }
- return {Player,time,rates,playing,ready,status,stop,seek,start,toggle:()=>send(playing()?"pause":"play")}
+ return {Player,setSpeed:speed,time,rates,playing,ready,status,stop,seek,start,toggle:()=>send(playing()?"pause":"play")}
 }

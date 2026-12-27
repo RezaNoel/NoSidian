@@ -4443,6 +4443,37 @@ export interface MessageArgs {
   "simple-mode-hint": undefined;
   "simple-mode-on": undefined;
   "simple-mode-off": undefined;
+  "lp-goal": undefined;
+  "lp-today-minutes": { goal: string | number; minutes: string | number };
+  "lp-today-phrases": { n: string | number };
+  "lp-streak": { n: string | number };
+  "lp-find-said": undefined;
+  "lp-said-in": undefined;
+  "lp-search-youtube": { text: string | number };
+  "lp-order": undefined;
+  "lp-order-far": undefined;
+  "lp-order-title": undefined;
+  "lp-order-saved": undefined;
+  "lp-n-saved": { n: string | number };
+  "lp-no-text": undefined;
+  "lp-heard-part": undefined;
+  "lp-phrases-note": undefined;
+  "lp-phrases-note-hint": undefined;
+  "lp-dictation": undefined;
+  "lp-dictation-hint": undefined;
+  "lp-slower": undefined;
+  "lp-write-heard": undefined;
+  "lp-check": undefined;
+  "lp-show-answer": undefined;
+  "lp-missed": undefined;
+  "lp-words-right": undefined;
+  "lp-in-all": undefined;
+  "lp-try-again": undefined;
+  "lp-words": undefined;
+  "lp-words-hint": undefined;
+  "lp-words-none": undefined;
+  "lp-know": undefined;
+  "lp-known": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -8889,5 +8920,36 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "simple-mode",
   "simple-mode-hint",
   "simple-mode-on",
-  "simple-mode-off"
+  "simple-mode-off",
+  "lp-goal",
+  "lp-today-minutes",
+  "lp-today-phrases",
+  "lp-streak",
+  "lp-find-said",
+  "lp-said-in",
+  "lp-search-youtube",
+  "lp-order",
+  "lp-order-far",
+  "lp-order-title",
+  "lp-order-saved",
+  "lp-n-saved",
+  "lp-no-text",
+  "lp-heard-part",
+  "lp-phrases-note",
+  "lp-phrases-note-hint",
+  "lp-dictation",
+  "lp-dictation-hint",
+  "lp-slower",
+  "lp-write-heard",
+  "lp-check",
+  "lp-show-answer",
+  "lp-missed",
+  "lp-words-right",
+  "lp-in-all",
+  "lp-try-again",
+  "lp-words",
+  "lp-words-hint",
+  "lp-words-none",
+  "lp-know",
+  "lp-known"
 ];
