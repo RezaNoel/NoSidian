@@ -9,7 +9,7 @@ import { isMobile, setOverlay } from "../../state/ui";
 import { Modal } from "../Modal";
 import { ASIDE_SETTINGS, simpleMode } from "../../state/simpleMode";
 import { ENTRIES, type Entry, type TabId } from "./entries";
-import { CATEGORIES, SECTION_GROUPS, categoryOf, type CategoryId } from "./sections";
+import { CATEGORIES, SECTION_GROUPS, categoryOf, jumpsOf, type CategoryId } from "./sections";
 
 /** Older code and commands still ask for the previous tab names. */
 const LEGACY: Record<string, TabId> = { general: "you", workspace: "appearance", pet: "companion", mcp: "ai", modules: "features", developer: "advanced" };
@@ -210,6 +210,13 @@ export function SettingsWindow() {
                 )}
               </Match>
               <Match when={!results()}>
+                <Show when={jumpsOf(categoryOf(tab()))}>
+                  <nav class="settings-jumps" aria-label={t("settings-jump")}>
+                    <For each={current().filter((b) => b.heading && b.level === 3)}>
+                      {(b) => <button class="chip" onClick={() => document.getElementById(b.id)?.scrollIntoView({ block: "start" })}>{t(b.heading!)}</button>}
+                    </For>
+                  </nav>
+                </Show>
                 <For each={current()}>
                   {(b) => (
                     <Show when={b.heading} fallback={<For each={b.entries}>{(entry) => <EntryView entry={entry} />}</For>}>

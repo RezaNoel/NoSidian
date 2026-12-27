@@ -15,7 +15,7 @@ export function RecentPanel() {
   return (
     <div class="panel">
       <div class="panel-head"><h2 class="section-title">{t("tab-recent")}</h2></div>
-      <Show when={items().length} fallback={<p class="empty">{t("links-none")}</p>}>
+      <Show when={items().length} fallback={<p class="empty">{t("recent-none")}</p>}>
         <ul class="list"><For each={items()}>{(r) => <NoteLink path={r.path} meta={relativeTime(r.openedAt, locale())} extra={recentExtras(r.path)} />}</For></ul>
       </Show>
     </div>

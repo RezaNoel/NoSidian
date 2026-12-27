@@ -1,6 +1,6 @@
 // A pane's open tabs. Middle-click or the X closes; arrow keys move between
 // tabs; dragging moves a tab along the bar, to another pane, or to a pane's edge.
-import { For, Show, createSignal } from "solid-js";
+import { For, Show, createEffect, createSignal } from "solid-js";
 import { AppWindow, Copy, FolderSearch, Layers, PanelRight, Pencil, Pin, PinOff, SplitSquareHorizontal, SplitSquareVertical, Star, X } from "lucide-solid";
 import { t } from "../i18n";
 import { rovingKeydown } from "../a11y/roving";
@@ -79,8 +79,20 @@ export function TabBar(props: { inline?: boolean; pane?: string }) {
     setTabDrag(null);
     moveTab(d.path, d.from, pane(), i);
   };
+  let bar!: HTMLDivElement;
+  // The open tab stays in sight, also when it was opened from the ribbon or a link.
+  createEffect(() => {
+    paneActive(pane()); paneTabs(pane()).length;
+    requestAnimationFrame(() => {
+      const tab = bar?.querySelector<HTMLElement>(":scope > .tab.active");
+      if (!tab) return;
+      const b = bar.getBoundingClientRect(), r = tab.getBoundingClientRect();
+      const by = r.left < b.left ? r.left - b.left : r.right > b.right ? r.right - b.right : 0;
+      if (by) bar.scrollBy({ left: by });
+    });
+  });
   return (
-    <div class="tabbar workspace-tab-header-container-inner" classList={{ inline: props.inline }} role="tablist" aria-label={t("tabs-label")} onKeyDown={rovingKeydown("[role=tab]", "horizontal")}
+    <div ref={bar} class="tabbar workspace-tab-header-container-inner" classList={{ inline: props.inline }} role="tablist" aria-label={t("tabs-label")} onKeyDown={rovingKeydown("[role=tab]", "horizontal")}
       onDragOver={(e) => { if (tabDrag()) { e.preventDefault(); setDrop(paneTabs(pane()).length); } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrop(null); }}
       onDrop={(e) => dropAt(e, paneTabs(pane()).length)}

@@ -406,3 +406,15 @@ it:lp-video
 pt-BR:lp-source
 pt-BR:lp-zero
 tr:lp-video
+ar:stab-obsidian
+de:stab-obsidian
+es:stab-obsidian
+fr:stab-obsidian
+hi:stab-obsidian
+it:stab-obsidian
+ja:stab-obsidian
+ko:stab-obsidian
+pt-BR:stab-obsidian
+ru:stab-obsidian
+tr:stab-obsidian
+zh:stab-obsidian

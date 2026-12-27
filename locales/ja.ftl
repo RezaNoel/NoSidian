@@ -4667,3 +4667,13 @@ fmt-outdent = 字下げを減らす
 sync-now = 今すぐ同期
 
 quick-missed = 共有された{ $count }件のファイルを読めませんでした。
+
+stab-obsidian = Obsidian
+sgrp-obsidian = Obsidianから移る
+sgrp-new-files = 新しいノートと添付ファイル
+sgrp-file-list = ファイル一覧
+sgrp-safety = 削除と以前の版
+sgrp-web = ウェブページ
+settings-jump = このページの項目
+
+recent-none = 最近開いたノートはまだありません

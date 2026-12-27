@@ -4681,3 +4681,13 @@ fmt-outdent = بیرون آوردن سطر
 sync-now = همگام‌سازی
 
 quick-missed = { $count } پروندهٔ به‌اشتراک‌گذاشته‌شده خوانده نشد.
+
+stab-obsidian = ابسیدین
+sgrp-obsidian = آمدن از ابسیدین
+sgrp-new-files = یادداشت و پیوست تازه
+sgrp-file-list = فهرست فایل‌ها
+sgrp-safety = حذف و نسخه‌های قبلی
+sgrp-web = صفحه‌های وب
+settings-jump = بخش‌های این صفحه
+
+recent-none = هنوز یادداشت تازه‌ای باز نکرده‌اید

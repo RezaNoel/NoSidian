@@ -3141,3 +3141,17 @@ html:not([data-desktop]) body { overscroll-behavior-y: none; }
 .bar-edit > .btn { align-self: flex-start; justify-self: start; }
 .quick-file { flex: 0 1 auto; min-inline-size: 0; display: flex; overflow: hidden; white-space: nowrap; }
 @media (max-width: 767px) { .bar-list .icon-btn.sm { inline-size: 40px; block-size: 40px; min-inline-size: 40px; min-block-size: 40px; } }
+.settings-jumps { display: flex; flex-wrap: wrap; gap: 6px; padding-block: 4px 12px; }
+.settings-jumps .chip { font-size: 0.85em; }
+.settings-scroll :is(.set-heading, .set-sub) { scroll-margin-block-start: 8px; }
+
+/* Side panels: text and buttons keep clear of the edges; lists already have their own inset. */
+.panel-pad { display: flex; flex-direction: column; gap: 10px; padding: 4px 12px 14px; }
+.panel-pad > .list { margin-inline: -8px; }
+.panel-pad .btn.block { inline-size: 100%; }
+.panel-pad .row.wrap { flex-wrap: wrap; }
+.set-control.row { flex-wrap: wrap; }
+.set-control.row > .btn { flex: none; white-space: nowrap; }
+/* The four filters say what they are at every width; numbers alone tell nothing. */
+.bm-toolbar .bm-filter { flex-wrap: wrap; }
+.bm-toolbar .bm-filter .seg-label { display: inline; }

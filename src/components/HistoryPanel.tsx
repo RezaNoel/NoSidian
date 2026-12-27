@@ -60,7 +60,7 @@ export function HistoryPanel(props: { path: string }) {
     setHistoryRev((n) => n + 1);
   };
   return (
-    <>
+    <div class="panel-pad">
       <button class="btn sm block" onClick={() => void snapshotNow(props.path)}><Camera />{t("history-snapshot")}</button>
       <Show when={list().length} fallback={<p class="empty sm">{t("history-empty")}</p>}>
         <ul class="list">
@@ -76,6 +76,6 @@ export function HistoryPanel(props: { path: string }) {
         <button class="btn sm ghost block" onClick={() => void clear()}><Trash2 />{t("history-clear")}</button>
       </Show>
       <Show when={open()} keyed>{(s) => <DiffModal path={props.path} snap={s} onClose={() => setOpen(null)} />}</Show>
-    </>
+    </div>
   );
 }

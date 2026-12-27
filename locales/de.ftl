@@ -4738,3 +4738,13 @@ fmt-outdent = Ausrücken
 sync-now = Jetzt synchronisieren
 
 quick-missed = { $count } geteilte Dateien waren nicht lesbar.
+
+stab-obsidian = Obsidian
+sgrp-obsidian = Umstieg von Obsidian
+sgrp-new-files = Neue Notizen und Anhänge
+sgrp-file-list = Dateiliste
+sgrp-safety = Löschen und ältere Versionen
+sgrp-web = Webseiten
+settings-jump = Teile dieser Seite
+
+recent-none = Noch keine zuletzt geöffneten Notizen

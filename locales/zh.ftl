@@ -4667,3 +4667,13 @@ fmt-outdent = 减少缩进
 sync-now = 立即同步
 
 quick-missed = 有 { $count } 个共享文件无法读取。
+
+stab-obsidian = Obsidian
+sgrp-obsidian = 从 Obsidian 迁移
+sgrp-new-files = 新笔记和附件
+sgrp-file-list = 文件列表
+sgrp-safety = 删除与旧版本
+sgrp-web = 网页
+settings-jump = 本页各部分
+
+recent-none = 还没有最近打开的笔记

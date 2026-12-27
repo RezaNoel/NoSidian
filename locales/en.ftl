@@ -4781,3 +4781,13 @@ fmt-outdent = Outdent
 sync-now = Sync now
 
 quick-missed = { $count } shared files could not be read.
+
+stab-obsidian = Obsidian
+sgrp-obsidian = Coming from Obsidian
+sgrp-new-files = New notes and attachments
+sgrp-file-list = List of files
+sgrp-safety = Deleting and older versions
+sgrp-web = Web pages
+settings-jump = Parts of this page
+
+recent-none = No recent notes yet

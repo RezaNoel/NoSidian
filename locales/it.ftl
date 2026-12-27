@@ -4738,3 +4738,13 @@ fmt-outdent = Riduci il rientro
 sync-now = Sincronizza ora
 
 quick-missed = { $count } file condivisi non sono leggibili.
+
+stab-obsidian = Obsidian
+sgrp-obsidian = Se arrivi da Obsidian
+sgrp-new-files = Nuove note e allegati
+sgrp-file-list = Elenco dei file
+sgrp-safety = Eliminazione e versioni precedenti
+sgrp-web = Pagine web
+settings-jump = Parti di questa pagina
+
+recent-none = Ancora nessuna nota recente

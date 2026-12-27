@@ -4681,3 +4681,13 @@ fmt-outdent = इंडेंट घटाएँ
 sync-now = अभी सिंक करें
 
 quick-missed = साझा की गई { $count } फ़ाइलें नहीं पढ़ी जा सकीं।
+
+stab-obsidian = Obsidian
+sgrp-obsidian = Obsidian से आने वालों के लिए
+sgrp-new-files = नए नोट और अटैचमेंट
+sgrp-file-list = फ़ाइलों की सूची
+sgrp-safety = हटाना और पुराने संस्करण
+sgrp-web = वेब पेज
+settings-jump = इस पेज के हिस्से
+
+recent-none = अभी कोई हाल की नोट नहीं

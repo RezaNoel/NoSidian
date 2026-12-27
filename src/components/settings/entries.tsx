@@ -58,7 +58,7 @@ import { VaultSettingsPanel } from "./vaultSettings";
 
 export type TabId =
   | "you" | "appearance" | "editor" | "files" | "daily" | "organize" | "features" | "community" | "calendar" | "companion"
-  | "hotkeys" | "ai" | "advanced" | "access" | "vault" | "sync" | "learn" | "templates" | "bars";
+  | "hotkeys" | "ai" | "advanced" | "access" | "vault" | "sync" | "learn" | "templates" | "bars" | "obsidian";
 
 type Icon = typeof User;
 export interface Entry {
@@ -762,7 +762,7 @@ export const ENTRIES: Entry[] = [
     </>
   ), { tags: "deleted files trash recycle bin restore recover permanent system" }),
   e("files", FolderSearch, ["pref-reveal-open"], () => <PrefToggle k="revealOpen" label={t("pref-reveal-open")} />, { tags: "reveal current file select folder tree follow" }),
-  ...(inTauri() && /Windows|X11|Linux x86/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) ? [e("files", Link2, ["pref-obsidian-links", "pref-obsidian-links-hint"], () => (
+  ...(inTauri() && /Windows|X11|Linux x86/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) ? [e("obsidian", Link2, ["pref-obsidian-links", "pref-obsidian-links-hint"], () => (
     <Toggle label={t("pref-obsidian-links")} hint={t("pref-obsidian-links-hint")} checked={pref("obsidianLinks")} onChange={(v) => void setObsidianLinks(v)} />
   ), { tags: "obsidian links uri protocol url scheme" })] : []),
   ...(isMobile() ? [] : [e("files", Scissors, ["clip-title", "clip-hint", "clip-save"], () => (
@@ -805,7 +805,7 @@ export const ENTRIES: Entry[] = [
   e("templates", undefined, ["tpl-syntax"], () => <TemplateSyntax />, { tags: "templates syntax placeholders questions date title variables", wide: true }),
 
   // Features
-  e("features", undefined, ["simple-mode", "simple-mode-hint"], () => <SimpleMode />, { tags: "obsidian only simple minimal light lean without extra features switch هسته ساده ابسیدین", wide: true }),
+  e("obsidian", undefined, ["simple-mode", "simple-mode-hint"], () => <SimpleMode />, { tags: "obsidian only simple minimal light lean without extra features switch هسته ساده ابسیدین", wide: true }),
   e("features", Gauge, ["feature-sets", "view-language", "lp-hub-desc", "feature-sets-hint", "field-experience", "experience-beginner", "experience-intermediate", "experience-advanced", "feature-set-custom"], () => <FeatureSets />, { tags: "level beginner advanced simple power user custom preset set modules", wide: true }),
   e("features", Blocks, [...(Object.values(MODULE_LABEL) as MessageKey[]), ...FEATURES.map((f) => `module-desc-${f.id}` as MessageKey), "feature-search"], () => <FeatureList />, { tags: "modules features enable disable turn on off tools search filter sort group", wide: true }),
 
@@ -836,7 +836,7 @@ export const ENTRIES: Entry[] = [
     </>
   ), { tags: "terminal shell command line console powershell" }),
   e("advanced", SquareTerminal, ["cli-title", "cli-hint"], () => <CliSettings />, { tags: "cli command line terminal script automation obsidian shell", wide: true }),
-  e("advanced", FolderOpen, ["dev-snippets", "dev-snippets-hint", "dev-snippets-folder"], () => <SnippetSettings />, { tags: "css js javascript snippets folder obsidian theme custom files on off", wide: true }),
+  e("obsidian", FolderOpen, ["dev-snippets", "dev-snippets-hint", "dev-snippets-folder"], () => <SnippetSettings />, { tags: "css js javascript snippets folder obsidian theme custom files on off", wide: true }),
   e("advanced", Brush, ["dev-css", "dev-css-enable"], () => <CssSettings />, { tags: "css style custom theme snippet", wide: true }),
   e("advanced", Blocks, ["dev-plugins", "dev-plugin-add"], () => <PluginSettings />, { tags: "plugins javascript scripts extensions", wide: true }),
 

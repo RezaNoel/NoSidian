@@ -4681,3 +4681,13 @@ fmt-outdent = Girintiyi azalt
 sync-now = Şimdi eşitle
 
 quick-missed = Paylaşılan { $count } dosya okunamadı.
+
+stab-obsidian = Obsidian
+sgrp-obsidian = Obsidian'dan gelenler için
+sgrp-new-files = Yeni notlar ve ekler
+sgrp-file-list = Dosya listesi
+sgrp-safety = Silme ve eski sürümler
+sgrp-web = Web sayfaları
+settings-jump = Bu sayfanın bölümleri
+
+recent-none = Henüz son açılan not yok

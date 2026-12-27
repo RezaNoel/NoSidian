@@ -4698,3 +4698,13 @@ fmt-outdent = قلل الإزاحة
 sync-now = زامن الآن
 
 quick-missed = تعذرت قراءة { $count } من الملفات المشاركة.
+
+stab-obsidian = Obsidian
+sgrp-obsidian = القادمون من Obsidian
+sgrp-new-files = الملاحظات والمرفقات الجديدة
+sgrp-file-list = قائمة الملفات
+sgrp-safety = الحذف والنسخ السابقة
+sgrp-web = صفحات الويب
+settings-jump = أجزاء هذه الصفحة
+
+recent-none = لا ملاحظات حديثة بعد

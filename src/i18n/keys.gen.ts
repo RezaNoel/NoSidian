@@ -4560,6 +4560,14 @@ export interface MessageArgs {
   "fmt-outdent": undefined;
   "sync-now": undefined;
   "quick-missed": { count: string | number };
+  "stab-obsidian": undefined;
+  "sgrp-obsidian": undefined;
+  "sgrp-new-files": undefined;
+  "sgrp-file-list": undefined;
+  "sgrp-safety": undefined;
+  "sgrp-web": undefined;
+  "settings-jump": undefined;
+  "recent-none": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -9123,5 +9131,13 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "fmt-indent",
   "fmt-outdent",
   "sync-now",
-  "quick-missed"
+  "quick-missed",
+  "stab-obsidian",
+  "sgrp-obsidian",
+  "sgrp-new-files",
+  "sgrp-file-list",
+  "sgrp-safety",
+  "sgrp-web",
+  "settings-jump",
+  "recent-none"
 ];

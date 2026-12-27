@@ -483,7 +483,7 @@ input[type="range"] { accent-color: var(--accent); inline-size: 100%; }
   }
   html:not([data-desktop]) .slot-left { inset-inline-start: 0; }
   html:not([data-desktop]) .slot-right { inset-inline-end: 0; --dir: -1; }
-  html:not([data-desktop]) .slot-left .sidebar, html:not([data-desktop]) .slot-right .sidebar { border-radius: 0; box-shadow: var(--shadow), inset 0 1px 0 0 var(--specular); background: var(--bg-modal); }
+  html:not([data-desktop]) .slot-left .sidebar, html:not([data-desktop]) .slot-right .sidebar { border-radius: 0; box-shadow: var(--shadow), inset 0 1px 0 0 var(--specular); background: rgb(var(--l3)); }
   html:not([data-desktop]) .slot-left .sidebar { border-start-end-radius: var(--radius-lg); border-end-end-radius: var(--radius-lg); }
   html:not([data-desktop]) .slot-right .sidebar { border-start-start-radius: var(--radius-lg); border-end-start-radius: var(--radius-lg); }
   html:not([data-desktop]) .drawer-scrim {

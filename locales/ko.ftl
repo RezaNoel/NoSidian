@@ -4667,3 +4667,13 @@ fmt-outdent = 내어쓰기
 sync-now = 지금 동기화
 
 quick-missed = 공유된 파일 { $count }개를 읽지 못했습니다.
+
+stab-obsidian = Obsidian
+sgrp-obsidian = Obsidian에서 옮겨 오기
+sgrp-new-files = 새 노트와 첨부 파일
+sgrp-file-list = 파일 목록
+sgrp-safety = 삭제와 이전 버전
+sgrp-web = 웹 페이지
+settings-jump = 이 페이지의 항목
+
+recent-none = 최근에 연 노트가 아직 없습니다

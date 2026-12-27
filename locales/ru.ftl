@@ -4702,3 +4702,13 @@ fmt-outdent = Уменьшить отступ
 sync-now = Синхронизировать
 
 quick-missed = Не удалось прочитать общие файлы: { $count }.
+
+stab-obsidian = Obsidian
+sgrp-obsidian = Переход с Obsidian
+sgrp-new-files = Новые заметки и вложения
+sgrp-file-list = Список файлов
+sgrp-safety = Удаление и прежние версии
+sgrp-web = Веб-страницы
+settings-jump = Разделы этой страницы
+
+recent-none = Недавних заметок пока нет
