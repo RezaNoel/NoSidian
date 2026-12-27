@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="style.css"></head>
+  <body class="options">
+    <h1 data-text="settings_title"></h1>
+    <label class="field"><span data-text="vaults"></span><small data-text="vaults_hint"></small><textarea id="vaults" rows="3" dir="auto"></textarea></label>
+    <label class="check"><input type="checkbox" id="silent"><span data-text="silent"></span></label>
+    <h2 data-text="templates"></h2>
+    <p class="hint"><span data-text="variables"></span> <code dir="ltr">{{title}} {{url}} {{author}} {{published}} {{description}} {{site}} {{domain}} {{image}} {{date}} {{time}} {{content}} {{article}} {{selection}} {{highlights}}</code></p>
+    <div id="templates"></div>
+    <button id="more" data-text="template_add"></button>
+    <p id="saved" role="status"></p>
+    <template id="one">
+      <fieldset>
+        <label class="field"><span data-text="template_name"></span><input name="name" dir="auto"></label>
+        <label class="field"><span data-text="match"></span><small data-text="match_hint"></small><textarea name="match" rows="2" dir="ltr"></textarea></label>
+        <label class="field"><span data-text="to"></span><select name="to"><option value="new" data-text="to_new"></option><option value="daily" data-text="to_daily"></option></select></label>
+        <label class="field"><span data-text="note_name"></span><input name="noteName" dir="auto"></label>
+        <label class="field"><span data-text="folder"></span><input name="folder" dir="auto"></label>
+        <label class="field"><span data-text="properties"></span><textarea name="props" rows="7" dir="ltr"></textarea></label>
+        <label class="field"><span data-text="content"></span><textarea name="body" rows="4" dir="ltr"></textarea></label>
+        <button type="button" class="quiet" data-text="remove"></button>
+      </fieldset>
+    </template>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

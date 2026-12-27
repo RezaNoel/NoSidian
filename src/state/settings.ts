@@ -7,7 +7,7 @@ import { setLocale } from "../i18n";
 import { detectLanguage } from "../i18n/languages";
 import { loadConfig, saveConfig } from "./backend";
 import { onFlush } from "./flush";
-import { academiaPrefs, defaultConfig, type AppConfig, type Appearance } from "./types";
+import { academiaPrefs, defaultConfig, type AppConfig, type Appearance, type ThemeId } from "./types";
 
 const SAVE_DELAY_MS = 300;
 
@@ -25,6 +25,16 @@ export function themeIsNight(a: Appearance): boolean {
   }
   return false;
 }
+
+/** True when the theme in use is a light one. */
+export const themeIsLight = (a: Appearance): boolean =>
+  a.theme === "paper-daylight" || a.theme === "warm-parchment" || ((a.theme === "christmas" || a.theme === "dark-academia") && !themeIsNight(a));
+
+/** The Obsidian theme that is on in the window. It takes the place of the app's own theme everywhere. */
+const [obsidianLook, setObsidianLook] = createSignal("");
+export { obsidianLook, setObsidianLook };
+/** Dark or light under an Obsidian theme: the person's choice, or as the app's own theme is. */
+const obsidianLight = (cfg: AppConfig): boolean => { const mode = cfg.prefs?.obsidianMode; return mode === "light" || (mode !== "dark" && themeIsLight(cfg.appearance)); };
 
 const store = createRoot(() => {
   const [config, setConfig] = createStore<AppConfig>(defaultConfig());
@@ -71,6 +81,8 @@ const store = createRoot(() => {
 });
 
 export const settings = store.config;
+/** The app's own theme that shows; empty while an Obsidian theme is on. */
+export const ownTheme = (): ThemeId | "" => (obsidianLook() ? "" : settings.appearance.theme);
 export const reducedMotion = () => settings.appearance.lowPowerMode || settings.accessibility.reduceMotion || settings.accessibility.screenReaderMode;
 export const initSettings = store.init;
 export const updateSettings = store.update;
@@ -91,13 +103,17 @@ export function applyToDocument(cfg: AppConfig, root: HTMLElement = document.doc
   const a = cfg.appearance;
   const acc = cfg.accessibility;
   root.dataset.lowPower = String(!!a.lowPowerMode);
-  root.dataset.theme = a.theme;
-  root.dataset.themePack = a.lowPowerMode || a.themeExtras === false ? "off" : "on";
-  root.dataset.themeNight = String(themeIsNight(a));
-  applyAcademia(a, root);
+  // Under an Obsidian theme only the plainest dark or light of the app's own is left.
+  const ob = obsidianLook() !== "", light = ob ? obsidianLight(cfg) : themeIsLight(a);
+  const theme: ThemeId = ob ? (light ? "paper-daylight" : "obsidian-slate") : a.theme;
+  root.dataset.theme = theme;
+  root.dataset.scheme = light ? "light" : "dark";
+  root.dataset.themePack = ob || a.lowPowerMode || a.themeExtras === false ? "off" : "on";
+  root.dataset.themeNight = String(!ob && themeIsNight(a));
+  applyAcademia({ ...a, theme }, root);
   root.dataset.radius = a.radius;
   root.dataset.density = a.density;
-  root.dataset.mesh = a.lowPowerMode || !a.ambientMesh ? "false" : acc.reduceMotion ? "static" : "true";
+  root.dataset.mesh = ob || a.lowPowerMode || !a.ambientMesh ? "false" : acc.reduceMotion ? "static" : "true";
   root.dataset.a11y = String(acc.screenReaderMode);
   root.dataset.reduceMotion = String(a.lowPowerMode || acc.reduceMotion || acc.screenReaderMode);
   root.style.setProperty("--accent", a.accent);

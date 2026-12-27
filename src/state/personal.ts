@@ -3,7 +3,7 @@
 // the calendar and the countdown widget.
 import { t } from "../i18n";
 import vaultDoor from "../assets/academia/vault-door.mp3?inline";
-import { settings } from "./settings";
+import { ownTheme } from "./settings";
 import { appDoc } from "./persist";
 
 export interface ImportantDate { id: string; label: string; /** MM-DD for yearly dates, YYYY-MM-DD for one-off. */ date: string; icon?: string }
@@ -71,7 +71,7 @@ export function greeting(now = new Date()): string {
 }
 
 export function playStartSound() {
-  const audio = new Audio(settings.appearance.theme === "dark-academia" ? vaultDoor : "sounds/startup.wav");
+  const audio = new Audio(ownTheme() === "dark-academia" ? vaultDoor : "sounds/startup.wav");
   audio.volume = 0.7;
   void audio.play().catch(() => undefined);
 }

@@ -76,8 +76,24 @@ pub fn create_vault(state: State<'_, AppState>, parent: PathBuf, name: String) -
     Ok(vault)
 }
 
+/// iOS gives the app's folder another path with every update: find the vault
+/// at the same place under the documents folder of now.
+#[cfg(target_os = "ios")]
+fn moved_with_app(app: &tauri::AppHandle, path: PathBuf) -> PathBuf {
+    if path.is_dir() {
+        return path;
+    }
+    let text = path.to_string_lossy();
+    match (text.split_once("/Documents/"), app.path().document_dir()) {
+        (Some((_, rest)), Ok(docs)) if docs.join(rest).is_dir() => docs.join(rest),
+        _ => path,
+    }
+}
+
 #[tauri::command]
 pub fn open_vault(app: tauri::AppHandle, state: State<'_, AppState>, path: PathBuf) -> CmdResult<Vault> {
+    #[cfg(target_os = "ios")]
+    let path = moved_with_app(&app, path);
     let vault = Vault::open(&path, now_ms())?;
     remember_vault(&state, &vault)?;
     warm_index(app, vault.root.clone());
@@ -171,16 +187,58 @@ pub fn folder_create(state: State<'_, AppState>, path: String) -> CmdResult<()> 
 pub fn entry_rename(state: State<'_, AppState>, from: String, to: String) -> CmdResult<()> {
     let root = active_root(&state)?;
     notes::rename(&root, &from, &to)?;
+    // The file has moved whatever happens to its old versions.
+    let _ = history::moved(&root, &from, &to);
     touch_index(&state, &root, &[&from, &to]);
     Ok(())
 }
 
 #[tauri::command(async)]
-pub fn entry_trash(state: State<'_, AppState>, path: String) -> CmdResult<String> {
+pub fn entry_trash(state: State<'_, AppState>, path: String, to: Option<String>) -> CmdResult<String> {
     let root = active_root(&state)?;
-    let moved = notes::trash(&root, &path, now_ms())?;
+    let moved = match to.as_deref() {
+        Some("permanent") => {
+            trash::delete_now(&root, &path)?;
+            String::new()
+        }
+        // The vault's own trash catches what the system refuses (a network drive, a phone).
+        Some("system") if system_trash(&notes::resolve(&root, &path)?) => String::new(),
+        _ => notes::trash(&root, &path, now_ms())?,
+    };
     touch_index(&state, &root, &[&path]);
     Ok(moved)
+}
+
+#[cfg(desktop)]
+fn system_trash(path: &std::path::Path) -> bool {
+    ::trash::delete(path).is_ok()
+}
+#[cfg(not(desktop))]
+fn system_trash(_path: &std::path::Path) -> bool {
+    false
+}
+
+#[tauri::command(async)]
+pub fn trash_list(state: State<'_, AppState>) -> CmdResult<Vec<trash::Trashed>> {
+    Ok(trash::list(&active_root(&state)?)?)
+}
+
+#[tauri::command(async)]
+pub fn trash_read(state: State<'_, AppState>, batch: String, path: String) -> CmdResult<tauri::ipc::Response> {
+    Ok(tauri::ipc::Response::new(trash::read(&active_root(&state)?, &batch, &path)?))
+}
+
+#[tauri::command(async)]
+pub fn trash_restore(state: State<'_, AppState>, batch: String, path: String) -> CmdResult<String> {
+    let root = active_root(&state)?;
+    let back = trash::restore(&root, &batch, &path)?;
+    touch_index(&state, &root, &[&back]);
+    Ok(back)
+}
+
+#[tauri::command(async)]
+pub fn trash_purge(state: State<'_, AppState>, batch: String, path: String) -> CmdResult<()> {
+    Ok(trash::purge(&active_root(&state)?, &batch, &path)?)
 }
 
 /// Create (or reopen) the sample vault in the Documents folder and fill it
@@ -219,7 +277,7 @@ pub fn asset_delete(state: State<'_, AppState>, name: String) -> CmdResult<()> {
 
 // ---------- Index: search, tags, links ----------
 
-use nosidian_core::index::{NoteLinks, NoteSummary, SearchHit, SearchSort, TagCount, VaultIndex};
+use nosidian_core::index::{NoteAliases, NoteLinks, NoteSummary, SearchHit, SearchSort, TagCount, VaultIndex};
 
 /// Run `f` on the active vault's index, building it first if needed.
 fn with_index<T>(state: &State<'_, AppState>, f: impl FnOnce(&VaultIndex) -> T) -> CmdResult<T> {
@@ -232,10 +290,17 @@ fn with_index<T>(state: &State<'_, AppState>, f: impl FnOnce(&VaultIndex) -> T) 
 }
 
 /// Update the index for changed paths (no-op if it hasn't been built yet).
-fn touch_index(state: &State<'_, AppState>, root: &std::path::Path, paths: &[&str]) {
+pub(crate) fn touch_index(state: &State<'_, AppState>, root: &std::path::Path, paths: &[&str]) {
     if let Ok(mut guard) = state.index.lock() {
         if let Some((r, idx)) = guard.as_mut() {
             if r == root {
+                // Many at once (a branch switch, an unpacked archive): one full read is cheaper.
+                if paths.len() > 200 {
+                    if let Ok(fresh) = VaultIndex::build(root) {
+                        *idx = fresh;
+                    }
+                    return;
+                }
                 for p in paths {
                     idx.refresh_path(root, p);
                 }
@@ -251,6 +316,24 @@ pub fn index_rebuild(state: State<'_, AppState>) -> CmdResult<usize> {
     let n = idx.len();
     *state.index.lock().map_err(internal)? = Some((root, idx));
     Ok(n)
+}
+
+/// Read again files that changed without the app.
+#[tauri::command(async)]
+pub fn index_touch(state: State<'_, AppState>, paths: Vec<String>) -> CmdResult<()> {
+    let root = active_root(&state)?;
+    touch_index(&state, &root, &paths.iter().map(String::as_str).collect::<Vec<_>>());
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn index_aliases(state: State<'_, AppState>) -> CmdResult<Vec<NoteAliases>> {
+    with_index(&state, |i| i.aliases())
+}
+
+#[tauri::command(async)]
+pub fn index_unresolved(state: State<'_, AppState>) -> CmdResult<Vec<String>> {
+    with_index(&state, |i| i.unresolved())
 }
 
 #[tauri::command(async)]
@@ -275,7 +358,7 @@ pub fn index_summaries(state: State<'_, AppState>) -> CmdResult<Vec<NoteSummary>
 
 // ---------- Feature data stores ----------
 
-use nosidian_core::{files, history, store};
+use nosidian_core::{files, history, store, trash};
 
 /// Read a vault document (`.nosidian/<name>.json`); `null` when missing.
 #[tauri::command(async)]
@@ -309,8 +392,13 @@ pub fn history_list(state: State<'_, AppState>, path: String) -> CmdResult<Vec<h
 }
 
 #[tauri::command(async)]
-pub fn history_snapshot(state: State<'_, AppState>, path: String, content: String) -> CmdResult<Option<history::Snapshot>> {
-    Ok(history::snapshot(&active_root(&state)?, &path, &content, now_ms())?)
+pub fn history_snapshot(state: State<'_, AppState>, path: String, content: String, keep: Option<usize>) -> CmdResult<Option<history::Snapshot>> {
+    Ok(history::snapshot(&active_root(&state)?, &path, &content, now_ms(), keep.unwrap_or(history::MAX_SNAPSHOTS))?)
+}
+
+#[tauri::command(async)]
+pub fn history_clear(state: State<'_, AppState>, path: Option<String>) -> CmdResult<()> {
+    Ok(history::clear(&active_root(&state)?, path.as_deref())?)
 }
 
 #[tauri::command(async)]
@@ -474,6 +562,61 @@ pub async fn page_fetch(url: String) -> CmdResult<(String, String)> {
         let mut bytes = Vec::new();
         res.into_reader().take(1_500_000).read_to_end(&mut bytes).map_err(internal)?;
         Ok((at, String::from_utf8_lossy(&bytes).into_owned()))
+    })
+    .await
+    .map_err(internal)?
+}
+
+/// What a site answered to `web_request`; the body is base64.
+#[derive(serde::Serialize)]
+pub struct WebAnswer {
+    status: u16,
+    headers: std::collections::BTreeMap<String, String>,
+    body: String,
+}
+
+/// A request that a plugin made for Obsidian, or the list of plugins and
+/// themes, sends to a site. Answers over 64 MB are cut off as an error.
+#[tauri::command]
+pub async fn web_request(url: String, method: String, headers: std::collections::BTreeMap<String, String>, body: Option<String>) -> CmdResult<WebAnswer> {
+    use base64::Engine;
+    const MAX: u64 = 64 * 1024 * 1024;
+    let b64 = base64::engine::general_purpose::STANDARD;
+    if !(url.starts_with("http://") || url.starts_with("https://")) || method.is_empty() || !method.chars().all(|c| c.is_ascii_alphabetic()) {
+        return Err(CommandError { code: "invalid-path", detail: url });
+    }
+    let bytes = match body {
+        Some(b) => Some(b64.decode(b.trim()).map_err(|_| CommandError { code: "invalid-path", detail: url.clone() })?),
+        None => None,
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        use std::io::Read;
+        let mut req = ureq::request(&method.to_ascii_uppercase(), &url).timeout(std::time::Duration::from_secs(60));
+        if !headers.keys().any(|k| k.eq_ignore_ascii_case("user-agent")) {
+            req = req.set("User-Agent", "NoSidian");
+        }
+        for (k, v) in &headers {
+            // The length is the library's to say.
+            if !k.eq_ignore_ascii_case("content-length") {
+                req = req.set(k, v);
+            }
+        }
+        let sent = match bytes.as_deref() {
+            Some(b) => req.send_bytes(b),
+            None => req.call(),
+        };
+        let res = match sent {
+            Ok(r) | Err(ureq::Error::Status(_, r)) => r,
+            Err(e) => return Err(internal(e)),
+        };
+        let status = res.status();
+        let headers = res.headers_names().into_iter().filter_map(|n| res.header(&n).map(|v| (n.to_ascii_lowercase(), v.to_string()))).collect();
+        let mut out = Vec::new();
+        res.into_reader().take(MAX + 1).read_to_end(&mut out).map_err(internal)?;
+        if out.len() as u64 > MAX {
+            return Err(internal("too large"));
+        }
+        Ok(WebAnswer { status, headers, body: b64.encode(out) })
     })
     .await
     .map_err(internal)?

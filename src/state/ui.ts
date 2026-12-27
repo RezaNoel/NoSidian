@@ -9,7 +9,7 @@ export type Overlay = "none" | "settings" | "vaults" | "banner" | "switcher" | "
 
 export interface PromptRequest {
   kind: "prompt" | "confirm";
-  presentation?: { label: string; class: string };
+  presentation?: { label: string; class?: string; secret?: boolean };
   title: string;
   body?: string;
   /** Short list shown under the body (e.g. the files a sync would delete). */
@@ -17,6 +17,8 @@ export interface PromptRequest {
   value?: string;
   confirmLabel: string;
   danger?: boolean;
+  /** A second way to say yes (confirm only); the answer is "other". */
+  other?: string;
   /** A checkbox under the body (confirm only); its value is read after the dialog closes. */
   check?: { label: string; value: boolean };
   resolve: (v: string | boolean | null) => void;
@@ -69,6 +71,13 @@ export function askConfirm(title: string, body: string, confirmLabel: string, da
   );
 }
 
+/** Ask to pick one of two ways, or neither. */
+export function askChoice(title: string, body: string, first: string, other: string): Promise<"first" | "other" | null> {
+  return new Promise((resolve) =>
+    ui.setDialog({ kind: "confirm", title, body, confirmLabel: first, other, resolve: (v) => resolve(v === true ? "first" : v === "other" ? "other" : null) }),
+  );
+}
+
 /** Ask a yes/no question with one extra checkbox ("also delete its note"). Null when cancelled. */
 export function askConfirmWithCheck(title: string, body: string, confirmLabel: string, checkLabel: string, checked = false, danger = true): Promise<{ checked: boolean } | null> {
   const check = { label: checkLabel, value: checked };
@@ -99,3 +108,9 @@ export function toast(text: string, error = false): void {
 /** Note shown as a full-screen slide deck, if any. */
 export const slidesFor = ui.slides;
 export const setSlidesFor = ui.setSlides;
+
+/** The list of deleted files is open. */
+export const [trashOpen, setTrashOpen] = createSignal(false);
+
+/** The note whose title should turn into a field (the "rename" command). */
+export const [titleEdit, setTitleEdit] = createSignal<string | null>(null);

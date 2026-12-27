@@ -133,7 +133,7 @@ pub fn add_file(root: &Path, folder: &str, name: &str, bytes: &[u8]) -> CoreResu
 }
 
 /// First free path for `name` in `folder`: `a.pdf`, `a 1.pdf`, `a 2.pdf`...
-fn free_path(root: &Path, folder: &str, name: &str) -> CoreResult<String> {
+pub(crate) fn free_path(root: &Path, folder: &str, name: &str) -> CoreResult<String> {
     let (stem, ext) = name.rsplit_once('.').map_or((name.to_string(), String::new()), |(s, e)| (s.to_string(), format!(".{e}")));
     for i in 0..1000 {
         let candidate = if i == 0 { format!("{stem}{ext}") } else { format!("{stem} {i}{ext}") };
@@ -182,7 +182,7 @@ pub struct VaultBackup {
 pub fn backup(root: &Path, now_ms: u64) -> CoreResult<VaultBackup> {
     let tree = scan(root)?;
     let mut notes = Vec::new();
-    for n in tree.notes.iter().filter(|n| matches!(n.kind, EntryKind::Markdown | EntryKind::Canvas)) {
+    for n in tree.notes.iter().filter(|n| matches!(n.kind, EntryKind::Markdown | EntryKind::Canvas | EntryKind::Base)) {
         if let Ok(content) = fs::read_to_string(root.join(&n.path)) {
             notes.push(BackupNote { path: n.path.clone(), content, modified: n.modified });
         }

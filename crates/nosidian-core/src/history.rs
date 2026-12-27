@@ -11,7 +11,7 @@ use crate::error::{CoreError, CoreResult};
 use crate::notes::resolve;
 use crate::VAULT_DATA_DIR;
 
-/// Oldest snapshots beyond this are pruned.
+/// How many snapshots a note keeps when the settings do not say.
 pub const MAX_SNAPSHOTS: usize = 60;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -49,8 +49,9 @@ pub fn list(root: &Path, rel: &str) -> CoreResult<Vec<Snapshot>> {
     Ok(out)
 }
 
-/// Save `content` as a snapshot unless it equals the latest one.
-pub fn snapshot(root: &Path, rel: &str, content: &str, now_ms: u64) -> CoreResult<Option<Snapshot>> {
+/// Save `content` as a snapshot unless it equals the latest one. The oldest
+/// ones beyond `keep` go.
+pub fn snapshot(root: &Path, rel: &str, content: &str, now_ms: u64, keep: usize) -> CoreResult<Option<Snapshot>> {
     let dir = dir_for(root, rel)?;
     let existing = list(root, rel)?;
     if let Some(last) = existing.first() {
@@ -63,7 +64,7 @@ pub fn snapshot(root: &Path, rel: &str, content: &str, now_ms: u64) -> CoreResul
     let ts = existing.first().map_or(now_ms, |l| now_ms.max(l.ts + 1));
     let file = dir.join(format!("{ts}.md"));
     fs::write(&file, content).map_err(|e| CoreError::io(&file, e))?;
-    for old in existing.iter().skip(MAX_SNAPSHOTS - 1) {
+    for old in existing.iter().skip(keep.max(1) - 1) {
         let _ = fs::remove_file(dir.join(format!("{}.md", old.ts)));
     }
     Ok(Some(Snapshot { ts, size: content.len() as u64 }))
@@ -77,6 +78,50 @@ pub fn read(root: &Path, rel: &str, ts: u64) -> CoreResult<String> {
     })
 }
 
+/// Forget the snapshots of one note, or of every note.
+pub fn clear(root: &Path, rel: Option<&str>) -> CoreResult<()> {
+    let dir = match rel {
+        Some(rel) => dir_for(root, rel)?,
+        None => root.join(VAULT_DATA_DIR).join("history"),
+    };
+    match fs::remove_dir_all(&dir) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(CoreError::io(&dir, e)),
+        _ => Ok(()),
+    }
+}
+
+/// A note or folder has a new path: its snapshots go along.
+pub fn moved(root: &Path, from: &str, to: &str) -> CoreResult<()> {
+    let from = from.trim_matches('/');
+    let to = to.trim_matches('/');
+    let Ok(entries) = fs::read_dir(root.join(VAULT_DATA_DIR).join("history")) else { return Ok(()) };
+    for e in entries.flatten() {
+        let Ok(was) = fs::read_to_string(e.path().join("path.txt")) else { continue };
+        let now = if was == from {
+            to.to_string()
+        } else if let Some(rest) = was.strip_prefix(from).filter(|r| r.starts_with('/')) {
+            format!("{to}{rest}")
+        } else {
+            continue;
+        };
+        let dest = dir_for(root, &now)?;
+        if dest == e.path() {
+            continue;
+        }
+        // A note that had this path before may have left snapshots there: keep both.
+        fs::create_dir_all(&dest).map_err(|err| CoreError::io(&dest, err))?;
+        for snap in fs::read_dir(e.path()).into_iter().flatten().flatten() {
+            let target = dest.join(snap.file_name());
+            if !target.exists() {
+                let _ = fs::rename(snap.path(), target);
+            }
+        }
+        let _ = fs::write(dest.join("path.txt"), &now);
+        let _ = fs::remove_dir_all(e.path());
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -85,12 +130,21 @@ mod tests {
     fn snapshots_dedupe_and_order() {
         let d = tempfile::tempdir().unwrap();
         let r = d.path();
-        assert!(snapshot(r, "a.md", "one", 10).unwrap().is_some());
-        assert!(snapshot(r, "a.md", "one", 20).unwrap().is_none());
-        snapshot(r, "a.md", "two", 30).unwrap();
+        assert!(snapshot(r, "a.md", "one", 10, 60).unwrap().is_some());
+        assert!(snapshot(r, "a.md", "one", 20, 60).unwrap().is_none());
+        snapshot(r, "a.md", "two", 30, 60).unwrap();
         let l = list(r, "a.md").unwrap();
         assert_eq!(l.iter().map(|s| s.ts).collect::<Vec<_>>(), [30, 10]);
         assert_eq!(read(r, "a.md", 10).unwrap(), "one");
         assert!(list(r, "../x.md").is_err());
+        moved(r, "a.md", "Box/b.md").unwrap();
+        assert!(list(r, "a.md").unwrap().is_empty());
+        moved(r, "Box", "Bin").unwrap();
+        assert_eq!(read(r, "Bin/b.md", 30).unwrap(), "two");
+        snapshot(r, "Bin/b.md", "three", 40, 2).unwrap();
+        assert_eq!(list(r, "Bin/b.md").unwrap().len(), 2);
+        clear(r, Some("Bin/b.md")).unwrap();
+        assert!(list(r, "Bin/b.md").unwrap().is_empty());
+        clear(r, None).unwrap();
     }
 }

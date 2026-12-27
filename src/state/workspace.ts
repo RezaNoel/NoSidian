@@ -3,6 +3,7 @@ import { createRoot } from "solid-js";
 import { createStore, produce, reconcile } from "solid-js/store";
 import { backend } from "../backend";
 import { onFlush } from "./flush";
+import { popPath } from "./windows";
 import { defaultProfile, SIDEBAR_MAX, SIDEBAR_MIN, type WorkspaceProfile } from "./types";
 
 const ws = createRoot(() => {
@@ -24,7 +25,13 @@ const ws = createRoot(() => {
       clearTimeout(timer);
       dirty = false;
       ready = false;
-      setProfile(reconcile(await backend.loadProfile()));
+      const saved = await backend.loadProfile();
+      // A note's own window: only that note, panels closed, and nothing about the layout is saved.
+      if (popPath) {
+        setProfile(reconcile({ ...saved, openTabs: [popPath], activeTab: popPath, pinnedTabs: [], layout: undefined, pane: undefined, panels: { ribbon: false, left: false, right: false, statusBar: false } }));
+        return;
+      }
+      setProfile(reconcile(saved));
       ready = true;
     },
     update(fn: (p: WorkspaceProfile) => void) {

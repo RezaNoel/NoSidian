@@ -3,14 +3,16 @@ import { backend } from "../backend";
 // property has a type (text, number, checkbox, date, list, tags, link, URL,
 // image), picked from the icon beside its name and remembered per vault. The
 // same menu gives a property name its own icon and colour.
-import { For, Match, Show, Switch, createMemo, createResource, createRoot, createSignal, type JSX } from "solid-js";
+import { For, Match, Show, Switch, createMemo, createResource, createRoot, createSignal, onCleanup, type JSX } from "solid-js";
 import { Dynamic } from "solid-js/web";
-import { Calendar, CheckSquare, ChevronDown, ChevronRight, FileSymlink, Files, Globe, Hash, Image as ImageIcon, List, Palette, Plus, RotateCcw, Settings2, Sigma, Tags, Type, X } from "lucide-solid";
+import { Calendar, CalendarClock, CalendarDays, CheckSquare, ChevronDown, ChevronRight, FileSymlink, Files, Globe, Hash, Image as ImageIcon, List, Palette, Pencil, Plus, RotateCcw, Settings2, Sigma, Tags, Type, X } from "lucide-solid";
 import { t } from "../i18n";
 import { blobUrl } from "../lib/attachments";
 import { parseProps, withProps, type Prop } from "../lib/frontmatter";
 import { resolveLink } from "../lib/markdown";
-import { vaultDoc } from "../state/persist";
+import { propLooks, type PropLook } from "../state/propLooks";
+import { openDailyNote } from "../state/daily";
+import { renameProp } from "../state/vaultEdit";
 import { guessType, isPickType, linkOf, optionsFor, propOptions, propTypes, setOptions, typeOf, type PropType } from "../state/propOptions";
 import { attachFolder, copyDroppedFiles } from "../state/dropFiles";
 import { contents, markdownPaths, openNote, setContent } from "../state/vault";
@@ -19,19 +21,15 @@ import { ColorRow, ENTRY_ICONS, IconPicker } from "./EntryStyle";
 import { Modal } from "./Modal";
 
 export type { PropType };
-const TYPES: PropType[] = ["text", "number", "checkbox", "date", "list", "tags", "link", "links", "url", "image"];
+const TYPES: PropType[] = ["text", "number", "checkbox", "date", "datetime", "list", "tags", "link", "links", "url", "image"];
 const ICON: Record<PropType, () => JSX.Element> = {
-  text: () => <Type />, number: () => <Sigma />, checkbox: () => <CheckSquare />, date: () => <Calendar />, list: () => <List />,
+  text: () => <Type />, number: () => <Sigma />, checkbox: () => <CheckSquare />, date: () => <Calendar />, datetime: () => <CalendarClock />, list: () => <List />,
   tags: () => <Tags />, link: () => <FileSymlink />, links: () => <Files />, url: () => <Globe />, image: () => <ImageIcon />,
 };
 /** Key a new property of each type starts with. */
 const NEW_KEY: Record<PropType, string> = {
-  text: "property", number: "number", checkbox: "done", date: "date", list: "list", tags: "tags", link: "parent", links: "related", url: "source", image: "cover",
+  text: "property", number: "number", checkbox: "done", date: "date", datetime: "time", list: "list", tags: "tags", link: "parent", links: "related", url: "source", image: "cover",
 };
-
-/** Icon and colour chosen for a property name, for the whole vault; without one the type's icon shows. */
-type PropLook = { icon?: string; color?: string };
-const propLooks = vaultDoc<Record<string, PropLook>>("prop-icons", () => ({}));
 
 function setLook(key: string, patch: { icon?: string | null; color?: string | null }) {
   propLooks.update((m) => {
@@ -44,7 +42,7 @@ function setLook(key: string, patch: { icon?: string | null; color?: string | nu
 }
 
 /** The icon a property shows: the one chosen for its name, else its type's icon. */
-function PropIcon(props: { p: Prop }) {
+export function PropIcon(props: { p: Prop }) {
   const look = () => propLooks.state[props.p.key];
   const custom = () => (look()?.icon ? ENTRY_ICONS[look()!.icon!] : undefined);
   return (
@@ -99,6 +97,15 @@ export function PropIconDialog() {
 
 export { typeOf };
 
+/** A date with its time the way the field wants it: `2026-01-02T03:04`. */
+const withTime = (v: string): string => { const m = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2})?))?/.exec(v.trim()); return m ? `${m[1]}T${m[2] ?? "00:00"}` : ""; };
+
+/** Opens the daily note of a date value. */
+function DayButton(props: { value: string }) {
+  const day = () => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(props.value); return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null; };
+  return <Show when={day()}>{(d) => <button class="icon-btn sm" title={t("props-open-day")} aria-label={t("props-open-day")} onClick={() => void openDailyNote(d())}><CalendarDays /></button>}</Show>;
+}
+
 /** Convert a value when its type changes, so nothing is lost. */
 function convert(value: Prop["value"], to: PropType): Prop["value"] {
   const flat = Array.isArray(value) ? value.join(", ") : value;
@@ -107,6 +114,7 @@ function convert(value: Prop["value"], to: PropType): Prop["value"] {
   if (to === "checkbox") return /^(true|yes|1|x)$/i.test(flat.trim()) ? "true" : "false";
   if (to === "number") { const n = parseFloat(flat); return Number.isFinite(n) ? String(n) : ""; }
   if (to === "date") return /^\d{4}-\d{2}-\d{2}/.test(flat) ? flat.slice(0, 10) : "";
+  if (to === "datetime") return /^\d{4}-\d{2}-\d{2}/.test(flat) ? withTime(flat) : "";
   if (to === "link" || to === "image") return flat && !/^\[\[/.test(flat) && !/^https?:/i.test(flat) ? `[[${flat}]]` : flat;
   return flat;
 }
@@ -284,26 +292,61 @@ export function Properties(props: { path: string; readOnly?: boolean }) {
   };
   const typeMenu = (e: MouseEvent, i: number) => {
     const p = list()[i];
-    const cur = typeOf(p);
+    // A nested or multi-line value has no other type to turn into without losing its structure.
+    const cur = p.complex ? "text" : typeOf(p);
     const custom = !!propLooks.state[p.key];
     openMenu(e, [
-      ...TYPES.map((ty) => ({ label: t(`prop-type-${ty}`), icon: ICON[ty](), mark: ty === cur, run: () => setType(i, ty) })),
+      ...(p.complex ? [] : TYPES.map((ty) => ({ label: t(`prop-type-${ty}`), icon: ICON[ty](), mark: ty === cur, run: () => setType(i, ty) }))),
       ...(isPickType(cur) ? [{ label: t("props-options-edit"), icon: <Settings2 />, sep: true, run: () => void editOptions(p.key, cur === "tags") }] : []),
-      { label: t("props-icon-change"), icon: <Palette />, sep: !isPickType(cur), run: () => lookDlg[1]({ key: p.key, type: cur }) },
+      { label: t("prop-rename"), icon: <Pencil />, sep: !p.complex && !isPickType(cur), run: () => void renameProp(p.key) },
+      { label: t("props-icon-change"), icon: <Palette />, run: () => lookDlg[1]({ key: p.key, type: cur }) },
       ...(custom ? [{ label: t("props-icon-reset"), icon: <RotateCcw />, run: () => setLook(p.key, { icon: null, color: null }) }] : []),
     ]);
   };
+
+  // The "add property" shortcut opens the menu of types.
+  const onAdd = () => { if (props.readOnly) return; setCollapsed(false); requestAnimationFrame(() => document.querySelector<HTMLElement>(".props-actions button")?.click()); };
+  window.addEventListener("nosidian:add-property", onAdd);
+  onCleanup(() => window.removeEventListener("nosidian:add-property", onAdd));
+  /** Up and down move between properties, Enter from a name to its value and from a value to the next property. */
+  const moveKey = (e: KeyboardEvent) => {
+    const el = e.target as HTMLInputElement;
+    const row = el.closest(".prop-row");
+    if (!row || e.defaultPrevented || e.isComposing) return;
+    const isName = el.classList.contains("prop-key");
+    const field = (r: Element | null, name: boolean) => r?.querySelector<HTMLElement>(name ? ".prop-key" : "input.prop-value, .prop-value input, .prop-value button, .prop-complex");
+    // In a number or date field the arrows change the value.
+    const vertical = e.key === "ArrowUp" || e.key === "ArrowDown";
+    if (vertical && /^(number|date|datetime-local)$/.test(el.type ?? "") && !e.altKey) return;
+    if (vertical) {
+      const next = field(e.key === "ArrowUp" ? row.previousElementSibling : row.nextElementSibling, isName);
+      e.preventDefault();
+      if (next) next.focus(); else if (e.key === "ArrowDown") { const v = document.querySelector<HTMLElement>(".editor-host .cm-content"); v?.focus(); }
+    } else if (e.key === "Enter" && el.matches("input:not([data-pick-for], [type=checkbox])")) {
+      e.preventDefault();
+      const to = isName ? field(row, false) : field(row.nextElementSibling, true);
+      const i = [...(row.parentElement?.children ?? [])].indexOf(row);
+      // Leaving the field writes it, which can draw the rows again: find the target afterwards.
+      el.blur();
+      requestAnimationFrame(() => { const r = document.querySelectorAll(".props .prop-row")[isName ? i : i + 1]; const at = to?.isConnected ? to : field(r ?? null, !isName); (at ?? document.querySelector<HTMLElement>(".props-actions button"))?.focus(); });
+    }
+  };
+
+  /** Nested and multi-line values are shown as written; they are changed in the note itself. */
+  const complexValue = (p: Prop) => <span class="prop-value prop-complex" dir="auto" tabIndex={0} aria-label={`${t("props-value")}: ${p.key}`} title={t("props-complex-hint")}>{p.value}</span>;
 
   const editor = (p: Prop, i: number) => {
     const ty = typeOf(p);
     const flat = Array.isArray(p.value) ? p.value.join(", ") : p.value;
     const label = `${t("props-value")}: ${p.key}`;
     const setRaw = (v: Prop["value"]) => update(i, { value: v });
+    if (p.complex) return complexValue(p);
     return (
       <Switch fallback={<input class="prop-value input" value={flat} aria-label={label} dir="auto" onChange={(e) => setRaw(e.currentTarget.value)} />}>
         <Match when={ty === "checkbox"}><label class="prop-value prop-check"><input type="checkbox" checked={/^true$/i.test(flat)} aria-label={label} onChange={(e) => setRaw(e.currentTarget.checked ? "true" : "false")} /></label></Match>
         <Match when={ty === "number"}><input class="prop-value input" type="number" value={flat} aria-label={label} onChange={(e) => setRaw(e.currentTarget.value)} /></Match>
-        <Match when={ty === "date"}><input class="prop-value input" type="date" value={flat.slice(0, 10)} aria-label={label} onChange={(e) => setRaw(e.currentTarget.value)} /></Match>
+        <Match when={ty === "date"}><span class="prop-value prop-day"><input class="input" type="date" value={flat.slice(0, 10)} aria-label={label} onChange={(e) => setRaw(e.currentTarget.value)} /><DayButton value={flat} /></span></Match>
+        <Match when={ty === "datetime"}><span class="prop-value prop-day"><input class="input" type="datetime-local" value={withTime(flat)} aria-label={label} onChange={(e) => setRaw(e.currentTarget.value)} /><DayButton value={flat} /></span></Match>
         <Match when={isPickType(ty)}><ListValue name={p.key} tags={ty === "tags"} values={Array.isArray(p.value) ? p.value : flat.split(",").map((s) => s.trim()).filter(Boolean)} label={label} onChange={setRaw} /></Match>
         <Match when={ty === "link"}>
           <span class="prop-value prop-links">
@@ -323,11 +366,13 @@ export function Properties(props: { path: string; readOnly?: boolean }) {
   };
 
   const viewer = (p: Prop) => {
+    if (p.complex) return complexValue(p);
     const ty = typeOf(p);
     const flat = Array.isArray(p.value) ? p.value.join(", ") : p.value;
     return (
       <Switch fallback={<span class="prop-value" dir="auto">{Array.isArray(p.value) ? <For each={p.value}>{(v) => <span class="prop-chip">{v}</span>}</For> : p.value}</span>}>
         <Match when={ty === "checkbox"}><span class="prop-value"><input type="checkbox" checked={/^true$/i.test(flat)} disabled aria-label={p.key} /></span></Match>
+        <Match when={ty === "date" || ty === "datetime"}><span class="prop-value prop-day"><span dir="ltr">{flat.replace("T", " ")}</span><DayButton value={flat} /></span></Match>
         <Match when={ty === "tags"}><span class="prop-value"><For each={Array.isArray(p.value) ? p.value : flat.split(",").filter(Boolean)}>{(v) => <button class="prop-chip" onClick={() => window.dispatchEvent(new CustomEvent("nosidian:search", { detail: `#${v.replace(/^#/, "")}` }))}><Hash aria-hidden="true" />{v.replace(/^#/, "")}</button>}</For></span></Match>
         <Match when={ty === "links"}><LinksValue values={Array.isArray(p.value) ? p.value : flat ? [flat] : []} readOnly label={p.key} onChange={() => undefined} /></Match>
         <Match when={ty === "link"}>{(() => { const target = resolveLink(linkOf(flat), markdownPaths()); return <span class="prop-value"><Show when={target} fallback={<span dir="auto">{linkOf(flat)}</span>}><button class="link-btn" dir="auto" onClick={() => openNote(target!)}>{linkOf(flat).split("/").pop()}</button></Show></span>; })()}</Match>
@@ -346,7 +391,7 @@ export function Properties(props: { path: string; readOnly?: boolean }) {
           <span class="count">{list().length}</span>
         </button>
         <Show when={!collapsed()}>
-          <div class="props-grid" role="list">
+          <div class="props-grid" role="list" onKeyDown={moveKey}>
             <For each={list()}>
               {(p, i) => (
                 <div class="prop-row" role="listitem">

@@ -9,7 +9,7 @@ import {
   GalleryVerticalEnd, Hourglass, Landmark, LibraryBig, ListTodo, NotebookPen, PenTool, RefreshCw, Scroll, Search,
   Bookmark, FolderClosed, Telescope, Stamp, ChevronsDownUp,
 } from "lucide-solid";
-import { settings, themeIsNight, updateSettings } from "../state/settings";
+import { ownTheme, settings, themeIsNight, updateSettings } from "../state/settings";
 import { academiaMix, academiaPrefs } from "../state/types";
 import { windowShown } from "../state/activity";
 import { academiaAudio } from "../core/utils/academiaAudio";
@@ -17,7 +17,7 @@ import { loadThemeImage, saveThemeImage } from "../core/utils/themeImageStore";
 import { TaskBurst } from "./Christmas";
 import { locale } from "../i18n";
 
-export const isAcademia = () => settings.appearance.theme === "dark-academia";
+export const isAcademia = () => ownTheme() === "dark-academia";
 const prefs = () => academiaPrefs(settings.appearance);
 /** "Theme decorations" on: off keeps only the colors. */
 const extras = () => settings.appearance.themeExtras !== false;

@@ -45,7 +45,7 @@ export function Modal(props: {
 
   return (
     <Portal>
-      <div class="modal-scrim" onClick={(e) => e.target === e.currentTarget && props.dismissable !== false && props.onClose()}>
+      <div class="modal-scrim modal-container mod-dim" onClick={(e) => e.target === e.currentTarget && props.dismissable !== false && props.onClose()}>
         <div
           ref={box}
           class={`glass-modal modal ${props.class ?? ""}`}

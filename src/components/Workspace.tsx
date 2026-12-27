@@ -1,20 +1,19 @@
 // The main workspace: ribbon | left sidebar | note area | context panel, with a
 // status bar. On phones the sidebars become drawers and a bottom bar appears.
-import { For, Show, createEffect, createSignal, on, onCleanup } from "solid-js";
+import { For, Show, createEffect, createSignal, on, onCleanup, onMount } from "solid-js";
 import { MobileSyncProgress } from "./SyncProgress";
 import { Check, Pencil, Settings, X } from "lucide-solid";
 import { t } from "../i18n";
 import { profile, updateProfile } from "../state/workspace";
 import { drawer, isMobile, setDrawer } from "../state/ui";
 import { LeftSidebar } from "./LeftSidebar";
-import { MobileNav } from "./MobileNav";
-import { NoteView } from "./NoteView";
+import { MobileNav, PullHint } from "./MobileNav";
+import { NoteView } from "./Panes";
 import { ResizeHandle } from "./ResizeHandle";
 import { Ribbon, availableTools, later, toolLabel } from "./Ribbon";
 import { RightSidebar } from "./RightSidebar";
+import { installGestures } from "../state/gestures";
 import { StatusBar } from "./StatusBar";
-import { TabBar } from "./TabBar";
-import { hasTitleBar } from "./TitleBar";
 import { openSettings } from "./settings/SettingsWindow";
 
 const MORE_SKIP = new Set(["tab-calendar"]);
@@ -90,26 +89,28 @@ export function Workspace() {
   createEffect(on(narrowLeft, (n, was) => { if (n && !was) updateProfile((p) => { p.panels.left = false; }); }));
   const showLeft = () => (isMobile() ? drawer() === "left" : profile.panels.left);
   const showRight = () => (isMobile() ? drawer() === "right" : profile.panels.right);
+  let root!: HTMLDivElement;
+  onMount(() => onCleanup(installGestures(root)));
   return (
     <div
+      ref={root}
       class="workspace"
-      classList={{ mobile: isMobile(), "ribbon-shut": !isMobile() && !profile.panels.ribbon, "no-left": !showLeft(), "no-right": !showRight(), "float-left": narrowLeft(), "float-right": narrowRight() }}
+      classList={{ mobile: isMobile(), "ribbon-shut": !isMobile() && !profile.panels.ribbon, "no-left": !showLeft(), "is-left-sidedock-open": showLeft(), "is-right-sidedock-open": showRight(), "no-right": !showRight(), "float-left": narrowLeft(), "float-right": narrowRight() }}
       style={{ "--left-width": `${profile.leftWidth}px`, "--right-width": `${profile.rightWidth}px` }}
       onKeyDown={(e) => { if (e.key === "Escape" && isMobile() && drawer() !== "none") setDrawer("none"); }}
     >
       <Show when={!isMobile()}><Ribbon /></Show>
       <Show when={showLeft()}>
-        <div class="slot-left">
+        <div class="slot-left workspace-split mod-horizontal mod-sidedock mod-left-split" classList={{ "workspace-drawer": isMobile(), "mod-left": isMobile() }}>
           <LeftSidebar />
           <Show when={!isMobile()}><ResizeHandle side="left" label={t("resize-left")} /></Show>
         </div>
       </Show>
-      <main class="main glass" id="main" aria-label={t("shell-workspace-label")}>
-        <Show when={!hasTitleBar() || isMobile()}><TabBar /></Show>
+      <main class="main glass workspace-split mod-vertical mod-root" id="main" aria-label={t("shell-workspace-label")}>
         <NoteView />
       </main>
       <Show when={showRight()}>
-        <div class="slot-right">
+        <div class="slot-right workspace-split mod-horizontal mod-sidedock mod-right-split" classList={{ "workspace-drawer": isMobile(), "mod-right": isMobile() }}>
           <Show when={!isMobile()}><ResizeHandle side="right" label={t("resize-right")} /></Show>
           <RightSidebar />
         </div>
@@ -119,7 +120,7 @@ export function Workspace() {
       </Show>
       <Show when={isMobile() && drawer() === "more"}><MoreSheet /></Show>
       <Show when={!isMobile() && profile.panels.statusBar}><StatusBar /></Show>
-      <Show when={isMobile()}><MobileNav /><MobileSyncProgress /></Show>
+      <Show when={isMobile()}><PullHint /><MobileNav /><MobileSyncProgress /></Show>
     </div>
   );
 }

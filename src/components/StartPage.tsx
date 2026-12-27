@@ -4,8 +4,9 @@ import { Headphones as LanguageIcon } from "lucide-solid";
 import { lazy } from "solid-js";
 import { For, Show, createMemo, createSignal, onCleanup } from "solid-js";
 import { Dynamic } from "solid-js/web";
-import { Bookmark, Brain, CalendarDays, Command, FilePlus, FileSearch, FileText, Film, FolderKanban, Flower2, LayoutDashboard, ListChecks, Network, SmilePlus, Timer, Users } from "lucide-solid";
+import { Bookmark, Brain, CalendarDays, Command, FilePlus, FileSearch, FileText, Film, FolderKanban, Flower2, LayoutDashboard, Lightbulb, ListChecks, Mic, Network, SmilePlus, Timer, Users } from "lucide-solid";
 import { pref } from "../state/prefs";
+import { runCommand } from "../state/commands";
 import { locale, t, type MessageKey } from "../i18n";
 import { noteTitle } from "../lib/markdown";
 import { relativeTime } from "../lib/tree";
@@ -37,6 +38,8 @@ const PRIMARY: Shortcut[] = [
 
 /** Buttons that can sit under it; Settings > Appearance picks which and in what order. */
 export const START_BUTTONS: Shortcut[] = [
+  { id: "quick-note", key: "quick-title", icon: Lightbulb, run: () => runCommand("quick-note") },
+  { id: "voice-note", key: "quick-voice", icon: Mic, module: "audio-recorder", run: () => runCommand("voice-note") },
   { id: "new-note", key: "action-new-note", icon: FilePlus, combo: "Ctrl+N", run: () => void promptNewNote() },
   { id: "daily", key: "ribbon-daily-note", icon: CalendarDays, module: "daily-calendar", combo: "Alt+D", run: () => void openDailyNote(new Date()) },
   { id: "switcher", key: "ribbon-quick-switcher", icon: FileSearch, combo: "Ctrl+O", run: () => setOverlay("switcher") },

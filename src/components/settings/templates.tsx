@@ -1,12 +1,13 @@
 // Settings › Templates: the templates folder, every template with what it is
 // for (folders, output folder, file name, shortcut), folder default templates
 // and a short guide to what a template can hold.
+import { shortPath } from "../../lib/shortPath";
 import { For, Show, createSignal, onCleanup } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { CalendarClock, Check, ChevronDown, Code, Copy, FilePlus, FileText, Folder, FolderPlus, MessageCircleQuestion, Pencil, Plus, SlidersHorizontal, StickyNote, Trash2, X } from "lucide-solid";
 import { t } from "../../i18n";
 import { noteTitle } from "../../lib/markdown";
-import { fillTemplate } from "../../core/templates";
+import { fillTemplate, formatTime, writeDate } from "../../core/templates";
 import { dailyName, dailyNameContext } from "../../state/daily";
 import { vault } from "../../state/vault";
 import { comboOf, conflictFor, commandLabel, formatCombo, setRecording } from "../../state/commands";
@@ -16,10 +17,27 @@ import { createFolder, openNote, trashEntry, tree } from "../../state/vault";
 import {
   createTemplate, newFromTemplate, ruleFor, setFolderTemplate, setRule, setTemplateKey, templateCommandId, templateKey, templateList, templatesFolder,
 } from "../../state/templates";
-import { openMenu } from "../ContextMenu";
+import { openMenu, pathLabel } from "../ContextMenu";
 import { Toggle } from "../controls";
 
 const sortedFolders = () => [...tree.folders].sort((a, b) => a.localeCompare(b));
+
+/** How dates and times are written where a template or command gives no format. */
+export function DateTimeFormats() {
+  const names = () => dailyNameContext();
+  return (
+    <div class="stack">
+      <div class="set-row">
+        <label class="set-label" for="date-format"><span>{t("pref-date-format")}</span><small dir="auto">{t("format-example", { text: writeDate(new Date(), pref("dateFormat"), names()) })}</small></label>
+        <input id="date-format" class="input" dir="ltr" placeholder="YYYY-MM-DD" value={pref("dateFormat")} onInput={(e) => setPref("dateFormat", e.currentTarget.value.trim())} />
+      </div>
+      <div class="set-row">
+        <label class="set-label" for="time-format"><span>{t("pref-time-format")}</span><small dir="auto">{t("format-example", { text: formatTime(new Date(), pref("timeFormat") || undefined) })}</small></label>
+        <input id="time-format" class="input" dir="ltr" placeholder="HH:mm" value={pref("timeFormat")} onInput={(e) => setPref("timeFormat", e.currentTarget.value.trim())} />
+      </div>
+    </div>
+  );
+}
 
 export function TemplatesFolderSetting() {
   const folder = () => templatesFolder();
@@ -32,7 +50,7 @@ export function TemplatesFolderSetting() {
           <select id="tpl-folder" class="select" value={folder()} onChange={(e) => setPref("templatesFolder", e.currentTarget.value)}>
             <option value="">{t("tpl-folder-none")}</option>
             <Show when={missing()}><option value={folder()}>{folder()}</option></Show>
-            <For each={sortedFolders()}>{(f) => <option value={f}>{f}</option>}</For>
+            <For each={sortedFolders()}>{(f) => <option value={f}>{shortPath(f)}</option>}</For>
           </select>
           <Show when={missing() || !folder()}>
             <button class="btn sm" onClick={() => { const f = folder() || "Templates"; void createFolder(f).then(() => setPref("templatesFolder", f)); }}><FolderPlus />{t("tpl-folder-make")}</button>
@@ -87,7 +105,7 @@ function TemplateOptions(props: { path: string }) {
   const addFolder = (e: MouseEvent) => {
     const taken = new Set(rule().folders);
     openMenu(e, sortedFolders().filter((f) => !taken.has(f)).map((f) => ({
-      label: f, icon: <Folder />, run: () => setRule(props.path, { folders: [...rule().folders, f] }),
+      ...pathLabel(f), icon: <Folder />, run: () => setRule(props.path, { folders: [...rule().folders, f] }),
     })), { search: true, compact: true });
   };
   return (
@@ -98,7 +116,7 @@ function TemplateOptions(props: { path: string }) {
           <For each={rule().folders}>
             {(f) => (
               <span class="chip" title={f}>
-                <Folder aria-hidden="true" /><span dir="auto">{f}</span>
+                <Folder aria-hidden="true" /><span dir="auto">{shortPath(f)}</span>
                 <button class="chip-x" title={t("tpl-remove")} aria-label={`${t("tpl-remove")}: ${f}`} onClick={() => setRule(props.path, { folders: rule().folders.filter((x) => x !== f) })}><X /></button>
               </span>
             )}
@@ -111,8 +129,8 @@ function TemplateOptions(props: { path: string }) {
         <div class="tpl-opt-control">
           <select id={`tpl-target-${props.path}`} class="select" value={rule().target} onChange={(e) => setRule(props.path, { target: e.currentTarget.value })}>
             <option value="">{t("tpl-target-default")}</option>
-            <Show when={rule().target && !tree.folders.includes(rule().target)}><option value={rule().target}>{rule().target}</option></Show>
-            <For each={sortedFolders()}>{(f) => <option value={f}>{f}</option>}</For>
+            <Show when={rule().target && !tree.folders.includes(rule().target)}><option value={rule().target}>{shortPath(rule().target)}</option></Show>
+            <For each={sortedFolders()}>{(f) => <option value={f}>{shortPath(f)}</option>}</For>
           </select>
         </div>
       </div>
@@ -183,7 +201,7 @@ export function FolderDefaults() {
   const add = (e: MouseEvent) => {
     const taken = new Set(Object.keys(pref("folderTemplates")));
     openMenu(e, sortedFolders().filter((f) => !taken.has(f)).map((f) => ({
-      label: f, icon: <Folder />, run: () => queueMicrotask(() => choose(e, f)),
+      ...pathLabel(f), icon: <Folder />, run: () => queueMicrotask(() => choose(e, f)),
     })), { search: true, compact: true });
   };
   return (

@@ -183,3 +183,9 @@
 .site-gh-line .ok { color: #2f9e6e; }
 .site-gh-line .warn { color: #c98a14; }
 .site-gh-line .bad { color: #d0463b; }
+
+/* A narrow pane with side panels open stacks them too, whatever the window's width is. */
+@container pane (max-width: 760px) {
+  .site-body.with-preview { grid-template-columns: minmax(0, 1fr); }
+  .site-preview { position: static; block-size: 560px; }
+}

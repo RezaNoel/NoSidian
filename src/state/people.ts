@@ -67,7 +67,7 @@ export function personFrontmatter(text: string, patch: Record<string, string | s
     if (v === "" || (Array.isArray(v) && !v.length)) delete next[k];
     else next[k] = v;
   }
-  return buildFrontmatter(next, body.startsWith("\n") ? body : `\n${body}`);
+  return buildFrontmatter(next, body.startsWith("\n") ? body : `\n${body}`, text);
 }
 
 export const linkTo = (path: string) => `"[[${path.replace(/\.md$/i, "")}]]"`;

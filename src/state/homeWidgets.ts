@@ -21,6 +21,8 @@ import { openView } from "./views";
 import { markdownPaths, openNote, tree, vault } from "./vault";
 import { profile } from "./workspace";
 import { settings } from "./settings";
+import { isModuleOn } from "./modules";
+import { toast } from "./ui";
 import type { AppView } from "./views";
 
 const PLUGIN = "nosidian-device";
@@ -107,7 +109,7 @@ function theme() {
 function labels() {
   return {
     openApp: t("hw-open-app"), done: t("hw-done"), noteMissing: t("hw-note-missing"), more: t("hw-more", { n: "{n}" }).replace(/[⁨⁩]/g, ""),
-    newNote: t("action-new-note"), daily: t("hw-daily"), tasks: t("hw-tasks"), search: t("ribbon-search"),
+    newNote: t("action-new-note"), daily: t("hw-daily"), quick: t("quick-title"), voice: isModuleOn("audio-recorder", settings) ? t("quick-voice") : "", tasks: t("hw-tasks"), search: t("ribbon-search"),
     pickCard: t("hw-pick-card"), pickNote: t("hw-pick-note"), searchNotes: t("hw-search-notes"),
   };
 }
@@ -120,6 +122,14 @@ export async function runWidgetAction(action: string): Promise<void> {
   switch (kind) {
     case "note": if (arg) openNote(arg); break;
     case "view": await openView(arg as AppView); break;
+    case "share": {
+      const { onSharedDone, takeShared } = await import("./quickNote");
+      onSharedDone(() => void call("share_done").catch(() => undefined));
+      const got = await call<{ text?: string; subject?: string; files?: { name: string; path: string }[]; missed?: number }>("share_take");
+      if (got.missed) toast(t("quick-missed", { count: got.missed }), true);
+      if (got.text || got.subject || got.files?.length) takeShared(got);
+      break;
+    }
     case "media": openMediaEntry(arg); break;
     case "bookmark": { await openView("bookmarks"); const { openBookmark } = await import("../components/BookmarkCapture"); openBookmark(arg); break; }
     case "cmd": {

@@ -1,6 +1,8 @@
 // GFM tables in note text: find them, read their cells and write them back,
 // so tables can be edited from the reading view.
 
+import { blankComments } from "./noteParts";
+
 export interface MdTable {
   /** First and last line (0-based, inclusive) of the table in the note. */
   start: number;
@@ -34,24 +36,26 @@ const SEP = /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?\s*$/;
 /** Every top-level table (outside code blocks, quotes and lists), in order. */
 export function findTables(text: string): MdTable[] {
   const lines = text.split("\n");
+  // A table inside a %%comment%% is not shown, so it does not count.
+  const shown = text.includes("%%") ? blankComments(text).split("\n") : lines;
   const out: MdTable[] = [];
   let fence: string | null = null;
   // Skip front matter.
   let i = 0;
   if (lines[0]?.trim() === "---") { i = 1; while (i < lines.length && lines[i].trim() !== "---") i++; i++; }
   for (; i < lines.length; i++) {
-    const l = lines[i];
+    const l = shown[i];
     const f = /^\s*(```|~~~)/.exec(l);
     if (f) { fence = fence === null ? f[1] : fence === f[1] ? null : fence; continue; }
     if (fence) continue;
     if (!l.includes("|") || /^\s*([>*+-]|\d+\.)\s/.test(l)) continue;
-    const next = lines[i + 1];
+    const next = shown[i + 1];
     if (next === undefined || !SEP.test(next) || !next.includes("-")) continue;
-    const header = splitRow(l);
+    const header = splitRow(lines[i]);
     const align = splitRow(next).map((c) => (c.startsWith(":") && c.endsWith(":") ? "center" : c.endsWith(":") ? "right" : c.startsWith(":") ? "left" : "")) as MdTable["align"];
     const rows: string[][] = [];
     let j = i + 2;
-    while (j < lines.length && lines[j].includes("|") && lines[j].trim() !== "") { rows.push(splitRow(lines[j])); j++; }
+    while (j < lines.length && shown[j].includes("|") && shown[j].trim() !== "") { rows.push(splitRow(lines[j])); j++; }
     out.push({ start: i, end: j - 1, header, align, rows });
     i = j - 1;
   }
@@ -78,4 +82,19 @@ export function editTable(text: string, index: number, edit: (t: MdTable) => MdT
   const lines = text.split("\n");
   lines.splice(t.start, t.end - t.start + 1, ...(next ? tableToLines(next) : []));
   return lines.join("\n");
+}
+
+const shift = <T>(list: T[], from: number, to: number) => { const [x] = list.splice(from, 1); list.splice(to, 0, x); };
+/** Put a row in another row's place. */
+export function moveRow(m: MdTable, from: number, to: number): void { shift(m.rows, from, to); }
+/** Put a column in another column's place, with its alignment. */
+export function moveCol(m: MdTable, from: number, to: number): void {
+  const n = Math.max(m.header.length, ...m.rows.map((r) => r.length));
+  for (const row of [m.header, ...m.rows]) { while (row.length < n) row.push(""); shift(row, from, to); }
+  while (m.align.length < n) m.align.push("");
+  shift(m.align, from, to);
+}
+/** Sort the rows by a column, numbers by size. */
+export function sortRows(m: MdTable, col: number, dir: 1 | -1): void {
+  m.rows.sort((a, b) => dir * (a[col] ?? "").localeCompare(b[col] ?? "", undefined, { numeric: true, sensitivity: "base" }));
 }

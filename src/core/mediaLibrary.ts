@@ -179,6 +179,9 @@ export function normalizeMediaLibrary(raw?: Partial<MediaLibraryState> | null): 
     collections: Array.isArray(raw.collections)
       ? raw.collections.filter((c) => c && typeof c.id === 'string').map((c) => ({ id: c.id, name: String(c.name ?? ''), ids: ids(c.ids, [...books, ...movies]) }))
       : [],
+    nextBooks: ids(raw.nextBooks, books),
+    nextMovies: ids(raw.nextMovies, movies),
+    ...(Array.isArray(raw.notSame) && raw.notSame.length ? { notSame: raw.notSame.filter((x) => typeof x === 'string') } : {}),
     ...(deletedItems.length ? { deletedItems } : {})
   };
 }
@@ -304,6 +307,9 @@ export function removeEntry(lib: MediaLibraryState, id: string, now = Date.now()
   if (lib.collections) for (const c of lib.collections) c.ids = c.ids.filter((x) => x !== id);
   if (lib.bestBooks) lib.bestBooks = lib.bestBooks.filter((x) => x !== id);
   if (lib.bestMovies) lib.bestMovies = lib.bestMovies.filter((x) => x !== id);
+  if (lib.nextBooks) lib.nextBooks = lib.nextBooks.filter((x) => x !== id);
+  if (lib.nextMovies) lib.nextMovies = lib.nextMovies.filter((x) => x !== id);
+  for (const e of [...lib.movies, ...lib.books]) if (e.needs?.includes(id)) e.needs = e.needs.filter((x) => x !== id);
 }
 
 export function updateBookReadingPage(

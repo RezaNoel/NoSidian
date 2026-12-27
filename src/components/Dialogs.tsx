@@ -34,6 +34,7 @@ export function Dialogs() {
                 <input
                   id={fieldId}
                   class="input"
+                  type={d.presentation?.secret ? "password" : "text"}
                   value={value()}
                   onInput={(e) => setValue(e.currentTarget.value)}
                   aria-label={d.presentation?.label ?? d.title}
@@ -44,6 +45,7 @@ export function Dialogs() {
               </Show>
               <div class="dialog-actions">
                 <button type="button" class="btn" onClick={() => closeDialog(null)} data-autofocus={d.kind === "confirm" && d.danger ? true : undefined}>{t("action-cancel")}</button>
+                <Show when={d.other}><button type="button" class="btn" onClick={() => closeDialog("other")}>{d.other}</button></Show>
                 <button
                   type="submit"
                   class={`btn ${d.danger ? "danger" : "primary"}`}

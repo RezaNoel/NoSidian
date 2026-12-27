@@ -1,0 +1,27 @@
+:root { color-scheme: light dark; --bg: light-dark(#fff, #12161f); --field: light-dark(#f4f6f9, #1b2130); --line: light-dark(#d5dae2, #333b4d); --text: light-dark(#1a1f29, #e6e9ef); --muted: light-dark(#5c6575, #98a2b5); --accent: #3b7ddd; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, "Vazirmatn", sans-serif; }
+.popup { inline-size: 380px; padding: 12px; }
+.popup #state { margin: 0; color: var(--muted); }
+form { display: grid; gap: 8px; }
+.top { display: flex; gap: 8px; }
+.top > input, .top > select { flex: 1; min-inline-size: 0; }
+input:not([type=checkbox]), select, textarea { inline-size: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--field); color: inherit; font: inherit; }
+textarea { resize: vertical; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#name { font-weight: 600; }
+summary { cursor: pointer; color: var(--muted); }
+#props { display: grid; gap: 5px; padding-block-start: 6px; }
+#props label { display: grid; grid-template-columns: 100px 1fr; align-items: center; gap: 8px; }
+#props span { overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+button { padding: 7px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--field); color: inherit; font: inherit; cursor: pointer; }
+button.quiet { border-color: transparent; background: transparent; color: var(--accent); }
+button.main { border-color: transparent; background: var(--accent); color: #fff; font-weight: 600; }
+.options { max-inline-size: 680px; margin: 0 auto; padding: 28px 16px 60px; }
+h1 { font-size: 22px; } h2 { margin-block-start: 28px; font-size: 17px; }
+.field { display: grid; gap: 4px; margin-block-end: 12px; }
+small, .hint, #saved { color: var(--muted); }
+.hint code { overflow-wrap: anywhere; }
+.check { display: flex; gap: 8px; align-items: center; }
+fieldset { margin: 0 0 14px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; }

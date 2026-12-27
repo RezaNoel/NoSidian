@@ -1,5 +1,6 @@
 // What the site shows: its name and language, which notes go on it, the home
 // page, the menu and the footer.
+import { shortPath } from "../../lib/shortPath";
 import { For, Show, createMemo, createSignal, onMount } from "solid-js";
 import { Eye, Files, House, Info, LayoutTemplate, ListChecks, Newspaper, Plus, Search, Trash2 } from "lucide-solid";
 import { t } from "../../i18n";
@@ -131,7 +132,7 @@ export default function SiteContent(props: { onShow: (path: string) => void; ima
             {(id) => (
               <select id={id} value={c().selection.folder} onChange={(e) => updateSite((s) => { s.selection.folder = e.currentTarget.value; })}>
                 <option value="">{t("site-folder-choose")}</option>
-                <For each={[...tree.folders].filter((f) => !f.startsWith(".")).sort()}>{(f) => <option value={f}>{f}</option>}</For>
+                <For each={[...tree.folders].filter((f) => !f.startsWith(".")).sort()}>{(f) => <option value={f}>{shortPath(f)}</option>}</For>
               </select>
             )}
           </Field>
@@ -199,7 +200,7 @@ export default function SiteContent(props: { onShow: (path: string) => void; ima
               {(id) => (
                 <select id={id} value={c().website.blog.folder} onChange={(e) => updateSite((s) => { s.website.blog.folder = e.currentTarget.value; })}>
                   <option value="">{t("site-blog-folder-all")}</option>
-                  <For each={[...tree.folders].filter((f) => !f.startsWith(".")).sort()}>{(f) => <option value={f}>{f}</option>}</For>
+                  <For each={[...tree.folders].filter((f) => !f.startsWith(".")).sort()}>{(f) => <option value={f}>{shortPath(f)}</option>}</For>
                 </select>
               )}
             </Field>

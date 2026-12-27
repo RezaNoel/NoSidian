@@ -1,20 +1,22 @@
 import {videos} from "../core/videoStudy"
+import { setSimpleMode, simpleMode } from "./simpleMode";
 import {launch} from "./videoStudy"
 import {contents} from "./vault"
 import {videoCursor} from "../components/Editor"
 // Command registry shared by the command palette, the hotkeys settings tab and
 // the global keyboard handler. Shortcuts are stored as "Mod+Shift+K", where
 // Mod is Ctrl on Windows/Linux and Cmd on macOS.
+import { hooks } from "../obsidian/hooks";
 import { t, type MessageKey } from "../i18n";
 import { announce } from "../a11y/announcer";
 import { backend } from "../backend";
 import { THEMES } from "./types";
 import { enabledModules } from "./modules";
-import { pref, setPref } from "./prefs";
-import { settings, updateSettings } from "./settings";
+import { pref, resetPref, setPref } from "./prefs";
+import { obsidianLook, settings, updateSettings } from "./settings";
 import { profile, updateProfile } from "./workspace";
-import { setOverlay, toast } from "./ui";
-import { activePath, closeTab, createFolder, bumpIndex, createNote, openNote, toggleStar } from "./vault";
+import { isMobile, setOverlay, setTitleEdit, toast } from "./ui";
+import { activePath, closeTab, createFolder, bumpIndex, createNote, markdownPaths, openNote, rememberClosed, reopenTab, togglePinTab, toggleStar } from "./vault";
 import { openDailyNote } from "./daily";
 import { openView } from "./views";
 import type { ModuleId } from "./types";
@@ -22,8 +24,19 @@ import { setSlidesFor } from "./ui";
 import { setZenOpen } from "./focus";
 import { exportBackup, exportStandalone, importIntoVault } from "./export";
 import { openSettings } from "../components/settings/SettingsWindow";
-import { alignImage, applyCallout, applyFormat, cycleHighlightColor, editorHasFocus, type FormatKind } from "../components/Editor";
+import { alignImage, applyCallout, applyFormat, bindSlashCommands, cycleHighlightColor, editorCommands, editorHasFocus, setHeading, type FormatKind } from "../components/Editor";
+import { closePane, focusedPane, manyPanes, paneNow, setStacked, splitPane, stepPane } from "./panes";
+import { keepInSidebar, showPanel } from "./sidePanels";
+import { canPopOut, openInWindow } from "./windows";
+import { isExcluded } from "./search";
+import { toggleStarItem } from "./stars";
 import { goBack, goForward } from "./history";
+import { basesOn, insertNewBase, newBaseFile } from "./baseFiles";
+import { askExtract, askExtractHeading, askMerge, canCompose } from "./noteComposer";
+import { newNoteFolder } from "./pkm";
+import { isRecording, recorderOn, recorderState, startRecording, stopRecording } from "./recorder";
+import { openWebTab, webViewerOn } from "./webViewer";
+import { saveWorkspace, setManagingWorkspaces, workspaces, workspacesOn } from "./workspaces";
 
 export interface Command {
   id: string;
@@ -65,7 +78,7 @@ function cycleTab(step: number) {
   const tabs = profile.openTabs;
   if (tabs.length < 2) return;
   const i = tabs.indexOf(activePath() ?? "");
-  openNote(tabs[(i + step + tabs.length) % tabs.length]);
+  openNote(tabs[(i + step + tabs.length) % tabs.length], "tab");
 }
 
 function setMode(mode: "editor" | "split" | "reader" | "mindmap" | "kanban") {
@@ -73,8 +86,22 @@ function setMode(mode: "editor" | "split" | "reader" | "mindmap" | "kanban") {
   if (path) updateProfile((p) => { p.noteModes[path] = mode; });
 }
 
+const wide = () => !isMobile();
+/** A file of the vault is open, not a page of the app. */
+const noteFile = hasNote;
+const noteActions = () => import("../components/noteActions");
+
+/** A Markdown note is open as text (not a chart, a board or a file). */
+const noteOpen = () => hasNote() && /\.(md|markdown)$/i.test(activePath()!) && !["mindmap", "kanban"].includes(profile.noteModes[activePath()!] ?? "");
+function find(replace: boolean) {
+  if (/\.pdf$/i.test(activePath() ?? "")) { window.dispatchEvent(new CustomEvent("nosidian:find-pdf")); return; }
+  // Replacing needs the editor.
+  if (replace && (profile.noteModes[activePath()!] ?? pref("editorDefaultMode")) === "reader") setMode("editor");
+  void import("../components/FindBar").then((m) => m.openFind(replace));
+}
+
 function focusFiles() {
-  updateProfile((p) => { p.panels.left = true; p.leftTab = "files"; });
+  showPanel("files");
   requestAnimationFrame(() => (document.querySelector<HTMLElement>('[role=tree] [tabindex="0"]') ?? document.querySelector<HTMLElement>("[role=tree]"))?.focus());
 }
 
@@ -88,18 +115,24 @@ export function bindPrompts(note: typeof promptNote, folder: typeof promptFolder
 
 export const COMMANDS: Command[] = [
  {id:"language",label:"view-language",when:()=>moduleOn("language"),run:()=>void openView("language")},
- {id:"practice-video",when:()=>moduleOn("language"),label:"learn-video-title",text:()=>"تمرین زبان با ویدیوی یوتیوب",run:()=>{
+ {id:"practice-video",when:()=>moduleOn("language"),label:"lp-youtube",text:()=>t("lp-youtube"),run:()=>{
  const p=activePath()||"", list=videos(contents[p]||"",p,videoCursor())
- if(list.length) launch(list); else toast("در یادداشت فعلی بلوک vid یوتیوب پیدا نشد")
+ if(list.length) launch(list); else toast(t("lp-missing"))
  }},
   { id: "quick-switcher", label: "ribbon-quick-switcher", defaultKey: "Mod+O", run: () => setOverlay("switcher") },
   { id: "command-palette", label: "ribbon-command-palette", defaultKey: "Mod+P", run: () => setOverlay("palette") },
   { id: "new-note", label: "action-new-note", defaultKey: "Mod+N", run: () => promptNote() },
+  { id: "quick-note", label: "quick-title", defaultKey: "Mod+Alt+Q", run: async () => (await import("./quickNote")).openQuickNote() },
+  { id: "voice-note", label: "quick-voice", when: () => recorderOn() && recorderState() === "off", run: async () => (await import("./quickNote")).startVoiceNote() },
+  { id: "sync-now", label: "sync-now", run: async () => { const m = await import("./sync"); if (m.syncReady()) await m.syncNow(true); else (await import("../components/settings/SettingsWindow")).openSettings("sync"); } },
   { id: "new-from-template", label: "tpl-new-from", run: async () => { const m = await import("./templates"); m.pickTemplate(); } },
+  { id: "insert-template", label: "cmd-insert-template", when: noteOpen, run: async () => { const m = await import("./templates"); m.pickTemplate(undefined, m.insertTemplate); } },
+  { id: "insert-date", label: "cmd-insert-date", when: noteOpen, run: async () => (await import("./templates")).insertNow("date") },
+  { id: "insert-time", label: "cmd-insert-time", when: noteOpen, run: async () => (await import("./templates")).insertNow("time") },
   { id: "new-folder", label: "action-new-folder", defaultKey: "Mod+Shift+N", run: () => promptFolder() },
-  { id: "daily-note", label: "ribbon-daily-note", defaultKey: "Alt+D", run: () => openDailyNote(new Date()) },
+  { id: "daily-note", label: "ribbon-daily-note", defaultKey: "Alt+D", run: () => void openDailyNote(new Date()) },
   { id: "search", label: "ribbon-search", defaultKey: "Mod+Shift+F", run: () => {
-    updateProfile((p) => { p.panels.left = true; p.leftTab = "search"; });
+    showPanel("search");
     requestAnimationFrame(() => document.querySelector<HTMLInputElement>("#search-input")?.focus());
   } },
   { id: "focus-files", label: "cmd-focus-files", defaultKey: "Mod+Shift+E", run: focusFiles },
@@ -111,18 +144,70 @@ export const COMMANDS: Command[] = [
   { id: "close-tab", label: "action-close-tab", defaultKey: "Mod+W", when: hasNote, run: () => closeTab(activePath()!) },
   { id: "next-tab", label: "cmd-next-tab", defaultKey: "Ctrl+Tab", when: hasNote, run: () => cycleTab(1) },
   { id: "prev-tab", label: "cmd-prev-tab", defaultKey: "Ctrl+Shift+Tab", when: hasNote, run: () => cycleTab(-1) },
-  { id: "mode-editor", label: "mode-editor", defaultKey: "Mod+1", when: hasNote, run: () => setMode("editor") },
-  { id: "mode-split", label: "mode-split", defaultKey: "Mod+2", when: hasNote, run: () => setMode("split") },
-  { id: "mode-reader", label: "mode-reader", defaultKey: "Mod+3", when: hasNote, run: () => setMode("reader") },
+  { id: "reopen-tab", label: "cmd-reopen-tab", defaultKey: "Mod+Shift+T", run: () => { if (!reopenTab()) toast(t("tab-none-closed")); } },
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n): Command => ({ id: `tab-${n}`, label: "cmd-tab-n", text: () => t("cmd-tab-n", { n }), defaultKey: `Mod+${n}`, when: () => profile.openTabs.length > 0, run: () => { const p = profile.openTabs[n - 1]; if (p) openNote(p, "tab"); } })),
+  { id: "tab-last", label: "cmd-tab-last", defaultKey: "Mod+9", when: () => profile.openTabs.length > 0, run: () => openNote(profile.openTabs[profile.openTabs.length - 1], "tab") },
+  { id: "pin-tab", label: "tab-pin", when: () => !!activePath(), run: () => togglePinTab(activePath()!) },
+  { id: "split-right", label: "pane-split-right", defaultKey: "Mod+\\", when: wide, run: () => splitPane("right") },
+  { id: "split-down", label: "pane-split-down", when: wide, run: () => splitPane("bottom") },
+  { id: "pane-next", label: "cmd-pane-next", when: manyPanes, run: () => stepPane(1) },
+  { id: "pane-prev", label: "cmd-pane-prev", when: manyPanes, run: () => stepPane(-1) },
+  { id: "pane-close", label: "pane-close", when: manyPanes, run: () => { rememberClosed([...profile.openTabs]); closePane(); } },
+  { id: "pane-stack", label: "pane-stack", when: wide, run: () => setStacked(focusedPane(), !paneNow(focusedPane()).stacked) },
+  { id: "open-window", label: "pane-window", when: () => noteFile() && canPopOut(), run: () => void openInWindow(activePath()!) },
+  { id: "keep-in-sidebar", label: "panel-keep-note", when: () => noteFile() && wide(), run: () => keepInSidebar(activePath()!) },
+  { id: "linked-outline", label: "view-linked-outline", when: wide, run: () => splitPane("right", "app:linked-outline") },
+  { id: "linked-links", label: "view-linked-links", when: wide, run: () => splitPane("right", "app:linked-links") },
+  { id: "linked-graph", label: "view-linked-graph", when: wide, run: () => splitPane("right", "app:linked-graph") },
+  { id: "move-note", label: "action-move-to", when: noteFile, run: () => noteActions().then((m) => m.moveMenu([activePath()!])) },
+  { id: "delete-note", label: "cmd-delete-note", when: noteFile, run: () => noteActions().then((m) => m.confirmTrash([activePath()!])) },
+  { id: "duplicate-note", label: "menu-duplicate", when: noteFile, run: () => noteActions().then((m) => m.duplicateEntry(activePath()!)) },
+  { id: "deleted-files", label: "trash-title", run: async () => (await import("../components/TrashDialog")).openTrash() },
+  { id: "copy-app-link", label: "copy-app-link", when: noteFile, run: () => noteActions().then((m) => m.copyAppLink(activePath()!)) },
+  { id: "copy-path", label: "tab-copy-path", when: noteFile, run: () => noteActions().then((m) => m.copyText(activePath()!)) },
+  { id: "copy-full-path", label: "copy-link-absolute", when: noteFile, run: () => noteActions().then((m) => m.copyFullPath(activePath()!)) },
+  { id: "mode-editor", label: "mode-editor", defaultKey: "Mod+Alt+1", when: hasNote, run: () => setMode("editor") },
+  { id: "mode-split", label: "mode-split", defaultKey: "Mod+Alt+2", when: hasNote, run: () => setMode("split") },
+  { id: "mode-reader", label: "mode-reader", defaultKey: "Mod+Alt+3", when: hasNote, run: () => setMode("reader") },
+  { id: "toggle-reader", label: "cmd-toggle-reader", defaultKey: "Mod+E", when: hasNote, run: () => { const m = profile.noteModes[activePath()!] ?? pref("editorDefaultMode"); setMode(m === "reader" ? "editor" : "reader"); } },
+  { id: "toggle-live", label: "cmd-toggle-live", when: hasNote, run: () => { setPref("livePreview", !pref("livePreview")); toast(t(pref("livePreview") ? "live-on" : "live-off")); } },
+  { id: "rename-note", label: "note-rename", defaultKey: "F2", when: hasNote, run: () => setTitleEdit(activePath()) },
+  { id: "find", label: "find-title", defaultKey: "Mod+F", when: () => noteOpen() || /\.pdf$/i.test(activePath() ?? ""), run: () => find(false) },
+  { id: "find-replace", label: "find-replace-title", defaultKey: "Mod+H", when: noteOpen, run: () => find(true) },
+  { id: "text-bigger", label: "cmd-text-bigger", defaultKey: "Mod+=", run: () => setPref("fontSize", Math.min(26, pref("fontSize") + 1)) },
+  { id: "text-smaller", label: "cmd-text-smaller", defaultKey: "Mod+-", run: () => setPref("fontSize", Math.max(11, pref("fontSize") - 1)) },
+  { id: "text-reset", label: "cmd-text-reset", defaultKey: "Mod+0", run: () => resetPref("fontSize") },
+  { id: "add-property", label: "props-add", defaultKey: "Mod+;", when: noteOpen, run: () => {
+    if ((profile.noteModes[activePath()!] ?? pref("editorDefaultMode")) === "reader") setMode("editor");
+    if (!pref("showProperties")) setPref("showProperties", true);
+    setTimeout(() => window.dispatchEvent(new Event("nosidian:add-property")), 60);
+  } },
+  { id: "convert-props", label: "props-convert", run: async () => { await (await import("./vaultEdit")).convertOldProps(); } },
+  { id: "random-note", label: "cmd-random-note", run: () => {
+    const list = markdownPaths().filter((p) => p !== activePath() && !isExcluded(p));
+    if (list.length) openNote(list[Math.floor(Math.random() * list.length)]);
+  } },
+  { id: "backlinks-in-note", label: "links-in-note", when: noteOpen, run: () => setPref("backlinksInNote", !pref("backlinksInNote")) },
+  ...(["links", "outline", "footnotes", "graph"] as const).map((tab): Command => ({ id: `panel-${tab}`, label: `cmd-panel-${tab}`, run: () => showPanel(tab) })),
+  { id: "star-graph", label: "star-graph", run: async () => {
+    const { graphPrefs } = await import("./graphPrefs");
+    const { askText } = await import("./ui");
+    const title = (await askText(t("star-graph"), t("view-graph"), t("action-save")))?.trim();
+    if (!title) return;
+    const { pins: _, ...options } = JSON.parse(JSON.stringify(graphPrefs.state)) as Record<string, unknown>;
+    toggleStarItem({ type: "graph", title, options });
+    toast(t("star-added"));
+  } },
   { id: "star", label: "action-star", when: hasNote, run: () => toggleStar(activePath()!) },
-  { id: "next-theme", label: "cmd-next-theme", run: () => {
+  { id: "next-theme", label: "cmd-next-theme", when: () => !obsidianLook(), run: () => {
     const i = THEMES.indexOf(settings.appearance.theme);
     const next = THEMES[(i + 1) % THEMES.length];
     updateSettings((c) => { c.appearance.theme = next; });
     announce(t("announce-theme-changed", { theme: t(`theme-${next}`) }));
   } },
-  { id: "mode-mindmap", label: "mode-mindmap", when: hasNote, run: () => setMode("mindmap") },
-  { id: "mode-kanban", label: "mode-kanban", when: hasNote, run: () => setMode("kanban") },
+  { id: "simple-mode", label: "simple-mode", run: () => { setSimpleMode(!simpleMode()); toast(t(simpleMode() ? "simple-mode-on" : "simple-mode-off")); } },
+  { id: "mode-mindmap", label: "mode-mindmap", when: () => hasNote() && moduleOn("mindmap"), run: () => setMode("mindmap") },
+  { id: "mode-kanban", label: "mode-kanban", when: () => hasNote() && moduleOn("kanban"), run: () => setMode("kanban") },
   { id: "open-dashboard", label: "view-dashboard", defaultKey: "Mod+Shift+H", run: () => void openView("dashboard") },
   { id: "open-graph", label: "view-graph", defaultKey: "Mod+G", run: () => void openView("graph") },
   { id: "open-flashcards", label: "view-flashcards", defaultKey: "Mod+Shift+R", run: () => void openView("flashcards") },
@@ -153,9 +238,25 @@ export const COMMANDS: Command[] = [
   { id: "open-zen", label: "view-zen", run: () => void openView("zen") },
   { id: "zen-mode", label: "focus-zen-mode", defaultKey: "Mod+Shift+Z", run: () => setZenOpen(true) },
   { id: "present", label: "slides-present", defaultKey: "Mod+Shift+S", when: hasNote, run: () => setSlidesFor(activePath()!) },
+  { id: "workspaces-manage", label: "workspace-manage", when: workspacesOn, run: () => setManagingWorkspaces(true) },
+  { id: "workspaces-save", label: "workspace-save-current", when: () => workspacesOn() && !!workspaces.state.active, run: () => saveWorkspace(workspaces.state.active!) },
+  { id: "composer-merge", label: "composer-merge", when: canCompose, run: () => askMerge() },
+  { id: "composer-extract", label: "composer-extract", when: canCompose, run: () => askExtract() },
+  { id: "composer-extract-heading", label: "composer-extract-heading", when: canCompose, run: () => askExtractHeading() },
+  { id: "record-start", label: "recorder-start", when: () => recorderOn() && recorderState() === "off", run: () => startRecording() },
+  { id: "record-stop", label: "recorder-stop", when: isRecording, run: () => stopRecording() },
+  { id: "web-open", label: "web-open", when: webViewerOn, run: () => openWebTab() },
+  { id: "base-new", label: "base-new", when: basesOn, run: () => newBaseFile(newNoteFolder() ?? "") },
+  { id: "base-insert", label: "base-insert", scope: "editor", when: () => basesOn() && editorHasFocus(), run: () => insertNewBase() },
+  { id: "base-add-view", label: "base-add-view", when: () => basesOn() && /\.base$/i.test(activePath() ?? ""), run: () => window.dispatchEvent(new CustomEvent("nosidian:base-add-view")) },
   { id: "terminal", label: "ribbon-terminal", defaultKey: "Mod+`", run: () => window.dispatchEvent(new CustomEvent("nosidian:terminal")) },
   { id: "companion", label: "pet-studio", run: () => window.dispatchEvent(new CustomEvent("nosidian:pet")) },
   { id: "import-files", label: "import-files", run: () => void importIntoVault() },
+  { id: "import-apps", label: "import-apps", run: async () => (await import("../components/ImportDialog")).openImport() },
+  { id: "obsidian-settings", label: "obs-button", run: async () => (await import("../components/ObsidianDialog")).askObsidian() },
+  { id: "browse-plugins", label: "ob-browse", run: async () => (await import("../components/PluginSettings")).openStore("plugins") },
+  { id: "browse-themes", label: "ob-browse-themes", run: async () => (await import("../components/PluginSettings")).openStore("themes") },
+  { id: "export-pdf", label: "export-print", when: hasNote, run: async () => (await import("../components/PrintDialog")).openPrint(activePath()!) },
   { id: "export-backup", label: "export-backup", run: () => void exportBackup() },
   { id: "export-standalone", label: "export-standalone", run: () => void exportStandalone() },
   { id: "rebuild-index", label: "cmd-rebuild-index", run: async () => {
@@ -186,6 +287,12 @@ COMMANDS.push(
   fmt("h1", "fmt-h1", "Alt+1"),
   fmt("h2", "fmt-h2", "Alt+2"),
   fmt("h3", "fmt-h3", "Alt+3"),
+  ...([4, 5, 6] as const).map((n): Command => fmt(`h${n}`, `fmt-h${n}`, `Alt+${n}`)),
+  { id: "fmt-body", label: "fmt-body", defaultKey: "Alt+0", scope: "editor", when: editorHasFocus, run: () => setHeading(0) },
+  fmt("math-inline", "fmt-math-inline", ""),
+  fmt("clear", "fmt-clear", ""),
+  ...([["fold-all", "foldAll", ""], ["unfold-all", "unfoldAll", ""], ["fold-more", "foldMore", ""], ["fold-less", "foldLess", ""], ["fold-toggle", "foldToggle", ""], ["cursor-up", "cursorUp", "Mod+Alt+Up"], ["cursor-down", "cursorDown", "Mod+Alt+Down"], ["paste-plain", "pastePlain", ""], ["copy-place", "copyPlace", ""]] as const)
+    .map(([id, run, key]): Command => ({ id: `edit-${id}`, label: `cmd-${id}`, defaultKey: key, scope: "editor", when: editorHasFocus, run: () => editorCommands[run]() })),
   fmt("list", "fmt-list", "Mod+Shift+8"),
   fmt("numbered", "fmt-numbered", "Mod+Shift+7"),
   fmt("task", "fmt-task", "Mod+Shift+9"),
@@ -200,6 +307,16 @@ COMMANDS.push(
   { id: "readable-line", label: "cmd-readable-line", run: () => setPref("readableLine", !pref("readableLine")) },
 );
 
+bindSlashCommands(() => COMMANDS.filter((c) => !/^(command-palette|fmt-(h\d|list|numbered|task|quote|callout|codeblock|math|table|divider))$/.test(c.id) && (!c.when || c.when()))
+  .map((c) => ({ label: commandLabel(c), key: formatCombo(keyFor(c.id)), run: () => void c.run() })));
+
+/** What a command is called, by its id; the id itself when it is gone (a removed plugin). */
+export const commandName = (id: string): string => { const c = commandById(id); return c ? commandLabel(c) : id; };
+export function runCommand(id: string): void {
+  const c = commandById(id);
+  if (c && (!c.when || c.when())) void c.run(); else if (c) toast(t("bar-not-now", { name: commandLabel(c) }));
+}
+
 export const commandById = (id: string) => COMMANDS.find((c) => c.id === id);
 
 /** Replace the commands whose id starts with `prefix` (one per template, say). */
@@ -210,13 +327,16 @@ export function setDynamicCommands(prefix: string, list: Command[]): void {
 
 const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
-/** The shortcut currently bound to a command ("" when unbound). */
-export function keyFor(id: string): string {
+/** The shortcuts of a command; several are kept in one text with spaces between. */
+export function keysFor(id: string): string[] {
   const custom = pref("hotkeys")[id];
-  const key = custom !== undefined ? custom : (commandById(id)?.defaultKey ?? "");
+  const keys = (custom !== undefined ? custom : (commandById(id)?.defaultKey ?? "")).split(" ").filter(Boolean);
   // Off macOS the Ctrl key is reported as "Mod".
-  return isMac() ? key : key.replace(/^Ctrl\+/, "Mod+");
+  return isMac() ? keys : keys.map((k) => k.replace(/^Ctrl\+/, "Mod+"));
 }
+/** The first shortcut of a command ("" when unbound), for labels. */
+export const keyFor = (id: string): string => keysFor(id)[0] ?? "";
+export const setKeys = (id: string, combos: string[]): void => setKey(id, [...new Set(combos)].join(" "));
 
 export function setKey(id: string, combo: string): void {
   const map = { ...pref("hotkeys") };
@@ -229,7 +349,7 @@ export function setKey(id: string, combo: string): void {
 export function conflictFor(combo: string, except: string): Command | undefined {
   if (!combo) return undefined;
   const scope = commandById(except)?.scope;
-  return COMMANDS.find((c) => c.id !== except && c.scope === scope && keyFor(c.id) === combo);
+  return COMMANDS.find((c) => c.id !== except && c.scope === scope && keysFor(c.id).includes(combo));
 }
 
 const NAMED: Record<string, string> = { " ": "Space", Escape: "Esc", ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right" };
@@ -250,8 +370,10 @@ export function comboOf(e: Pick<KeyboardEvent, "key" | "code" | "ctrlKey" | "met
   else if (e.code === "BracketLeft") key = "[";
   else if (e.code === "BracketRight") key = "]";
   else if (e.code === "Comma") key = ",";
+  else if (e.code === "Semicolon") key = ";";
   else if (e.code === "Period") key = ".";
   else if (e.code === "Slash") key = "/";
+  else if (e.code === "Backslash") key = "\\";
   else if (e.code === "Backquote") key = "`";
   else if (e.code === "Minus") key = "-";
   else if (e.code === "Equal") key = "=";
@@ -275,9 +397,10 @@ export function setRecording(on: boolean): void {
 
 export function handleGlobalKey(e: KeyboardEvent): boolean {
   if (document.querySelector("dialog.vstudy[open]") || recording || e.defaultPrevented || e.isComposing) return false;
+  if (hooks.key?.(e)) return true;
   const combo = comboOf(e);
   if (!combo || (!combo.includes("+") && !/^F\d+$/.test(combo))) return false;
-  const matches = COMMANDS.filter((c) => keyFor(c.id) === combo && (!c.when || c.when()));
+  const matches = COMMANDS.filter((c) => keysFor(c.id).includes(combo) && (!c.when || c.when()));
   const cmd = matches.find((c) => c.scope === "editor") ?? matches[0];
   if (!cmd) return false;
   e.preventDefault();

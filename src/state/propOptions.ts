@@ -6,7 +6,7 @@ import { parseProps, type Prop } from "../lib/frontmatter";
 import { vaultDoc } from "./persist";
 import { contents, markdownPaths } from "./vault";
 
-export type PropType = "text" | "number" | "checkbox" | "date" | "list" | "tags" | "link" | "links" | "url" | "image";
+export type PropType = "text" | "number" | "checkbox" | "date" | "datetime" | "list" | "tags" | "link" | "links" | "url" | "image";
 
 /** Property types chosen by the person, by property name, for the whole vault. */
 export const propTypes = vaultDoc<Record<string, PropType>>("prop-types", () => ({}));
@@ -23,6 +23,7 @@ export function guessType(p: Prop): PropType {
   const v = p.value.trim();
   if (/^(true|false)$/i.test(v)) return "checkbox";
   if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return "date";
+  if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$/.test(v)) return "datetime";
   if (/^-?\d+(\.\d+)?$/.test(v)) return "number";
   if (/^\[\[.+\]\]$/.test(v)) return IMG.test(linkOf(v)) ? "image" : "link";
   if (/^https?:\/\//i.test(v)) return IMG.test(v) ? "image" : "url";
@@ -43,7 +44,7 @@ export function usedValues(key: string, tags = false): string[] {
     const text = contents[path];
     if (!text || !text.startsWith("---") || !text.includes(needle)) continue;
     for (const p of parseProps(text)) {
-      if (p.key !== key) continue;
+      if (p.key !== key || p.complex) continue;
       const vals = Array.isArray(p.value) ? p.value : p.value.split(",");
       for (const raw of vals) {
         const v = clean(raw, tags);

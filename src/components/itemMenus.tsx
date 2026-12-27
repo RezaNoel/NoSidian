@@ -1,6 +1,6 @@
 // Right-click menus shared by the lists that show notes, tags and days:
 // recent, starred, search results, links, the start page and the calendar.
-import { CalendarCog, CalendarHeart, CalendarPlus, Copy, ExternalLink, FilePlus, FileText, Files, FolderSearch, Hash, Link, Search, Star, Trash2, X } from "lucide-solid";
+import { CalendarCog, CalendarHeart, CalendarPlus, Copy, ExternalLink, FilePlus, FileText, Files, FolderSearch, Hash, Link, Pencil, Search, Star, Trash2, X } from "lucide-solid";
 import { openMenu, type MenuItem } from "./ContextMenu";
 import { revealInFiles } from "./FileTree";
 import { siteMenuItems } from "./siteMenu";
@@ -41,6 +41,7 @@ export const recentExtras = (path: string): MenuItem[] => [
 export function tagMenu(e: MouseEvent, tag: string): void {
   openMenu(e, [
     { label: t("tag-search"), icon: <Search />, run: () => window.dispatchEvent(new CustomEvent("nosidian:search", { detail: `#${tag}` })) },
+    { label: t("tag-rename"), icon: <Pencil />, run: () => void import("../state/vaultEdit").then((m) => m.renameTag(tag)) },
     { label: t("tag-copy"), icon: <Hash />, run: () => copy(`#${tag}`) },
   ]);
 }

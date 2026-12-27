@@ -1,0 +1,39 @@
+/* The list of Obsidian plugins and themes, and the installed ones in Settings. */
+.store.modal { inline-size: min(100%, 1040px); block-size: min(calc(100dvh - 32px), 760px); display: flex; flex-direction: column; overflow: hidden; padding: 16px 0 0; }
+.store > .modal-title { padding-inline: 20px 50px; }
+.store-bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 20px 12px; border-block-end: 1px solid var(--border); }
+.store-bar .input { flex: 1 1 220px; }
+.store-bar .select { flex: 0 1 auto; inline-size: auto; }
+.store-body { flex: 1; min-block-size: 0; overflow-y: auto; padding: 14px 20px 20px; }
+.store-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.store-card { display: flex; flex-direction: column; gap: 5px; inline-size: 100%; block-size: 100%; padding: 13px 14px; text-align: start; color: inherit; font: inherit; background: rgb(var(--l2) / 0.45); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; }
+.store-card:hover { border-color: var(--border-strong); }
+.store-card strong { display: flex; align-items: center; gap: 8px; font-size: 0.97em; }
+.store-card p { margin: 0; flex: 1; font-size: 0.85em; line-height: 1.5; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.store-card img { inline-size: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: top; border-radius: var(--radius-sm); background: rgb(var(--l3)); }
+.store-meta { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 0.78em; color: var(--text-muted); }
+.store-meta span { display: inline-flex; align-items: center; gap: 4px; }
+.store-meta svg { inline-size: 12px; block-size: 12px; }
+.store-tag { padding: 1px 7px; font-size: 0.75em; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 99px; }
+.store-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-block-end: 12px; }
+.store-head > div { flex: 1 1 240px; min-inline-size: 0; }
+.store-head h3 { margin: 0 0 3px; font-size: 1.15em; }
+.store-readme { font-size: 0.92em; max-inline-size: 760px; }
+.store-readme img { max-inline-size: 100%; block-size: auto; }
+.plug-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 0; border-block-start: 1px solid var(--border); }
+.plug-row:first-child { border-block-start: 0; }
+.plug-info { flex: 1 1 200px; min-inline-size: 0; }
+.plug-info strong { font-weight: 600; font-size: 0.94em; }
+.plug-info small { display: block; margin-block-start: 2px; font-size: 0.82em; line-height: 1.5; color: var(--text-muted); overflow-wrap: anywhere; }
+.plug-error { flex-basis: 100%; font-size: 0.82em; color: var(--danger); overflow-wrap: anywhere; }
+.plug-acts { display: flex; align-items: center; gap: 4px; }
+.plug-settings.modal { inline-size: min(100%, 780px); block-size: min(calc(100dvh - 32px), 760px); }
+
+.own-themes-off { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: rgb(var(--l2) / 0.4); }
+.own-themes-off > svg { inline-size: 22px; block-size: 22px; color: var(--accent); flex: none; }
+.own-themes-off > div { flex: 1 1 220px; display: grid; gap: 3px; min-inline-size: 0; }
+
+.simple-mode { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: rgb(var(--l2) / 0.4); }
+.simple-mode.on { border-color: var(--accent-border); background: var(--accent-soft); }
+.simple-mode > svg { inline-size: 22px; block-size: 22px; margin-block-start: 6px; color: var(--accent); flex: none; }
+.simple-mode > div { flex: 1; min-inline-size: 0; }

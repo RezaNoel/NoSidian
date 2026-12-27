@@ -10,15 +10,21 @@ import { LiveAnnouncer } from "./a11y/announcer";
 import { settings } from "./state/settings";
 import { restoreVault } from "./state/session";
 import { isMobile, overlay, setOverlay, setZenPage, toasts, zenPage } from "./state/ui";
+import { APP_LINK, openAppLink } from "./state/appLinks";
 import { Suspense, lazy } from "solid-js";
+import { ImportDialog } from "./components/ImportDialog";
+import { CommunityDialogs } from "./components/PluginSettings";
+import { PrintDialog } from "./components/PrintDialog";
+import { ObsidianDialog } from "./components/ObsidianDialog";
+import { TrashDialog } from "./components/TrashDialog";
 const ZenStudioPage = lazy(() => import("./components/focus/ZenStudio"));
 import { vault } from "./state/vault";
 import { BannerSettings } from "./components/Banner";
+import { installTextZoom } from "./components/editorKit";
 import { ContextMenu, installContextMenuGuard, installSelectEnhancer } from "./components/ContextMenu";
 import { installUiSounds } from "./state/uiSound";
 import { installActivityTracking } from "./state/activity";
 import { installReminders } from "./state/reminders";
-import { backend } from "./backend";
 import { XmasDecor } from "./components/Christmas";
 import { AcademiaDecor } from "./components/Academia";
 import { UpdateBanner } from "./components/UpdateBanner";
@@ -40,6 +46,10 @@ import { SettingsWindow } from "./components/settings/SettingsWindow";
 import { promptNewFolder, promptNewNote } from "./components/FileTree";
 import { bindPrompts, installHotkeys } from "./state/commands";
 import { installHistoryButtons } from "./state/history";
+import { installOpenWays } from "./state/openWay";
+import { tabTitle } from "./state/views";
+import { popPath } from "./state/windows";
+import { profile } from "./state/workspace";
 import { applyPrefsToDocument, pref } from "./state/prefs";
 import { setCalendarMode } from "./lib/dates";
 import { SelectionCards } from "./components/flashcards/SelectionCard";
@@ -55,6 +65,12 @@ import { PetBubble, PetCompanion, PetStudio, openPetStudio } from "./components/
 import { TerminalDrawer, terminalOpen } from "./components/terminal/Terminal";
 import { welcome } from "./state/personal";
 import { toast } from "./state/ui";
+import { openWebLink } from "./state/webViewer";
+import { installWorkspaces } from "./state/workspaces";
+import { WorkspacesDialog } from "./components/Workspaces";
+import { ComposerDialog, installComposerMenu } from "./components/Composer";
+import { QuickNoteDialog } from "./components/QuickNote";
+import { RecorderBar } from "./components/RecorderBar";
 import { announce } from "./a11y/announcer";
 import { applyCustomCss, scanSnippets, dev, mcp, runStartupPlugins, syncMcp } from "./state/devtools";
 
@@ -69,27 +85,35 @@ export function App() {
   createEffect(() => setCalendarMode(pref("calendarMode")));
   onCleanup(installHotkeys());
   installTemplates();
+  installWorkspaces();
+  installComposerMenu();
   onCleanup(installHistoryButtons());
+  onCleanup(installOpenWays());
+  if (popPath) createEffect(() => { document.title = tabTitle(profile.activeTab ?? popPath!); });
   installContextMenuGuard();
+  installTextZoom();
   installSelectEnhancer();
   installUiSounds();
   installActivityTracking();
-  installReminders();
+  if (!popPath) installReminders();
   // Any other web, mail or phone link opens outside the app (the app window never navigates away).
   document.addEventListener("click", (e) => {
     if (e.defaultPrevented) return;
     const a = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
     const href = a?.getAttribute("href") ?? "";
+    if (APP_LINK.test(href)) { e.preventDefault(); openAppLink(href); return; }
     if (!/^(https?|mailto|tel|sms|geo):/i.test(href)) return;
     e.preventDefault();
-    void backend.openUrl(href);
+    void openWebLink(href);
   });
   if (isMobile()) installBackNav();
   installNativeMedia();
 
   const mods = createMemo(() => enabledModules(settings.experienceLevel, settings.moduleOverrides));
   const inWorkspace = () => phase() === "workspace" && !!vault();
-  installHomeWidgets(inWorkspace);
+  if (!popPath) installHomeWidgets(inWorkspace);
+  // Opened by the share menu or an icon shortcut of the installed web app.
+  createEffect(on(inWorkspace, (ok) => { if (ok && !popPath && location.search) void import("./state/quickNote").then((m) => m.takeShareAddress()); }));
   const onPet = () => openPetStudio();
   window.addEventListener("nosidian:pet", onPet);
   onCleanup(() => window.removeEventListener("nosidian:pet", onPet));
@@ -98,12 +122,18 @@ export function App() {
   createEffect(on(() => [inWorkspace() && dev.ready(), vault()?.meta.name, dev.state.snippetFolder] as const, ([ok]) => { if (ok) void scanSnippets(); }));
   // Start sound and greeting once the app has opened (onboarding done).
   // Wait for the workspace so the companion is there to say it.
-  createEffect(() => { if (inWorkspace() && settings.onboarding.completed) void welcome(toast, announce, petWelcome); });
-  startPetTalk();
+  createEffect(() => { if (!popPath && inWorkspace() && settings.onboarding.completed) void welcome(toast, announce, petWelcome); });
+  if (!popPath) startPetTalk();
   // Google Calendar: sync as soon as the workspace is open.
-  createEffect(() => { if (inWorkspace()) void import("./state/google").then((g) => g.startGoogleSync()); });
+  createEffect(() => { if (!popPath && inWorkspace()) void import("./state/google").then((g) => g.startGoogleSync()); });
   // Vault sync between devices (off until chosen in Settings › Sync).
-  createEffect(() => { if (inWorkspace()) void import("./state/sync").then((m) => m.startVaultSync()); });
+  createEffect(() => { if (!popPath && inWorkspace()) void import("./state/sync").then((m) => m.startVaultSync()); });
+  createEffect(() => { if (!popPath && inWorkspace()) void import("./state/outside").then((m) => m.startOutside()); });
+  createEffect(() => { if (!popPath && inWorkspace() && pref("commandLine")) void import("./state/cli").then((m) => m.startCli()).catch(() => undefined); });
+  createEffect(() => { if (inWorkspace() && pref("obsidianTheme")) void import("./state/obsidianThemes").then((m) => m.startThemes()); });
+  // Obsidian plugins that are on in this vault.
+  createEffect(on(() => (inWorkspace() ? vault()?.root : ""), (root) => { if (root) void import("./state/communityPlugins").then((m) => m.startPlugins()); }));
+  createEffect(() => { if (inWorkspace()) void import("./state/watch").then((m) => m.startVaultWatch()); });
   // The companion notices a new theme (not the one the app opened with).
   createEffect(on(() => settings.appearance.theme, () => petEvent("theme"), { defer: true }));
   let pluginsStarted = false;
@@ -113,7 +143,7 @@ export function App() {
     runStartupPlugins();
   });
   createEffect(() => {
-    if (!mcp.ready()) return;
+    if (popPath || !mcp.ready()) return;
     void [mcp.state.enabled, mcp.state.mode, mcp.state.port, mcp.state.token];
     void syncMcp();
   });
@@ -121,14 +151,14 @@ export function App() {
   // The tutorial popup: once, a moment after the first vault opens (new installs and upgrades).
   const [tutorial, setTutorial] = createSignal(false);
   createEffect(() => {
-    if (!inWorkspace() || pref("tutorialSeen") || tutorial()) return;
+    if (popPath || !inWorkspace() || pref("tutorialSeen") || tutorial()) return;
     const id = setTimeout(() => { if (!pref("tutorialSeen") && overlay() === "none") setTutorial(true); }, 2500);
     onCleanup(() => clearTimeout(id));
   });
 
   // "What's new": once after an update, when nothing else is open (the tutorial goes first).
   createEffect(() => {
-    if (!inWorkspace() || !pref("tutorialSeen") || tutorial() || whatsNewOpen()) return;
+    if (popPath || !inWorkspace() || !pref("tutorialSeen") || tutorial() || whatsNewOpen()) return;
     const id = setTimeout(() => { if (overlay() === "none") showWhatsNewIfDue(); }, 1500);
     onCleanup(() => clearTimeout(id));
   });
@@ -138,7 +168,7 @@ export function App() {
   onCleanup(() => window.removeEventListener("nosidian:vault-closed", onClosed));
 
   onMount(async () => {
-    void checkForUpdate();
+    if (!popPath) void checkForUpdate();
     if (!settings.onboarding.completed) return setPhase("onboarding");
     setPhase((await restoreVault()) ? "workspace" : "pick-vault");
   });
@@ -179,7 +209,7 @@ export function App() {
       <Show when={whatsNewOpen()}><Suspense><WhatsNew /></Suspense></Show>
       <Show when={overlay() === "banner"}><BannerSettings onClose={() => setOverlay("none")} /></Show>
       <Show when={inWorkspace()}>
-        <Show when={mods().has("ambient-effects")}><AmbientOverlay /></Show>
+        <Show when={!popPath && mods().has("ambient-effects")}><AmbientOverlay /></Show>
         <Show when={zenPage()}>
           <section class="zen-page" aria-label={t("view-zen")} onKeyDown={(e) => { if (e.key === "Escape" && !e.defaultPrevented) setZenPage(false); }}>
             <Suspense><ZenStudioPage onClose={() => setZenPage(false)} /></Suspense>
@@ -190,9 +220,13 @@ export function App() {
         <MusicOverlay />
         <ZenOverlay />
         <SlidesOverlay />
+        <WorkspacesDialog />
+        <QuickNoteDialog />
+        <ComposerDialog />
+        <RecorderBar />
         <Show when={mods().has("flashcards")}><SelectionCards /></Show>
         <Show when={mods().has("integrated-terminal") && terminalOpen()}><TerminalDrawer /></Show>
-        <Show when={mods().has("companion-pet") && settings.petEnabled}>
+        <Show when={!popPath && mods().has("companion-pet") && settings.petEnabled}>
           <Show when={!settings.appearance.lowPowerMode}>
             <PetCompanion />
             <PetBubble />
@@ -201,12 +235,16 @@ export function App() {
         </Show>
       </Show>
       <Lightbox />
+      <TrashDialog />
+      <PrintDialog />
+      <CommunityDialogs />
+      <Show when={!popPath}><ObsidianDialog /><ImportDialog /></Show>
       <Dialogs />
       <TemplateDialog />
       <PropIconDialog />
       <ContextMenu />
       <div class="toasts" aria-hidden="true">
-        <For each={toasts()}>{(x) => <div class="toast glass-modal" classList={{ error: x.error }}>{x.text}</div>}</For>
+        <For each={toasts()}>{(x) => <div class="toast glass-modal notice" classList={{ error: x.error }}>{x.text}</div>}</For>
       </div>
       <LiveAnnouncer />
     </>

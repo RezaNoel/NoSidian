@@ -3,7 +3,8 @@
   "identifier": "default",
   "description": "Permissions for the main window",
   "windows": [
-    "main"
+    "main",
+    "note-*"
   ],
   "permissions": [
     "core:default",
@@ -17,7 +18,23 @@
         { "url": "mailto:*" },
         { "url": "tel:*" },
         { "url": "sms:*" },
-        { "url": "geo:*" }
+        { "url": "geo:*" },
+        { "url": "zotero:*" },
+        { "url": "vscode:*" },
+        { "url": "things:*" },
+        { "url": "todoist:*" },
+        { "url": "notion:*" },
+        { "url": "slack:*" },
+        { "url": "spotify:*" },
+        { "url": "steam:*" },
+        { "url": "tg:*" },
+        { "url": "zoommtg:*" },
+        { "url": "msteams:*" },
+        { "url": "onenote:*" },
+        { "url": "evernote:*" },
+        { "url": "logseq:*" },
+        { "url": "raycast:*" },
+        { "url": "shortcuts:*" }
       ]
     },
     "notification:default",

@@ -15,10 +15,9 @@ import { parseFrontmatter } from "../../core/markdown";
 import { t, type MessageKey } from "../../i18n";
 import { backlinks } from "../../lib/links";
 import { resolveLink } from "../../lib/markdown";
-import { copyDroppedFiles } from "../../state/dropFiles";
+import { copyDroppedFiles, sharedAttachFolder } from "../../state/dropFiles";
 import { media, openMediaEntry } from "../../state/media";
 import { PERSON_FIELDS, createPerson, linkTo, peoplePaths, recentPeople, personFrontmatter, readPerson, type Person, type PersonField } from "../../state/people";
-import { pref } from "../../state/prefs";
 import { askText, toast } from "../../state/ui";
 import { contents, ensureLoaded, markdownPaths, openNote, setContent } from "../../state/vault";
 import { Avatar } from "./Avatar";
@@ -69,7 +68,7 @@ async function pickPhoto(current: string | undefined, name: string): Promise<str
     ? await cropImage({ src: current, aspect: 1, round: true, title: t("people-photo"), name })
     : await pickAndCropImage({ aspect: 1, round: true, title: t("people-photo"), name });
   if (!file) return null;
-  const folder = pref("attachmentFolder").trim().replace(/^\/+|\/+$/g, "");
+  const folder = sharedAttachFolder();
   const [path] = await copyDroppedFiles([file], `${folder ? `${folder}/` : ""}attachments/people`, true);
   return path ?? null;
 }

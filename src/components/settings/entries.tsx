@@ -1,19 +1,21 @@
 // Every setting as a searchable entry: its tab, an icon, the message keys and
 // extra English words it can be found by, and how to render it. Settings are
 // rows: icon and label at the start, the control at the end.
+import { shortPath } from "../../lib/shortPath";
 import { DatePicker } from "../DatePicker";
 import { FontPicker } from "./FontPicker";
 import { TYPE_STYLES } from "../../core/typeStyles";
 import { TypeStylePicker } from "./noteStyle";
-import { FEATURES, FeatureList, FeatureSets, FocusLayouts, applyFocusLayout } from "./layouts";
+import { FEATURES, FeatureList, FeatureSets, SimpleMode, FocusLayouts, applyFocusLayout } from "./layouts";
 import { For, Index, Show, type JSX } from "solid-js";
 import {
-  AlignJustify, ArrowDownUp, Blocks, BookOpenCheck, Brush, CalendarDays, CaseSensitive, Columns2, Contrast, Droplets,
-  Eye, FileClock, Files, FilePlus, FileText, FolderOpen, Gauge, Hand, Image, Keyboard, Languages, LayoutPanelLeft, ListOrdered,
+  AlignJustify, ArrowDownUp, Blocks, ClipboardPaste, BookOpenCheck, Brush, CalendarDays, CaseSensitive, Columns2, Contrast, Droplets,
+  Eye, EyeOff, FolderSearch, FileClock, Files, FilePlus, FileText, FolderOpen, Gauge, Hand, Image, Keyboard, Languages, LayoutPanelLeft, ListOrdered,
   MessageSquareText, Monitor, Music2, Palette, PanelTop, PartyPopper, Play, Plus, Rocket, RotateCcw, Ruler, ScanEye,
   Sparkles, SpellCheck, SquareRadical, Trash2, User, Library as VaultIcon, Volume2, VolumeX, RefreshCw, Brackets, Type, Cake,
   ListChecks, Paperclip, Film, Link2, Superscript, Users, Network,
-  LayoutGrid, Bookmark, Heading, Sun, Moon, Shapes, Flower2, ScrollText, Flame, Ban, ImagePlus, Pencil,
+  AppWindow, Combine, LayoutGrid, Bookmark, Heading, Sun, Moon, Shapes, Flower2, ScrollText, Flame, Ban, ImagePlus, Pencil,
+  SquareTerminal, Scissors,
 } from "lucide-solid";
 import { pickAndCropImage } from "../ImageCropper";
 import { academiaCustomUrl, setAcademiaCustomImage } from "../Academia";
@@ -23,33 +25,40 @@ import { readOpenNote } from "../../a11y/voice";
 import { stopSpeaking } from "../../a11y/speech";
 import { DailyFormatSetting } from "./dailyFormat";
 import { enabledModules } from "../../state/modules";
-import { settings, updateSettings } from "../../state/settings";
+import { obsidianLook, settings, updateSettings } from "../../state/settings";
 import { START_BUTTONS, startButtonIds } from "../StartPage";
 import { PKM_METHODS, activeRoles, autoNoteFolder, setRoleFolder, setupSystem, setupZettel, type PkmMethod } from "../../state/pkm";
 import { roleIcon } from "../pkmIcons";
 import { Dynamic } from "solid-js/web";
 import { pref, setPref, type DefaultMode, type StartupScreen } from "../../state/prefs";
+import { saveClipper, setObsidianLinks } from "../../state/outside";
+import { inTauri } from "../../state/backend";
 import { commandById } from "../../state/commands";
 import { profile, updateProfile } from "../../state/workspace";
-import { setOverlay } from "../../state/ui";
+import { askConfirm, isDesktopApp, isMobile, setOverlay, toast } from "../../state/ui";
+import { backend } from "../../backend";
+import { openTrash } from "../TrashDialog";
 import { tree } from "../../state/vault";
 import { personal, playStartSound } from "../../state/personal";
 import { academiaMix, academiaPrefs, type AcademiaPrefs, type AcademiaScene, type AcademiaSound, type AcademiaMode, THEMES, themeIsNew, type Density, type FocusProfile, type ModuleId, type RadiusScale, type ThemeId } from "../../state/types";
 import { Toggle, changeLanguage, changeTheme } from "../controls";
-import { CssSettings, SnippetSettings, McpSettings, PetSettings, PluginSettings, PrefToggle, ShellSettings, VaultTools } from "./advanced";
+import { CliSettings, CssSettings, SnippetSettings, McpSettings, PetSettings, PluginSettings, PrefToggle, ShellSettings, VaultTools } from "./advanced";
+import { CommunityPlugins, ThemeSettings } from "../PluginSettings";
 import { Hotkeys } from "./hotkeys";
+import { SPELL_LANGS, spellLangs } from "../spellcheck";
 import { CalendarSettings } from "./calendar";
 import { SelectionCardSettings } from "./translate";
 import { UpdateSettings, WhatsNewSettings } from "../UpdateBanner";
 import { SyncSettings } from "./sync";
+import { GestureSettings, NavSettings, ToolbarSettings } from "./bars";
 import { GUIDE } from "../../core/guide";
-import { FolderDefaults, TemplateManager, TemplateSyntax, TemplatesFolderSetting } from "./templates";
+import { DateTimeFormats, FolderDefaults, TemplateManager, TemplateSyntax, TemplatesFolderSetting } from "./templates";
 import { GuideBrowser, GuideCard, VideoCard, guideSearchText } from "./learn";
 import { VaultSettingsPanel } from "./vaultSettings";
 
 export type TabId =
-  | "you" | "appearance" | "editor" | "files" | "daily" | "organize" | "features" | "calendar" | "companion"
-  | "hotkeys" | "ai" | "advanced" | "access" | "vault" | "sync" | "learn" | "templates";
+  | "you" | "appearance" | "editor" | "files" | "daily" | "organize" | "features" | "community" | "calendar" | "companion"
+  | "hotkeys" | "ai" | "advanced" | "access" | "vault" | "sync" | "learn" | "templates" | "bars" | "obsidian";
 
 type Icon = typeof User;
 export interface Entry {
@@ -87,7 +96,7 @@ function Select<T extends string>(props: { label: string; value: T; options: { v
     <Row label={props.label} hint={props.hint}>
       {(id) => (
         <select id={id} class="select" value={props.value} onChange={(ev) => props.onChange(ev.currentTarget.value as T)}>
-          <For each={props.options}>{(o) => <option value={o.value}>{o.label}</option>}</For>
+          <For each={props.options}>{(o) => <option value={o.value}>{optionText(o)}</option>}</For>
         </select>
       )}
     </Row>
@@ -158,6 +167,11 @@ const MODULE_LABEL: Record<ModuleId, MessageKey> = {
   habits: "view-habits",
   bookmarks: "view-bookmarks",
   "personal-site": "view-site",
+  bases: "module-bases",
+  workspaces: "module-workspaces",
+  "note-composer": "module-note-composer",
+  "audio-recorder": "module-audio-recorder",
+  "web-viewer": "module-web-viewer",
 };
 
 const moduleOn = (id: ModuleId) => enabledModules(settings.experienceLevel, settings.moduleOverrides).has(id);
@@ -174,6 +188,13 @@ function ModuleToggle(props: { id: ModuleId }) {
 /** All optional features as a grid of switch tiles. */
 
 /** Folder choices for a setting: the vault's folders plus the current value (even before it exists). */
+async function clearAllHistory(): Promise<void> {
+  if (!(await askConfirm(t("history-clear-all"), t("history-clear-all-confirm"), t("action-delete")))) return;
+  await backend.historyClear().then(() => toast(t("history-cleared")), () => toast(t("menu-failed"), true));
+}
+
+/** Long paths keep their last folder in sight. */
+const optionText = (o: { value: string; label: string }) => (o.value.includes("/") && o.value.replace(/\.md$/i, "") === o.label.replace(/\.md$/i, "") ? shortPath(o.label) : o.label);
 function folderOptions(current: string, withRoot = true): { value: string; label: string }[] {
   const folders = new Set([...tree.folders]);
   if (current) folders.add(current);
@@ -222,6 +243,17 @@ function StartButtonsPicker() {
           }}
         </For>
       </div>
+    </div>
+  );
+}
+
+/** While an Obsidian theme is on, the app's own themes rest; one button brings them back. */
+function OwnThemesOff() {
+  return (
+    <div class="own-themes-off">
+      <Palette aria-hidden="true" />
+      <div><strong>{t("ob-owns-look", { name: obsidianLook() })}</strong><small class="muted">{t("ob-owns-look-hint")}</small></div>
+      <button class="btn sm" onClick={() => setPref("obsidianTheme", "")}>{t("ob-owns-look-back")}</button>
     </div>
   );
 }
@@ -423,10 +455,10 @@ function AcademiaSounds() {
 }
 
 function AccentPicker() {
-  const fixed = () => !!THEME_ACCENT[settings.appearance.theme];
+  const fixed = () => !!obsidianLook() || !!THEME_ACCENT[settings.appearance.theme];
   return (
     <div class="set-row">
-      <span class="set-label"><span>{t("field-accent")}</span><Show when={fixed()}><small class="muted">{t(settings.appearance.theme === "matrix" ? "accent-theme-fixed-matrix" : settings.appearance.theme === "dark-academia" ? "accent-theme-fixed-academia" : "accent-theme-fixed")}</small></Show></span>
+      <span class="set-label"><span>{t("field-accent")}</span><Show when={fixed()}><small class="muted">{t(obsidianLook() ? "accent-theme-obsidian" : settings.appearance.theme === "matrix" ? "accent-theme-fixed-matrix" : settings.appearance.theme === "dark-academia" ? "accent-theme-fixed-academia" : "accent-theme-fixed")}</small></Show></span>
       <div class="set-control accent-row" classList={{ "is-off": fixed() }} role="radiogroup" aria-label={t("field-accent")}>
         <For each={ACCENTS}>
           {(c) => (
@@ -514,7 +546,8 @@ export const ENTRIES: Entry[] = [
   e("you", Sparkles, ["whats-new-title", "whats-new-open", "whats-new-auto"], () => <WhatsNewSettings />, { tags: "what's new changelog release notes changes fixed version update" }),
 
   // Appearance
-  e("appearance", undefined, ["field-theme", "theme-pack-icons", "theme-pack-extras", "theme-night", "da-candle", "da-paper", "da-sounds", "da-scene", "da-scene-custom", ...THEMES.map((x) => `theme-${x}` as MessageKey)], () => <><ThemePicker /><ThemePackOptions /></>, { tags: "dark light color colour mode night", wide: true }),
+  e("appearance", undefined, ["field-theme", "theme-pack-icons", "theme-pack-extras", "theme-night", "da-candle", "da-paper", "da-sounds", "da-scene", "da-scene-custom", ...THEMES.map((x) => `theme-${x}` as MessageKey)], () => <Show when={!obsidianLook()} fallback={<OwnThemesOff />}><ThemePicker /><ThemePackOptions /></Show>, { tags: "dark light color colour mode night", wide: true }),
+  e("appearance", undefined, ["ob-theme", "ob-theme-hint", "ob-browse-themes"], () => <ThemeSettings />, { tags: "obsidian community theme css", wide: true }),
   e("appearance", Palette, ["field-accent", "accent-custom"], () => <AccentPicker />, { tags: "color colour highlight tint brand" }),
   e("appearance", Type, ["field-ui-font", "font-search", "font-load-system"], () => (
     <Row label={t("field-ui-font")}>{() => <FontPicker label={t("field-ui-font")} value={settings.appearance.uiFont} onChange={(v) => updateSettings((c) => { c.appearance.uiFont = v; })} />}</Row>
@@ -546,6 +579,9 @@ export const ENTRIES: Entry[] = [
   e("appearance", LayoutPanelLeft, ["focus-profile", "focus-clean-minimal", "focus-deep-writing", "focus-review-quiz", "focus-full-studio", "focus-layout-hint", "focus-parts"], () => <FocusLayouts />, { tags: "layout panels sidebars workspace minimal focus writing review studio custom pet format bar ribbon status", wide: true }),
   e("appearance", Sparkles, ["field-ambient-mesh"], () => <Toggle label={t("field-ambient-mesh")} checked={settings.appearance.ambientMesh} onChange={(v) => updateSettings((c) => { c.appearance.ambientMesh = v; })} />, { tags: "background glow animation" }),
   e("appearance", Sparkles, ["music-overlay-setting"], () => <Toggle label={t("music-overlay-setting")} checked={pref("musicOverlay")} onChange={(v) => setPref("musicOverlay", v)} />, { tags: "music ambience player overlay" }),
+  e("bars", undefined, ["bar-editor", "bar-editor-hint", "bar-add"], () => <ToolbarSettings />, { tags: "toolbar format buttons arrange order customize editor icons", wide: true }),
+  e("bars", undefined, ["bar-nav", "bar-nav-hint", "bar-add"], () => <NavSettings />, { tags: "phone mobile bottom bar navigation buttons arrange order customize", wide: true }),
+  e("bars", undefined, ["gest-swipe", "gest-swipe-hint", "gest-pull", "gest-pull-hint"], () => <GestureSettings />, { tags: "swipe finger pull down gesture phone mobile sidebar drawer", wide: true }),
   e("appearance", LayoutGrid, ["start-buttons", "start-buttons-hint"], () => <StartButtonsPicker />, { tags: "start page empty buttons shortcuts home new tab" }),
   e("appearance", PanelTop, ["shell-status-bar-label"], () => <Toggle label={t("shell-status-bar-label")} checked={profile.panels.statusBar} onChange={(v) => updateProfile((p) => { p.panels.statusBar = v; })} />, { tags: "footer bottom bar words count" }),
   e("appearance", Image, ["banner-title"], () => (
@@ -563,6 +599,14 @@ export const ENTRIES: Entry[] = [
     <Row label={t("editor-typeface")}>{() => <FontPicker label={t("editor-typeface")} allowDefault value={pref("editorFont")} onChange={(v) => setPref("editorFont", v)} />}</Row>
   ), { tags: "font typeface family typography face writing", wide: true }),
   e("editor", Type, ["editor-font-size"], () => <Range label={t("editor-font-size")} value={pref("fontSize")} min={11} max={26} step={1} show={(v) => `${v}px`} onChange={(v) => setPref("fontSize", v)} />, { tags: "text size bigger smaller zoom" }),
+  e("editor", Type, ["pref-wheel-zoom"], () => <PrefToggle k="wheelZoom" label={t("pref-wheel-zoom")} />, { tags: "zoom wheel ctrl size text" }),
+  e("editor", Type, ["pref-code-font", "font-app-default"], () => (
+    <Row label={t("pref-code-font")}>{() => <FontPicker label={t("pref-code-font")} allowDefault value={pref("codeFont")} onChange={(v) => setPref("codeFont", v)} />}</Row>
+  ), { tags: "code monospace font typeface" }),
+  e("editor", Languages, ["pref-direction", "pref-direction-hint", "direction-auto", "direction-ltr", "direction-rtl"], () => (
+    <Select<"auto" | "ltr" | "rtl"> label={t("pref-direction")} hint={t("pref-direction-hint")} value={pref("noteDirection")}
+      options={(["auto", "ltr", "rtl"] as const).map((v) => ({ value: v, label: t(`direction-${v}`) }))} onChange={(v) => setPref("noteDirection", v)} />
+  ), { tags: "rtl ltr right to left direction persian arabic" }),
   e("editor", AlignJustify, ["editor-line-height"], () => <Range label={t("editor-line-height")} value={pref("lineHeight")} min={1.2} max={2.4} step={0.1} show={(v) => v.toFixed(1)} onChange={(v) => setPref("lineHeight", v)} />, { tags: "spacing leading lines" }),
   e("editor", Ruler, ["editor-readable", "editor-readable-hint", "editor-line-width"], () => (
     <>
@@ -578,11 +622,19 @@ export const ENTRIES: Entry[] = [
       options={[{ value: "player", label: t("youtube-style-player") }, { value: "card", label: t("youtube-style-card") }]}
       onChange={(v) => setPref("youtubeStyle", v)} />
   ), { tags: "youtube video embed player card link" }),
+  e("editor", AppWindow, ["pref-same-tab", "pref-same-tab-hint"], () => <PrefToggle k="sameTab" label={t("pref-same-tab")} hint={t("pref-same-tab-hint")} />, { tags: "tabs open link new tab same tab ctrl click obsidian" }),
   e("editor", Link2, ["pref-link-style", "link-style-name", "link-style-card"], () => (
     <Select<"name" | "card"> label={t("pref-link-style")} value={pref("linkStyle")}
       options={[{ value: "name", label: t("link-style-name") }, { value: "card", label: t("link-style-card") }]}
       onChange={(v) => setPref("linkStyle", v)} />
   ), { tags: "link wikilink preview card embed note title" }),
+  e("editor", Link2, ["pref-link-format", "pref-link-format-hint", "link-format-shortest", "link-format-relative", "link-format-absolute"], () => (
+    <Select<"shortest" | "relative" | "absolute"> label={t("pref-link-format")} hint={t("pref-link-format-hint")} value={pref("linkFormat")}
+      options={[{ value: "shortest", label: t("link-format-shortest") }, { value: "relative", label: t("link-format-relative") }, { value: "absolute", label: t("link-format-absolute") }]}
+      onChange={(v) => setPref("linkFormat", v)} />
+  ), { tags: "new link format path relative absolute shortest obsidian" }),
+  e("editor", Link2, ["pref-wikilinks", "pref-wikilinks-hint"], () => <PrefToggle k="useWikilinks" label={t("pref-wikilinks")} hint={t("pref-wikilinks-hint")} />, { tags: "wikilink markdown link brackets obsidian" }),
+  e("editor", Link2, ["pref-update-links", "pref-update-links-hint"], () => <PrefToggle k="autoUpdateLinks" label={t("pref-update-links")} hint={t("pref-update-links-hint")} />, { tags: "rename move link update wikilink" }),
   e("editor", Superscript, ["pref-footnotes", "pref-footnotes-hint", "footnotes-end", "footnotes-popup", "footnotes-both"], () => (
     <Select<"end" | "popup" | "both"> label={t("pref-footnotes")} hint={t("pref-footnotes-hint")} value={pref("footnoteMode")}
       options={[{ value: "both", label: t("footnotes-both") }, { value: "popup", label: t("footnotes-popup") }, { value: "end", label: t("footnotes-end") }]}
@@ -601,20 +653,64 @@ export const ENTRIES: Entry[] = [
   ), { tags: "brackets quotes close pair wrap" }),
   e("editor", Languages, ["selcard-settings", "selcard-button", "selcard-provider", "selcard-key", "selcard-target"], () => <SelectionCardSettings />, { tags: "flashcard card selection select word phrase translate translation google deepl key vocabulary ترجمه فلشکارت", wide: true }),
   e("editor", SpellCheck, ["editor-spellcheck"], () => <Toggle label={t("editor-spellcheck")} checked={pref("spellcheck")} onChange={(v) => setPref("spellcheck", v)} />, { tags: "spelling typo check" }),
+  e("editor", SpellCheck, ["spell-langs", "spell-langs-hint", "spell-words", "spell-words-hint"], () => (
+    <div class="stack">
+      <div class="set-block-head"><span>{t("spell-langs")}</span></div>
+      <p class="hint">{t("spell-langs-hint")}</p>
+      <div class="chips" role="group" aria-label={t("spell-langs")}>
+        <button class="chip" aria-pressed={!spellLangs().length} onClick={() => setPref("spellLangs", "")}>{t("spell-system")}</button>
+        <For each={SPELL_LANGS}>{(l) => (
+          <button class="chip" lang={l.id} aria-pressed={spellLangs().includes(l.id)} onClick={() => { const on = spellLangs(); setPref("spellLangs", (on.includes(l.id) ? on.filter((x) => x !== l.id) : [...on, l.id]).join(",")); if (!pref("spellcheck")) setPref("spellcheck", true); }}>{l.name}</button>
+        )}</For>
+      </div>
+      <Show when={spellLangs().length}>
+        <Row label={t("spell-words")} hint={t("spell-words-hint")}>
+          {(id) => <textarea id={id} class="input" rows={4} dir="auto" value={pref("spellWords")} onChange={(ev) => setPref("spellWords", ev.currentTarget.value.split("\n").map((x) => x.trim()).filter(Boolean).join("\n"))} />}
+        </Row>
+      </Show>
+    </div>
+  ), { tags: "spelling dictionary language words add typo", wide: true }),
+  e("editor", ClipboardPaste, ["pref-paste-html", "pref-paste-html-hint"], () => <PrefToggle k="pasteHtml" label={t("pref-paste-html")} hint={t("pref-paste-html-hint")} />, { tags: "paste html markdown web convert clipboard" }),
+  e("editor", Keyboard, ["pref-vim", "pref-vim-hint"], () => <PrefToggle k="vimMode" label={t("pref-vim")} hint={t("pref-vim-hint")} />, { tags: "vim vi modal keys keybindings" }),
   e("editor", SquareRadical, ["editor-strict-breaks"], () => <Toggle label={t("editor-strict-breaks")} checked={pref("strictBreaks")} onChange={(v) => setPref("strictBreaks", v)} />, { tags: "line break newline markdown" }),
+  e("editor", Keyboard, ["pref-indent-tabs"], () => <PrefToggle k="indentTabs" label={t("pref-indent-tabs")} />, { tags: "tab spaces indent" }),
+  e("editor", AlignJustify, ["pref-indent-guides"], () => <PrefToggle k="indentGuides" label={t("pref-indent-guides")} />, { tags: "indentation guides lines" }),
   e("editor", Keyboard, ["editor-tab-size"], () => (
     <Select<string> label={t("editor-tab-size")} value={String(pref("tabSize"))} options={["2", "4", "8"].map((v) => ({ value: v, label: v }))} onChange={(v) => setPref("tabSize", Number(v))} />
   ), { tags: "indent spaces tab" }),
 
+  e("editor", Combine, ["composer-template", "composer-template-hint", "composer-leave"], () => (
+    <Show when={moduleOn("note-composer")} fallback={<ModuleToggle id="note-composer" />}>
+      <Select<string> label={t("composer-template")} hint={t("composer-template-hint")} value={pref("composerTemplate")}
+        options={[{ value: "", label: t("daily-template-none") }, ...tree.notes.filter((n) => n.kind === "markdown").map((n) => ({ value: n.path, label: n.path.replace(/\.md$/i, "") }))]}
+        onChange={(v) => setPref("composerTemplate", v)} />
+      <Select<"link" | "embed" | "none"> label={t("composer-leave")} value={pref("composerLeave")}
+        options={(["link", "embed", "none"] as const).map((v) => ({ value: v, label: t(`composer-leave-${v}`) }))} onChange={(v) => setPref("composerLeave", v)} />
+    </Show>
+  ), { tags: "note composer merge extract split refactor template link embed", group: "module-note-composer" }),
+  ...(isDesktopApp ? [e("files", AppWindow, ["web-links-setting", "web-links-setting-hint", "web-search-setting", "web-clip-folder", "web-block-ads", "web-block-ads-hint"], () => (
+    <Show when={moduleOn("web-viewer")} fallback={<ModuleToggle id="web-viewer" />}>
+      <PrefToggle k="webViewerLinks" label={t("web-links-setting")} hint={t("web-links-setting-hint")} />
+      <PrefToggle k="webBlockAds" label={t("web-block-ads")} hint={t("web-block-ads-hint")} />
+      <Row label={t("web-search-setting")} hint={t("web-search-setting-hint")}>{(id) => <input id={id} class="input" dir="ltr" value={pref("webSearch")} onChange={(ev) => { const v = ev.currentTarget.value.trim(); if (/^https?:\/\/.*%s/i.test(v)) setPref("webSearch", v); else ev.currentTarget.value = pref("webSearch"); }} />}</Row>
+      <Row label={t("web-clip-folder")}>{(id) => <input id={id} class="input" dir="auto" value={pref("webClipFolder")} onChange={(ev) => setPref("webClipFolder", ev.currentTarget.value.trim().replace(/^\/+|\/+$/g, ""))} />}</Row>
+    </Show>
+  ), { tags: "web viewer browser page links external search engine ads clip clippings save", group: "module-web-viewer" })] : []),
+
   // Files and daily notes
   e("files", FilePlus, ["files-new-note-folder", "files-root"], () => (
     <Select<string> label={t("files-new-note-folder")} hint={pref("pkmMethod") !== "none" && !pref("newNoteFolder") ? t("files-new-note-auto-hint", { path: autoNoteFolder() || "/" }) : undefined} value={pref("newNoteFolder")}
-      options={[{ value: "", label: pref("pkmMethod") === "none" ? t("files-root") : t("files-new-note-auto") }, ...[...tree.folders].sort().map((f) => ({ value: f, label: f }))]}
+      options={[{ value: "", label: pref("pkmMethod") === "none" ? t("files-root") : t("files-new-note-auto") }, { value: ".", label: t("files-same-folder") }, ...[...tree.folders].sort().map((f) => ({ value: f, label: f }))]}
       onChange={(v) => setPref("newNoteFolder", v)} />
   ), { tags: "folder location new note where" }),
   e("files", Paperclip, ["pref-attachment-folder", "pref-attachment-mode", "attach-copy", "attach-move", "attach-link"], () => (
     <>
-      <Select<string> label={t("pref-attachment-folder")} value={pref("attachmentFolder")} options={folderOptions(pref("attachmentFolder"))} onChange={(v) => setPref("attachmentFolder", v)} />
+      <Select<string> label={t("pref-attachment-folder")} value={pref("attachmentFolder").startsWith("./") && pref("attachmentFolder") !== "./" ? "./name" : pref("attachmentFolder")}
+        options={[...folderOptions(pref("attachmentFolder").startsWith("./") ? "" : pref("attachmentFolder")).slice(0, 1), { value: "./", label: t("attach-beside") }, { value: "./name", label: t("attach-subfolder") }, ...folderOptions(pref("attachmentFolder").startsWith("./") ? "" : pref("attachmentFolder")).slice(1)]}
+        onChange={(v) => setPref("attachmentFolder", v === "./name" ? "./attachments" : v)} />
+      <Show when={/^\.\/./.test(pref("attachmentFolder"))}>
+        <Row label={t("attach-subfolder-name")}>{(id) => <input id={id} class="input" dir="auto" value={pref("attachmentFolder").slice(2)} onChange={(ev) => setPref("attachmentFolder", `./${ev.currentTarget.value.replace(/^[./\\]+|[/\\]+$/g, "").trim() || "attachments"}`)} />}</Row>
+      </Show>
       <Select<"copy" | "move" | "link"> label={t("pref-attachment-mode")} value={pref("attachmentMode")}
         options={[{ value: "copy", label: t("attach-copy") }, { value: "move", label: t("attach-move") }, { value: "link", label: t("attach-link") }]}
         onChange={(v) => setPref("attachmentMode", v)} />
@@ -635,7 +731,7 @@ export const ENTRIES: Entry[] = [
             <div class="pkm-role-row">
               <span class="pkm-role-name"><Dynamic component={roleIcon(r.id)} aria-hidden="true" />{t(`para-${r.id}` as "para-projects")}</span>
               <select class="select sm" aria-label={t(`para-${r.id}` as "para-projects")} value={r.folder} onChange={(ev) => { setRoleFolder(r.id, ev.currentTarget.value); void setupSystem(); }}>
-                <For each={folderOptions(r.folder, false)}>{(o) => <option value={o.value}>{o.label}</option>}</For>
+                <For each={folderOptions(r.folder, false)}>{(o) => <option value={o.value}>{optionText(o)}</option>}</For>
               </select>
             </div>
           )}</For>
@@ -658,7 +754,37 @@ export const ENTRIES: Entry[] = [
   ), { tags: "bookmarks links saved web pages read later inbox folder" }),
   e("files", Files, ["files-show-all", "files-show-all-hint"], () => <PrefToggle k="showAllFiles" label={t("files-show-all")} hint={t("files-show-all-hint")} />, { tags: "all files images pictures music audio css attachments extensions show hide other" }),
   e("files", Trash2, ["files-confirm-delete"], () => <Toggle label={t("files-confirm-delete")} checked={pref("confirmDelete")} onChange={(v) => setPref("confirmDelete", v)} />, { tags: "delete trash remove confirm ask" }),
-  e("files", FileClock, ["pref-history-auto"], () => <PrefToggle k="historyAuto" label={t("pref-history-auto")} />, { tags: "history versions snapshots backup undo" }),
+  e("files", Trash2, ["pref-delete-to", "pref-delete-to-hint", "trash-title"], () => (
+    <>
+      <Select<"vault" | "system" | "permanent"> label={t("pref-delete-to")} hint={t("pref-delete-to-hint")} value={pref("deleteTo")}
+        options={(["vault", "system", "permanent"] as const).map((v) => ({ value: v, label: t(`delete-to-${v}`) }))} onChange={(v) => setPref("deleteTo", v)} />
+      <Row label={t("trash-title")}>{() => <button class="btn sm" onClick={openTrash}>{t("trash-open")}</button>}</Row>
+    </>
+  ), { tags: "deleted files trash recycle bin restore recover permanent system" }),
+  e("files", FolderSearch, ["pref-reveal-open"], () => <PrefToggle k="revealOpen" label={t("pref-reveal-open")} />, { tags: "reveal current file select folder tree follow" }),
+  ...(inTauri() && /Windows|X11|Linux x86/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) ? [e("obsidian", Link2, ["pref-obsidian-links", "pref-obsidian-links-hint"], () => (
+    <Toggle label={t("pref-obsidian-links")} hint={t("pref-obsidian-links-hint")} checked={pref("obsidianLinks")} onChange={(v) => void setObsidianLinks(v)} />
+  ), { tags: "obsidian links uri protocol url scheme" })] : []),
+  ...(isMobile() ? [] : [e("files", Scissors, ["clip-title", "clip-hint", "clip-save"], () => (
+    <Row label={t("clip-title")} hint={t("clip-hint")}>
+      {() => <button class="btn sm" onClick={() => void saveClipper()}>{t("clip-save")}</button>}
+    </Row>
+  ), { tags: "web clipper browser extension chrome edge firefox save page highlight obsidian" })]),
+  e("files", EyeOff, ["pref-excluded", "pref-excluded-hint"], () => (
+    <Row label={t("pref-excluded")} hint={t("pref-excluded-hint")}>
+      {(id) => <textarea id={id} class="input" rows={4} dir="auto" value={pref("excluded")} onChange={(ev) => setPref("excluded", ev.currentTarget.value.split("\n").map((x) => x.trim()).filter(Boolean).join("\n"))} />}
+    </Row>
+  ), { tags: "exclude ignore hide search suggestions graph folders files", wide: true }),
+  e("files", FileClock, ["pref-history-auto", "pref-history-every", "pref-history-keep", "history-clear-all"], () => (
+    <>
+      <PrefToggle k="historyAuto" label={t("pref-history-auto")} />
+      <Show when={pref("historyAuto")}>
+        <Range label={t("pref-history-every")} value={pref("historyEvery")} min={1} max={60} step={1} show={(v) => t("minutes-n", { count: v })} onChange={(v) => setPref("historyEvery", v)} />
+      </Show>
+      <Range label={t("pref-history-keep")} value={pref("historyKeep")} min={10} max={500} step={10} show={(v) => String(v)} onChange={(v) => setPref("historyKeep", v)} />
+      <Row label={t("history-clear-all")}>{() => <button class="btn sm" onClick={() => void clearAllHistory()}><Trash2 />{t("action-delete")}</button>}</Row>
+    </>
+  ), { tags: "history versions snapshots backup undo" }),
   e("daily", CalendarDays, ["daily-folder"], () => (
     <Row label={t("daily-folder")}>{(id) => <input id={id} class="input" value={pref("dailyFolder")} dir="auto" onChange={(ev) => setPref("dailyFolder", ev.currentTarget.value.trim())} />}</Row>
   ), { tags: "daily journal diary folder" }),
@@ -673,12 +799,14 @@ export const ENTRIES: Entry[] = [
 
   // Templates
   e("templates", FolderOpen, ["tpl-folder", "tpl-folder-hint"], () => <TemplatesFolderSetting />, { tags: "templates folder template notes قالب پوشه" }),
+  e("templates", CalendarDays, ["pref-date-format", "pref-time-format"], () => <DateTimeFormats />, { tags: "date time format insert template pattern", wide: true }),
   e("templates", undefined, ["tpl-list", "tpl-new", "tpl-for-folders", "tpl-target", "tpl-name-pattern", "tpl-shortcut"], () => <TemplateManager />, { tags: "templates template new create edit shortcut hotkey folder output name questions interactive قالب", wide: true }),
   e("templates", undefined, ["tpl-folder-defaults"], () => <FolderDefaults />, { tags: "templates default folder new note قالب پیش فرض", wide: true }),
   e("templates", undefined, ["tpl-syntax"], () => <TemplateSyntax />, { tags: "templates syntax placeholders questions date title variables", wide: true }),
 
   // Features
-  e("features", Gauge, ["feature-sets", "feature-sets-hint", "field-experience", "experience-beginner", "experience-intermediate", "experience-advanced", "feature-set-custom"], () => <FeatureSets />, { tags: "level beginner advanced simple power user custom preset set modules", wide: true }),
+  e("obsidian", undefined, ["simple-mode", "simple-mode-hint"], () => <SimpleMode />, { tags: "obsidian only simple minimal light lean without extra features switch هسته ساده ابسیدین", wide: true }),
+  e("features", Gauge, ["feature-sets", "view-language", "lp-hub-desc", "feature-sets-hint", "field-experience", "experience-beginner", "experience-intermediate", "experience-advanced", "feature-set-custom"], () => <FeatureSets />, { tags: "level beginner advanced simple power user custom preset set modules", wide: true }),
   e("features", Blocks, [...(Object.values(MODULE_LABEL) as MessageKey[]), ...FEATURES.map((f) => `module-desc-${f.id}` as MessageKey), "feature-search"], () => <FeatureList />, { tags: "modules features enable disable turn on off tools search filter sort group", wide: true }),
 
   // Calendar
@@ -686,6 +814,7 @@ export const ENTRIES: Entry[] = [
   e("sync", undefined, ["sync-provider", "sync-drive", "sync-webdav"], () => <SyncSettings />, { tags: "sync google drive webdav nextcloud cloud backup devices phone computer همگام سازی", wide: true }),
 
   // Companion
+  e("community", undefined, ["stab-community", "ob-plugins-hint", "ob-browse", "ob-check-updates"], () => <CommunityPlugins />, { tags: "obsidian community plugins extensions addons dataview", wide: true }),
   e("companion", undefined, ["onboarding-pet", "pet-open", "pet-floating", "pet-model-upload", "pet-model-title"], () => <PetSettings />, { tags: "pet companion animal model upload 3d", wide: true }),
 
   // Hotkeys
@@ -706,7 +835,8 @@ export const ENTRIES: Entry[] = [
       <ShellSettings />
     </>
   ), { tags: "terminal shell command line console powershell" }),
-  e("advanced", FolderOpen, ["dev-snippets", "dev-snippets-hint", "dev-snippets-folder"], () => <SnippetSettings />, { tags: "css js javascript snippets folder obsidian theme custom files on off", wide: true }),
+  e("advanced", SquareTerminal, ["cli-title", "cli-hint"], () => <CliSettings />, { tags: "cli command line terminal script automation obsidian shell", wide: true }),
+  e("obsidian", FolderOpen, ["dev-snippets", "dev-snippets-hint", "dev-snippets-folder"], () => <SnippetSettings />, { tags: "css js javascript snippets folder obsidian theme custom files on off", wide: true }),
   e("advanced", Brush, ["dev-css", "dev-css-enable"], () => <CssSettings />, { tags: "css style custom theme snippet", wide: true }),
   e("advanced", Blocks, ["dev-plugins", "dev-plugin-add"], () => <PluginSettings />, { tags: "plugins javascript scripts extensions", wide: true }),
 

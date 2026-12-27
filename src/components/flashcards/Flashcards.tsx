@@ -1,4 +1,5 @@
 import {languageEnabled} from "../../state/videoStudy"
+import { shortPath } from "../../lib/shortPath";
 import {openView as switchView} from "../../state/views"
 import {Headphones as ListenIcon} from "lucide-solid"
 // Flashcards: decks from folders and tags, spaced-repetition study (FSRS or
@@ -258,7 +259,7 @@ function CardEditor() {
         <Show when={!card()}>
           <label class="field"><span>{t("srs-save-in")}</span>
             <select class="select" value={note()} onChange={(e) => setNote(e.currentTarget.value)}>
-              <For each={notes()}>{(n) => <option value={n}>{n.replace(/\.md$/i, "")}</option>}</For>
+              <For each={notes()}>{(n) => <option value={n}>{shortPath(n.replace(/\.md$/i, ""))}</option>}</For>
             </select>
           </label>
         </Show>
@@ -725,7 +726,7 @@ function SourceFolders() {
       <div class="row">
         <select class="select" value={adding()} onChange={(e) => setAdding(e.currentTarget.value)} aria-label={t("srs-sources-add")}>
           <option value="">{t("srs-sources-pick")}</option>
-          <For each={left()}>{(f) => <option value={f}>{f}</option>}</For>
+          <For each={left()}>{(f) => <option value={f}>{shortPath(f)}</option>}</For>
         </select>
         <button class="btn sm" disabled={!adding()} onClick={() => { setCardSources([...cardSources(), adding()]); setAdding(""); }}><Plus />{t("srs-sources-add")}</button>
         <Show when={cardSources().length}><button class="btn ghost sm" onClick={() => setCardSources([])}>{t("srs-sources-clear")}</button></Show>

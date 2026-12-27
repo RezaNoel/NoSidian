@@ -1,11 +1,12 @@
 // Note history: automatic and manual snapshots, a side-by-side diff against
 // the current text, and restore.
 import { For, Show, createResource, createSignal } from "solid-js";
-import { Camera, RotateCcw } from "lucide-solid";
+import { Camera, RotateCcw, Trash2 } from "lucide-solid";
 import { t } from "../i18n";
 import { backend, type Snapshot } from "../backend";
 import { diffLines } from "../lib/diff";
 import { contents, setContent } from "../state/vault";
+import { pref } from "../state/prefs";
 import { askConfirm, toast } from "../state/ui";
 import { Modal } from "./Modal";
 
@@ -13,7 +14,7 @@ const fmt = (ts: number) => new Date(ts).toLocaleString(document.documentElement
 const [historyRev, setHistoryRev] = createSignal(0);
 
 export async function snapshotNow(path: string, manual = true): Promise<void> {
-  const snap = await backend.historySnapshot(path, contents[path] ?? "").catch(() => null);
+  const snap = await backend.historySnapshot(path, contents[path] ?? "", pref("historyKeep")).catch(() => null);
   setHistoryRev((n) => n + 1);
   if (manual) toast(snap ? t("history-saved") : t("history-unchanged"));
 }
@@ -53,8 +54,13 @@ function DiffModal(props: { path: string; snap: Snapshot; onClose: () => void })
 export function HistoryPanel(props: { path: string }) {
   const [list] = createResource(() => ({ p: props.path, r: historyRev() }), ({ p }) => backend.historyList(p).catch(() => [] as Snapshot[]), { initialValue: [] });
   const [open, setOpen] = createSignal<Snapshot | null>(null);
+  const clear = async () => {
+    if (!(await askConfirm(t("history-clear"), t("history-clear-confirm", { count: list().length }), t("action-delete")))) return;
+    await backend.historyClear(props.path).catch(() => toast(t("menu-failed"), true));
+    setHistoryRev((n) => n + 1);
+  };
   return (
-    <>
+    <div class="panel-pad">
       <button class="btn sm block" onClick={() => void snapshotNow(props.path)}><Camera />{t("history-snapshot")}</button>
       <Show when={list().length} fallback={<p class="empty sm">{t("history-empty")}</p>}>
         <ul class="list">
@@ -67,8 +73,9 @@ export function HistoryPanel(props: { path: string }) {
             )}
           </For>
         </ul>
+        <button class="btn sm ghost block" onClick={() => void clear()}><Trash2 />{t("history-clear")}</button>
       </Show>
       <Show when={open()} keyed>{(s) => <DiffModal path={props.path} snap={s} onClose={() => setOpen(null)} />}</Show>
-    </>
+    </div>
   );
 }

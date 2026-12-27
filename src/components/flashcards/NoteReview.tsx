@@ -1,6 +1,7 @@
 // Note review (as in Obsidian's Spaced Repetition plugin): notes tagged for
 // review come back on a schedule. The flashcards page lists the queue by
 // date; the right sidebar and the command palette rate the open note.
+import { PathText } from "../PathText";
 import { For, Show, createMemo, createSignal } from "solid-js";
 import { CalendarClock, ChevronDown, ChevronRight, FileText, Play, Sparkles, Tag } from "lucide-solid";
 import { locale, t } from "../../i18n";
@@ -30,7 +31,7 @@ function NoteRow(props: { note: ReviewNote; label?: string }) {
       <FileText aria-hidden="true" class="note-review-icon" />
       <div class="card-row-text">
         <span class="card-row-q" dir="auto">{noteBaseName(props.note.path)}</span>
-        <Show when={props.note.path.includes("/")}><span class="card-row-a" dir="auto">{props.note.path.slice(0, props.note.path.lastIndexOf("/"))}</span></Show>
+        <Show when={props.note.path.includes("/")}><span class="card-row-a" dir="auto"><PathText path={props.note.path.slice(0, props.note.path.lastIndexOf("/"))} /></span></Show>
       </div>
       <Show when={props.label}><span class="card-row-meta">{props.label}</span></Show>
     </li>

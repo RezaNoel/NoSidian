@@ -22,6 +22,14 @@ export const DASHBOARD_TEMPLATES: DashboardTemplateMeta[] = [
     defaultCoverKey: 'language'
   },
   {
+    id: 'language',
+    name: 'Language practice',
+    description: 'Video practice, listening cards and daily notes.',
+    accentLabel: 'Language',
+    defaultCoverKey: 'language'
+  },
+
+  {
     id: 'writer',
     name: 'Author & Writer Desk',
     description: 'Daily word target, story scratchpad, book shelf, starred chapters, and distraction-free draft shortcuts.',
@@ -127,6 +135,23 @@ export function buildDashboardFromTemplate(
         ? 'developer'
         : 'study';
   const uid = (p: string) => `${p}-${templateId}`;
+
+  if (templateId === 'language') {
+    return {
+      id: 'dash-language', name: '', description: '', tags: [], templateId, updatedAt: now,
+      widgets: [
+        { id: uid('cover'), type: 'cover', title: '', span: 3, coverImage: coverImages.language },
+        { id: uid('practice'), type: 'shortcuts', title: '', span: 2, shortcuts: [
+          { id: 'sc-language', label: '', icon: 'globe', actionType: 'language' },
+          { id: 'sc-review', label: '', icon: 'layers', actionType: 'flashcards' },
+          { id: 'sc-journal', label: '', icon: 'book', actionType: 'daily' }
+        ] },
+        { id: uid('due'), type: 'flashcard-queue', title: '', span: 1 },
+        { id: uid('capture'), type: 'quick-capture', title: '', span: 1 },
+        { id: uid('recent'), type: 'recent-notes', title: '', span: 2 }
+      ]
+    };
+  }
 
   if (normalizedId === 'writer') {
     return {
@@ -234,15 +259,13 @@ export function buildDashboardFromTemplate(
     };
   }
 
-  // Default Hub 1: Study, Notes & Languages (also covers legacy 'general', 'language', 'research')
+  // Default Hub 1: Study, Notes & Languages (also covers legacy 'general', 'research')
   return {
     id: templateId === 'general' ? 'dash-general' : `dash-${templateId}`,
     name:
       templateId === 'research'
         ? 'Academic Observatory'
-        : templateId === 'language'
-          ? 'Language Immersion'
-          : 'Study, Notes & Languages',
+        : 'Study, Notes & Languages',
     description: 'Active recall flashcards, reading shelf, streak calendar, study metrics, and companion sanctuary.',
     tags: ['Study', 'Languages', 'Active Recall'],
     templateId,

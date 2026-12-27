@@ -284,6 +284,7 @@ export function buildStandaloneHtml(notes: { path: string; content: string }[] =
       md = md.replace(/\\$\\$([\\s\\S]+?)\\$\\$/g, (_, x) => { try { return add(katex.renderToString(x,{displayMode:true,throwOnError:false})); } catch { return esc(x); } });
       md = md.replace(/\\$([^\\s$][^$\\n]*?)\\$/g, (_, x) => { try { return add(katex.renderToString(x,{displayMode:false,throwOnError:false})); } catch { return esc(x); } });
     }
+    md = md.replace(/%%[\\s\\S]*?%%/g, '').replace(/(^|[ \\t])\\^[A-Za-z0-9-]+[ \\t]*$/gm, '');
     md = md.replace(/==([^=\\n]+)==/g, '<mark>$1</mark>');
     md = md.replace(/\\[\\[([^\\]]+)\\]\\]/g, (_, inner) => {
       const [tgt, alias] = inner.split('|');

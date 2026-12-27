@@ -4,13 +4,16 @@
 // - every change on the shelf is written back to the entry's note frontmatter.
 import { createEffect, createRoot, on } from "solid-js";
 import { t } from "../i18n";
-import { askConfirm } from "./ui";
+import { askConfirm, toast } from "./ui";
 import { buildFrontmatter, parseFrontmatter } from "../core/markdown";
 import { parseProps } from "../lib/frontmatter";
 import type { BookEntry, BookReadStatus, CinemaEntry, CinemaWatchStatus, MediaCredit, MediaCreditRole } from "../core/types";
 import { backend } from "../backend";
-import { media } from "./media";
+import { findMediaEntry, media } from "./media";
 import { creditsOf, deletedOf, removeEntry } from "../core/mediaLibrary";
+import { timesOf, trackViews, viewsOf, withViews } from "../core/mediaOrder";
+import { hasTwins, joinTwins } from "../core/mediaUnique";
+import { parseConflictPath } from "../core/merge";
 import { forgetDeletions, markDeletedOnPurpose } from "./deletions";
 import { pref } from "./prefs";
 import { isPersonPath } from "./people";
@@ -174,8 +177,10 @@ function seasonsOf(v: string | string[] | undefined, total: number): number[] | 
 function fieldsOf(kind: MediaKind, e: BookEntry | CinemaEntry): Record<string, string | string[]> {
   const cs = creditsOf(e);
   const credits = Object.fromEntries(CREDIT_KEYS[kind].map(([role, key]) => [key, cs.filter((c) => c.role === role).map(creditValue)]));
+  const dates = viewsOf(e).map((v) => v.date).filter((d): d is string => !!d);
+  const first = (e.needs ?? []).map((id) => findMediaEntry(id)?.e).filter((x) => !!x).map((x) => (x!.linkedNotePath ? `"[[${x!.linkedNotePath.replace(/\.md$/i, "")}]]"` : x!.title.replace(/[,\[\]"]/g, " ")));
   const common = {
-    ...credits,
+    ...credits, times: timesOf(e) > 1 ? String(timesOf(e)) : "", dates: dates.length > 1 ? dates : "", again: e.again ? "true" : "", first,
     title: e.title, genre: e.genre, rating: String(e.rating), score: e.score ? String(e.score) : "",
     cover: e.cover ?? "", recommended_by: e.recommendedBy ? `"[[${e.recommendedBy.replace(/\.md$/i, "")}]]"` : "", link: e.link ?? "",
   };
@@ -273,16 +278,15 @@ export function syncEntryToNote(kind: MediaKind, entry: BookEntry | CinemaEntry)
     await ensureLoaded(path);
     const text = contents[path] ?? "";
     const { body } = parseFrontmatter(text);
-    // Keep values as written; "key:" followed by "- item" lines is read as a list so those items are not lost.
+    // Only the shelf's own fields are rewritten; the note's other properties keep their lines.
     const next: Record<string, string | string[]> = { ...parseFrontmatter(text).props };
-    for (const p of parseProps(text)) if (Array.isArray(p.value) && next[p.key] === "") next[p.key] = p.value.map((x) => (/[,[\]"]/.test(x) ? `"${x.replace(/"/g, "'")}"` : x));
     for (const [k, v] of Object.entries(fieldsOf(kind, entry))) {
       if (v === "" || (Array.isArray(v) && !v.length)) delete next[k];
       else next[k] = v;
     }
     let nextBody = writeSection(body, NOTE_HEADS[kind], entry.notes.trim());
     nextBody = writeSection(nextBody, QUOTE_HEADS[kind], quotesText(kind, entry));
-    const out = buildFrontmatter(next, nextBody.startsWith("\n") ? nextBody : `\n${nextBody}`);
+    const out = buildFrontmatter(next, nextBody.startsWith("\n") ? nextBody : `\n${nextBody}`, text);
     if (out !== text) setContent(path, out);
   }, 500));
 }
@@ -366,6 +370,13 @@ function mergeNoteFields(kind: MediaKind, e: BookEntry | CinemaEntry, path: stri
     const order = CREDIT_ROLE_KEYS[kind].map(([r]) => r);
     e.credits = next.sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role));
   }
+  if (props.again !== undefined) { if (/^(true|yes)$/i.test(str(props.again))) e.again = true; else delete e.again; }
+  // Dates written in the note are the times it was finished; what the shelf knows about each stays.
+  const dates = list(props.dates).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
+  if (dates.length && dates.join() !== viewsOf(e).map((v) => v.date).filter(Boolean).join()) {
+    const known = viewsOf(e);
+    Object.assign(e, withViews({ ...e }, [...known.filter((v) => !v.date), ...dates.map((date) => known.find((v) => v.date === date) ?? { date })]));
+  }
   return true;
 }
 
@@ -380,7 +391,14 @@ function pullFromNote(path: string): void {
     if (!e) return;
     const kind: MediaKind = b ? "book" : "movie";
     const before = JSON.stringify([fieldsOf(kind, e), e.notes, quotesText(kind, e)]);
+    const was = { ...e };
     mergeNoteFields(kind, e, path, text);
+    if (was.status !== e.status) {
+      const next = trackViews(was, { ...e }, new Date().toISOString().slice(0, 10));
+      Object.assign(e, next);
+      if (!next.again) delete e.again;
+      if (!next.repeating) delete e.repeating;
+    }
     if (JSON.stringify([fieldsOf(kind, e), e.notes, quotesText(kind, e)]) !== before) {
       e.updatedAt = Date.now();
       fromNote.add(`${kind}:${e.id}`);
@@ -398,7 +416,7 @@ export async function scanMediaFolders(): Promise<void> {
     // Notes of titles taken off the shelf stay off it (sync may bring the note back).
     for (const d of deletedOf(media.state)) if (d.path) linked.add(d.path);
     const books = mediaFolder("book"), movies = mediaFolder("movie");
-    const fresh = markdownPaths().filter((p) => !linked.has(p) && (inFolder(p, books) || inFolder(p, movies)));
+    const fresh = markdownPaths().filter((p) => !linked.has(p) && (inFolder(p, books) || inFolder(p, movies)) && !parseConflictPath(p));
     if (!fresh.length) return;
     const newBooks: BookEntry[] = [], newMovies: CinemaEntry[] = [];
     for (const p of fresh) {
@@ -416,6 +434,14 @@ export async function scanMediaFolders(): Promise<void> {
   } finally {
     scanning = false;
   }
+}
+
+/** Join titles that stand on the shelf twice (two notes, two devices, typed again); nothing either one holds is lost. */
+export function joinSameTitles(): void {
+  if (!media.ready() || !hasTwins(media.state)) return;
+  let names: string[] = [];
+  media.update((m) => { names = joinTwins(m); });
+  if (names.length) toast(t("media-joined", { name: [...new Set(names)].slice(0, 3).join("، ") }));
 }
 
 /** Drop titles another device took off the shelf (when its copy was merged in by an older sync). */
@@ -463,6 +489,7 @@ export async function importMediaNotes(files: File[], kind: MediaKind): Promise<
     if (deletedOf(media.state).some((d) => d.path && set.has(d.path))) media.update((m) => { m.deletedItems = (m.deletedItems ?? []).filter((d) => !d.path || !set.has(d.path)); });
     while (scanning) await new Promise((r) => setTimeout(r, 100));
     await scanMediaFolders();
+    joinSameTitles();
   }
   return { added, skipped };
 }
@@ -500,10 +527,10 @@ createRoot(() => {
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   createEffect(on(
-    () => [vault()?.root, tree.notes.length, media.ready(), pref("mediaBooksFolder"), pref("mediaMoviesFolder")],
+    () => [vault()?.root, tree.notes.length, media.ready(), media.state.books.length, media.state.movies.length, pref("mediaBooksFolder"), pref("mediaMoviesFolder")],
     () => {
       clearTimeout(timer);
-      timer = setTimeout(() => { if (media.ready() && tree.notes.length) { dropDeletedEntries(); dropMissingLinks(); void scanMediaFolders(); } }, 300);
+      timer = setTimeout(() => { if (!media.ready()) return; if (!tree.notes.length) joinSameTitles(); else { dropDeletedEntries(); dropMissingLinks(); void scanMediaFolders().then(joinSameTitles); } }, 300);
     },
   ));
 

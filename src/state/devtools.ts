@@ -9,6 +9,7 @@ import { backend } from "../backend";
 import { inTauri } from "./backend";
 import { corpus, loadAllNotes } from "./corpus";
 import { activePath, appendToNote, contents, createNote, ensureLoaded, markdownPaths, openNote, setContent, trashEntry, tree, vault } from "./vault";
+import { fitCss } from "../lib/themeCss";
 import { toast } from "./ui";
 import { t } from "../i18n";
 
@@ -20,7 +21,9 @@ export function applyCustomCss(): void {
   if (typeof document === "undefined") return;
   styleEl ??= Object.assign(document.createElement("style"), { id: "nosidian-user-css" });
   if (!styleEl.isConnected) document.head.append(styleEl);
-  styleEl.textContent = dev.state.customCssEnabled ? dev.state.customCss : "";
+  const css = dev.state.customCssEnabled ? dev.state.customCss : "";
+  styleEl.textContent = css && fitCss(css);
+  if (css) void import("../obsidian/skin");
 }
 
 // ---------- Snippet folder: every .css / .js file in a vault folder, each on or off ----------
@@ -66,7 +69,7 @@ export async function applySnippets(): Promise<void> {
       live.add(s.path);
       let el = snippetEls.get(s.path);
       if (!el) { el = Object.assign(document.createElement("style"), { className: "nosidian-snippet" }); el.dataset.snippet = s.name; snippetEls.set(s.path, el); }
-      try { el.textContent = await readText(s.path); } catch { el.textContent = ""; }
+      try { await import("../obsidian/skin"); el.textContent = fitCss(await readText(s.path)); } catch { el.textContent = ""; }
       // Snippets come after the app's own styles and the custom CSS box, so they win.
       document.head.append(el);
     } else if (!ranJs.has(s.path)) {
@@ -79,6 +82,12 @@ export async function applySnippets(): Promise<void> {
   }
   for (const [path, el] of snippetEls) if (!live.has(path)) { el.remove(); snippetEls.delete(path); }
   for (const path of [...ranJs]) if (!snippets().some((s) => s.path === path && on[s.name])) ranJs.delete(path);
+}
+
+/** Snippets stay after a theme that was put on later. */
+export async function raiseSnippets(): Promise<void> {
+  if (styleEl?.isConnected) document.head.append(styleEl);
+  for (const s of snippets()) { const el = snippetEls.get(s.path); if (el) document.head.append(el); }
 }
 
 export function setSnippetOn(name: string, v: boolean): void {
