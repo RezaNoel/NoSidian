@@ -284,11 +284,20 @@ jobs:
       - run: npm ci
       # One app for Apple silicon and Intel. Its signature is a local one: without an
       # Apple developer account macOS asks before the first start.
-      - run: npx tauri build --target universal-apple-darwin --bundles app,dmg
+      - run: npx tauri build --target universal-apple-darwin --no-bundle
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           NOSIDIAN_GITHUB_CLIENT_ID: ${{ vars.NOSIDIAN_GITHUB_CLIENT_ID }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      # Tauri joins the two halves of the app only, not those of the command line program.
+      - name: Join the command line program
+        run: |
+          lipo -create -output target/universal-apple-darwin/release/nosidian-cli \
+            target/aarch64-apple-darwin/release/nosidian-cli \
+            target/x86_64-apple-darwin/release/nosidian-cli
+      - run: npx tauri bundle --target universal-apple-darwin --bundles app,dmg
+        env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       - name: Start it once
         run: |
