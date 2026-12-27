@@ -27,6 +27,10 @@ on:
         type: string
         default: ""
 
+# The web build needs more memory than Node takes by itself on the smaller runners.
+env:
+  NODE_OPTIONS: --max-old-space-size=4096
+
 jobs:
   check:
     runs-on: ubuntu-24.04
