@@ -4691,3 +4691,6 @@ sgrp-web = صفحه‌های وب
 settings-jump = بخش‌های این صفحه
 
 recent-none = هنوز یادداشت تازه‌ای باز نکرده‌اید
+
+learn-cat-uses = کاربردها
+learn-cat-obsidian = از ابسیدین

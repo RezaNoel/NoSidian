@@ -4708,3 +4708,6 @@ sgrp-web = صفحات الويب
 settings-jump = أجزاء هذه الصفحة
 
 recent-none = لا ملاحظات حديثة بعد
+
+learn-cat-uses = طرق الاستخدام
+learn-cat-obsidian = من Obsidian

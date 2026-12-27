@@ -4691,3 +4691,6 @@ sgrp-web = वेब पेज
 settings-jump = इस पेज के हिस्से
 
 recent-none = अभी कोई हाल की नोट नहीं
+
+learn-cat-uses = उपयोग के तरीके
+learn-cat-obsidian = Obsidian से

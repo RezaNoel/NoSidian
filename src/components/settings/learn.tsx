@@ -1,19 +1,19 @@
 // Settings › Learn: the tutorial video, a searchable guide to every part of
 // the app, and the big welcome popup shown once after the first vault opens.
-import { For, Show, createMemo, createSignal, type JSX } from "solid-js";
+import { For, Show, createEffect, createMemo, createRoot, createSignal, type JSX } from "solid-js";
 import {
   ArrowUpDown, Blocks, Bookmark, Bot, Brackets, Brain, Calendar, CalendarDays, ChevronRight, ChevronsDownUp, ChevronsUp,
   Clock, Cloud, CloudSun, Columns3, Contact, Crosshair, ExternalLink, FilePlus, Film, Flower2, FolderKanban, FolderOpen,
   FolderPlus, GitMerge, Globe, GraduationCap, Highlighter, History, LayoutDashboard, Library, Lightbulb, Link, ListChecks,
   Network, Palette, PanelLeft, PanelRight, PanelsTopLeft, PawPrint, PenLine, PersonStanding, Play, Plus, Search, Shapes,
   SlidersHorizontal, Smartphone, SmilePlus, Star, Tags, Terminal, Timer, Users, Workflow, X,
-  Keyboard, Table, MessageSquareQuote, ArrowLeftRight, Ellipsis,
+  Gem, Import, Keyboard, Lock, Mic, Printer, Settings, SpellCheck, Table, MessageSquareQuote, ArrowLeftRight, Ellipsis, Trash2, Zap,
 } from "lucide-solid";
 import { commandById, formatCombo, keyFor } from "../../state/commands";
 import { Dynamic } from "solid-js/web";
 import { locale, t, type MessageKey } from "../../i18n";
 import { backend } from "../../backend";
-import { GUIDE, GUIDE_CATS, TUTORIAL_URL, TUTORIAL_VIDEO_ID, guideText, type GuideCat, type GuideTopic } from "../../core/guide";
+import { GUIDE, GUIDE_CATS, GUIDE_EN, TUTORIAL_URL, TUTORIAL_VIDEO_ID, loadGuide, type GuideCat, type GuideTopic } from "../../core/guide";
 import { openView, type AppView } from "../../state/views";
 import { setOverlay } from "../../state/ui";
 import { setPref } from "../../state/prefs";
@@ -28,25 +28,29 @@ const ICONS: Record<string, Icon> = {
   GitMerge, Globe, Highlighter, History, LayoutDashboard, Library, Link, ListChecks, Network, Palette, PanelLeft,
   PanelRight, PanelsTopLeft, PawPrint, PenLine, PersonStanding, Play, Plus, Search, Shapes, SlidersHorizontal,
   Smartphone, SmilePlus, Star, Tags, Terminal, Timer, Users, Workflow, X, Keyboard, Table, MessageSquareQuote, ArrowLeftRight, Ellipsis,
+  Gem, GraduationCap, Import, Lock, Mic, Printer, Settings, SpellCheck, Trash2, Zap,
 };
 export const guideIcon = (name: string): Icon => ICONS[name] ?? Lightbulb;
 
+const [texts, setTexts] = createSignal(GUIDE_EN);
+createRoot(() => createEffect(() => {
+  const lang = locale();
+  void loadGuide(lang).then((x) => { if (locale() === lang) setTexts(x); }).catch(() => setTexts(GUIDE_EN));
+}));
+
+/** {@message-key} becomes the label the app shows in this language. */
+const named = (s: string) => s.replace(/\{@([\w-]+)\}/g, (_, key: string) => (t as (k: string) => string)(key));
 const text = (topic: GuideTopic) => {
-  if (topic.cat !== "language" || locale() === "fa" || locale() === "en") return guideText(topic, locale());
-  switch (topic.id) {
-    case "language": return { title: t("view-language"), steps: [t("lp-guide-start"), t("lp-guide-save"), t("lp-guide-review")], tip: t("lp-hub-desc") }
-    case "practice-setup": return { title: t("lp-preferences"), steps: [t("lp-guide-setup")], tip: t("lp-profile") }
-    case "shadowing": return { title: t("lp-speak"), steps: [t("lp-guide-repeat")], tip: t("lp-shadow") }
-    case "listening": return { title: t("lp-listening-review"), steps: [t("lp-guide-cards")], tip: t("lp-queue-hint") }
-    case "hub-language": return { title: t("hub-language"), steps: [t("lp-guide-dashboard")], tip: t("lp-hub-desc") }
-    default: return guideText(topic, locale());
-  }
+  const x = texts()[topic.id];
+  return { title: named(x.title), steps: x.steps.map(named), tip: x.tip && named(x.tip) };
 };
 
-/** Words a topic can be found by, in English and Persian whatever the language. */
-export const guideSearchText = (topic: GuideTopic) =>
-  [text(topic).title, ...text(topic).steps, t(`learn-cat-${topic.cat}` as MessageKey), topic.en.title, ...topic.en.steps, topic.en.tip ?? "", topic.fa.title, ...topic.fa.steps, topic.fa.tip ?? "", topic.cat]
+/** Words a topic can be found by, in the app's language and in English. */
+export const guideSearchText = (topic: GuideTopic) => {
+  const here = text(topic), en = GUIDE_EN[topic.id];
+  return [here.title, ...here.steps, here.tip ?? "", t(`learn-cat-${topic.cat}` as MessageKey), en.title, ...en.steps, en.tip ?? "", topic.cat]
     .join(" ").replace(/[{}[\]]/g, " ");
+};
 
 /** Step text with {Icon} drawn as the icon and [Ctrl+X] as keys. */
 function Rich(props: { text: string }): JSX.Element {

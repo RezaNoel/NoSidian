@@ -4748,3 +4748,6 @@ sgrp-web = Pagine web
 settings-jump = Parti di questa pagina
 
 recent-none = Ancora nessuna nota recente
+
+learn-cat-uses = Modi d’uso
+learn-cat-obsidian = Da Obsidian

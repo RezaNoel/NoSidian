@@ -4677,3 +4677,6 @@ sgrp-web = 网页
 settings-jump = 本页各部分
 
 recent-none = 还没有最近打开的笔记
+
+learn-cat-uses = 使用场景
+learn-cat-obsidian = 来自 Obsidian

@@ -4712,3 +4712,6 @@ sgrp-web = Веб-страницы
 settings-jump = Разделы этой страницы
 
 recent-none = Недавних заметок пока нет
+
+learn-cat-uses = Сценарии
+learn-cat-obsidian = Из Obsidian

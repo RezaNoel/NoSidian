@@ -4568,6 +4568,8 @@ export interface MessageArgs {
   "sgrp-web": undefined;
   "settings-jump": undefined;
   "recent-none": undefined;
+  "learn-cat-uses": undefined;
+  "learn-cat-obsidian": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -9139,5 +9141,7 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "sgrp-safety",
   "sgrp-web",
   "settings-jump",
-  "recent-none"
+  "recent-none",
+  "learn-cat-uses",
+  "learn-cat-obsidian"
 ];

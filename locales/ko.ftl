@@ -4677,3 +4677,6 @@ sgrp-web = 웹 페이지
 settings-jump = 이 페이지의 항목
 
 recent-none = 최근에 연 노트가 아직 없습니다
+
+learn-cat-uses = 활용 방법
+learn-cat-obsidian = Obsidian에서
