@@ -1,8 +1,8 @@
 // Vault attachments (images, audio, video, PDFs) for embeds and the PDF
 // viewer: resolving `![[name]]` targets and turning files into blob URLs.
-import { createResource, createRoot } from "solid-js";
+import { createEffect, createResource, createRoot, on } from "solid-js";
 import { backend } from "../backend";
-import { indexRev, tree } from "../state/vault";
+import { indexRev, tree, vault } from "../state/vault";
 
 const store = createRoot(() => {
   const [list, { refetch }] = createResource(() => indexRev() + 1, () => backend.attachments().catch(() => [] as string[]), { initialValue: [] });
@@ -41,6 +41,12 @@ export function resolveAttachment(target: string, from?: string): string | null 
 }
 
 const urls = new Map<string, Promise<string>>();
+// An identical relative path in another vault can refer to private, unrelated data.
+createRoot(() => {
+  createEffect(on(vault, () => {
+    for (const path of urls.keys()) forgetBlob(path);
+  }, { defer: true }));
+});
 /** Blob URL for a vault file (cached for the session). */
 export function blobUrl(path: string): Promise<string> {
   // A web address (a poster link from an imported note) is shown as it is.
@@ -51,7 +57,7 @@ export function blobUrl(path: string): Promise<string> {
       const ext = path.split(".").pop()!.toLowerCase();
       return URL.createObjectURL(new Blob([bytes as BlobPart], { type: MIME[ext] ?? "application/octet-stream" }));
     });
-    p.catch(() => urls.delete(path));
+    p.catch(() => { if (urls.get(path) === p) urls.delete(path); });
     urls.set(path, p);
   }
   return p;

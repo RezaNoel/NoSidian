@@ -2,6 +2,19 @@
 //! a small set of commands. Shared by desktop (`main.rs`) and mobile.
 
 pub mod bridge;
+#[cfg(windows)]
+mod native_memory;
+
+#[tauri::command]
+async fn studio_memory(window: tauri::WebviewWindow) -> Result<String, String> {
+    #[cfg(windows)]
+    return native_memory::report(window).await;
+    #[cfg(not(windows))]
+    {
+        let _ = window;
+        Err("Windows only".into())
+    }
+}
 mod commands;
 mod video;
 mod google;
@@ -28,6 +41,13 @@ pub struct AppState {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let context = tauri::generate_context!();
+    #[cfg(all(windows, feature = "native-benchmark"))]
+    let context = if isolated_probe() {
+        let mut isolated = context;
+        isolated.config_mut().identifier = format!("app.nosidian.bench.p{}", std::process::id());
+        isolated
+    } else { context };
     #[cfg(windows)]
     windows_update::wait_for_previous_process();
     let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init()).plugin(tauri_plugin_opener::init()).plugin(tauri_plugin_notification::init());
@@ -52,6 +72,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            studio_memory,
             video::video_origin,
             commands::get_config,
             commands::save_config,
@@ -135,7 +156,7 @@ pub fn run() {
             bridge::mcp_stop,
             bridge::mcp_respond,
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running NoSidian");
 }
 
@@ -152,7 +173,27 @@ fn open_main_window(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> 
         .find(|w| w.label == "main")
         .cloned()
         .ok_or("the main window is missing from tauri.conf.json")?;
+    #[cfg(windows)]
+    let mut config = config;
+    #[cfg(windows)]
+    if std::env::var("NOSIDIAN_SOFTWARE_RENDERING").as_deref() == Ok("1") {
+        config.additional_browser_args.get_or_insert_default().push_str(" --disable-gpu");
+    }
     let builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?;
+    #[cfg(windows)]
+    let builder = match std::env::var("NOSIDIAN_NATIVE_IDLE_MS").ok().and_then(|s| s.parse::<u32>().ok()) {
+        Some(ms) => {
+            let motion = std::env::var("NOSIDIAN_NO_MOTION").as_deref() == Ok("1");
+            let effects = std::env::var("NOSIDIAN_NO_EFFECTS").as_deref() == Ok("1");
+            let lazy = std::env::var("NOSIDIAN_LAZY_TABS").as_deref() == Ok("1");
+            let diagnostics = std::env::var("NOSIDIAN_SHOW_MEMORY").as_deref() == Ok("1");
+            builder.initialization_script(format!(
+                "window.__nosidianReturn = {ms}; window.__nosidianAppearance = {{motion: {motion}, effects: {effects}}};
+                 window.__nosidianLazyTabs = {lazy}; window.__nosidianMetrics = {diagnostics};"
+            ))
+        }
+        None => builder,
+    };
     #[cfg(desktop)]
     let builder = {
         let handle = app.handle().clone();
@@ -164,6 +205,23 @@ fn open_main_window(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> 
             tauri::webview::NewWindowResponse::Deny
         })
     };
-    builder.build()?;
+    let window = builder.build()?;
+    #[cfg(all(windows, feature = "native-benchmark"))]
+    if isolated_probe() {
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(12));
+            let _ = window.close();
+        });
+    }
+    #[cfg(not(all(windows, feature = "native-benchmark")))]
+    let _ = window;
     Ok(())
+}
+
+#[cfg(all(windows, feature = "native-benchmark"))]
+fn isolated_probe() -> bool {
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| p.file_name().map(|name| name.eq_ignore_ascii_case("StudioBench.exe")))
+        .unwrap_or(false)
 }

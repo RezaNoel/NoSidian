@@ -32,15 +32,19 @@ const store = createRoot(() => {
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   let dirty = false;
+  let inFlight = 0;
   const flush = async () => {
     clearTimeout(timer);
     timer = undefined;
     if (!dirty) return;
     dirty = false;
     // Plain copy: the store proxy can't cross the IPC boundary.
-    await saveConfig(JSON.parse(JSON.stringify(config))).catch(() => { dirty = true; });
+    inFlight++;
+    try { await saveConfig(JSON.parse(JSON.stringify(config))); }
+    catch { dirty = true; }
+    finally { inFlight--; }
   };
-  onFlush(flush);
+  onFlush(flush, () => !dirty && inFlight === 0);
   const persist = () => {
     dirty = true;
     clearTimeout(timer);
@@ -88,7 +92,8 @@ export function accentInk(hex: string): string {
 
 /** Push appearance and accessibility settings onto <html> as data attributes and CSS variables. */
 export function applyToDocument(cfg: AppConfig, root: HTMLElement = document.documentElement): void {
-  const a = cfg.appearance;
+  const overrides = (globalThis as typeof globalThis & { __nosidianAppearance?: { motion: boolean; effects: boolean } }).__nosidianAppearance;
+  const a = overrides?.effects ? { ...cfg.appearance, lowPowerMode: true } : cfg.appearance;
   const acc = cfg.accessibility;
   root.dataset.lowPower = String(!!a.lowPowerMode);
   root.dataset.theme = a.theme;
@@ -99,7 +104,7 @@ export function applyToDocument(cfg: AppConfig, root: HTMLElement = document.doc
   root.dataset.density = a.density;
   root.dataset.mesh = a.lowPowerMode || !a.ambientMesh ? "false" : acc.reduceMotion ? "static" : "true";
   root.dataset.a11y = String(acc.screenReaderMode);
-  root.dataset.reduceMotion = String(a.lowPowerMode || acc.reduceMotion || acc.screenReaderMode);
+  root.dataset.reduceMotion = String(!!overrides?.motion || a.lowPowerMode || acc.reduceMotion || acc.screenReaderMode);
   root.style.setProperty("--accent", a.accent);
   root.style.setProperty("--accent-ink", accentInk(a.accent));
   root.style.setProperty("--glass-blur", `${a.glassBlur}px`);

@@ -2451,6 +2451,9 @@ dependencies = [
  "ureq",
  "uuid",
  "webpki-roots 1.0.12",
+ "webview2-com",
+ "windows-core 0.62.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2472,6 +2475,17 @@ version = "1.4.6"
 dependencies = [
  "fluent-syntax",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "nosidian-native"
+version = "1.4.6"
+dependencies = [
+ "nosidian-core",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

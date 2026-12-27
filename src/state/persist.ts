@@ -32,12 +32,16 @@ function make<T extends object>(name: string, defaults: () => T, scope: "vault" 
     let early: ((s: T) => void)[] = [];
     const read = scope === "vault" ? backend.storeRead.bind(backend) : backend.appStoreRead.bind(backend);
     const write = scope === "vault" ? backend.storeWrite.bind(backend) : backend.appStoreWrite.bind(backend);
+    let inFlight = 0;
     const flush = async () => {
       clearTimeout(timer);
       timer = undefined;
       if (!dirty || !ready() || readOnly) return;
       dirty = false;
-      try { await write(name, JSON.parse(JSON.stringify(state))); setFailed(false); } catch { dirty = true; setFailed(true); }
+      inFlight++;
+      try { await write(name, JSON.parse(JSON.stringify(state))); setFailed(false); }
+      catch { dirty = true; setFailed(true); }
+      finally { inFlight--; }
     };
     const save = () => {
       dirty = true;
@@ -45,7 +49,7 @@ function make<T extends object>(name: string, defaults: () => T, scope: "vault" 
       clearTimeout(timer);
       timer = setTimeout(() => void flush(), 400);
     };
-    onFlush(flush);
+    onFlush(flush, () => !dirty && inFlight === 0 && early.length === 0);
     const api: Persisted<T> = {
       state,
       ready,failed:writeFailed,retry:flush,

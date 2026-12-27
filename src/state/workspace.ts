@@ -10,14 +10,18 @@ const ws = createRoot(() => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let ready = false;
   let dirty = false;
+  let inFlight = 0;
   const flush = async () => {
     clearTimeout(timer);
     timer = undefined;
     if (!dirty || !ready) return;
     dirty = false;
-    await backend.saveProfile(JSON.parse(JSON.stringify(profile))).catch(() => { dirty = true; });
+    inFlight++;
+    try { await backend.saveProfile(JSON.parse(JSON.stringify(profile))); }
+    catch { dirty = true; }
+    finally { inFlight--; }
   };
-  onFlush(flush);
+  onFlush(flush, () => !dirty && inFlight === 0);
   return {
     profile,
     async load() {

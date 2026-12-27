@@ -17,6 +17,62 @@ import { Logo } from "./Logo";
 import { TabBar } from "./TabBar";
 import { ModeSwitch } from "./NoteView";
 import { openMenu } from "./ContextMenu";
+import { checkpoint } from "../state/flush";
+
+function NativeReturn() {
+  const idle = (globalThis as typeof globalThis & { __nosidianReturn?: number }).__nosidianReturn;
+  const [pending, setPending] = createSignal(false);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  function cancel() {
+    clearTimeout(timer);
+    setPending(false);
+  }
+  let generation = 0;
+  async function leave() {
+    if (idle === undefined || pending()) return;
+    setPending(true);
+    const request = ++generation;
+    timer = setTimeout(async () => {
+      if (!await checkpoint()) {
+        if (pending() && request === generation) {
+          cancel();
+          window.alert("Still saving or a write failed. Check your changes before returning to Native.");
+        }
+        return;
+      }
+      if (pending() && request === generation) {
+        const { getCurrentWindow } = await import("@tauri-apps/api/window");
+        if (pending() && request === generation) await getCurrentWindow().close().catch(cancel);
+      }
+    }, idle);
+  }
+  if (idle === undefined) return null;
+  async function memory() {
+    const { invoke } = await import("@tauri-apps/api/core");
+    const perf = performance as Performance & { memory?: { usedJSHeapSize: number } };
+    const heap = perf.memory?.usedJSHeapSize;
+    const sample = await invoke<string>("studio_memory").catch(String);
+    window.alert([
+      sample,
+      "JS heap (estimate)   " + (heap ? (heap / 1048576).toFixed(2) + " MiB" : "unavailable"),
+      "Document ready   " + Math.round(performance.getEntriesByType("navigation")[0]?.duration || performance.now()) + " ms",
+    ].join("\n"));
+  }
+  // An explicit handoff starts the grace period. Any further work cancels it.
+  const events = ["pointerdown", "keydown", "input", "wheel"];
+  onMount(() => events.forEach(name => window.addEventListener(name, cancel, true)));
+  onCleanup(() => {
+    cancel();
+    events.forEach(name => window.removeEventListener(name, cancel, true));
+  });
+  return <>
+    <Show when={(globalThis as typeof globalThis & { __nosidianMetrics?: boolean }).__nosidianMetrics}>
+      <button class="caption" style={{ width: "auto", padding: "0 10px" }} onClick={() => void memory()}>Memory</button>
+    </Show>
+    <button class="caption" style={{ width: "auto", padding: "0 12px" }}
+      onClick={() => void leave()}>{pending() ? "Returning… (Esc to cancel)" : "Native"}</button>
+  </>;
+}
 
 /** The custom bar is shown in the desktop app, or in a browser with ?titlebar for previews. */
 export const hasTitleBar = () =>
@@ -100,6 +156,7 @@ export function TitleBar() {
           </button>
         </div>
       </Show>
+      <NativeReturn />
       <div class="caption-buttons">
         <button class="caption" title={t("win-minimize")} aria-label={t("win-minimize")} onClick={run((w) => w.minimize())}><Minus /></button>
         <button class="caption" title={maximized() ? t("win-restore") : t("win-maximize")} aria-label={maximized() ? t("win-restore") : t("win-maximize")} onClick={run((w) => w.toggleMaximize())}>

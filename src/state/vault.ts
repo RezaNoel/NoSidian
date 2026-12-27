@@ -1,6 +1,6 @@
 import {moveStudy} from "./videoStudy";
 // Active vault: file tree, note contents, tabs and file operations.
-import { batch, createRoot, createSignal } from "solid-js";
+import { batch, createEffect, createRoot, createSignal, on } from "solid-js";
 import { createStore, produce, reconcile } from "solid-js/store";
 import { backend } from "../backend";
 import { announce } from "../a11y/announcer";
@@ -117,6 +117,8 @@ export async function ensureLoadedMany(paths: string[]): Promise<void> {
 
 /** Leave the open vault (after its pending changes are written). */
 export function leaveVault(): void {
+  lastSnap.clear();
+  failedSaves.clear();
   batch(() => {
     v.setVault(null);
     v.setContents(reconcile({}));
@@ -127,6 +129,8 @@ export function leaveVault(): void {
 
 /** Switch to a vault: load its profile, files and last open tabs. */
 export async function enterVault(next: Vault): Promise<void> {
+  lastSnap.clear();
+  failedSaves.clear();
   batch(() => {
     v.setVault(next);
     v.setContents(reconcile({}));
@@ -139,7 +143,7 @@ export async function enterVault(next: Vault): Promise<void> {
     const ok = (x: string) => existing.has(x) || isAppView(x);
     p.pinnedTabs = (p.pinnedTabs ?? []).filter(ok);
     // "Keep tabs" off: start with only the pinned tabs.
-    if (!pref("keepTabs")) {
+    if (!pref("keepTabs") && !("__nosidianReturn" in globalThis)) {
       p.openTabs = [...p.pinnedTabs];
       if (!p.activeTab || !p.pinnedTabs.includes(p.activeTab)) p.activeTab = p.pinnedTabs[0] ?? null;
     }
@@ -150,11 +154,20 @@ export async function enterVault(next: Vault): Promise<void> {
       p.activeTab = "Welcome to NoSidian.md";
     }
   });
-  await ensureLoadedMany(profile.openTabs);
+  await ensureLoadedMany(lazyTabs ? (profile.activeTab ? [profile.activeTab] : []) : profile.openTabs);
+}
+
+// A workspace can restore dozens of large tabs. Keep paths for navigation
+// while deferring reads until selection, including direct history/close changes.
+const lazyTabs = (globalThis as typeof globalThis & { __nosidianLazyTabs?: boolean }).__nosidianLazyTabs;
+if (lazyTabs) {
+  createRoot(() => createEffect(on(activePath, path => {
+    if (path && !isAppView(path) && tree.notes.some(n => n.path === path)) void ensureLoaded(path);
+  }, { defer: true })));
 }
 
 export function openNote(path: string): void {
-  void ensureLoaded(path);
+  if (!lazyTabs || activePath() === path) void ensureLoaded(path);
   updateProfile((p) => {
     if (!p.openTabs.includes(path)) p.openTabs.push(path);
     p.activeTab = path;
@@ -187,6 +200,7 @@ export function closeTab(path: string): void {
 const pendingText = new Map<string, string>();
 /** Saves already sent to the disk and not finished yet. */
 const writing = new Map<string, Promise<unknown>>();
+const failedSaves = new Set<string>();
 
 async function writeNow(path: string): Promise<void> {
   clearTimeout(v.timers.get(path));
@@ -194,23 +208,30 @@ async function writeNow(path: string): Promise<void> {
   const text = pendingText.get(path);
   if (text === undefined) return;
   pendingText.delete(path);
-  const done = backend.write(path, text);
+  // Serialize writes per path so an older debounce cannot finish last.
+  const previous = writing.get(path);
+  const done = previous ? previous.then(() => backend.write(path, text)) : backend.write(path, text);
   const mine = done.catch(() => undefined);
   writing.set(path, mine);
   try {
     await done;
+    failedSaves.delete(path);
     const now = Date.now();
     v.setTree("notes", (n) => n.path === path, "modified", now);
     bumpIndex(400);
     autoSnapshot(path, text, now);
   } catch (e) {
+    failedSaves.add(path);
     reportError(e);
   } finally {
     if (writing.get(path) === mine) writing.delete(path);
-    if (v.timers.size === 0) v.setSaving(false);
+    if (v.timers.size === 0 && writing.size === 0) v.setSaving(false);
   }
 }
-onFlush(() => Promise.all([...pendingText.keys()].map(writeNow)).then(() => undefined));
+onFlush(async () => {
+  await Promise.all([...pendingText.keys()].map(writeNow));
+  await Promise.all(writing.values());
+}, () => !failedSaves.size && !pendingText.size && !writing.size);
 
 /** Write now any edits still waiting for `path` (or for notes inside it, when it is a folder).
  * A rename or a trash must do this first: a save that fires later would write the

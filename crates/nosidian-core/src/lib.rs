@@ -5,6 +5,7 @@
 
 pub mod assets;
 pub mod config;
+pub mod editing;
 pub mod error;
 pub mod files;
 pub mod fsutil;
@@ -13,6 +14,7 @@ pub mod index;
 pub mod modules;
 pub mod notes;
 pub mod profile;
+pub mod reading;
 pub mod store;
 pub mod sync;
 pub mod vault;
