@@ -9,7 +9,7 @@ import { noteTitle } from "../lib/markdown";
 import { loadProfile, profile, updateProfile } from "./workspace";
 import { isMobile, toast } from "./ui";
 import { clickWay, type Way } from "./openWay";
-import { dropPaneTab, everyTab, focusedPane, mapPanePaths, splitPane } from "./panes";
+import { dropPaneTab, everyTab, focusedPane, mapPanePaths, paneActive, paneIds, splitPane } from "./panes";
 import { mapSideNotes } from "./sidePanels";
 import { canPopOut, onWindowNews, openInWindow, popPath, tellWindows } from "./windows";
 import type { Vault, VaultTree, WorkspaceProfile } from "./types";
@@ -247,16 +247,23 @@ export async function enterVault(next: Vault): Promise<void> {
   });
   // A note's own window knows only that note, not the tabs of the main one.
   if (!popPath) pruneWebTabs(everyTab());
-  const restored = lazyTabs ? (profile.activeTab ? [profile.activeTab] : []) : everyTab();
+  const restored = lazyTabs ? visibleNotes() : everyTab();
   await ensureLoadedMany([...restored, ...(profile.sideNotes ?? [])]);
 }
 
 // A workspace can restore dozens of large tabs. Keep paths for navigation
 // while deferring reads until selection, including direct history/close changes.
-const lazyTabs = (globalThis as typeof globalThis & { __nosidianLazyTabs?: boolean }).__nosidianLazyTabs;
+const lazyTabs = (globalThis as typeof globalThis & { __nosidianLazyTabs?: boolean }).__nosidianLazyTabs
+  ?? (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window && /Windows/i.test(navigator.userAgent));
+
+function visibleNotes(): string[] {
+  const paths = popPath ? [popPath] : [profile.activeTab, ...paneIds().map(paneActive)];
+  return [...new Set(paths.filter((p): p is string => !!p && !isAppView(p)))];
+}
+
 if (lazyTabs) {
-  createRoot(() => createEffect(on(activePath, path => {
-    if (path && !isAppView(path) && tree.notes.some(n => n.path === path)) void ensureLoaded(path);
+  createRoot(() => createEffect(on(visibleNotes, paths => {
+    if (vault()) void ensureLoadedMany(paths);
   }, { defer: true })));
 }
 
@@ -282,7 +289,7 @@ const givesWay = (tab: string | null): tab is string => !!tab && !isPinned(tab) 
 export function openNote(path: string, how?: Way): void {
   const way = how ?? clickWay();
   if (way === "window" && !isAppView(path) && canPopOut()) { void openInWindow(path).catch(reportError); return; }
-  void ensureLoaded(path);
+  if (!lazyTabs || activePath() === path || popPath) void ensureLoaded(path);
   if (way === "beside" && !isMobile()) splitPane("right", path);
   updateProfile((p) => {
     const at = p.openTabs.indexOf(p.activeTab ?? "");

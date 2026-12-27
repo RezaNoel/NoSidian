@@ -49,10 +49,11 @@ impl WebViewLifecycleManager {
         let mut cmd=Command::new(exe);
         cmd.env_remove("NOSIDIAN_NATIVE_IDLE_MS").env_remove("NOSIDIAN_SOFTWARE_RENDERING")
             .env_remove("NOSIDIAN_NO_MOTION").env_remove("NOSIDIAN_NO_EFFECTS");
+        // Studio is always a managed child when opened from the native shell.
+        cmd.env("NOSIDIAN_NATIVE_IDLE_MS",options.timeout().to_string());
         if options.mode!=Mode::Standard {
             cmd.env("NOSIDIAN_LAZY_TABS",if options.suspend_tabs||options.mode==Mode::Ultra{"1"}else{"0"});
             cmd.env("NOSIDIAN_SHOW_MEMORY",if options.metrics{"1"}else{"0"});
-            cmd.env("NOSIDIAN_NATIVE_IDLE_MS",options.timeout().to_string());
             if !options.animations||options.mode==Mode::Ultra {cmd.env("NOSIDIAN_NO_MOTION","1");}
             if !options.effects||options.mode==Mode::Ultra {cmd.env("NOSIDIAN_NO_EFFECTS","1");}
         }

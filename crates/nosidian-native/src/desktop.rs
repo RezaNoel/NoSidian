@@ -140,7 +140,7 @@ impl App {
     let list=child(self.h,FILES);
     SendMessageW(list,LB_SETCOUNT,count,0);
     InvalidateRect(list,null_mut(),1);
-    set(child(self.h,15),&format!("{count} Markdown files   ·   Ctrl+S save   ·   Ctrl+F filter   ·   Ctrl+Enter Studio"));
+    set(child(self.h,15),&format!("Native   ·   {count} files   ·   Ctrl+S save   ·   Ctrl+Enter Studio"));
     Ok(())
  }
  unsafe fn save(&mut self)->Result<(),String>{
@@ -170,7 +170,7 @@ impl App {
         if let Some(doc)=&ws.active{
             editable=true;
             content=doc.text();
-            set(self.h,&format!("NoSidian  ·  {}  —  {:?}",doc.path,self.settings.mode));
+            set(self.h,&format!("NoSidian Native  ·  {}  —  {:?}",doc.path,self.settings.mode));
         }
         SendMessageW(tabs,CB_RESETCONTENT,0,0);
         for (index,tab) in ws.profile.open_tabs.iter().enumerate(){
@@ -295,7 +295,7 @@ impl App {
             self.settings.effects=SendMessageW(child(self.h,EFFECTS),BM_GETCHECK,0,0)!=0;
             self.settings.auto_unload=SendMessageW(child(self.h,UNLOAD),BM_GETCHECK,0,0)!=0;
             write_json_atomic(&self.dir.join("native-performance.json"),&self.settings).map_err(|e|e.to_string())?;
-            set(child(self.h,15),"Mode and GPU changes apply on next launch. Studio uses the full interface.");
+            set(child(self.h,15),"Native starts without WebView2. Use Studio for the full interface.");
         }
         _=>{}
     }
@@ -367,16 +367,20 @@ pub fn run(){
         },
         Err(_)=>Options::default()
     };
-    let mut manager=WebViewLifecycleManager::default();
-    if !isolated && settings.mode==Mode::Standard{
-        match manager.launch(&settings){
-            Ok(())=>return,
-            Err(e)=>unsafe{MessageBoxW(null_mut(),wide(&e).as_ptr(),w!("NoSidian"),MB_ICONERROR);}
-        }
-    }
+    // Opening the native executable is an explicit request for the native UI.
+    // Older releases used the saved Studio preference to start a browser here.
+    let manager=WebViewLifecycleManager::default();
     unsafe {
         let class=WNDCLASSW{lpfnWndProc:Some(procedure),lpszClassName:w!("NoSidianNative"),
             hCursor:LoadCursorW(null_mut(),IDC_ARROW),hbrBackground:GetSysColorBrush(COLOR_BTNFACE),..Default::default()};
+        if !isolated {
+            let existing=FindWindowW(class.lpszClassName,null_mut());
+            if !existing.is_null() {
+                if IsIconic(existing)!=0 { ShowWindow(existing,SW_RESTORE); }
+                SetForegroundWindow(existing);
+                return
+            }
+        }
         if RegisterClassW(&class)==0{return}
         let h=CreateWindowExW(0,class.lpszClassName,w!("NoSidian · Native"),WS_OVERLAPPEDWINDOW,
             CW_USEDEFAULT,CW_USEDEFAULT,1140,760,null_mut(),null_mut(),null_mut(),null_mut());

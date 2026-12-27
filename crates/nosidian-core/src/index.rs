@@ -30,13 +30,13 @@ struct Entry {
     title: String,
     title_lower: String,
     path_lower: String,
-    /// Body lines (front matter removed), with their file line numbers.
-    lines: Vec<(usize, String)>,
-    /// Front matter lines, from line 1 of the file.
-    props: Vec<String>,
-    body_lower: String,
-    /// Body with code and wikilinks blanked, lowercased: for unlinked mentions.
-    prose_lower: String,
+    /// Keep a single source buffer. Snippets borrow slices instead of allocating
+    /// one String (and one line number) for every line of every file.
+    source: Box<str>,
+    body_start: usize,
+    /// Only retain additional search representations when their bytes differ.
+    folded: Option<Box<str>>,
+    prose: Option<Box<str>>,
     tags: BTreeSet<String>,
     /// Links to other notes, from the text and the properties.
     links: Vec<Link>,
@@ -476,7 +476,7 @@ fn analyze(meta: NoteMeta, src: &str) -> Entry {
     let (fm, fm_lines) = front_matter(src);
     let mut tags = BTreeSet::new();
     front_matter_tags(fm, &mut tags);
-    let mut lines = Vec::new();
+    let mut folded = String::with_capacity(src.len());
     let mut links = Vec::new();
     let mut add_links = |line: &str, i: usize| {
         links.extend(line_links(line).into_iter().map(|target| Link { target, line: i, relative: false }));
@@ -491,7 +491,8 @@ fn analyze(meta: NoteMeta, src: &str) -> Entry {
     let mut words = 0;
     let mut fence: Option<&str> = None;
     for (i, raw) in src.lines().enumerate().skip(fm_lines) {
-        lines.push((i, raw.to_string()));
+        folded.push_str(&fold(raw));
+        folded.push('\n');
         let trimmed = raw.trim_start();
         if let Some(f) = fence {
             if trimmed.starts_with(f) {
@@ -511,7 +512,7 @@ fn analyze(meta: NoteMeta, src: &str) -> Entry {
         }
         words += count_words(&code_free);
         // Drop link brackets' contents so linked titles don't count as unlinked mentions.
-        let mut plain = code_free.clone();
+        let mut plain = code_free;
         while let (Some(s), Some(e)) = (plain.find("[["), plain.find("]]")) {
             if e < s {
                 break;
@@ -521,16 +522,19 @@ fn analyze(meta: NoteMeta, src: &str) -> Entry {
         prose.push_str(&fold(&plain));
         prose.push('\n');
     }
-    let body_lower = lines.iter().map(|(_, l)| fold(l)).collect::<Vec<_>>().join("\n");
+    // Folded text includes a final LF for each line, matching the prose buffer.
+    // Reuse it for unlinked mentions when the Markdown contained no exclusions.
+    let prose = (prose != folded).then(|| prose.into_boxed_str());
+    let folded = (folded != src).then(|| folded.into_boxed_str());
     Entry {
         title_lower: fold(&title),
         path_lower: fold(&meta.path),
         title,
         meta,
-        lines,
-        props: fm.lines().map(str::to_string).collect(),
-        body_lower,
-        prose_lower: prose,
+        source: src.into(),
+        body_start: fm_lines,
+        folded,
+        prose,
         tags,
         links,
         aliases: front_matter_list(fm, &["aliases", "alias"]).into_iter().map(|a| { let folded = fold(&a); (a, folded) }).collect(),
@@ -700,12 +704,26 @@ impl<'a> Lookup<'a> {
 }
 
 impl Entry {
+    fn lines(&self) -> impl Iterator<Item = (usize, &str)> {
+        self.source.lines().enumerate().skip(self.body_start)
+    }
+
+    fn folded(&self) -> &str {
+        self.folded.as_deref().unwrap_or(&self.source)
+    }
+
+    fn body_lower(&self) -> &str {
+        let body = self.folded();
+        body.strip_suffix('\n').unwrap_or(body)
+    }
+
+    fn prose_lower(&self) -> &str {
+        self.prose.as_deref().unwrap_or_else(|| self.folded())
+    }
+
     /// The text of a file line, also of one in the properties.
     fn line(&self, line: usize) -> &str {
-        match self.lines.binary_search_by_key(&line, |(l, _)| *l) {
-            Ok(i) => &self.lines[i].1,
-            Err(_) => self.props.get(line.wrapping_sub(1)).map_or("", String::as_str),
-        }
+        self.source.lines().nth(line).unwrap_or("")
     }
 
     /// Does the title or another name of the note contain `t`?
@@ -845,14 +863,14 @@ impl VaultIndex {
             if !q.path.iter().all(|t| e.path_lower.contains(t.as_str())) {
                 continue;
             }
-            if q.excluded.iter().any(|t| e.named(t) || e.body_lower.contains(t.as_str())) {
+            if q.excluded.iter().any(|t| e.named(t) || e.body_lower().contains(t.as_str())) {
                 continue;
             }
             let mut score = 1u32;
             let mut ok = true;
             for term in &q.terms {
                 let in_title = e.named(term);
-                let count = e.body_lower.matches(term.as_str()).count();
+                let count = e.body_lower().matches(term.as_str()).count();
                 if !in_title && count == 0 {
                     ok = false;
                     break;
@@ -870,10 +888,10 @@ impl VaultIndex {
             }
             let mut matches = Vec::new();
             if !q.terms.is_empty() {
-                for (line, text) in &e.lines {
+                for (line, text) in e.lines() {
                     let lower = fold(text);
                     if q.terms.iter().any(|t| lower.contains(t.as_str())) {
-                        matches.push(LineMatch { line: *line, text: snippet(text) });
+                        matches.push(LineMatch { line, text: snippet(text) });
                         if matches.len() >= MAX_LINE_MATCHES {
                             break;
                         }
@@ -888,7 +906,7 @@ impl VaultIndex {
                 if !q.tags.iter().all(|t| e.tags.iter().any(|x| fold(x) == *t)) || !q.path.iter().all(|t| e.path_lower.contains(t.as_str())) {
                     continue;
                 }
-                let words: BTreeSet<&str> = e.title_lower.split(|c: char| !c.is_alphanumeric()).chain(e.aliases.iter().flat_map(|(_, a)| a.split(|c: char| !c.is_alphanumeric()))).chain(e.body_lower.split(|c: char| !c.is_alphanumeric())).filter(|w| !w.is_empty()).collect();
+                let words: BTreeSet<&str> = e.title_lower.split(|c: char| !c.is_alphanumeric()).chain(e.aliases.iter().flat_map(|(_, a)| a.split(|c: char| !c.is_alphanumeric()))).chain(e.body_lower().split(|c: char| !c.is_alphanumeric())).filter(|w| !w.is_empty()).collect();
                 let mut found: Vec<&str> = Vec::new();
                 let all = q.terms.iter().all(|term| {
                     let budget = typo_budget(term);
@@ -901,10 +919,10 @@ impl VaultIndex {
                     continue;
                 }
                 let mut matches = Vec::new();
-                for (line, text) in &e.lines {
+                for (line, text) in e.lines() {
                     let lower = fold(text);
                     if found.iter().any(|w| lower.contains(w)) {
-                        matches.push(LineMatch { line: *line, text: snippet(text) });
+                        matches.push(LineMatch { line, text: snippet(text) });
                         if matches.len() >= MAX_LINE_MATCHES {
                             break;
                         }
@@ -972,9 +990,9 @@ impl VaultIndex {
                 if p == path || linked.contains(p.as_str()) {
                     continue;
                 }
-                for needle in needles.iter().filter(|n| e.prose_lower.contains(**n)) {
-                    if let Some((line, text)) = e.lines.iter().find(|(_, t)| fold(&strip_inline_code(t)).contains(needle) && !fold(t).contains(&format!("[[{needle}"))) {
-                        unlinked.push(Mention { path: p.clone(), line: *line, snippet: snippet(text) });
+                for needle in needles.iter().filter(|n| e.prose_lower().contains(**n)) {
+                    if let Some((line, text)) = e.lines().find(|(_, t)| fold(&strip_inline_code(t)).contains(needle) && !fold(t).contains(&format!("[[{needle}"))) {
+                        unlinked.push(Mention { path: p.clone(), line, snippet: snippet(text) });
                         break;
                     }
                 }
@@ -1029,6 +1047,18 @@ mod tests {
 
     fn meta(path: &str, modified: u64) -> NoteMeta {
         NoteMeta { path: path.into(), kind: EntryKind::Markdown, size: 0, modified, created: modified }
+    }
+
+    #[test]
+    fn compact_text_preserves_front_matter_and_line_numbers() {
+        let e = analyze(meta("test.md", 1), "---\r\nlink: [[Example]]\r\n---\r\n\r\nسلام\r\n");
+        assert_eq!(e.line(1), "link: [[Example]]");
+        assert_eq!(e.lines().collect::<Vec<_>>(), [(3, ""), (4, "سلام")]);
+        assert_eq!(e.body_lower(), "\nسلام");
+        assert!(e.prose.is_none());
+        let plain = analyze(meta("plain.md", 2), "hello\n");
+        assert!(plain.folded.is_none() && plain.prose.is_none());
+        assert_eq!(plain.body_lower(), "hello");
     }
 
     fn sample() -> VaultIndex {
