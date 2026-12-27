@@ -187,6 +187,8 @@ export interface SiteConfig {
   seo: { favicon: string; image: string; googleAnalytics: string; plausible: string; noindex: boolean; twitter: string };
   website: SiteWebsite;
   deploy: SiteDeploy;
+  /** Readers need this password; the salt stays the same so that unchanged files do. */
+  lock: { on: boolean; password: string; salt: string };
 }
 
 export const QUARTZ_LIGHT: Palette = {
@@ -296,6 +298,7 @@ export function defaultSite(vaultName = ""): SiteConfig {
       ftp: { host: "", port: 21, user: "", dir: "/public_html", secure: true },
       webdav: { url: "", user: "", dir: "" },
     },
+    lock: { on: false, password: "", salt: "" },
   };
 }
 

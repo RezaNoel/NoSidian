@@ -17,7 +17,7 @@ const web = isWeb;
 const canSync = () => inTauri() || web();
 import { flushAll } from "./flush";
 import { appDoc, loadVaultDocs } from "./persist";
-import { askConfirm, isMobile, toast } from "./ui";
+import { askConfirm, askText, isMobile, toast } from "./ui";
 import { indexRev, reloadChanged, vault } from "./vault";
 
 export type SyncProvider = "" | "drive" | "webdav" | "github";
@@ -32,6 +32,8 @@ export interface SyncConfig {
   maxMb: number;
   /** Carry deletions between devices. Off (default): sync only adds and updates. */
   syncDeletes?: boolean;
+  /** End-to-end encryption: the cloud folder holds only sealed files. */
+  sealed?: boolean;
 }
 
 export interface SyncInfo {
@@ -68,7 +70,7 @@ export const syncPrefs = appDoc<{ auto: boolean; minutes: number }>("sync-prefs"
 export type SyncPhase = "idle" | "syncing" | "offline" | "error";
 
 /** Progress of the sync that is running, as the engine reports it. */
-interface SyncProgressEvent { stage: "scan" | "list" | "files" | "finish"; done: number; total: number; path: string }
+interface SyncProgressEvent { stage: "scan" | "list" | "seal" | "files" | "finish"; done: number; total: number; path: string }
 export interface SyncProgressView { percent: number; label: string; done: number; total: number; path: string }
 
 /**
@@ -77,8 +79,8 @@ export interface SyncProgressView { percent: number; label: string; done: number
  */
 export function progressView(p: SyncProgressEvent): SyncProgressView {
   const files = p.total ? p.done / p.total : 1;
-  const percent = p.stage === "scan" ? 2 : p.stage === "list" ? 6 : p.stage === "files" ? 10 + Math.round(files * 85) : 96;
-  const label = p.stage === "files" ? t("sync-progress-files", { done: p.done + 1, total: p.total }) : t(`sync-progress-${p.stage}`);
+  const percent = p.stage === "scan" ? 2 : p.stage === "list" ? 6 : p.stage === "files" || p.stage === "seal" ? 10 + Math.round(files * 85) : 96;
+  const label = p.stage === "seal" ? t("sync-progress-seal", { done: p.done + 1, total: p.total }) : p.stage === "files" ? t("sync-progress-files", { done: p.done + 1, total: p.total }) : t(`sync-progress-${p.stage}`);
   return { percent: Math.min(100, Math.max(0, percent)), label, done: p.done, total: p.total, path: p.path };
 }
 
@@ -87,13 +89,14 @@ const s = createRoot(() => {
   const [drive, setDrive] = createSignal<GoogleStatus>({ configured: false, connected: false, account: null });
   const [phase, setPhase] = createSignal<SyncPhase>("idle");
   const [message, setMessage] = createSignal("");
-  const [busy, setBusy] = createSignal<"" | "connect" | "webdav" | "github">("");
+  const [busy, setBusy] = createSignal<"" | "connect" | "webdav" | "github" | "seal">("");
   const [github, setGithub] = createSignal<GithubStatus>({ configured: false, connected: false, login: null });
   const [ghCode, setGhCode] = createSignal<GithubCode | null>(null);
   const [authUrl, setAuthUrl] = createSignal("");
   const [last, setLast] = createSignal<SyncReport | null>(null);
+  const [locked, setLocked] = createSignal(false);
   const [progress, setProgress] = createSignal<SyncProgressView | null>(null);
-  return { progress, setProgress, info, setInfo, drive, setDrive, phase, setPhase, message, setMessage, busy, setBusy, authUrl, setAuthUrl, last, setLast, github, setGithub, ghCode, setGhCode };
+  return { locked, setLocked, progress, setProgress, info, setInfo, drive, setDrive, phase, setPhase, message, setMessage, busy, setBusy, authUrl, setAuthUrl, last, setLast, github, setGithub, ghCode, setGhCode };
 });
 
 export const syncInfo = s.info;
@@ -121,7 +124,7 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> 
   return invoke<T>(cmd, args);
 }
 
-const KNOWN = ["sync-offline", "sync-signed-out", "sync-quota", "sync-not-configured", "sync-busy", "sync-bad-url", "sync-io", "sync-mass-delete",
+const KNOWN = ["sync-offline", "sync-signed-out", "sync-quota", "sync-not-configured", "sync-busy", "sync-bad-url", "sync-io", "sync-mass-delete", "sync-sealed", "sync-bad-password", "sync-weak-password", "github-no-person",
   "google-not-configured", "google-signed-out", "google-offline", "google-timeout", "google-denied", "google-busy",
   "github-not-configured", "github-offline", "github-denied", "github-expired", "github-failed"];
 
@@ -269,6 +272,55 @@ export async function remoteVaults(provider: SyncProvider): Promise<RemoteVault[
   try { return await call<RemoteVault[]>("sync_remote_vaults", { provider }); } catch (e) { toast(syncErrorText(e), true); return []; }
 }
 
+/** The cloud folder is encrypted and this device does not have its key yet. */
+export const syncLocked = s.locked;
+
+/**
+ * Turn encryption on, open a folder that another device encrypted, or
+ * (`change`) give it another password. True when it worked.
+ */
+export async function sealSync(password: string, change = false): Promise<boolean> {
+  if (s.busy()) return false;
+  // Changes go up first, so that sealing finds the same files on both sides.
+  if (!change && !s.locked()) await syncNow(false);
+  s.setBusy("seal");
+  try {
+    const done = await call<"created" | "unlocked" | "changed">("sync_seal", { password, change });
+    s.setLocked(false);
+    toast(t(done === "changed" ? "sync-seal-changed" : done === "unlocked" ? "sync-seal-unlocked" : "sync-seal-created"));
+    await refreshSyncInfo();
+    if (done !== "changed") void syncNow(false);
+    return true;
+  } catch (e) { toast(syncErrorText(e), true); return false; } finally { s.setBusy(""); }
+}
+
+/** Go on without encryption, in a new cloud folder. */
+export async function unsealSync(): Promise<void> {
+  if (!(await askConfirm(t("sync-seal-off"), t("sync-seal-off-body"), t("sync-seal-off"), true))) return;
+  try { await call("sync_unseal"); await refreshSyncInfo(); void syncNow(false); } catch (e) { toast(syncErrorText(e), true); }
+}
+
+// ---------- A vault for several people (GitHub) ----------
+
+export interface Sharing { repo: string; canInvite: boolean; members: { login: string; role: "owner" | "member" | "invited" }[]; activity: { login: string; message: string; at: number }[] }
+export interface Invitation { id: number; repo: string; from: string }
+export const githubSharing = (repo: string): Promise<Sharing> => call<Sharing>("github_sharing", { repo });
+export const inviteToVault = (repo: string, login: string): Promise<void> => call("github_invite", { repo, login });
+export const removeFromVault = (repo: string, login: string): Promise<void> => call("github_uninvite", { repo, login });
+export const vaultInvitations = (): Promise<Invitation[]> => call<Invitation[]>("github_invitations").catch(() => []);
+export const answerInvitation = (id: number, accept: boolean): Promise<void> => call("github_answer", { id, accept });
+
+/** Open a shared vault as a vault of its own, so that nothing of the open one is sent there. */
+export async function joinVault(i: Invitation): Promise<void> {
+  await answerInvitation(i.id, true);
+  const { createVault } = await import("./session");
+  const name = i.repo.split("/")[1].replace(/^nosidian-/, "") || i.repo;
+  if (!(await createVault(await backend.defaultVaultParent(), name))) throw { code: "sync-failed", detail: name };
+  await refreshSyncInfo();
+  await configureSync({ provider: "github", githubRepo: i.repo });
+  void syncNow(false);
+}
+
 /** Ready to run: a provider is chosen and its account is connected. */
 export function syncReady(): boolean {
   const i = s.info();
@@ -332,6 +384,7 @@ async function run(manual: boolean, allowMassDelete = false): Promise<void> {
   try {
     const report = await call<SyncReport>("sync_run", { label: conflictLabel(), allowMassDelete }).finally(() => { stopListen(); s.setProgress(null); });
     s.setLast(report);
+    s.setLocked(false);
     s.setPhase("idle");
     s.setMessage(report.errors.length ? t("sync-some-failed", { count: report.errors.length }) : "");
     s.setInfo((i) => (i ? { ...i, lastSyncMs: Date.now() } : i));
@@ -355,10 +408,11 @@ async function run(manual: boolean, allowMassDelete = false): Promise<void> {
       s.setMessage(t("sync-mass-stopped"));
       return;
     }
+    if (code === "sync-sealed") s.setLocked(true);
     if (code === "sync-busy") { s.setPhase("idle"); return; }
     s.setPhase(code === "sync-offline" ? "offline" : "error");
     s.setMessage(syncErrorText(e));
-    if (manual || code === "sync-signed-out" || code === "sync-quota") toast(syncErrorText(e), true);
+    if (manual || code === "sync-signed-out" || code === "sync-quota" || code === "sync-sealed") toast(syncErrorText(e), true);
     if (code === "sync-signed-out") void refreshSyncInfo();
   }
 }
@@ -386,6 +440,8 @@ function schedule(): void {
 export function startVaultSync(): void {
   if (started || typeof window === "undefined" || !canSync()) return;
   started = true;
+  // Browser version: an encrypted vault asks for its password once.
+  if (web()) void import("../web/sealed").then((m) => m.onVaultPassword((wrong) => askText(t(wrong ? "err-sync-bad-password" : "sync-seal-enter"), "", t("sync-seal-unlock"), { label: t("sync-seal-password"), secret: true })));
   createRoot(() => {
     // A vault opened: learn its sync settings, then run.
     createEffect(on(() => vault()?.root, (path) => {

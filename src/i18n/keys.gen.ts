@@ -4474,6 +4474,54 @@ export interface MessageArgs {
   "lp-words-none": undefined;
   "lp-know": undefined;
   "lp-known": undefined;
+  "err-sync-sealed": undefined;
+  "err-sync-bad-password": undefined;
+  "err-sync-weak-password": undefined;
+  "err-github-no-person": undefined;
+  "sync-progress-seal": { done: string | number; total: string | number };
+  "sync-seal": undefined;
+  "sync-seal-about": undefined;
+  "sync-seal-is-on": undefined;
+  "sync-seal-turn-on": undefined;
+  "sync-seal-change": undefined;
+  "sync-seal-changed": undefined;
+  "sync-seal-created": undefined;
+  "sync-seal-unlocked": undefined;
+  "sync-seal-enter": undefined;
+  "sync-seal-unlock": undefined;
+  "sync-seal-password": undefined;
+  "sync-seal-repeat": undefined;
+  "sync-seal-differ": undefined;
+  "sync-seal-forget": undefined;
+  "sync-seal-devices": undefined;
+  "sync-seal-github": undefined;
+  "sync-seal-off": undefined;
+  "sync-seal-off-body": undefined;
+  "sync-share": undefined;
+  "sync-share-github": undefined;
+  "sync-share-webdav": undefined;
+  "sync-share-drive": undefined;
+  "sync-share-sealed": undefined;
+  "sync-share-login": undefined;
+  "sync-share-invite": undefined;
+  "sync-share-sent": undefined;
+  "sync-share-invited-you": { name: string | number; repo: string | number };
+  "sync-share-join": undefined;
+  "sync-share-decline": undefined;
+  "sync-share-declined": undefined;
+  "sync-share-owner": undefined;
+  "sync-share-member": undefined;
+  "sync-share-invited": undefined;
+  "sync-share-remove": { name: string | number };
+  "sync-share-removed": undefined;
+  "sync-share-activity": undefined;
+  "site-lock": undefined;
+  "site-lock-on": undefined;
+  "site-lock-hint": undefined;
+  "site-lock-password": undefined;
+  "site-lock-share": undefined;
+  "site-lock-empty": undefined;
+  "site-lock-limits": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -8951,5 +8999,53 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "lp-words-hint",
   "lp-words-none",
   "lp-know",
-  "lp-known"
+  "lp-known",
+  "err-sync-sealed",
+  "err-sync-bad-password",
+  "err-sync-weak-password",
+  "err-github-no-person",
+  "sync-progress-seal",
+  "sync-seal",
+  "sync-seal-about",
+  "sync-seal-is-on",
+  "sync-seal-turn-on",
+  "sync-seal-change",
+  "sync-seal-changed",
+  "sync-seal-created",
+  "sync-seal-unlocked",
+  "sync-seal-enter",
+  "sync-seal-unlock",
+  "sync-seal-password",
+  "sync-seal-repeat",
+  "sync-seal-differ",
+  "sync-seal-forget",
+  "sync-seal-devices",
+  "sync-seal-github",
+  "sync-seal-off",
+  "sync-seal-off-body",
+  "sync-share",
+  "sync-share-github",
+  "sync-share-webdav",
+  "sync-share-drive",
+  "sync-share-sealed",
+  "sync-share-login",
+  "sync-share-invite",
+  "sync-share-sent",
+  "sync-share-invited-you",
+  "sync-share-join",
+  "sync-share-decline",
+  "sync-share-declined",
+  "sync-share-owner",
+  "sync-share-member",
+  "sync-share-invited",
+  "sync-share-remove",
+  "sync-share-removed",
+  "sync-share-activity",
+  "site-lock",
+  "site-lock-on",
+  "site-lock-hint",
+  "site-lock-password",
+  "site-lock-share",
+  "site-lock-empty",
+  "site-lock-limits"
 ];

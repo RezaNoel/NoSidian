@@ -459,7 +459,7 @@ fn merge_values(newer: &serde_json::Value, older: &serde_json::Value) -> serde_j
     }
 }
 
-fn conflict_name(rel: &str, label: &str, taken: &dyn Fn(&str) -> bool) -> String {
+pub(crate) fn conflict_name(rel: &str, label: &str, taken: &dyn Fn(&str) -> bool) -> String {
     let (dir, name) = match rel.rsplit_once('/') {
         Some((d, n)) => (format!("{d}/"), n),
         None => (String::new(), rel),

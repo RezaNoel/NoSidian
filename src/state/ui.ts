@@ -9,7 +9,7 @@ export type Overlay = "none" | "settings" | "vaults" | "banner" | "switcher" | "
 
 export interface PromptRequest {
   kind: "prompt" | "confirm";
-  presentation?: { label: string; class: string };
+  presentation?: { label: string; class?: string; secret?: boolean };
   title: string;
   body?: string;
   /** Short list shown under the body (e.g. the files a sync would delete). */

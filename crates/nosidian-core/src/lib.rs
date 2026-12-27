@@ -13,6 +13,7 @@ pub mod index;
 pub mod modules;
 pub mod notes;
 pub mod profile;
+pub mod sealed;
 pub mod store;
 pub mod sync;
 pub mod trash;

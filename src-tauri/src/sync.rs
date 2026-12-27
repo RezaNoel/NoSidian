@@ -25,6 +25,7 @@ use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
 use nosidian_core::config::now_ms;
 use nosidian_core::fsutil::{read_json_tolerant, write_json_atomic, ReadOutcome};
+use nosidian_core::sealed::{Sealed, VaultKey, KEY_FILE, SEALED_DIR};
 use nosidian_core::sync::{self as engine, md5_hex, Remote, RemoteError, RemoteFile, SyncOptions, SyncReport, SyncState};
 use nosidian_core::VAULT_DATA_DIR;
 use serde::{Deserialize, Serialize};
@@ -65,6 +66,8 @@ pub struct SyncConfig {
     pub max_mb: u64,
     /// Carry deletions between devices. Off: sync only adds and updates.
     pub sync_deletes: bool,
+    /// End-to-end encryption: the cloud folder holds only sealed files.
+    pub sealed: bool,
 }
 
 impl SyncConfig {
@@ -119,6 +122,8 @@ fn remote_code(code: &str) -> &'static str {
         "signed-out" => "sync-signed-out",
         "quota" => "sync-quota",
         "not-configured" => "sync-not-configured",
+        "sealed" => "sync-sealed",
+        "bad-password" => "sync-bad-password",
         _ => "sync-failed",
     }
 }
@@ -183,6 +188,10 @@ pub fn sync_configure(state: State<'_, AppState>, config: SyncConfig) -> CmdResu
     next.max_mb = next.max_mb.clamp(1, 2000);
     let relinked = old.remote_id() != next.remote_id() || old.provider != next.provider || old.drive_folder_id != next.drive_folder_id || old.webdav_folder != next.webdav_folder || old.github_repo != next.github_repo;
     let dir = sync_dir(&root);
+    if relinked {
+        // Another folder: found out on its first sync, or turned on for it.
+        next.sealed = false;
+    }
     write_json_atomic(&dir.join("config.json"), &next)?;
     if relinked {
         let _ = std::fs::remove_file(dir.join("state.json"));
@@ -271,6 +280,130 @@ pub fn sync_cancel(runner: State<'_, SyncRunner>) {
     runner.cancel.store(true, Ordering::SeqCst);
 }
 
+/// One use of the linked cloud folder. The folder is made on first use, and
+/// its name or id is then kept in `config` and on disk.
+struct Session<'a> {
+    app: &'a AppHandle,
+    g: &'a Google,
+    gh: &'a GitHub,
+    root: &'a Path,
+    device: &'a str,
+}
+
+impl Session<'_> {
+    /// Calls `job` with the folder, whether it had to be made again (the last
+    /// sync state then no longer counts) and the name the state belongs to.
+    fn with<R>(&self, config: &mut SyncConfig, job: impl FnOnce(&mut dyn Remote, bool, String, &SyncConfig) -> CmdResult<R>) -> CmdResult<R> {
+        let file = sync_dir(self.root).join("config.json");
+        match config.provider.as_str() {
+            "drive" => {
+                let client = DriveClient { app: self.app, g: self.g, token: None };
+                let (mut remote, reset) = DriveRemote::open(client, config, self.root, self.device).map_err(from_remote)?;
+                write_json_atomic(&file, &config)?;
+                job(&mut remote, reset, config.remote_id(), config)
+            }
+            "webdav" => {
+                let account = load_webdav(self.app).ok_or_else(|| err("sync-not-configured", "no WebDAV account"))?;
+                let folder = config.webdav_folder.clone().unwrap_or_else(|| vault_name(self.root));
+                if config.webdav_folder.is_none() {
+                    config.webdav_folder = Some(folder.clone());
+                    write_json_atomic(&file, &config)?;
+                }
+                let mut remote = Dav::new(&account, &folder);
+                remote.ensure_base().map_err(from_remote)?;
+                job(&mut remote, false, format!("{}{}", config.remote_id(), account.url), config)
+            }
+            "github" => {
+                let (mut remote, reset) = GitHubRemote::open(self.app, self.gh, config, self.root, self.device).map_err(from_remote)?;
+                write_json_atomic(&file, &config)?;
+                job(&mut remote, reset, config.remote_id(), config)
+            }
+            _ => Err(err("sync-not-configured", "sync is off")),
+        }
+    }
+}
+
+// ---------- End-to-end encryption ----------
+
+/// Vault keys of this device, by cloud folder. Outside the vault, so that a
+/// copied or shared vault folder does not carry its key.
+fn keys_file(app: &AppHandle) -> CmdResult<PathBuf> {
+    Ok(app.path().app_config_dir().map_err(internal)?.join("auth").join("sync-keys.json"))
+}
+
+fn load_key(app: &AppHandle, remote_id: &str) -> Option<VaultKey> {
+    let keys: HashMap<String, String> = read_or_default(&keys_file(app).ok()?);
+    VaultKey::from_text(keys.get(remote_id)?)
+}
+
+fn save_key(app: &AppHandle, remote_id: &str, key: &VaultKey) -> CmdResult<()> {
+    let file = keys_file(app)?;
+    let mut keys: HashMap<String, String> = read_or_default(&file);
+    keys.insert(remote_id.to_string(), key.to_text());
+    write_json_atomic(&file, &keys)?;
+    Ok(())
+}
+
+/// Turn encryption on for the linked cloud folder, unlock one that another
+/// device encrypted, or (`change`) give it a new password. The next sync
+/// seals whatever is still readable there. Returns "created", "unlocked" or
+/// "changed".
+#[tauri::command(async)]
+pub fn sync_seal(app: AppHandle, state: State<'_, AppState>, g: State<'_, Google>, gh: State<'_, GitHub>, runner: State<'_, SyncRunner>, password: String, change: bool) -> CmdResult<&'static str> {
+    if password.chars().count() < 8 && change {
+        return Err(err("sync-weak-password", ""));
+    }
+    if runner.busy.swap(true, Ordering::SeqCst) {
+        return Err(err("sync-busy", "a sync is already running"));
+    }
+    let result = (|| {
+        let root = active_root(&state)?;
+        let mut config = load_config(&root);
+        let session = Session { app: &app, g: &g, gh: &gh, root: &root, device: "NoSidian" };
+        let done = session.with(&mut config, |remote, _, id, _| {
+            let existing = remote.list().map_err(from_remote)?.into_iter().find(|f| f.path == KEY_FILE);
+            let key = match (&existing, change) {
+                (Some(f), false) => {
+                    let key = VaultKey::unwrap(&remote.download(f).map_err(from_remote)?, &password).map_err(from_remote)?;
+                    save_key(&app, &id, &key)?;
+                    return Ok("unlocked");
+                }
+                (Some(_), true) => load_key(&app, &id).ok_or_else(|| err("sync-sealed", ""))?,
+                (None, _) if password.chars().count() < 8 => return Err(err("sync-weak-password", "")),
+                // A key this device already has opens files that may be there.
+                (None, _) => load_key(&app, &id).map_or_else(VaultKey::generate, Ok).map_err(from_remote)?,
+            };
+            let file = key.wrap(&password).map_err(from_remote)?;
+            remote.upload(KEY_FILE, &file, existing.as_ref()).map_err(from_remote)?;
+            remote.finish().map_err(from_remote)?;
+            save_key(&app, &id, &key)?;
+            Ok(if existing.is_some() { "changed" } else { "created" })
+        })?;
+        config.sealed = true;
+        write_json_atomic(&sync_dir(&root).join("config.json"), &config)?;
+        Ok(done)
+    })();
+    runner.busy.store(false, Ordering::SeqCst);
+    result
+}
+
+/// Stop encrypting: the vault gets a new, readable cloud folder with the next
+/// sync. The encrypted one stays as it is.
+#[tauri::command]
+pub fn sync_unseal(state: State<'_, AppState>) -> CmdResult<SyncConfig> {
+    let root = active_root(&state)?;
+    let mut config = load_config(&root);
+    config.sealed = false;
+    config.drive_folder_id = None;
+    config.drive_folder_name = None;
+    config.github_repo = None;
+    config.webdav_folder = Some(format!("{}-2", config.webdav_folder.unwrap_or_else(|| vault_name(&root))));
+    let dir = sync_dir(&root);
+    write_json_atomic(&dir.join("config.json"), &config)?;
+    let _ = std::fs::remove_file(dir.join("state.json"));
+    Ok(config)
+}
+
 /// Sync the open vault now. `label` names conflict copies ("2026-11-28 2040 Phone").
 #[tauri::command(async)]
 pub fn sync_run(app: AppHandle, state: State<'_, AppState>, g: State<'_, Google>, gh: State<'_, GitHub>, runner: State<'_, SyncRunner>, label: String, allow_mass_delete: bool) -> CmdResult<SyncReport> {
@@ -280,8 +413,7 @@ pub fn sync_run(app: AppHandle, state: State<'_, AppState>, g: State<'_, Google>
     let result = (|| {
         let root = active_root(&state)?;
         let mut config = load_config(&root);
-        let dir = sync_dir(&root);
-        let state_path = dir.join("state.json");
+        let state_path = sync_dir(&root).join("state.json");
         let mut st: SyncState = read_or_default(&state_path);
         let device = label.rsplit(' ').next().unwrap_or("").chars().take(40).collect::<String>();
         runner.cancel.store(false, Ordering::SeqCst);
@@ -305,40 +437,24 @@ pub fn sync_run(app: AppHandle, state: State<'_, AppState>, g: State<'_, Google>
                 let _ = app.emit("sync-progress", &p);
             }
         };
-        let outcome = match config.provider.as_str() {
-            "drive" => {
-                let client = DriveClient { app: &app, g: &g, token: None };
-                let (mut remote, reset) = DriveRemote::open(client, &mut config, &root, &device).map_err(from_remote)?;
-                if reset {
-                    st = SyncState::default();
-                }
-                write_json_atomic(&dir.join("config.json"), &config)?;
-                opts.remote_id = config.remote_id();
-                engine::sync_with_progress(&root, &mut remote, &mut st, &opts, &mut progress)
+        let session = Session { app: &app, g: &g, gh: &gh, root: &root, device: &device };
+        let outcome = session.with(&mut config, |remote, reset, id, config| {
+            if reset {
+                st = SyncState::default();
             }
-            "webdav" => {
-                let account = load_webdav(&app).ok_or_else(|| err("sync-not-configured", "no WebDAV account"))?;
-                let folder = config.webdav_folder.clone().unwrap_or_else(|| vault_name(&root));
-                if config.webdav_folder.is_none() {
-                    config.webdav_folder = Some(folder.clone());
-                    write_json_atomic(&dir.join("config.json"), &config)?;
-                }
-                let mut remote = Dav::new(&account, &folder);
-                remote.ensure_base().map_err(from_remote)?;
-                opts.remote_id = format!("{}{}", config.remote_id(), account.url);
-                engine::sync_with_progress(&root, &mut remote, &mut st, &opts, &mut progress)
+            if !config.sealed {
+                opts.remote_id = id;
+                return Ok(engine::sync_with_progress(&root, &mut Readable(remote), &mut st, &opts, &mut progress));
             }
-            "github" => {
-                let (mut remote, reset) = GitHubRemote::open(&app, &gh, &mut config, &root, &device).map_err(from_remote)?;
-                if reset {
-                    st = SyncState::default();
-                }
-                write_json_atomic(&dir.join("config.json"), &config)?;
-                opts.remote_id = config.remote_id();
-                engine::sync_with_progress(&root, &mut remote, &mut st, &opts, &mut progress)
-            }
-            _ => return Err(err("sync-not-configured", "sync is off")),
-        };
+            let key = load_key(&app, &id).ok_or_else(|| err("sync-sealed", "no key on this device"))?;
+            // Files that were synced as readable ones are compared again, not deleted.
+            opts.remote_id = format!("{id}:sealed");
+            let sealing = Box::new(|done: usize, total: usize, path: &str| {
+                let _ = app.emit("sync-progress", engine::SyncProgress { stage: "seal", done, total, path: path.to_string() });
+            });
+            let mut sealed = Sealed::new(remote, key, &opts.conflict_label, opts.cancel.clone(), sealing);
+            Ok(engine::sync_with_progress(&root, &mut sealed, &mut st, &opts, &mut progress))
+        })?;
         // Keep what was done even when the run stopped half way, unless the
         // person linked another folder (or provider) while it ran: that state
         // belongs to the old folder and must not be used with the new one.
@@ -347,10 +463,39 @@ pub fn sync_run(app: AppHandle, state: State<'_, AppState>, g: State<'_, Google>
         } else {
             let _ = std::fs::remove_file(&state_path);
         }
-        outcome.map_err(|e| CommandError { code: leak(e.code()), detail: e.detail() })
+        match outcome {
+            Err(_) if runner.cancel.load(Ordering::SeqCst) => Ok(SyncReport { cancelled: true, ..SyncReport::default() }),
+            other => other.map_err(|e| CommandError { code: leak(e.code()), detail: e.detail() }),
+        }
     })();
     runner.busy.store(false, Ordering::SeqCst);
     result
+}
+
+/// A folder synced without encryption. One that another device encrypted must
+/// not get readable files: the run stops and the app asks for the password.
+struct Readable<'a>(&'a mut dyn Remote);
+
+impl Remote for Readable<'_> {
+    fn list(&mut self) -> Result<Vec<RemoteFile>, RemoteError> {
+        let files = self.0.list()?;
+        if files.iter().any(|f| f.path == KEY_FILE) {
+            return Err(RemoteError::new("sealed", ""));
+        }
+        Ok(files)
+    }
+    fn download(&mut self, file: &RemoteFile) -> Result<Vec<u8>, RemoteError> {
+        self.0.download(file)
+    }
+    fn upload(&mut self, path: &str, bytes: &[u8], existing: Option<&RemoteFile>) -> Result<RemoteFile, RemoteError> {
+        self.0.upload(path, bytes, existing)
+    }
+    fn remove(&mut self, file: &RemoteFile) -> Result<(), RemoteError> {
+        self.0.remove(file)
+    }
+    fn finish(&mut self) -> Result<(), RemoteError> {
+        self.0.finish()
+    }
 }
 
 fn leak(code: String) -> &'static str {
@@ -361,6 +506,7 @@ fn leak(code: String) -> &'static str {
         "sync-not-configured" => "sync-not-configured",
         "sync-mass-delete" => "sync-mass-delete",
         "sync-io" => "sync-io",
+        "sync-sealed" => "sync-sealed",
         _ => "sync-failed",
     }
 }
@@ -909,7 +1055,7 @@ impl Remote for Dav {
                 }
                 if e.collection {
                     // Skip folders that cannot hold synced files.
-                    if engine::is_synced_path(&format!("{rel}/x.json")) || engine::is_synced_path(&format!("{rel}/assets/x")) || rel == ".nosidian/assets" {
+                    if engine::is_synced_path(&format!("{rel}/x.json")) || engine::is_synced_path(&format!("{rel}/assets/x")) || rel == ".nosidian/assets" || rel == SEALED_DIR || rel.starts_with(".sealed/") {
                         queue.push(format!("{}/", self.file_url(&rel)));
                     }
                 } else {

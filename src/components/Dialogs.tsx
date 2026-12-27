@@ -34,6 +34,7 @@ export function Dialogs() {
                 <input
                   id={fieldId}
                   class="input"
+                  type={d.presentation?.secret ? "password" : "text"}
                   value={value()}
                   onInput={(e) => setValue(e.currentTarget.value)}
                   aria-label={d.presentation?.label ?? d.title}

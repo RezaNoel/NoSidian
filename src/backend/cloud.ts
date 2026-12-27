@@ -12,6 +12,7 @@ import { memoryBackend } from "./memory";
 import * as drive from "../web/drive";
 import { driveRemote } from "../web/driveRemote";
 import { createGithubVault, githubRemote, hasGithubToken } from "../web/github";
+import { sealedRemote } from "../web/sealed";
 import { hasToken } from "../web/google";
 import { isSyncedPath, mimeOf, type Put, type Remote, type RemoteEntry } from "../web/remote";
 import { cacheGet, cachePut, vaultGet, vaultPut } from "../web/textCache";
@@ -62,7 +63,7 @@ function remoteOf(v: Open): Remote {
   const key = `${v.kind}:${v.id}`;
   let r = remotes.get(key);
   if (!r) {
-    r = v.kind === "github" ? githubRemote(v.id, v.name, DEVICE) : driveRemote(v.id);
+    r = sealedRemote(v.kind === "github" ? githubRemote(v.id, v.name, DEVICE) : driveRemote(v.id), key);
     remotes.set(key, r);
   }
   return r;
