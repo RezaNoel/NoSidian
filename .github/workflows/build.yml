@@ -72,6 +72,8 @@ jobs:
           cargo test --locked -p nosidian-native
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo build --release --locked -p nosidian-native
+      - name: Check that a saved Standard profile still starts without Studio
+        run: ./scripts/check-native-startup.ps1
       - name: Build Windows installer with both launchers
         run: npx tauri build --bundles nsis --config src-tauri/tauri.hybrid.conf.json
         env:
