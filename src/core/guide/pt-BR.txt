@@ -145,8 +145,8 @@ Selecione um texto e use “{@composer-extract}”, ou faça isso com uma seçã
 Nos ajustes você escolhe o que fica e um modelo para o texto movido.
 @ recorder
 # Gravar áudio em uma nota
-Use “{@recorder-start}” na paleta. Embaixo há pausar, parar e descartar.
-Ao parar, o arquivo fica no cofre e um player aparece onde estava o cursor.
+Escolha “{@recorder-start}” no menu do botão direito ou na paleta. Embaixo há pausar, parar e descartar.
+Ao parar, o arquivo fica no cofre e um player aparece no fim da nota.
 @ quick-note
 # Notas rápidas, notas de voz e compartilhar
 [Ctrl+Alt+Q] abre uma caixinha em qualquer parte do app. Escreva, escolha o destino e continue.
@@ -439,6 +439,6 @@ Em Configurações › {@stab-advanced} ligue “{@cli-title}” e adicione ao t
 Com o app aberto, seus scripts leem, buscam, criam e mudam notas. Os comandos são os mesmos do Obsidian.
 @ devices
 # Em cada aparelho
-O NoSidian roda no Windows, Linux, macOS e Android, e no navegador. As notas são as mesmas em todos.
+O NoSidian roda no Windows, Linux e Android, e no navegador. As notas são as mesmas em todos.
 Terminal, linha de comando e visualizador web precisam de um computador. Celulares têm widgets, compartilhar e notas rápidas.
 No iPhone ou iPad, abra a versão web e adicione à tela de início.

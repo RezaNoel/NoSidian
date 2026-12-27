@@ -6,7 +6,7 @@ import { Dynamic } from "solid-js/web";
 import { panelOpen, togglePanel } from "../state/sidePanels";
 import { themedIcon } from "./Christmas";
 import { hasTitleBar } from "./TitleBar";
-import { AppWindow, Blocks, Bookmark, Mic, PanelsTopLeft, Globe, Brain, Calendar, CalendarDays, CloudSun, Settings as SettingsIcon, Command, FileSearch, Film, FolderKanban, Flower2, LayoutDashboard, ListChecks, Network, SmilePlus, PanelLeft, PanelRight, PawPrint, ChevronsDown, ChevronsUp, RotateCcw, Terminal, Timer, Users } from "lucide-solid";
+import { Blocks, Bookmark, Globe, LayoutTemplate, Shapes, Brain, Calendar, CalendarDays, CloudSun, Settings as SettingsIcon, Command, FileSearch, Film, FolderKanban, Flower2, LayoutDashboard, ListChecks, Network, SmilePlus, PanelLeft, PanelRight, PawPrint, ChevronsDown, ChevronsUp, RotateCcw, Terminal, Timer, Users } from "lucide-solid";
 import { t, type MessageKey } from "../i18n";
 import { pluginRibbon } from "../obsidian/hooks";
 import { rovingKeydown } from "../a11y/roving";
@@ -20,9 +20,7 @@ import { isMobile, setOverlay, toast } from "../state/ui";
 import { openDailyNote } from "../state/daily";
 import { openView } from "../state/views";
 import { openMenu } from "./ContextMenu";
-import { openWebTab } from "../state/webViewer";
-import { setManagingWorkspaces } from "../state/workspaces";
-import { isRecording, startRecording, stopRecording } from "../state/recorder";
+import { runCommand } from "../state/commands";
 import type { ModuleId } from "../state/types";
 import { dev, runPluginById } from "../state/devtools";
 import { ENTRY_ICONS } from "./EntryStyle";
@@ -44,16 +42,20 @@ const pluginTools = (): Tool[] => dev.state.scripts
 
 export const later = () => toast(t("select-note-first"));
 
+// After the dashboard come the tools of Obsidian's own ribbon, in its order, then the rest.
+// Web pages, workspaces and recording have their place in notes, tabs and menus instead, not here.
 export const TOOLS: Tool[] = [
   { key: "ribbon-dashboard", icon: LayoutDashboard, module: "dashboard", run: () => void openView("dashboard") },
   { key: "ribbon-quick-switcher", icon: FileSearch, run: () => setOverlay("switcher") },
-  { key: "ribbon-command-palette", icon: Command, run: () => setOverlay("palette") },
   { key: "ribbon-graph", icon: Network, module: "knowledge-graph", run: () => void openView("graph") },
+  { key: "canvas-new", icon: Shapes, module: "canvas", run: () => runCommand("new-canvas") },
+  { key: "ribbon-daily-note", icon: CalendarDays, module: "daily-calendar", run: () => void openDailyNote(new Date()) },
+  { key: "cmd-insert-template", icon: LayoutTemplate, run: () => runCommand("insert-template") },
+  { key: "ribbon-command-palette", icon: Command, run: () => setOverlay("palette") },
   { key: "ribbon-flashcards", icon: Brain, module: "flashcards", run: () => void openView("flashcards") },
   { key: "ribbon-language", icon: LanguageIcon, module: "language", run: () => void openView("language") },
   { key: "ribbon-projects", icon: FolderKanban, module: "project-mode", run: () => void openView("projects") },
   { key: "tab-calendar", icon: Calendar, module: "daily-calendar", pressed: () => panelOpen("calendar"), run: () => togglePanel("calendar") },
-  { key: "ribbon-daily-note", icon: CalendarDays, module: "daily-calendar", run: () => void openDailyNote(new Date()) },
   { key: "ribbon-focus", icon: Timer, module: "zen-focus", run: () => void openView("zen") },
   { key: "ribbon-media", icon: Film, module: "media-shelf", run: () => void openView("media") },
   { key: "ribbon-people", icon: Users, module: "people", run: () => void openView("people") },
@@ -62,9 +64,6 @@ export const TOOLS: Tool[] = [
   { key: "view-habits", icon: ListChecks, module: "habits", run: () => void openView("habits") },
   { key: "view-bookmarks", icon: Bookmark, module: "bookmarks", run: () => void openView("bookmarks") },
   { key: "view-site", icon: Globe, module: "personal-site", run: () => void openView("site") },
-  { key: "view-web", icon: AppWindow, module: "web-viewer", desktopOnly: true, run: () => openWebTab() },
-  { key: "module-workspaces", icon: PanelsTopLeft, module: "workspaces", run: () => setManagingWorkspaces(true) },
-  { key: "module-audio-recorder", icon: Mic, module: "audio-recorder", pressed: isRecording, run: () => void (isRecording() ? stopRecording() : startRecording()) },
   { key: "ribbon-terminal", icon: Terminal, module: "integrated-terminal", desktopOnly: true, run: () => window.dispatchEvent(new CustomEvent("nosidian:terminal")) },
   { key: "pet-studio", icon: PawPrint, module: "companion-pet", run: () => window.dispatchEvent(new CustomEvent("nosidian:pet")) },
 ];

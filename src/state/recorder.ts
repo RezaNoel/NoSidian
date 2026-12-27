@@ -1,4 +1,4 @@
-// Audio recorder: records from the microphone, saves the sound in the vault
+// Audio recorder, used from a note as in Obsidian (menus, commands): records from the microphone, saves the sound in the vault
 // and embeds it at the end of the note that was open when it started.
 import { createRoot, createSignal } from "solid-js";
 import { t } from "../i18n";
@@ -85,6 +85,9 @@ export function discardRecording(): void {
   release();
   st.setState("off");
 }
+
+/** One button for both: start, or stop and save. */
+export const toggleRecording = (): void => void (isRecording() ? stopRecording() : startRecording());
 
 /** Stop, save the sound and embed it. Resolves once it is saved. */
 export function stopRecording(): Promise<void> {

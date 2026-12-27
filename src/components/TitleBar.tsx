@@ -20,6 +20,8 @@ import { Logo } from "./Logo";
 import { TabBar } from "./TabBar";
 import { ModeSwitch } from "./NoteView";
 import { openMenu } from "./ContextMenu";
+import { workspaceItems } from "./Workspaces";
+import { workspacesOn } from "../state/workspaces";
 
 /** The custom bar is shown in the desktop app, or in a browser with ?titlebar for previews. */
 export const hasTitleBar = () =>
@@ -51,10 +53,10 @@ export function TitleBar() {
   const tabList = (e: MouseEvent) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const rtl = getComputedStyle(e.currentTarget as HTMLElement).direction === "rtl";
-    openMenu({ clientX: rtl ? r.left : r.right - 240, clientY: r.bottom + 4 }, profile.openTabs.map((p) => ({
+    openMenu({ clientX: rtl ? r.left : r.right - 240, clientY: r.bottom + 4 }, [...profile.openTabs.map((p) => ({
       label: (p === activePath() ? "✓ " : "") + noteTitle(p),
       run: () => openNote(p),
-    })));
+    })), ...workspaceItems().map((x) => ({ ...x, sep: x.sep && profile.openTabs.length > 0 }))]);
   };
 
   return (
@@ -90,7 +92,7 @@ export function TitleBar() {
         </div>
         <div class="tb-group">
           <Show when={!manyPanes() && activePath()} keyed>{(path) => <ModeSwitch path={path} compact />}</Show>
-          <button class="tb-btn" title={t("tabs-label")} aria-label={t("tabs-label")} aria-haspopup="menu" disabled={!profile.openTabs.length} onClick={tabList}><ChevronDown /></button>
+          <button class="tb-btn" title={t("tabs-label")} aria-label={t("tabs-label")} aria-haspopup="menu" disabled={!profile.openTabs.length && !workspacesOn()} onClick={tabList}><ChevronDown /></button>
           <button class="tb-btn" aria-pressed={profile.panels.right} title={t("ribbon-toggle-right")} aria-label={t("ribbon-toggle-right")} onClick={() => updateProfile((p) => { p.panels.right = !p.panels.right; })}>
             <PanelRight class="flip-rtl" />
           </button>
