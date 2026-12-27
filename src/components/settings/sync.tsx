@@ -362,7 +362,7 @@ function ShareSettings() {
       <For each={mine()}>
         {(i) => (
           <div class="row wrap sync-person">
-            <span dir="auto">{t("sync-share-invited-you", { name: i.from, repo: i.repo })}</span><span class="tb-fill" />
+            <span>{t("sync-share-invited-you", { name: i.from, repo: i.repo })}</span><span class="tb-fill" />
             <button class="btn sm primary" disabled={busy()} onClick={() => void act(async () => { await joinVault(i); }, t("sync-linked", { name: i.repo }))}>{t("sync-share-join")}</button>
             <button class="btn sm" disabled={busy()} onClick={() => void act(() => answerInvitation(i.id, false), t("sync-share-declined"))}>{t("sync-share-decline")}</button>
           </div>

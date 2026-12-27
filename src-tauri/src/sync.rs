@@ -1143,4 +1143,45 @@ mod tests {
         assert_eq!(percent_encode_path("a b/c&d.md"), "a%20b/c%26d.md");
         assert_eq!(url_path("https://h.example/dav/x%20y/"), "/dav/x y/");
     }
+
+    /// Two devices on a real WebDAV server. Run by hand:
+    /// `NOSIDIAN_DAV=http://localhost:8098/ cargo test -p nosidian sealed_webdav -- --ignored`
+    #[test]
+    #[ignore = "needs a WebDAV server"]
+    fn sealed_webdav() {
+        let account = WebDavAccount { url: std::env::var("NOSIDIAN_DAV").unwrap(), user: "u".into(), password: "p".into() };
+        let base = std::env::temp_dir().join(format!("nosidian-dav-{}", std::process::id()));
+        let (a, b) = (base.join("a"), base.join("b"));
+        for d in [&a, &b] {
+            std::fs::create_dir_all(d.join("پوشه")).unwrap();
+        }
+        let key = VaultKey::generate().unwrap();
+        let mut remote = Dav::new(&account, "گنجینه");
+        remote.ensure_base().unwrap();
+        let mut now = 1_800_000_000_000u64;
+        let mut run = |root: &Path, st: &mut SyncState, key: Option<&VaultKey>| {
+            now += 60_000;
+            let opts = SyncOptions { conflict_label: "x".into(), max_bytes: 1 << 20, allow_mass_delete: false, now_ms: now, cancel: None, remote_id: if key.is_some() { "s".into() } else { "r".into() }, sync_deletes: false };
+            let report = match key {
+                Some(k) => engine::sync(root, &mut Sealed::new(&mut remote, k.clone(), "x", None, Box::new(|_, _, _| {})), st, &opts),
+                None => engine::sync(root, &mut Readable(&mut remote), st, &opts),
+            };
+            report.map(|r| assert!(r.errors.is_empty(), "{:?}", r.errors))
+        };
+        let (mut sa, mut sb) = (SyncState::default(), SyncState::default());
+        std::fs::write(a.join("پوشه/secret-name.md"), "secret-text").unwrap();
+        std::fs::write(a.join("two.md"), "one").unwrap();
+        run(&a, &mut sa, None).unwrap();
+        // Turned on: what was readable is sealed.
+        Dav::new(&account, "گنجینه").upload(KEY_FILE, &key.wrap("password 1").unwrap(), None).unwrap();
+        run(&a, &mut sa, Some(&key)).unwrap();
+        assert!(run(&b, &mut SyncState::default(), None).is_err(), "a device without the key must stop");
+        run(&b, &mut sb, Some(&key)).unwrap();
+        assert_eq!(std::fs::read_to_string(b.join("پوشه/secret-name.md")).unwrap(), "secret-text");
+        std::fs::write(b.join("two.md"), "secret-text two").unwrap();
+        run(&b, &mut sb, Some(&key)).unwrap();
+        run(&a, &mut sa, Some(&key)).unwrap();
+        assert_eq!(std::fs::read_to_string(a.join("two.md")).unwrap(), "secret-text two");
+        std::fs::remove_dir_all(&base).unwrap();
+    }
 }
