@@ -1,0 +1,1 @@
+import{c as n,bz as r,bA as t}from"./index-B4mrY6Xc.js";var a={name:"square-kanban",size:24,node:[["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2",key:"afitv7"}],["path",{d:"M8 7v7",key:"1x2jlm"}],["path",{d:"M12 7v4",key:"xawao1"}],["path",{d:"M16 7v9",key:"1hp2iy"}]],aliases:["kanban-square"]};a.node;var o=e=>n(t,r(e,{icon:a})),i=o;export{i as s};

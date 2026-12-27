@@ -1,0 +1,1 @@
+import{c as t,bz as r,bA as o}from"./index-B4mrY6Xc.js";var e={name:"list-filter",size:24,node:[["path",{d:"M2 5h20",key:"1fs1ex"}],["path",{d:"M6 12h12",key:"8npq4p"}],["path",{d:"M9 19h6",key:"456am0"}]]};e.node;var i=a=>t(o,r(a,{icon:e})),n=i;export{n as l};
