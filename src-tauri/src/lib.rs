@@ -280,6 +280,8 @@ fn open_window(app: &tauri::AppHandle, note: Option<(String, String)>) -> Result
         })
     };
     let window = builder.build()?;
+    #[cfg(windows)]
+    native_memory::use_low_memory_target(&window);
     #[cfg(all(windows, feature = "native-benchmark"))]
     if isolated_probe() {
         std::thread::spawn(move || {

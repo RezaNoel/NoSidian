@@ -2,6 +2,18 @@
 //! remote debugging port, scripted capability or persistent polling.
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use windows_core::Interface;
+
+/// Apply WebView2's own low-memory policy to each Studio controller. Older
+/// runtimes may not expose this interface. Opening a note must still work.
+pub fn use_low_memory_target(window: &tauri::WebviewWindow) {
+    let _ = window.with_webview(|webview| unsafe {
+        if let Ok(core) = webview.controller().CoreWebView2() {
+            if let Ok(controller) = core.cast::<ICoreWebView2_19>() {
+                let _ = controller.SetMemoryUsageTargetLevel(COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW);
+            }
+        }
+    });
+}
 use windows_sys::Win32::{
     Foundation::CloseHandle,
     System::{
