@@ -3084,3 +3084,24 @@ body:has(.wn-modal) .pet-bubble, body:has(.update-card) .pet-bubble { display: n
 .board-note-edit > * { flex: 1; min-block-size: 0; }
 .board-backdrop { position: absolute; inset: 0; border-radius: 12px; background-position: center; opacity: 0.85; pointer-events: none; }
 .board.locked { cursor: grab; }
+
+/* Shelf: times read or seen, what comes first, next list, titles that are there twice */
+.best-row.dragging { opacity: 0.5; }
+.times-dates { margin: 0; }
+.times-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.times-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.times-list .best-rank { font-size: 14px; min-inline-size: 1.5em; }
+.times-list input[type="date"] { inline-size: auto; }
+.times-note { flex: 1 1 160px; min-inline-size: 0; }
+.needs-row, .needs-first, .twins-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.needs-first, .twins-inline { padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: rgb(var(--l2)); font-size: 0.9em; }
+.needs-first > svg { flex: none; inline-size: 16px; block-size: 16px; color: var(--accent); }
+.twins-inline.warn { border-color: var(--accent); }
+.twins-inline .chip, .needs-first .chip { max-inline-size: 100%; }
+.twins-inline .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.needs-chip svg { inline-size: 14px; block-size: 14px; flex: none; }
+.twins-note { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; }
+.twins-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.twins-one { display: flex; align-items: center; gap: 10px; min-inline-size: 0; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.twins-one .cover { inline-size: 40px; flex: none; padding: 0; }
+.twins-one .cover strong, .twins-one .cover .cover-sub { display: none; }

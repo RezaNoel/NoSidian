@@ -4392,6 +4392,48 @@ export interface MessageArgs {
   "lp-guide-repeat": undefined;
   "lp-guide-cards": undefined;
   "lp-guide-dashboard": undefined;
+  "media-joined": { name: string | number };
+  "media-next": undefined;
+  "media-next-add": undefined;
+  "media-next-in": { n: string | number };
+  "media-next-remove": undefined;
+  "media-next-added": undefined;
+  "media-next-with": { name: string | number };
+  "media-next-help": undefined;
+  "media-next-pick": undefined;
+  "media-next-empty": undefined;
+  "media-next-stays": undefined;
+  "media-next-after": { name: string | number };
+  "media-next-start": undefined;
+  "media-again": undefined;
+  "media-read-again": undefined;
+  "media-watch-again": undefined;
+  "media-want-again-books": undefined;
+  "media-want-again-films": undefined;
+  "media-times-books": { n: string | number };
+  "media-times-films": { n: string | number };
+  "media-times-short": { n: string | number };
+  "media-times-edit": undefined;
+  "media-times-close": undefined;
+  "media-times-date": undefined;
+  "media-times-note": undefined;
+  "media-times-add": undefined;
+  "media-order": undefined;
+  "media-needs-add": undefined;
+  "media-needs-empty": undefined;
+  "media-needs-before": undefined;
+  "media-needs-after": undefined;
+  "media-needs-pick": undefined;
+  "media-needs-loop": undefined;
+  "media-first-books": undefined;
+  "media-first-films": undefined;
+  "media-twins-title": { name: string | number };
+  "media-twins-join": undefined;
+  "media-twins-keep": undefined;
+  "media-taken-book": undefined;
+  "media-taken-film": undefined;
+  "media-taken-maybe": undefined;
+  "media-taken-near": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -8787,5 +8829,47 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "lp-guide-setup",
   "lp-guide-repeat",
   "lp-guide-cards",
-  "lp-guide-dashboard"
+  "lp-guide-dashboard",
+  "media-joined",
+  "media-next",
+  "media-next-add",
+  "media-next-in",
+  "media-next-remove",
+  "media-next-added",
+  "media-next-with",
+  "media-next-help",
+  "media-next-pick",
+  "media-next-empty",
+  "media-next-stays",
+  "media-next-after",
+  "media-next-start",
+  "media-again",
+  "media-read-again",
+  "media-watch-again",
+  "media-want-again-books",
+  "media-want-again-films",
+  "media-times-books",
+  "media-times-films",
+  "media-times-short",
+  "media-times-edit",
+  "media-times-close",
+  "media-times-date",
+  "media-times-note",
+  "media-times-add",
+  "media-order",
+  "media-needs-add",
+  "media-needs-empty",
+  "media-needs-before",
+  "media-needs-after",
+  "media-needs-pick",
+  "media-needs-loop",
+  "media-first-books",
+  "media-first-films",
+  "media-twins-title",
+  "media-twins-join",
+  "media-twins-keep",
+  "media-taken-book",
+  "media-taken-film",
+  "media-taken-maybe",
+  "media-taken-near"
 ];
