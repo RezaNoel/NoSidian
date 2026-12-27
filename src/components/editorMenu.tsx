@@ -1,6 +1,6 @@
 // The editor's right-click menu: spelling, links, formatting, callouts, tasks.
 import type { EditorView } from "@codemirror/view";
-import { BookPlus, ClipboardPaste, ClipboardType, Copy, ExternalLink, Heading, Link, ListPlus, MessageSquareQuote, Pilcrow, Scissors, Search, SpellCheck, SquareCheck, Star, TextSelect, Type } from "lucide-solid";
+import { BookPlus, ClipboardPaste, ClipboardType, Copy, ExternalLink, Heading, Link, ListPlus, MessageSquareQuote, Mic, Pilcrow, Scissors, Search, SpellCheck, SquareCheck, Star, TextSelect, Type } from "lucide-solid";
 import { pluginMenu } from "../obsidian/hooks";
 import { t, type MessageKey } from "../i18n";
 import { blocksOf, idInsert, newBlockId } from "../lib/anchors";
@@ -10,6 +10,7 @@ import { headings } from "../lib/markdown";
 import { attachFromComputer } from "../state/dropFiles";
 import { linkTo } from "../state/linkText";
 import { pref } from "../state/prefs";
+import { isRecording, recorderOn, toggleRecording } from "../state/recorder";
 import { toggleStarItem } from "../state/stars";
 import { toast } from "../state/ui";
 import { contents, setContent } from "../state/vault";
@@ -113,6 +114,7 @@ export async function openEditorMenu(e: MouseEvent, view: EditorView, path: stri
     more(t("menu-paragraph"), <Pilcrow />, () => [f("list"), f("numbered"), f("task"), f("quote"),
       ...([1, 2, 3, 4, 5, 6] as const).map((n) => ({ label: t(`fmt-h${n}`), icon: <Heading />, sep: n === 1, run: () => setHeading(n) })), { label: t("fmt-body"), run: () => setHeading(0) }]),
     more(t("menu-insert"), <ListPlus />, () => [f("link"), f("wikilink"), f("table"), f("callout"), f("codeblock"), f("math"), f("footnote"), f("divider"), { label: t("fmt-attach"), run: async () => insertBlockAtCursor(await attachFromComputer()) }]),
+    ...(recorderOn() ? [{ label: t(isRecording() ? "recorder-stop" : "recorder-start"), icon: <Mic />, run: toggleRecording }] : []),
     ...(callout ? [more(t("callout-type"), <MessageSquareQuote />, () => CALLOUTS.map((c) => ({ label: t(`callout-${c}` as MessageKey) || calloutName(c), icon: <span class={`callout-dot callout-${c}`} aria-hidden="true" />, mark: calloutType(callout[1]) === c, run: () => setCallout(c) })))]
       : []),
     ...(task ? [more(t("task-state"), <SquareCheck />, () => TASK_STATES.map(([s, key]) => ({ label: t(key), mark: task[2].toLowerCase() === s, run: () => view.dispatch({ changes: { from: line.from + task[1].length, to: line.from + task[1].length + 1, insert: s } }) })))] : []),

@@ -2,7 +2,7 @@
 import { FileView, isOtherFile } from "./FileView";
 import { Dynamic } from "solid-js/web";
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal, lazy } from "solid-js";
-import { ArrowLeft, ArrowRight, BookOpen, Columns2, Ellipsis, GitMerge, Kanban, SquarePen, Star, Workflow } from "lucide-solid";
+import { ArrowLeft, ArrowRight, BookOpen, Columns2, Combine, Ellipsis, GitMerge, Kanban, Mic, SquarePen, Star, Workflow } from "lucide-solid";
 import { groupConflicts } from "../core/merge";
 import { t } from "../i18n";
 import { rovingKeydown } from "../a11y/roving";
@@ -24,6 +24,8 @@ import { settings } from "../state/settings";
 import { isAppView, openView } from "../state/views";
 import { setSlidesFor } from "../state/ui";
 import { openPrint } from "./PrintDialog";
+import { askMerge, composerOn } from "../state/noteComposer";
+import { isRecording, recorderOn, toggleRecording } from "../state/recorder";
 import { exportHtml, exportMarkdown } from "../state/export";
 import { NoteBacklinks } from "./LinksPanel";
 import { focusedPane, manyPanes } from "../state/panes";
@@ -109,6 +111,8 @@ function noteMenu(e: MouseEvent, path: string) {
     { label: t("editor-readable"), checked: pref("readableLine"), sep: phone.length > 0, run: () => setPref("readableLine", !pref("readableLine")) },
     { label: t("links-in-note"), checked: pref("backlinksInNote"), run: () => setPref("backlinksInNote", !pref("backlinksInNote")) },
     ...(["mindmap", "kanban"].includes(modeOf(path)) ? [] : [{ label: t("find-replace-title"), sep: true, run: () => openFind(true) }]),
+    ...(recorderOn() ? [{ label: t(isRecording() ? "recorder-stop" : "recorder-start"), icon: <Mic />, sep: true, run: toggleRecording }] : []),
+    ...(composerOn() ? [{ label: t("composer-merge"), icon: <Combine />, sep: !recorderOn(), run: () => askMerge(path) }] : []),
     { label: t("slides-present"), sep: true, run: () => setSlidesFor(path) },
     { label: t("export-md"), run: () => void exportMarkdown(path) },
     { label: t("export-html"), run: () => void exportHtml(path) },

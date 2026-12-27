@@ -1,12 +1,19 @@
 // "Manage workspaces": save the layout under a name, then open, update,
 // rename or delete the saved ones.
 import { For, Show, createSignal } from "solid-js";
-import { Pencil, RefreshCw, Trash2 } from "lucide-solid";
+import { PanelsTopLeft, Pencil, RefreshCw, Trash2 } from "lucide-solid";
 import { locale, t } from "../i18n";
 import { relativeTime } from "../lib/tree";
 import { askText, toast } from "../state/ui";
-import { deleteWorkspace, loadWorkspace, managingWorkspaces, renameWorkspace, saveWorkspace, setManagingWorkspaces, workspaceNamed, workspaces } from "../state/workspaces";
+import { deleteWorkspace, loadWorkspace, managingWorkspaces, renameWorkspace, saveWorkspace, setManagingWorkspaces, workspaceNamed, workspaces, workspacesOn } from "../state/workspaces";
+import type { MenuItem } from "./ContextMenu";
 import { Modal } from "./Modal";
+
+/** The saved workspaces and the way to manage them, for the menu of open tabs and that of the vault. */
+export const workspaceItems = (): MenuItem[] => (workspacesOn() ? [
+  ...workspaces.state.list.map((w) => ({ label: w.name, mark: workspaces.state.active === w.name, icon: <PanelsTopLeft />, run: () => void loadWorkspace(w.name) })),
+  { label: t("workspace-manage"), icon: <PanelsTopLeft />, run: () => setManagingWorkspaces(true) },
+].map((x, i) => ({ ...x, sep: i === 0 })) : []);
 
 export function WorkspacesDialog() {
   const close = () => setManagingWorkspaces(false);

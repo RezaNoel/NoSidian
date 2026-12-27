@@ -4,7 +4,7 @@ import { Headphones as LanguageIcon } from "lucide-solid";
 import { lazy } from "solid-js";
 import { For, Show, createMemo, createSignal, onCleanup } from "solid-js";
 import { Dynamic } from "solid-js/web";
-import { Bookmark, Brain, CalendarDays, Command, FilePlus, FileSearch, FileText, Film, FolderKanban, Flower2, LayoutDashboard, Lightbulb, ListChecks, Mic, Network, SmilePlus, Timer, Users } from "lucide-solid";
+import { AppWindow, Bookmark, Brain, CalendarDays, Command, FilePlus, FileSearch, FileText, Film, FolderKanban, Flower2, LayoutDashboard, Lightbulb, ListChecks, Mic, Network, SmilePlus, Timer, Users } from "lucide-solid";
 import { pref } from "../state/prefs";
 import { runCommand } from "../state/commands";
 import { locale, t, type MessageKey } from "../i18n";
@@ -17,6 +17,7 @@ import { profile } from "../state/workspace";
 import { setOverlay } from "../state/ui";
 import { openDailyNote } from "../state/daily";
 import { openView } from "../state/views";
+import { openWebTab, webViewerOn } from "../state/webViewer";
 import { pet } from "../state/pet";
 import { greeting } from "../state/personal";
 import { promptNewNote } from "./FileTree";
@@ -28,7 +29,7 @@ const PetViewport = lazy(() => import("./pet/PetViewport").then((m) => ({ defaul
 import type { ModuleId } from "../state/types";
 import { noteItemMenu, recentExtras } from "./itemMenus";
 
-interface Shortcut { id?: string; key: MessageKey; icon: typeof Brain; module?: ModuleId; combo?: string; run: () => void }
+interface Shortcut { id?: string; key: MessageKey; icon: typeof Brain; module?: ModuleId; combo?: string; when?: () => boolean; run: () => void }
 
 /** The main action: the dashboard, or a new note when the dashboard is off. */
 const PRIMARY: Shortcut[] = [
@@ -54,6 +55,7 @@ export const START_BUTTONS: Shortcut[] = [
   { id: "habits", key: "view-habits", icon: ListChecks, module: "habits", run: () => void openView("habits") },
   { id: "bookmarks", key: "view-bookmarks", icon: Bookmark, module: "bookmarks", run: () => void openView("bookmarks") },
   { id: "graph", key: "ribbon-graph", icon: Network, module: "knowledge-graph", run: () => void openView("graph") },
+  { id: "web", key: "web-open", icon: AppWindow, when: webViewerOn, run: () => openWebTab() },
   { id: "projects", key: "ribbon-projects", icon: FolderKanban, module: "project-mode", run: () => void openView("projects") },
 ];
 export const startButtonIds = () => pref("startButtons").split(",").map((x) => x.trim()).filter((x) => START_BUTTONS.some((b) => b.id === x));
@@ -63,7 +65,7 @@ export function StartPage() {
   const tick = setInterval(() => setNow(new Date()), 1000);
   onCleanup(() => clearInterval(tick));
   const mods = createMemo(() => enabledModules(settings.experienceLevel, settings.moduleOverrides));
-  const allowed = (s: Shortcut) => !s.module || mods().has(s.module);
+  const allowed = (s: Shortcut) => (!s.module || mods().has(s.module)) && (!s.when || s.when());
   const primary = createMemo(() => PRIMARY.find(allowed)!);
   const suggestions = createMemo(() => startButtonIds().map((id) => START_BUTTONS.find((b) => b.id === id)!).filter((s) => allowed(s) && s.key !== primary().key));
   const recent = createMemo(() => {

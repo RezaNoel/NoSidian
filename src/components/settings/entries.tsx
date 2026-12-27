@@ -231,7 +231,7 @@ function StartButtonsPicker() {
       <div class="set-block-head"><span>{t("start-buttons")}</span></div>
       <small class="muted">{t("start-buttons-hint")}</small>
       <div class="start-btn-pick">
-        <For each={START_BUTTONS}>
+        <For each={START_BUTTONS.filter((b) => !b.when || b.when())}>
           {(b) => {
             const at = () => on().indexOf(b.id!);
             return (

@@ -2,7 +2,7 @@
 // bar. Both are kept as a comma-separated list of ids; "cmd:<id>" stands for
 // any command of the palette.
 
-export const TOOLBAR_DEFAULT = "bold,italic,strike,highlight,code,footnote,img-left,img-center,img-right,h1,h2,h3,list,numbered,task,quote,callout,link,wikilink,codeblock,math,table,divider,attach";
+export const TOOLBAR_DEFAULT = "bold,italic,strike,highlight,code,footnote,img-left,img-center,img-right,h1,h2,h3,list,numbered,task,quote,callout,link,wikilink,codeblock,math,table,divider,attach,record";
 export const NAV_DEFAULT = "files,workspace,start,context,more";
 /** More than this many buttons get too narrow to hit on a phone. */
 export const NAV_MAX = 6;

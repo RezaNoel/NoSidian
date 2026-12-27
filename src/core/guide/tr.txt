@@ -145,8 +145,8 @@ Metin seçip “{@composer-extract}” kullanın ya da bütün bir bölümü ta�
 Ayarlarda ne kalacağını ve taşınan metnin şablonunu seçin.
 @ recorder
 # Nota ses kaydetme
-Komut paletinden “{@recorder-start}” seçin. Altta duraklat, durdur ve at düğmeleri var.
-Durunca dosya kasaya kaydedilir ve imlecin olduğu yerde bir oynatıcı belirir.
+Notun üstündeki {Mic} düğmesine basın ya da sağ tık menüsünden veya komut paletinden “{@recorder-start}” seçin. Altta duraklat, durdur ve at düğmeleri var.
+Durunca dosya kasaya kaydedilir ve notun sonunda bir oynatıcı belirir.
 @ quick-note
 # Hızlı not, sesli not ve paylaşma
 [Ctrl+Alt+Q] uygulamanın her yerinde küçük bir kutu açar. Yazın, yerini seçin, işinize dönün.
@@ -439,6 +439,6 @@ Ayarlar › {@stab-advanced} altında “{@cli-title}” seçeneğini açıp ter
 Uygulama açıkken betikleriniz not okur, arar, oluşturur ve değiştirir. Komutlar Obsidian'dakilerle aynıdır.
 @ devices
 # Her cihazınızda
-NoSidian Windows, Linux, macOS, Android ve tarayıcıda çalışır. Notlar her yerde aynıdır.
+NoSidian Windows, Linux, Android ve tarayıcıda çalışır. Notlar her yerde aynıdır.
 Terminal, komut satırı ve web görüntüleyici bilgisayar ister. Telefonlarda araçlar, paylaşma ve hızlı notlar vardır.
 iPhone ya da iPad'de web sürümünü açıp ana ekrana ekleyin.

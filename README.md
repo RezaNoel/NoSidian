@@ -1,6 +1,6 @@
 # NoSidian
 
-A cross-platform (Windows, Linux, macOS, Android, iOS) studio for knowledge
+A cross-platform (Windows, Linux, Android and the web) studio for knowledge
 management, study, projects and focus. Built with **Tauri 2**: all logic in
 Rust, UI in **TypeScript + SolidJS**.
 

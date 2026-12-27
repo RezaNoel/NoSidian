@@ -243,7 +243,7 @@ export const COMMANDS: Command[] = [
   { id: "composer-merge", label: "composer-merge", when: canCompose, run: () => askMerge() },
   { id: "composer-extract", label: "composer-extract", when: canCompose, run: () => askExtract() },
   { id: "composer-extract-heading", label: "composer-extract-heading", when: canCompose, run: () => askExtractHeading() },
-  { id: "record-start", label: "recorder-start", when: () => recorderOn() && recorderState() === "off", run: () => startRecording() },
+  { id: "record-start", label: "recorder-start", when: () => noteFile() && recorderOn() && recorderState() === "off", run: () => startRecording() },
   { id: "record-stop", label: "recorder-stop", when: isRecording, run: () => stopRecording() },
   { id: "web-open", label: "web-open", when: webViewerOn, run: () => openWebTab() },
   { id: "base-new", label: "base-new", when: basesOn, run: () => newBaseFile(newNoteFolder() ?? "") },

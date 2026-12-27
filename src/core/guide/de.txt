@@ -145,8 +145,8 @@ Markieren Sie Text und wählen Sie „{@composer-extract}“, oder verschieben S
 In den Einstellungen bestimmen Sie, was zurückbleibt, und eine Vorlage für den verschobenen Text.
 @ recorder
 # Ton in einer Notiz aufnehmen
-Wählen Sie „{@recorder-start}“ in der Befehlspalette. Unten können Sie anhalten, beenden oder verwerfen.
-Danach liegt die Datei im Tresor und erscheint als Player an der Stelle des Cursors.
+Klicken Sie über der Notiz auf {Mic} oder wählen Sie „{@recorder-start}“ im Rechtsklickmenü oder in der Befehlspalette. Unten können Sie anhalten, beenden oder verwerfen.
+Danach liegt die Datei im Tresor und erscheint als Player am Ende der Notiz.
 @ quick-note
 # Schnellnotiz, Sprachnotiz und Teilen
 [Ctrl+Alt+Q] öffnet überall in der App ein kleines Feld. Schreiben, Ziel wählen, weiterarbeiten.
@@ -439,6 +439,6 @@ Schalten Sie unter Einstellungen › {@stab-advanced} „{@cli-title}“ ein und
 Solange die App offen ist, lesen, suchen, erstellen und ändern Skripte Ihre Notizen. Die Befehle sind dieselben wie in Obsidian.
 @ devices
 # Auf jedem Ihrer Geräte
-NoSidian läuft unter Windows, Linux, macOS und Android sowie im Browser. Die Notizen sind überall gleich.
+NoSidian läuft unter Windows, Linux und Android sowie im Browser. Die Notizen sind überall gleich.
 Terminal, Befehlszeile und Webbetrachter brauchen einen Computer. Handys haben dafür Widgets, Teilen und Schnellnotizen.
 Auf iPhone und iPad öffnen Sie die Webversion und legen sie auf den Home-Bildschirm.

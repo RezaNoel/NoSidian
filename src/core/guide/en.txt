@@ -337,8 +337,8 @@ Select text and use "{@composer-extract}", or do it with a whole heading. A link
 In settings choose what stays behind and a template for the text that moves.
 @ recorder
 # Record audio in a note
-Run "{@recorder-start}" from the command palette. The timer at the bottom has pause, stop and discard.
-When you stop, the file is saved in the vault and appears as a player where your cursor was.
+Press {Mic} above the note, or run "{@recorder-start}" from the right-click menu or the command palette. The timer at the bottom has pause, stop and discard.
+When you stop, the file is saved in the vault and appears as a player at the end of the note.
 @ quick-note
 # Quick notes, voice notes and sharing
 [Ctrl+Alt+Q] opens a small box anywhere in the app. Write, choose where it goes, and carry on.
@@ -439,6 +439,6 @@ In Settings › {@stab-advanced} turn on "{@cli-title}" and add it to the termin
 Read, search, create and change notes from scripts while the app is open. The commands are the same as in Obsidian.
 @ devices
 # On each of your devices
-NoSidian runs on Windows, Linux, macOS and Android, and in the browser. The notes are the same everywhere.
+NoSidian runs on Windows, Linux and Android, and in the browser. The notes are the same everywhere.
 A terminal, the command line and the web viewer need a computer. Phones have widgets, sharing and quick notes instead.
 On an iPhone or iPad, open the web version and add it to the home screen.

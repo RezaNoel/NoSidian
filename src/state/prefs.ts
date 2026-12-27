@@ -313,7 +313,7 @@ export const DEFAULT_PREFS: Prefs = {
   swipeSidebars: true,
   pullDown: "command-palette",
   quickTo: "new",
-  startButtons: "quick-note,new-note,daily,switcher,palette,flashcards,focus",
+  startButtons: "quick-note,new-note,daily,switcher,palette,flashcards,focus,web",
   calendarMode: "auto",
   selectionCardButton: true,
   translateProvider: "off",
