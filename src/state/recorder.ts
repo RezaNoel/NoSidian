@@ -1,4 +1,4 @@
-// Audio recorder, used from a note as in Obsidian (toolbar, menus, commands): records from the microphone, saves the sound in the vault
+// Audio recorder, used from a note as in Obsidian (menus, commands): records from the microphone, saves the sound in the vault
 // and embeds it at the end of the note that was open when it started.
 import { createRoot, createSignal } from "solid-js";
 import { t } from "../i18n";

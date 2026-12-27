@@ -145,7 +145,7 @@ Selecciona texto y usa «{@composer-extract}», o hazlo con un apartado entero. 
 En los ajustes eliges qué queda y una plantilla para el texto que se mueve.
 @ recorder
 # Grabar audio en una nota
-Pulsa {Mic} encima de la nota o elige «{@recorder-start}» en el menú contextual o en la paleta de comandos. Abajo tienes pausa, parar y descartar.
+Elige «{@recorder-start}» en el menú contextual o en la paleta de comandos. Abajo tienes pausa, parar y descartar.
 Al parar, el archivo se guarda en la bóveda y aparece un reproductor al final de la nota.
 @ quick-note
 # Notas rápidas, de voz y compartir

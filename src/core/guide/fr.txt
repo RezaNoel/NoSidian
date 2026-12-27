@@ -145,7 +145,7 @@ Sélectionnez du texte et prenez « {@composer-extract} », ou faites-le avec un
 Dans les réglages, choisissez ce qui reste et un modèle pour le texte déplacé.
 @ recorder
 # Enregistrer du son dans une note
-Cliquez sur {Mic} au-dessus de la note, ou choisissez « {@recorder-start} » dans le menu du clic droit ou la palette. En bas, vous pouvez mettre en pause, arrêter ou abandonner.
+Choisissez « {@recorder-start} » dans le menu du clic droit ou la palette. En bas, vous pouvez mettre en pause, arrêter ou abandonner.
 À l’arrêt, le fichier est gardé dans le coffre et un lecteur apparaît à la fin de la note.
 @ quick-note
 # Notes rapides, notes vocales et partage

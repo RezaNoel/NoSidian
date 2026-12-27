@@ -145,7 +145,7 @@ Seleziona del testo e usa «{@composer-extract}», o fallo con una sezione inter
 Nelle impostazioni scegli cosa resta e un modello per il testo spostato.
 @ recorder
 # Registrare audio in una nota
-Premi {Mic} sopra la nota, oppure scegli «{@recorder-start}» dal menu del tasto destro o dalla palette. In basso puoi mettere in pausa, fermare o scartare.
+Scegli «{@recorder-start}» dal menu del tasto destro o dalla palette. In basso puoi mettere in pausa, fermare o scartare.
 Alla fine il file è salvato nel vault e un lettore appare in fondo alla nota.
 @ quick-note
 # Note rapide, note vocali e condivisione

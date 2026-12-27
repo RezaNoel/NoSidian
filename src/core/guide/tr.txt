@@ -145,7 +145,7 @@ Metin seçip “{@composer-extract}” kullanın ya da bütün bir bölümü ta�
 Ayarlarda ne kalacağını ve taşınan metnin şablonunu seçin.
 @ recorder
 # Nota ses kaydetme
-Notun üstündeki {Mic} düğmesine basın ya da sağ tık menüsünden veya komut paletinden “{@recorder-start}” seçin. Altta duraklat, durdur ve at düğmeleri var.
+Sağ tık menüsünden veya komut paletinden “{@recorder-start}” seçin. Altta duraklat, durdur ve at düğmeleri var.
 Durunca dosya kasaya kaydedilir ve notun sonunda bir oynatıcı belirir.
 @ quick-note
 # Hızlı not, sesli not ve paylaşma

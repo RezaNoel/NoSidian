@@ -337,7 +337,7 @@ Select text and use "{@composer-extract}", or do it with a whole heading. A link
 In settings choose what stays behind and a template for the text that moves.
 @ recorder
 # Record audio in a note
-Press {Mic} above the note, or run "{@recorder-start}" from the right-click menu or the command palette. The timer at the bottom has pause, stop and discard.
+In a note, choose "{@recorder-start}" from the three-dot menu, the right-click menu or the command palette. The timer at the bottom has pause, stop and discard.
 When you stop, the file is saved in the vault and appears as a player at the end of the note.
 @ quick-note
 # Quick notes, voice notes and sharing
