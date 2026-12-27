@@ -41,11 +41,18 @@ cargo clippy --workspace --all-targets && cargo test --workspace
 
 Brand names that stay identical go in `locales/allow-identical.txt`.
 
+## Adding a feature to Learn
+
+Add the topic to `src/core/guide.ts` and its text to every file in
+`src/core/guide/` (`@ id`, `# title`, one line per step, `! ` for a tip). The
+test fails when a language is missing a topic, step, icon or key.
+
 ## Release builds
 
 `.github/workflows/build.yml` builds the Windows installer (`.exe`) and the
 Android package (`.apk`) when a `v*` tag is pushed or the workflow is run by
-hand. Without signing secrets the APK is debug-signed (fine for testing).
+hand. The `macos` and `ios` inputs build those apps too; installing on an
+iPhone needs an Apple developer account. Without signing secrets the APK is debug-signed (fine for testing).
 For a release APK add `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`
 and `ANDROID_KEY_ALIAS` repository secrets.
 
