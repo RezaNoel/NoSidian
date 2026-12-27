@@ -1589,7 +1589,6 @@ export interface MessageArgs {
   "prop-type-link": undefined;
   "prop-type-url": undefined;
   "prop-type-image": undefined;
-  "fmt-attach": undefined;
   "callout-note": undefined;
   "callout-info": undefined;
   "callout-tip": undefined;
@@ -4522,6 +4521,45 @@ export interface MessageArgs {
   "site-lock-share": undefined;
   "site-lock-empty": undefined;
   "site-lock-limits": undefined;
+  "stab-bars": undefined;
+  "bar-editor": undefined;
+  "bar-editor-hint": undefined;
+  "bar-nav": undefined;
+  "bar-nav-hint": undefined;
+  "bar-add": undefined;
+  "bar-add-done": undefined;
+  "bar-full": { n: string | number };
+  "bar-find": undefined;
+  "bar-up": { name: string | number };
+  "bar-down": { name: string | number };
+  "bar-remove": { name: string | number };
+  "bar-arrange": undefined;
+  "bar-not-now": { name: string | number };
+  "gest-swipe": undefined;
+  "gest-swipe-hint": undefined;
+  "gest-pull": undefined;
+  "gest-pull-hint": undefined;
+  "gest-none": undefined;
+  "quick-title": undefined;
+  "quick-shared": undefined;
+  "quick-voice": undefined;
+  "quick-placeholder": undefined;
+  "quick-where": undefined;
+  "quick-to-new": undefined;
+  "quick-to-daily": undefined;
+  "quick-to-note": undefined;
+  "quick-find": undefined;
+  "quick-save-open": undefined;
+  "quick-saved": { name: string | number };
+  "quick-note-gone": undefined;
+  "quick-failed": undefined;
+  "fmt-attach": undefined;
+  "fmt-undo": undefined;
+  "fmt-redo": undefined;
+  "fmt-indent": undefined;
+  "fmt-outdent": undefined;
+  "sync-now": undefined;
+  "quick-missed": { count: string | number };
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -6115,7 +6153,6 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "prop-type-link",
   "prop-type-url",
   "prop-type-image",
-  "fmt-attach",
   "callout-note",
   "callout-info",
   "callout-tip",
@@ -9047,5 +9084,44 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "site-lock-password",
   "site-lock-share",
   "site-lock-empty",
-  "site-lock-limits"
+  "site-lock-limits",
+  "stab-bars",
+  "bar-editor",
+  "bar-editor-hint",
+  "bar-nav",
+  "bar-nav-hint",
+  "bar-add",
+  "bar-add-done",
+  "bar-full",
+  "bar-find",
+  "bar-up",
+  "bar-down",
+  "bar-remove",
+  "bar-arrange",
+  "bar-not-now",
+  "gest-swipe",
+  "gest-swipe-hint",
+  "gest-pull",
+  "gest-pull-hint",
+  "gest-none",
+  "quick-title",
+  "quick-shared",
+  "quick-voice",
+  "quick-placeholder",
+  "quick-where",
+  "quick-to-new",
+  "quick-to-daily",
+  "quick-to-note",
+  "quick-find",
+  "quick-save-open",
+  "quick-saved",
+  "quick-note-gone",
+  "quick-failed",
+  "fmt-attach",
+  "fmt-undo",
+  "fmt-redo",
+  "fmt-indent",
+  "fmt-outdent",
+  "sync-now",
+  "quick-missed"
 ];

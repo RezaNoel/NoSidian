@@ -37,6 +37,39 @@
                 android:resource="@xml/nosidian_update_paths" />
         </provider>
 
+        <!-- "Share" in other apps: text, links, pictures and any file go to a quick note. -->
+        <activity
+            android:name="app.nosidian.device.ShareActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:label="@string/nosidian_share_label"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter android:label="@string/nosidian_share_label">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter android:label="@string/nosidian_share_label">
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- A Quick Settings tile that opens a quick note. -->
+        <service
+            android:name="app.nosidian.device.QuickNoteTile"
+            android:exported="true"
+            android:icon="@drawable/nosidian_ic_tile"
+            android:label="@string/nosidian_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- Home-screen widgets: a list (tasks, habits, notes, bookmarks), one note, and shortcuts. -->
         <receiver
             android:name="app.nosidian.device.CardWidgetProvider"

@@ -121,6 +121,7 @@ class DevicePlugin(private val activity: Activity) : Plugin(activity) {
             val args = invoke.parseArgs(WidgetDataArgs::class.java)
             WidgetStore.saveSnapshot(activity.applicationContext, args.data)
             WidgetStore.refreshAll(activity.applicationContext)
+            QuickEntry.updateShortcuts(activity.applicationContext, WidgetStore.snapshot(activity.applicationContext))
             invoke.resolve()
         } catch (ex: Exception) {
             invoke.reject(ex.message)
@@ -135,6 +136,23 @@ class DevicePlugin(private val activity: Activity) : Plugin(activity) {
         } catch (ex: Exception) {
             invoke.reject(ex.message)
         }
+    }
+
+    /** What another app shared last: { text, subject, files: [{ name, path }], missed }. */
+    @Command
+    fun shareTake(invoke: Invoke) {
+        try {
+            invoke.resolve(JSObject(QuickEntry.takeShare(activity.applicationContext).toString()))
+        } catch (ex: Exception) {
+            invoke.reject(ex.message)
+        }
+    }
+
+    /** The shared files are in the vault, or were not wanted. */
+    @Command
+    fun shareDone(invoke: Invoke) {
+        QuickEntry.clearShare(activity.applicationContext)
+        invoke.resolve()
     }
 
     override fun onDestroy(activity: AppCompatActivity) {

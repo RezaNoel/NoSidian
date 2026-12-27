@@ -122,6 +122,9 @@ export const COMMANDS: Command[] = [
   { id: "quick-switcher", label: "ribbon-quick-switcher", defaultKey: "Mod+O", run: () => setOverlay("switcher") },
   { id: "command-palette", label: "ribbon-command-palette", defaultKey: "Mod+P", run: () => setOverlay("palette") },
   { id: "new-note", label: "action-new-note", defaultKey: "Mod+N", run: () => promptNote() },
+  { id: "quick-note", label: "quick-title", defaultKey: "Mod+Alt+Q", run: async () => (await import("./quickNote")).openQuickNote() },
+  { id: "voice-note", label: "quick-voice", when: () => recorderOn() && recorderState() === "off", run: async () => (await import("./quickNote")).startVoiceNote() },
+  { id: "sync-now", label: "sync-now", run: async () => { const m = await import("./sync"); if (m.syncReady()) await m.syncNow(true); else (await import("../components/settings/SettingsWindow")).openSettings("sync"); } },
   { id: "new-from-template", label: "tpl-new-from", run: async () => { const m = await import("./templates"); m.pickTemplate(); } },
   { id: "insert-template", label: "cmd-insert-template", when: noteOpen, run: async () => { const m = await import("./templates"); m.pickTemplate(undefined, m.insertTemplate); } },
   { id: "insert-date", label: "cmd-insert-date", when: noteOpen, run: async () => (await import("./templates")).insertNow("date") },
@@ -306,6 +309,13 @@ COMMANDS.push(
 
 bindSlashCommands(() => COMMANDS.filter((c) => !/^(command-palette|fmt-(h\d|list|numbered|task|quote|callout|codeblock|math|table|divider))$/.test(c.id) && (!c.when || c.when()))
   .map((c) => ({ label: commandLabel(c), key: formatCombo(keyFor(c.id)), run: () => void c.run() })));
+
+/** What a command is called, by its id; the id itself when it is gone (a removed plugin). */
+export const commandName = (id: string): string => { const c = commandById(id); return c ? commandLabel(c) : id; };
+export function runCommand(id: string): void {
+  const c = commandById(id);
+  if (c && (!c.when || c.when())) void c.run(); else if (c) toast(t("bar-not-now", { name: commandLabel(c) }));
+}
 
 export const commandById = (id: string) => COMMANDS.find((c) => c.id === id);
 

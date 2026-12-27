@@ -29,7 +29,7 @@ export interface Category {
 
 /** Ordered by how often people open them: looks and writing first, rare and technical last. */
 export const CATEGORIES: Category[] = [
-  { id: "appearance", icon: Palette, label: "stab-appearance", sections: [{ id: "appearance", heading: "stab-appearance" }] },
+  { id: "appearance", icon: Palette, label: "stab-appearance", sections: [{ id: "appearance", heading: "stab-appearance" }, { id: "bars", heading: "stab-bars" }] },
   { id: "editor", icon: FileText, label: "stab-editor", sections: [{ id: "editor", heading: "stab-editor" }] },
   {
     id: "files", icon: FolderTree, label: "scat-files", sections: [

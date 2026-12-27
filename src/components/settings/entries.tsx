@@ -50,6 +50,7 @@ import { CalendarSettings } from "./calendar";
 import { SelectionCardSettings } from "./translate";
 import { UpdateSettings, WhatsNewSettings } from "../UpdateBanner";
 import { SyncSettings } from "./sync";
+import { GestureSettings, NavSettings, ToolbarSettings } from "./bars";
 import { GUIDE } from "../../core/guide";
 import { DateTimeFormats, FolderDefaults, TemplateManager, TemplateSyntax, TemplatesFolderSetting } from "./templates";
 import { GuideBrowser, GuideCard, VideoCard, guideSearchText } from "./learn";
@@ -57,7 +58,7 @@ import { VaultSettingsPanel } from "./vaultSettings";
 
 export type TabId =
   | "you" | "appearance" | "editor" | "files" | "daily" | "organize" | "features" | "community" | "calendar" | "companion"
-  | "hotkeys" | "ai" | "advanced" | "access" | "vault" | "sync" | "learn" | "templates";
+  | "hotkeys" | "ai" | "advanced" | "access" | "vault" | "sync" | "learn" | "templates" | "bars";
 
 type Icon = typeof User;
 export interface Entry {
@@ -578,6 +579,9 @@ export const ENTRIES: Entry[] = [
   e("appearance", LayoutPanelLeft, ["focus-profile", "focus-clean-minimal", "focus-deep-writing", "focus-review-quiz", "focus-full-studio", "focus-layout-hint", "focus-parts"], () => <FocusLayouts />, { tags: "layout panels sidebars workspace minimal focus writing review studio custom pet format bar ribbon status", wide: true }),
   e("appearance", Sparkles, ["field-ambient-mesh"], () => <Toggle label={t("field-ambient-mesh")} checked={settings.appearance.ambientMesh} onChange={(v) => updateSettings((c) => { c.appearance.ambientMesh = v; })} />, { tags: "background glow animation" }),
   e("appearance", Sparkles, ["music-overlay-setting"], () => <Toggle label={t("music-overlay-setting")} checked={pref("musicOverlay")} onChange={(v) => setPref("musicOverlay", v)} />, { tags: "music ambience player overlay" }),
+  e("bars", undefined, ["bar-editor", "bar-editor-hint", "bar-add"], () => <ToolbarSettings />, { tags: "toolbar format buttons arrange order customize editor icons", wide: true }),
+  e("bars", undefined, ["bar-nav", "bar-nav-hint", "bar-add"], () => <NavSettings />, { tags: "phone mobile bottom bar navigation buttons arrange order customize", wide: true }),
+  e("bars", undefined, ["gest-swipe", "gest-swipe-hint", "gest-pull", "gest-pull-hint"], () => <GestureSettings />, { tags: "swipe finger pull down gesture phone mobile sidebar drawer", wide: true }),
   e("appearance", LayoutGrid, ["start-buttons", "start-buttons-hint"], () => <StartButtonsPicker />, { tags: "start page empty buttons shortcuts home new tab" }),
   e("appearance", PanelTop, ["shell-status-bar-label"], () => <Toggle label={t("shell-status-bar-label")} checked={profile.panels.statusBar} onChange={(v) => updateProfile((p) => { p.panels.statusBar = v; })} />, { tags: "footer bottom bar words count" }),
   e("appearance", Image, ["banner-title"], () => (

@@ -3112,3 +3112,32 @@ body:has(.wn-modal) .pet-bubble, body:has(.update-card) .pet-bubble { display: n
 .sync-login { flex: 1 1 200px; min-inline-size: 0; }
 .sync-activity summary { cursor: pointer; padding-block: 6px; }
 .sync-activity li { padding-block: 5px; overflow-wrap: anywhere; }
+
+/* Bars a person arranges, and the quick note */
+.bar-list, .bar-add ul, .quick-files { list-style: none; margin: 0; padding: 0; }
+.bar-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 6px; margin-block: 10px; }
+.bar-list li { display: flex; align-items: center; gap: 4px; min-inline-size: 0; padding: 4px 4px 4px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+[dir="rtl"] .bar-list li { padding: 4px 10px 4px 4px; }
+.bar-list li > svg { inline-size: 17px; block-size: 17px; flex: none; color: var(--text-muted); }
+.bar-list li > span { flex: 1; min-inline-size: 0; margin-inline-start: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-add { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.bar-add ul { inline-size: 100%; max-block-size: 220px; overflow-y: auto; }
+.bar-add li button { display: flex; align-items: center; gap: 10px; inline-size: 100%; min-block-size: 36px; padding: 4px 8px; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.bar-add li button:hover { background: var(--hover); }
+.bar-add li svg { inline-size: 16px; block-size: 16px; flex: none; color: var(--text-muted); }
+.bar-add li span { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+.bar-add li small { flex: 0 1 45%; min-inline-size: 0; display: flex; justify-content: flex-end; }
+.pull-hint { position: fixed; z-index: 60; inset-block-start: var(--safe-top); left: 50%; display: flex; align-items: center; gap: 8px; padding: 9px 16px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-elevated, var(--bg-primary)); color: var(--text-muted); font-size: 0.9em; pointer-events: none; }
+.pull-hint svg { inline-size: 18px; block-size: 18px; }
+.pull-hint.ready { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+.modal.quick-note { inline-size: min(560px, calc(100vw - 24px)); }
+.quick-text { inline-size: 100%; min-block-size: 130px; max-block-size: 42dvh; resize: vertical; line-height: 1.6; }
+.quick-files { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 8px; }
+.quick-files li { display: flex; align-items: center; gap: 6px; max-inline-size: 100%; min-inline-size: 0; padding-inline-start: 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.quick-files svg { inline-size: 15px; block-size: 15px; flex: none; }
+.quick-to { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 12px; }
+.quick-to .chip { max-inline-size: 100%; min-inline-size: 0; }
+html:not([data-desktop]) body { overscroll-behavior-y: none; }
+.bar-edit > .btn { align-self: flex-start; justify-self: start; }
+.quick-file { flex: 0 1 auto; min-inline-size: 0; display: flex; overflow: hidden; white-space: nowrap; }
+@media (max-width: 767px) { .bar-list .icon-btn.sm { inline-size: 40px; block-size: 40px; min-inline-size: 40px; min-block-size: 40px; } }

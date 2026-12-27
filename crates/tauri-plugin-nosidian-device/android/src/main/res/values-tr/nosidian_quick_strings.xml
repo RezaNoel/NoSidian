@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The share menu entry and the Quick Settings tile. -->
+<resources>
+    <string name="nosidian_share_label">NoSidian\'a ekle</string>
+    <string name="nosidian_tile_label">Hızlı not</string>
+</resources>

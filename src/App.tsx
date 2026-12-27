@@ -69,6 +69,7 @@ import { openWebLink } from "./state/webViewer";
 import { installWorkspaces } from "./state/workspaces";
 import { WorkspacesDialog } from "./components/Workspaces";
 import { ComposerDialog, installComposerMenu } from "./components/Composer";
+import { QuickNoteDialog } from "./components/QuickNote";
 import { RecorderBar } from "./components/RecorderBar";
 import { announce } from "./a11y/announcer";
 import { applyCustomCss, scanSnippets, dev, mcp, runStartupPlugins, syncMcp } from "./state/devtools";
@@ -111,6 +112,8 @@ export function App() {
   const mods = createMemo(() => enabledModules(settings.experienceLevel, settings.moduleOverrides));
   const inWorkspace = () => phase() === "workspace" && !!vault();
   if (!popPath) installHomeWidgets(inWorkspace);
+  // Opened by the share menu or an icon shortcut of the installed web app.
+  createEffect(on(inWorkspace, (ok) => { if (ok && !popPath && location.search) void import("./state/quickNote").then((m) => m.takeShareAddress()); }));
   const onPet = () => openPetStudio();
   window.addEventListener("nosidian:pet", onPet);
   onCleanup(() => window.removeEventListener("nosidian:pet", onPet));
@@ -218,6 +221,7 @@ export function App() {
         <ZenOverlay />
         <SlidesOverlay />
         <WorkspacesDialog />
+        <QuickNoteDialog />
         <ComposerDialog />
         <RecorderBar />
         <Show when={mods().has("flashcards")}><SelectionCards /></Show>

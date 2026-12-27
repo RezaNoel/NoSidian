@@ -7,7 +7,7 @@ import { autocompletion, closeBrackets, closeBracketsKeymap, type Completion, ty
 import { codeFolding, foldKeymap, indentUnit } from "@codemirror/language";
 import { foldMarks } from "./headingFolds";
 import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, placeholder } from "@codemirror/view";
-import { addCursorAbove, addCursorBelow, defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import { addCursorAbove, addCursorBelow, defaultKeymap, history, historyKeymap, indentLess, indentMore, indentWithTab, redo, undo } from "@codemirror/commands";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { HighlightStyle, syntaxHighlighting, syntaxTree } from "@codemirror/language";
 import { findNext, findPrevious, getSearchQuery, highlightSelectionMatches, openSearchPanel, closeSearchPanel, replaceAll, replaceNext, search, searchKeymap, SearchQuery, setSearchQuery } from "@codemirror/search";
@@ -403,6 +403,13 @@ export function applyCallout(type: string): boolean {
   }
   view.focus();
   return true;
+}
+
+/** Undo, redo and indenting from the toolbar: phones have no keys for them. */
+export function editStep(kind: "undo" | "redo" | "indent" | "outdent"): void {
+  if (!activeView) return;
+  ({ undo, redo, indent: indentMore, outdent: indentLess })[kind](activeView);
+  activeView.focus();
 }
 
 /** Insert text at the cursor on its own line (attachments, embeds). */

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The share menu entry and the Quick Settings tile. -->
+<resources>
+    <string name="nosidian_share_label">Добавить в NoSidian</string>
+    <string name="nosidian_tile_label">Быстрая заметка</string>
+</resources>

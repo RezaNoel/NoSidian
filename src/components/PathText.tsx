@@ -8,7 +8,7 @@ import { t } from "../i18n";
 /** A name that gives way in its middle: "Archive for the … 2025". */
 export function MidName(props: { text: string }) {
   const ends = () => nameEnds(props.text);
-  return <Show when={ends()[1]} fallback={props.text}><span class="mid-name" title={props.text}><span class="mid-head">{ends()[0]}</span><span class="mid-tail">{ends()[1]}</span></span></Show>;
+  return <Show when={ends()[1]} fallback={props.text}><span class="mid-name" dir="auto" title={props.text}><span class="mid-head">{ends()[0]}</span><span class="mid-tail">{ends()[1]}</span></span></Show>;
 }
 
 export function PathText(props: { path: string; class?: string }) {

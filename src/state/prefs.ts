@@ -1,6 +1,7 @@
 // Typed view over `AppConfig.prefs`: editor, files, daily notes, startup and
 // hotkey preferences. Missing or invalid values fall back to the defaults, so
 // an older or hand-edited config can't break the UI.
+import { NAV_DEFAULT, TOOLBAR_DEFAULT } from "../core/bars";
 import { settings, updateSettings } from "./settings";
 import { resolveUiFontStack } from "../core/fonts";
 import { applyTypeStyle } from "../core/typeStyles";
@@ -163,6 +164,16 @@ export interface Prefs {
   whatsNewOff: boolean;
   /** Buttons on the start page, in order (comma-separated ids). */
   startButtons: string;
+  /** Buttons above the editor, in order (core/bars.ts). */
+  toolbar: string;
+  /** Buttons of the phone's bottom bar, in order. */
+  navBar: string;
+  /** Phones: swipe across the page to open and close the sidebars. */
+  swipeSidebars: boolean;
+  /** Phones: the command that pulling the page down runs; empty for none. */
+  pullDown: string;
+  /** Where the quick note went last: "new", "daily" or "note:<path>". */
+  quickTo: string;
   /** Calendar shown in calendars and date pickers, apart from the app language (see lib/dates.ts CalendarMode). */
   calendarMode: string;
   /** A small "add to flashcards" button appears next to selected text anywhere in the app. */
@@ -297,7 +308,12 @@ export const DEFAULT_PREFS: Prefs = {
   tutorialSeen: false,
   whatsNewSeen: "",
   whatsNewOff: false,
-  startButtons: "new-note,daily,switcher,palette,flashcards,focus",
+  toolbar: TOOLBAR_DEFAULT,
+  navBar: NAV_DEFAULT,
+  swipeSidebars: true,
+  pullDown: "command-palette",
+  quickTo: "new",
+  startButtons: "quick-note,new-note,daily,switcher,palette,flashcards,focus",
   calendarMode: "auto",
   selectionCardButton: true,
   translateProvider: "off",
