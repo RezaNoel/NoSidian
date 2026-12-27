@@ -1064,7 +1064,7 @@ label.btn:focus-within { box-shadow: var(--focus-ring); }
 .sync-progress.compact .sync-cancel { inline-size: 18px; block-size: 18px; }
 
 /* ---------- Feature sets and list (Settings, Features) ---------- */
-.fset-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding-block: 6px; }
+.fset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(124px, 100%), 1fr)); gap: 8px; padding-block: 6px; }
 .fset { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; border-radius: var(--radius-md); border: 1px solid var(--border); background: transparent; color: var(--text-secondary); text-align: center; min-inline-size: 0; }
 .fset svg { inline-size: 22px; block-size: 22px; color: var(--text-muted); }
 .fset strong { font-size: 0.92em; color: var(--text-primary); }

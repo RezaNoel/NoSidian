@@ -10,6 +10,7 @@ import { headings, folderOf, hrefTarget, joinPath, linkName, renderMarkdown, res
 import { isNoteTarget } from "../lib/noteLinks";
 import "../state/aliases";
 import { blobUrl, fileKind, resolveAttachment } from "../lib/attachments";
+import { readerFolds, revealHeading } from "./headingFolds";
 import { pref } from "../state/prefs";
 import { settings, themeIsLight } from "../state/settings";
 import { setZoomImage, toast } from "../state/ui";
@@ -55,6 +56,8 @@ function scrollReaderToId(id: string): boolean {
   const el = !at.classList.contains("block-id") ? at
     : at.tagName === "DIV" ? (at.previousElementSibling as HTMLElement | null) ?? at
     : at.closest<HTMLElement>("li, p, td, blockquote, h1, h2, h3, h4, h5, h6") ?? at;
+  const section = el.closest<HTMLElement>(".reader > *");
+  if (section) revealHeading(section);
   el.scrollIntoView({ block: "start" });
   if (el !== at) flash(el);
   el.setAttribute("tabindex", "-1");
@@ -449,6 +452,9 @@ export function Reader(props: { path: string; source?: () => string; readOnly?: 
     ctxOf.set(el, { path: props.path, editable: !props.readOnly && !props.source, get: () => contents[props.path] ?? "", set: (v) => setContent(props.path, v) });
     enhance(el, props.path);
   })));
+  createEffect(on([html, () => pref("foldHeadings")], ([, enabled]) => {
+    queueMicrotask(() => { if (el) readerFolds(el, enabled); });
+  }));
   const onMove = (e: MouseEvent) => {
     const a = (e.target as HTMLElement).closest<HTMLElement>("a.wikilink[data-target], a[href]:not([data-target])");
     const wiki = a?.dataset.target;

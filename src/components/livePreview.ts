@@ -3,7 +3,8 @@
 // lines the cursor or selection is on, which show their raw Markdown for
 // editing. With the editor not focused, the whole note reads as rendered.
 import { hooks } from "../obsidian/hooks";
-import { syntaxTree } from "@codemirror/language";
+import { headingToggle } from "./headingFolds";
+import { foldState, syntaxTree } from "@codemirror/language";
 import { Facet, RangeSetBuilder, StateField, type EditorState, type Range, type Text } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType } from "@codemirror/view";
 import { blobUrl, resolveAttachment } from "../lib/attachments";
@@ -399,7 +400,12 @@ function build(view: EditorView, render: boolean): DecorationSet {
         const raw = isRaw(node.from);
         const h = /^ATXHeading(\d)$/.exec(name);
         if (h) {
-          out.push(line(`cm-lp-h cm-lp-h${h[1]}`).range(doc.lineAt(node.from).from));
+          const heading = doc.lineAt(node.from);
+          out.push(line(`cm-lp-h cm-lp-h${h[1]}`).range(heading.from));
+          if (node.node.parent?.name === "Document" && pref("foldHeadings") && state.field(foldState, false)) {
+            const toggle = headingToggle(state, heading);
+            if (toggle) out.push(toggle);
+          }
           return;
         }
         switch (name) {
@@ -616,7 +622,7 @@ const makePlugin = (render: boolean) => ViewPlugin.fromClass(class {
   decorations: DecorationSet;
   constructor(view: EditorView) { this.decorations = build(view, render); }
   update(u: ViewUpdate) {
-    if (u.docChanged || u.viewportChanged || (render && (u.selectionSet || u.focusChanged || foldedRanges(u.startState) !== foldedRanges(u.state))) || syntaxTree(u.startState) !== syntaxTree(u.state)) this.decorations = build(u.view, render);
+    if (u.docChanged || u.viewportChanged || (render && (u.selectionSet || u.focusChanged)) || u.startState.field(foldState, false) !== u.state.field(foldState, false) || syntaxTree(u.startState) !== syntaxTree(u.state)) this.decorations = build(u.view, render);
   }
 }, { decorations: (v) => v.decorations });
 const rendered = makePlugin(true);

@@ -7,7 +7,7 @@
 .vs-root :is(header,footer) strong{flex:1;min-width:50px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}
 .vs-body{display:flex;direction:ltr;min-height:0;flex:1}
 .vs-body.swap{flex-direction:row-reverse}
-.vs-player,.vs-side{direction:rtl;min-width:0;min-height:0}
+.vs-player,.vs-side{direction:var(--practice-dir);min-width:0;min-height:0}
 .vs-player{width:clamp(320px,var(--width),calc(100% - 340px));padding:12px;overflow:auto}
 .video-frame{width:100%;aspect-ratio:16/9;display:block;border:0;border-radius:10px;background:#080b10}
 .vs-divider{width:10px;background:linear-gradient(to right,transparent 4px,var(--border-strong) 4px 6px,transparent 6px);cursor:col-resize;touch-action:none;border:none}
@@ -90,5 +90,12 @@ button.language-item:hover,.language-hub nav button:hover{background:var(--hover
 .language-hub nav bdi{font-weight:400;font-size:.9em;margin-inline-start:5px}
 .language-hub .language-item bdi{font-variant-numeric:tabular-nums}
 .language-hub .language-item strong[dir=auto]{unicode-bidi:plaintext}
-.vs-more[open]>div{direction:rtl}
+.vs-more[open]>div{direction:var(--practice-dir)}
 .practice-btn[hidden]{display:none}
+
+.vstudy, .vs-settings { --practice-dir: ltr; }
+.vstudy[dir="rtl"], .vs-settings[dir="rtl"] { --practice-dir: rtl; }
+.language-search { inline-size: 100%; margin-block-end: 1rem; }
+.language-hub nav, .vs-line { flex-wrap: wrap; }
+.language-hub .btn, .vstudy .btn { white-space: normal; overflow-wrap: anywhere; }
+.language-hub[dir="ltr"] .btn svg.lucide-arrow-right { transform: scaleX(-1); }

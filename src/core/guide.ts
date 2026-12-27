@@ -5,8 +5,8 @@
 export const TUTORIAL_VIDEO_ID = "tYeOZwpG_Bg";
 export const TUTORIAL_URL = `https://www.youtube.com/watch?v=${TUTORIAL_VIDEO_ID}`;
 
-export type GuideCat = "start" | "write" | "organize" | "learn" | "life" | "focus" | "sync" | "look" | "advanced";
-export const GUIDE_CATS: GuideCat[] = ["start", "write", "organize", "learn", "life", "focus", "sync", "look", "advanced"];
+export type GuideCat = "start" | "write" | "organize" | "learn" | "language" | "life" | "focus" | "sync" | "look" | "advanced";
+export const GUIDE_CATS: GuideCat[] = ["start", "write", "organize", "learn", "language", "life", "focus", "sync", "look", "advanced"];
 
 export interface GuideTopic {
   id: string;
@@ -144,6 +144,65 @@ export const GUIDE: GuideTopic[] = [
     ] },
   },
   {
+    id: "heading-folds", cat: "write", icon: "ChevronsDownUp", open: { settings: "editor" },
+    en: { title: "Fold headings in the editor and reader", steps: [
+      "Enable folding by heading in Editor. Type # or ### followed by a space and a title, then add text on the next line.",
+      "Press the arrow next to a heading. It hides everything up to the next heading of the same or higher level. Press it again to reopen the section.",
+      "In the reader, closed subheadings stay closed when you reopen their parent.",
+    ] },
+    fa: { title: "جمع کردن عنوان‌ها در ویرایشگر و نمای مطالعه", steps: [
+      "در تنظیمات ویرایشگر جمع کردن بخش‌ها بر اساس عنوان را روشن کنید. بعد از # یا ### یک فاصله و عنوان بگذارید و متن را در خط بعد بنویسید.",
+      "فلش کنار عنوان را بزنید تا متن تا عنوان هم‌سطح یا بالاتر پنهان شود. با همان فلش بخش را باز کنید.",
+      "اگر زیرعنوانی را بسته باشید، با باز کردن بخش اصلی همچنان بسته می‌ماند.",
+    ] },
+  },
+  {
+    id: "templates", cat: "write", icon: "FilePlus", open: { settings: "templates" },
+    en: { title: "Templates and folder defaults", steps: [
+      "Create a template in Settings and choose the destination folder and filename pattern.",
+      "Add a date or a question to the template. Insert it into a note and answer the prompts.",
+      "Set a folder default to reuse the same structure for every new note there.",
+    ] },
+    fa: { title: "قالب‌ها و پیش‌فرض پوشه‌ها", steps: [
+      "در تنظیمات قالبی بسازید و پوشه مقصد و الگوی نام فایل را تعیین کنید.",
+      "تاریخ یا پرسش به قالب اضافه کنید. آن را در یادداشت وارد کنید و پاسخ‌ها را بنویسید.",
+      "برای یک پوشه، قالب پیش‌فرض انتخاب کنید تا یادداشت‌های تازه ساختار یکسانی داشته باشند.",
+    ] },
+  },
+  {
+    id: "pdf", cat: "write", icon: "Highlighter",
+    en: { title: "Highlight a PDF and quote it in a note", steps: [
+      "Open a PDF in the vault and choose the highlight tool. Drag across text or add a note on the page.",
+      "Open the annotations list to return to a passage. Use the quote action to send an excerpt to a note.",
+    ] },
+    fa: { title: "علامت‌گذاری PDF و نقل‌قول در یادداشت", steps: [
+      "یک PDF را در گنجینه باز کنید. ابزار هایلایت را انتخاب کنید و روی متن بکشید یا در صفحه یادداشت بگذارید.",
+      "از فهرست حاشیه‌ها به متن برگردید. برای انتقال بخشی از متن به یادداشت از گزینه نقل‌قول استفاده کنید.",
+    ] },
+  },
+  {
+    id: "templater", cat: "write", icon: "Brackets", open: { settings: "templates" },
+    en: { title: "Dynamic dates and Templater scripts", steps: [
+      "Try {{date+7}} in a weekly plan and insert the template to see next week’s date. Use a prompt to choose a tag.",
+      "For an existing Templater template, preview expressions such as <% tp.file.title %> in a test note. Script blocks start with <%* and end with %>.",
+    ] },
+    fa: { title: "تاریخ پویا و اسکریپت‌های Templater", steps: [
+      "در برنامه هفتگی {{date+7}} را بگذارید و با درج قالب، تاریخ هفته بعد را ببینید. برای انتخاب برچسب یک پرسش اضافه کنید.",
+      "در یادداشتی آزمایشی عبارت‌هایی مثل <% tp.file.title %> را امتحان کنید. بخش اسکریپت با <%* شروع می‌شود و با %> پایان می‌یابد.",
+    ] },
+  },
+  {
+    id: "attachments", cat: "write", icon: "FilePlus", open: { settings: "files" },
+    en: { title: "Show all files and align images", steps: [
+      "Turn on Show all files in Files to see images, music and CSS alongside notes.",
+      "Place the cursor on an embedded image and choose left, center or right on the formatting bar. Check it in reading mode.",
+    ] },
+    fa: { title: "نمایش همه فایل‌ها و چیدمان عکس‌ها", steps: [
+      "در بخش فایل‌ها، نمایش همه فایل‌ها را فعال کنید تا عکس، موسیقی و CSS را کنار یادداشت‌ها ببینید.",
+      "نشانگر را روی عکس داخل متن بگذارید و از نوار قالب‌بندی، چپ، وسط یا راست را انتخاب کنید. نتیجه را در نمای مطالعه ببینید.",
+    ] },
+  },
+  {
     id: "search", cat: "organize", icon: "Search",
     en: { title: "Search, tags and quick open", steps: [
       "Open Search {Search} or press [Ctrl+Shift+F]. Use tag:work, path:Projects, title:plan, \"exact words\" and -word to leave words out.",
@@ -209,6 +268,50 @@ export const GUIDE: GuideTopic[] = [
     ] },
   },
   {
+    id: "calendar-sync", cat: "organize", icon: "Calendar", open: { settings: "calendar" },
+    en: { title: "Google Calendar and dated notes", steps: [
+      "Connect Google Calendar in calendar settings. Choose which events and tasks to display.",
+      "Open a day, choose a template and check its destination folder. Dates in the template follow the day you picked.",
+    ] },
+    fa: { title: "تقویم گوگل و یادداشت‌های تاریخ‌دار", steps: [
+      "در تنظیمات تقویم به تقویم گوگل وصل شوید و رویدادها و کارهای موردنظرتان را برای نمایش انتخاب کنید.",
+      "روزی را باز کنید، قالب و پوشه مقصد را بررسی کنید. تاریخ‌های قالب بر اساس همان روز تنظیم می‌شوند.",
+    ] },
+  },
+  {
+    id: "bookmarks", cat: "organize", icon: "Bookmark", open: { view: "bookmarks" },
+    en: { title: "Save a page for offline reading", steps: [
+      "Paste a link in Bookmarks and add tags. Open the saved text to read it offline when available.",
+      "Add your comments and turn the bookmark into a note. The original bookmark moves to the archive.",
+    ] },
+    fa: { title: "ذخیره صفحه برای مطالعه آفلاین", steps: [
+      "لینک را در نشانک‌ها بچسبانید و برچسب بزنید. اگر متن صفحه ذخیره شد می‌توانید آن را آفلاین بخوانید.",
+      "توضیح خود را اضافه کنید و نشانک را به یادداشت تبدیل کنید. نشانک اصلی به بایگانی می‌رود.",
+    ] },
+  },
+  {
+    id: "calendar-templates", cat: "organize", icon: "CalendarDays", open: { settings: "daily" },
+    en: { title: "Name daily notes and browse by date", steps: [
+      "Choose Gregorian, Jalali or both calendars. Use the filename preview to check a date pattern before creating notes.",
+      "Pick a day to see its notes, including notes created on that date. Select a template to make another note for the selected day.",
+    ] },
+    fa: { title: "نام‌گذاری یادداشت روزانه و مرور بر اساس تاریخ", steps: [
+      "تقویم میلادی، شمسی یا هر دو را انتخاب کنید. پیش از ساخت یادداشت، الگوی نام را در پیش‌نمایش بررسی کنید.",
+      "روز دلخواه را بزنید تا یادداشت‌های آن روز و فایل‌های ساخته‌شده در آن تاریخ را ببینید. با انتخاب قالب، یادداشت دیگری برای همان روز بسازید.",
+    ] },
+  },
+  {
+    id: "canvas-export", cat: "organize", icon: "Shapes",
+    en: { title: "Export a canvas as PNG or SVG", steps: [
+      "Open the canvas and choose Export. Use PNG for a message or SVG for a diagram you plan to resize.",
+      "Open the exported file and check that your cards and arrows are visible.",
+    ] },
+    fa: { title: "خروجی PNG و SVG از بوم", steps: [
+      "بوم را باز کنید و خروجی بگیرید. برای ارسال در پیام‌رسان PNG و برای نموداری که می‌خواهید اندازه آن را تغییر دهید SVG را انتخاب کنید.",
+      "فایل خروجی را باز کنید و نمایش کارت‌ها و پیکان‌ها را بررسی کنید.",
+    ] },
+  },
+  {
     id: "flashcards", cat: "learn", icon: "Brain", open: { view: "flashcards" },
     en: { title: "Flashcards and spaced review", steps: [
       "Write cards in any note: question :: answer, term ::: definition (both ways), {{c1::hidden text}} for a cloze, or a question with a ?? line and the answer below.",
@@ -221,6 +324,115 @@ export const GUIDE: GuideTopic[] = [
       "دک‌ها از پوشه‌ها ساخته می‌شوند: دک یک پوشه زیرپوشه‌هایش را هم دارد؛ پوشه را {ChevronRight} باز کنید تا دک‌های داخلش را ببینید. تگ‌ها هم دک می‌سازند.",
       "مطالعه {Play} را بزنید تا کارت‌های موعددار مرور شوند؛ به هر کارت امتیاز بدهید تا نوسیدین مرور بعدی را برنامه‌ریزی کند. منوی ⋯ حالت‌های مرور فشرده، معکوس و آزمون دارد.",
       "یافتن و علامت‌گذاری {Highlighter} کلماتی را که با ==هایلایت== مشخص کرده‌اید به کارت تبدیل می‌کند. در تب تنظیمات انتخاب کنید کدام پوشه‌ها کارت بدهند.",
+    ] },
+  },
+  {
+    id: "selection-cards", cat: "learn", icon: "Highlighter", open: { settings: "editor" },
+    en: { title: "Create a flashcard from a selection", steps: [
+      "Select a word or phrase in a note and press [Ctrl+Shift+L]. Check the front, translation and example before saving.",
+      "In Editor settings choose the translation provider and target language. You can turn automatic translation off.",
+    ] },
+    fa: { title: "ساخت فلش‌کارت از متن انتخاب‌شده", steps: [
+      "کلمه یا عبارتی در یادداشت انتخاب کنید و [Ctrl+Shift+L] را بزنید. قبل از ذخیره، روی کارت، ترجمه و مثال را بررسی کنید.",
+      "در تنظیمات ویرایشگر سرویس ترجمه و زبان مقصد را انتخاب کنید. ترجمه خودکار را هم می‌توانید خاموش کنید.",
+    ] },
+  },
+  {
+    id: "scheduling", cat: "learn", icon: "History", open: { view: "flashcards" },
+    en: { title: "Review schedules, FSRS and Obsidian SR", steps: [
+      "In Flashcards choose a scheduling preset. With FSRS, set the target retention and check the daily limits.",
+      "Use a review tag for whole notes. Read a due note and rate your recall to schedule its next review.",
+      "For Obsidian Spaced Repetition, check imported tags and history. Choose whether to save schedules in the notes.",
+    ] },
+    fa: { title: "زمان‌بندی مرور، FSRS و Obsidian SR", steps: [
+      "در فلش‌کارت الگوی زمان‌بندی را انتخاب کنید. برای FSRS میزان یادآوری دلخواه و سقف روزانه را مشخص کنید.",
+      "برای مرور یک یادداشت کامل، برچسب مرور بگذارید. در موعد مرور یادداشت را بخوانید و به یادآوری خود امتیاز دهید.",
+      "برای انتقال از Obsidian Spaced Repetition برچسب‌ها و سابقه واردشده را بررسی کنید و محل ذخیره زمان‌بندی را انتخاب کنید.",
+    ] },
+  },
+  {
+    id: "srs-port", cat: "learn", icon: "Brain", open: { view: "flashcards" },
+    en: { title: "Import Anki, CSV and spaced repetition history", steps: [
+      "In Flashcards choose Import and select an Anki deck or CSV file. Check the destination deck before reviewing.",
+      "For Obsidian SR, check flashcard tags and cloze patterns. To keep the old schedule inspect the imported history and choose the compatible algorithm.",
+    ] },
+    fa: { title: "ورود از آنکی، CSV و سابقه مرور فاصله‌دار", steps: [
+      "در فلش‌کارت‌ها بخش ورود را باز کنید و دسته آنکی یا فایل CSV را انتخاب کنید. پیش از مرور، دسته مقصد را بررسی کنید.",
+      "برای Obsidian SR برچسب کارت‌ها و الگوی جای خالی را بررسی کنید. برای حفظ زمان‌بندی قبلی، سابقه واردشده و الگوریتم سازگار را ببینید.",
+    ] },
+  },
+  {
+    id: "decks", cat: "learn", icon: "Brain", open: { view: "flashcards" },
+    en: { title: "Choose a deck, study early or skip a card", steps: [
+      "Filter by tag, reorder your decks and pin the ones you use most.",
+      "To study before a due date choose a card you have not reviewed today. During review press [S] to skip it for now.",
+    ] },
+    fa: { title: "انتخاب دسته، مرور زودتر و رد کردن کارت", steps: [
+      "بر اساس برچسب فیلتر کنید. ترتیب دسته‌ها را تغییر دهید و پرکاربردها را سنجاق کنید.",
+      "برای تمرین زودتر از موعد کارتی را انتخاب کنید که امروز مرور نکرده‌اید. هنگام مرور با [S] فعلاً از آن بگذرید.",
+    ] },
+  },
+  {
+    id: "language", cat: "language", icon: "Play", open: { view: "language" },
+    en: { title: "Language practice", steps: [
+      "Paste a YouTube link and import SRT or VTT subtitles.",
+      "Select a phrase and save it or create a card.",
+      "Use + to queue a sentence, then start practice.",
+    ] },
+    fa: { title: "تمرین زبان با ویدیو", steps: [
+      "لینک یوتیوب را وارد و زیرنویس SRT یا VTT را بارگذاری کنید.",
+      "عبارتی را انتخاب کنید و آن را ذخیره کنید یا از آن کارت بسازید.",
+      "با + جمله را به صف اضافه کنید و تمرین را شروع کنید.",
+    ] },
+  },
+  {
+    id: "practice-setup", cat: "language", icon: "SlidersHorizontal", open: { settings: "features" },
+    en: { title: "Set up language practice", steps: [
+      "In Features choose Language practice to enable the player and flashcards. In Dashboard create a hub with the language template.",
+      "In Language practice open Settings and choose the language you hear and the language of the translation. You can override them for one video.",
+      "Choose a vocabulary folder and a card tag for each language. Check the shortcut list before assigning a key.",
+    ] },
+    fa: { title: "راه‌اندازی آموزش زبان", steps: [
+      "در ویژگی‌ها تمرین زبان را انتخاب کنید تا پخش‌کننده و فلش‌کارت فعال شوند. در داشبورد با قالب آموزش زبان یک بخش بسازید.",
+      "در تنظیمات تمرین، زبان ویدیو و زبان ترجمه را انتخاب کنید. می‌توانید این دو را برای هر ویدیو جداگانه تغییر دهید.",
+      "برای هر زبان پوشه واژگان و برچسب کارت را مشخص کنید. قبل از تعیین کلید، فهرست میان‌برها را ببینید.",
+    ] },
+  },
+  {
+    id: "shadowing", cat: "language", icon: "Play", open: { view: "language" },
+    en: { title: "Listen, repeat and correct subtitle timing", steps: [
+      "Play a sentence by its timestamp. Set the speed and repeat count, then choose pronunciation practice to hear it and speak in the pause.",
+      "Use the subtitle offset if all lines are early or late. Edit a single line to change its translation, split it or join it to the next one.",
+      "Without subtitles, set the start and end of a manual range and add your own sentence.",
+    ] },
+    fa: { title: "شنیدن، تکرار و تنظیم زمان زیرنویس", steps: [
+      "با زمان کنار جمله آن را پخش کنید. سرعت و تعداد تکرار را تنظیم کنید و تمرین تلفظ را بزنید تا در مکث بعد از جمله آن را تکرار کنید.",
+      "اگر همه جمله‌ها زود یا دیر نمایش داده می‌شوند اختلاف زمان را تنظیم کنید. برای اصلاح ترجمه، تقسیم جمله یا اتصال آن به بعدی ویرایش جمله را باز کنید.",
+      "بدون زیرنویس هم می‌توانید زمان آغاز و پایان را دستی مشخص و جمله را وارد کنید.",
+    ] },
+  },
+  {
+    id: "listening", cat: "language", icon: "Brain", open: { view: "language" },
+    en: { title: "Vocabulary notes and listening cards", steps: [
+      "Open Phrases and search for a word or its meaning. Press its timestamp to replay the original clip.",
+      "Edit a phrase to add your own example, link an existing vocabulary note or create one. Enable Flashcards to make listening cards.",
+      "In the queue, filter by language or due date. Mark a phrase understood or schedule another attempt.",
+    ] },
+    fa: { title: "یادداشت واژگان و کارت شنیداری", steps: [
+      "در عبارت‌ها، کلمه یا معنایش را جست‌وجو کنید. با زدن زمان کنار آن، همان قسمت ویدیو پخش می‌شود.",
+      "عبارت را ویرایش کنید و مثال خودتان را بنویسید، یادداشت واژه را وصل کنید یا یادداشت تازه بسازید. برای ساخت کارت شنیداری فلش‌کارت را فعال کنید.",
+      "صف را با زبان یا موعد فیلتر کنید. اگر جمله را فهمیدید آن را تمام کنید یا تاریخ بعدی را تعیین کنید.",
+    ] },
+  },
+  {
+    id: "hub-language", cat: "language", icon: "LayoutDashboard", open: { view: "dashboard" },
+    en: { title: "A dashboard for language learning", steps: [
+      "Create a dashboard hub and select Language practice. Open the first shortcut to choose a video or use the daily note for a practice journal.",
+      "Capture a new example, check your due cards and open Flashcards to review. Add the language shortcut to an existing hub from its layout editor.",
+    ] },
+    fa: { title: "داشبورد آماده آموزش زبان", steps: [
+      "در داشبورد بخش جدیدی بسازید و قالب تمرین زبان را انتخاب کنید. از میان‌بر اول به ویدیوها بروید یا در یادداشت روزانه گزارش تمرین بنویسید.",
+      "مثال تازه‌ای ثبت کنید و کارت‌های موعددار را ببینید. می‌توانید میان‌بر تمرین زبان را از ویرایش چیدمان به داشبورد قبلی هم اضافه کنید.",
     ] },
   },
   {
@@ -268,6 +480,28 @@ export const GUIDE: GuideTopic[] = [
     ] },
   },
   {
+    id: "personal-site", cat: "life", icon: "Globe", open: { view: "site" },
+    en: { title: "Build a personal site", steps: [
+      "Choose the pages and notes to include. Set up navigation and choose a design.",
+      "Check the desktop and phone previews. Review the included pages before publishing changes.",
+    ] },
+    fa: { title: "ساخت سایت شخصی", steps: [
+      "صفحه‌ها و یادداشت‌های سایت را انتخاب کنید. منو و طرح ظاهری را تنظیم کنید.",
+      "پیش‌نمایش رایانه و گوشی را ببینید و پیش از انتشار، صفحه‌های انتخاب‌شده را بررسی کنید.",
+    ] },
+  },
+  {
+    id: "site-publish", cat: "life", icon: "Globe", open: { view: "site" },
+    en: { title: "Publish to GitHub Pages", steps: [
+      "In the site editor check the folder excluded from publication, then preview the site at phone width.",
+      "Choose the GitHub repository and review the checks before publishing. Follow the build status and open the published address when ready.",
+    ] },
+    fa: { title: "انتشار با GitHub Pages", steps: [
+      "در ویرایشگر سایت، پوشه‌ای را که از انتشار مستثناست بررسی کنید و پیش‌نمایش گوشی را ببینید.",
+      "مخزن گیت‌هاب را انتخاب کنید و بررسی‌های پیش از انتشار را بخوانید. وضعیت ساخت را دنبال و پس از آماده شدن، آدرس سایت را باز کنید.",
+    ] },
+  },
+  {
     id: "focus", cat: "focus", icon: "Timer", open: { view: "zen" },
     en: { title: "Focus, ambience and wellbeing", steps: [
       "Zen mode [Ctrl+Shift+Z] opens a quiet page with a focus timer; choose the session length.",
@@ -278,6 +512,50 @@ export const GUIDE: GuideTopic[] = [
       "حالت ذن [Ctrl+Shift+Z] یک صفحه آرام با تایمر تمرکز باز می‌کند؛ طول جلسه را انتخاب کنید.",
       "فضاسازی {CloudSun} باران، برف یا جلوه‌های دیگر و موسیقی آرام اضافه می‌کند. مدیتیشن {Flower2}، حال روحی {SmilePlus} و عادت‌ها {ListChecks} برای مراقبت از خودتان هستند.",
       "حیوان همراه {PawPrint} کنار شماست و به کارهایتان واکنش نشان می‌دهد؛ در تنظیمات › همراه خاموشش کنید.",
+    ] },
+  },
+  {
+    id: "habits", cat: "focus", icon: "ListChecks", open: { view: "habits" },
+    en: { title: "Track a habit", steps: [
+      "Add a habit and choose the days it repeats. Log today’s result.",
+      "Open statistics to compare your streak with past weeks.",
+    ] },
+    fa: { title: "پیگیری عادت‌ها", steps: [
+      "عادت تازه‌ای اضافه کنید و روزهای تکرار را مشخص کنید. نتیجه امروز را ثبت کنید.",
+      "در آمار، روند تداوم را با هفته‌های گذشته مقایسه کنید.",
+    ] },
+  },
+  {
+    id: "mood", cat: "focus", icon: "SmilePlus", open: { view: "mood" },
+    en: { title: "Record your mood", steps: [
+      "Choose how you feel today and add a short note about the day.",
+      "Look back at earlier entries to compare days.",
+    ] },
+    fa: { title: "ثبت حال روزانه", steps: [
+      "حال امروزتان را انتخاب کنید و توضیح کوتاهی درباره روز بنویسید.",
+      "ثبت‌های پیشین را ببینید و روزها را مقایسه کنید.",
+    ] },
+  },
+  {
+    id: "meditation", cat: "focus", icon: "Flower2", open: { view: "meditation" },
+    en: { title: "Guided breathing and meditation", steps: [
+      "Choose a breathing exercise or a quiet timer and set the duration.",
+      "Start the session and follow the breathing cues or let the timer run.",
+    ] },
+    fa: { title: "تنفس هدایت‌شده و مدیتیشن", steps: [
+      "تمرین تنفس یا زمان‌سنج سکوت را انتخاب کنید و مدت آن را تعیین کنید.",
+      "جلسه را شروع کنید و نشانه‌های تنفس را دنبال کنید یا بگذارید زمان‌سنج تا پایان کار کند.",
+    ] },
+  },
+  {
+    id: "music", cat: "focus", icon: "Film",
+    en: { title: "Mix sounds, play offline and set a sleep timer", steps: [
+      "Open the sound mixer and choose a background. Add rain or page turns and set each layer’s volume. Save your mix in My mix.",
+      "Choose an offline track for reading, set the sleep timer and check the player for the remaining time. Songs you add travel with a synced vault.",
+    ] },
+    fa: { title: "ترکیب صدا، پخش آفلاین و زمان‌سنج خواب", steps: [
+      "در میکسر صدا یک صدای زمینه انتخاب کنید و باران یا ورق زدن را اضافه کنید. صدای هر لایه را تنظیم کنید و ترکیب را در «ترکیب من» ذخیره کنید.",
+      "برای مطالعه آفلاین یک قطعه داخلی انتخاب کنید و زمان‌سنج خواب را تنظیم کنید. آهنگ‌های اضافه‌شده همراه گنجینه همگام می‌شوند.",
     ] },
   },
   {
@@ -316,6 +594,28 @@ export const GUIDE: GuideTopic[] = [
     ] },
   },
   {
+    id: "conflicts", cat: "sync", icon: "GitMerge", open: { view: "conflicts" },
+    en: { title: "Resolve sync conflicts", steps: [
+      "Open a conflict and compare the local and remote versions. Copy the passages you need into the merged note.",
+      "Read the result before saving, then sync again and check that the conflict is gone.",
+    ] },
+    fa: { title: "رفع تداخل همگام‌سازی", steps: [
+      "تداخل را باز کنید و نسخه دستگاه و سرور را مقایسه کنید. بخش‌های لازم از هر دو را در متن ترکیبی بگذارید.",
+      "نتیجه را پیش از ذخیره بخوانید. دوباره همگام کنید و برطرف شدن تداخل را بررسی کنید.",
+    ] },
+  },
+  {
+    id: "note-backup", cat: "sync", icon: "History", open: { settings: "vault" },
+    en: { title: "Back up a vault and restore a note", steps: [
+      "Use the vault export command to make a backup. Open a single note’s history to save a snapshot or compare versions.",
+      "If a sync removed files, open sync settings and use the restore action for the last sync.",
+    ] },
+    fa: { title: "پشتیبان‌گیری و بازیابی یادداشت", steps: [
+      "از بخش گنجینه خروجی پشتیبان بگیرید. در تاریخچه یک یادداشت می‌توانید نسخه فعلی را ثبت یا تغییرات دو نسخه را مقایسه کنید.",
+      "اگر فایلی در همگام‌سازی حذف شد، در تنظیمات همگام‌سازی گزینه بازگرداندن فایل‌های آخرین همگام‌سازی را انتخاب کنید.",
+    ] },
+  },
+  {
     id: "appearance", cat: "look", icon: "Palette", open: { settings: "appearance" },
     en: { title: "Themes, note styles and layout", steps: [
       "Pick a theme and accent color. The Christmas and Matrix themes bring their own icons and touches.",
@@ -333,11 +633,11 @@ export const GUIDE: GuideTopic[] = [
   {
     id: "features", cat: "look", icon: "Blocks", open: { settings: "features" },
     en: { title: "Turn features on and off", steps: [
-      "Choose Beginner, Intermediate or Advanced for a ready set of features.",
+      "Select a level or choose Language practice to enable videos, flashcards and the dashboard together.",
       "Turn any feature on or off below; the set switches to Custom by itself. Search, filter, sort and group the list to find a feature fast.",
     ] },
     fa: { title: "روشن و خاموش کردن قابلیت‌ها", steps: [
-      "مبتدی، متوسط یا پیشرفته را برای یک مجموعه آماده از قابلیت‌ها انتخاب کنید.",
+      "سطح دلخواه را انتخاب کنید یا با تمرین زبان، ویدیوها، فلش‌کارت و داشبورد را یکجا فعال کنید.",
       "هر قابلیتی را پایین‌تر روشن یا خاموش کنید؛ مجموعه خودکار روی سفارشی می‌رود. فهرست را جستجو، فیلتر، مرتب و گروه‌بندی کنید تا سریع پیدا کنید.",
     ] },
   },
@@ -350,6 +650,28 @@ export const GUIDE: GuideTopic[] = [
     fa: { title: "زبان‌ها و دسترس‌پذیری", steps: [
       "نوسیدین ۱۴ زبان دارد؛ در زبان‌های راست‌به‌چپ کل پنجره برعکس می‌شود.",
       "حالت صفحه‌خوان، کاهش حرکت، اعلان‌های گفتاری و متن بزرگ‌تر در تنظیمات › دسترس‌پذیری هستند.",
+    ] },
+  },
+  {
+    id: "vault-settings", cat: "look", icon: "SlidersHorizontal", open: { settings: "vault" },
+    en: { title: "Different settings for each vault", steps: [
+      "Turn on per-vault settings. Pick a vault to copy from and select appearance, writing or features.",
+      "The selected groups replace those in the current vault. Language and accessibility apply everywhere.",
+    ] },
+    fa: { title: "تنظیمات جداگانه هر گنجینه", steps: [
+      "تنظیمات مستقل گنجینه را فعال کنید. گنجینه مبدأ را برگزینید و ظاهر، نوشتن یا ویژگی‌ها را برای کپی انتخاب کنید.",
+      "گروه‌های انتخاب‌شده جای تنظیمات همین گنجینه را می‌گیرند. زبان و دسترس‌پذیری برای همه مشترک‌اند.",
+    ] },
+  },
+  {
+    id: "academia", cat: "look", icon: "Palette", open: { settings: "appearance" },
+    en: { title: "Dark Academia, photos and system themes", steps: [
+      "In Appearance choose Dark Academia and switch between day, night or the system setting. Choose the library, study, astrolabe or a photo of your own.",
+      "Adjust the paper texture and candlelight. Check the result in a note and on the start screen. The Christmas theme also follows the system.",
+    ] },
+    fa: { title: "دارک آکادمیا، عکس شخصی و تم سیستم", steps: [
+      "در ظاهر، دارک آکادمیا را انتخاب کنید و بین روز، شب و حالت سیستم جابه‌جا شوید. برای پس‌زمینه می‌توانید کتابخانه، اتاق مطالعه، اسطرلاب یا عکس خودتان را انتخاب کنید.",
+      "بافت کاغذ و نور شمع را تنظیم کنید و نتیجه را در صفحه شروع و یادداشت ببینید. تم کریسمس هم از حالت سیستم پیروی می‌کند.",
     ] },
   },
   {
@@ -383,6 +705,17 @@ export const GUIDE: GuideTopic[] = [
       "نوار پایین فایل‌ها، جستجو، یادداشت فعلی و بیشتر را دارد؛ روی هر مورد نگه دارید تا منویش باز شود.",
       "دکمه بازگشت گوشی اول منوها و پنل‌ها را می‌بندد و بعد به عقب برمی‌گردد.",
       "از برنامه‌های دیگر یک صفحه یا متن را با نوسیدین به اشتراک بگذارید تا ذخیره شود.",
+    ] },
+  },
+  {
+    id: "connections", cat: "advanced", icon: "Bot", open: { settings: "ai" },
+    en: { title: "MCP access and token rotation", steps: [
+      "In desktop settings open the MCP connection, choose read-only access and copy the configuration into your client.",
+      "Test by asking for a note title. Generate a new token to disconnect existing clients, then update only the clients you still use.",
+    ] },
+    fa: { title: "دسترسی MCP و تعویض توکن", steps: [
+      "در تنظیمات دسکتاپ، اتصال MCP را باز کنید. دسترسی فقط خواندن را انتخاب کنید و پیکربندی را به برنامه دستیار ببرید.",
+      "برای آزمایش، عنوان یک یادداشت را بخواهید. با ساخت توکن تازه اتصال‌های قبلی قطع می‌شود. پیکربندی دستیارهای مورد استفاده را به‌روز کنید.",
     ] },
   },
 ];

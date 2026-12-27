@@ -388,3 +388,21 @@ it:print-size-tabloid
 tr:print-size-tabloid
 de:ob-sort-name
 it:clip-title
+
+
+# Shared terms in language practice
+de:lp-source
+de:lp-video
+de:lp-tags
+de:lp-videos
+de:lp-verb
+de:lp-adverb
+es:lp-general
+es:lp-source
+fr:lp-pause
+fr:lp-source
+it:lp-zero
+it:lp-video
+pt-BR:lp-source
+pt-BR:lp-zero
+tr:lp-video
