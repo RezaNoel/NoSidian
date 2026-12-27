@@ -4439,6 +4439,10 @@ export interface MessageArgs {
   "ob-owns-look-back": undefined;
   "accent-theme-obsidian": undefined;
   "ob-theme-hint": undefined;
+  "simple-mode": undefined;
+  "simple-mode-hint": undefined;
+  "simple-mode-on": undefined;
+  "simple-mode-off": undefined;
 }
 
 export type MessageKey = keyof MessageArgs;
@@ -8881,5 +8885,9 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "ob-owns-look-hint",
   "ob-owns-look-back",
   "accent-theme-obsidian",
-  "ob-theme-hint"
+  "ob-theme-hint",
+  "simple-mode",
+  "simple-mode-hint",
+  "simple-mode-on",
+  "simple-mode-off"
 ];

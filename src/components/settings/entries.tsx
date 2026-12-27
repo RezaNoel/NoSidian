@@ -6,7 +6,7 @@ import { DatePicker } from "../DatePicker";
 import { FontPicker } from "./FontPicker";
 import { TYPE_STYLES } from "../../core/typeStyles";
 import { TypeStylePicker } from "./noteStyle";
-import { FEATURES, FeatureList, FeatureSets, FocusLayouts, applyFocusLayout } from "./layouts";
+import { FEATURES, FeatureList, FeatureSets, SimpleMode, FocusLayouts, applyFocusLayout } from "./layouts";
 import { For, Index, Show, type JSX } from "solid-js";
 import {
   AlignJustify, ArrowDownUp, Blocks, ClipboardPaste, BookOpenCheck, Brush, CalendarDays, CaseSensitive, Columns2, Contrast, Droplets,
@@ -801,6 +801,7 @@ export const ENTRIES: Entry[] = [
   e("templates", undefined, ["tpl-syntax"], () => <TemplateSyntax />, { tags: "templates syntax placeholders questions date title variables", wide: true }),
 
   // Features
+  e("features", undefined, ["simple-mode", "simple-mode-hint"], () => <SimpleMode />, { tags: "obsidian only simple minimal light lean without extra features switch هسته ساده ابسیدین", wide: true }),
   e("features", Gauge, ["feature-sets", "view-language", "lp-hub-desc", "feature-sets-hint", "field-experience", "experience-beginner", "experience-intermediate", "experience-advanced", "feature-set-custom"], () => <FeatureSets />, { tags: "level beginner advanced simple power user custom preset set modules", wide: true }),
   e("features", Blocks, [...(Object.values(MODULE_LABEL) as MessageKey[]), ...FEATURES.map((f) => `module-desc-${f.id}` as MessageKey), "feature-search"], () => <FeatureList />, { tags: "modules features enable disable turn on off tools search filter sort group", wide: true }),
 

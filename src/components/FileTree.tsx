@@ -14,6 +14,7 @@ import { activePath, canMoveInto, indexRev, moveEntry, createFolder, createNote,
 import { profile, updateProfile } from "../state/workspace";
 import { askText, isMobile, setDrawer, toast } from "../state/ui";
 import type { NoteSummary, SortMode } from "../state/types";
+import { MidName } from "./PathText";
 import { openMenu, pathLabel, type MenuItem } from "./ContextMenu";
 import { hasStar, toggleStarItem } from "../state/stars";
 import { showPanel } from "../state/sidePanels";
@@ -488,7 +489,7 @@ export function FileTree() {
                     })()}
                   </span>
                   <span class="tree-label">
-                    <span class={`tree-name tree-item-inner ${isFolder ? "nav-folder-title-content" : "nav-file-title-content"}`} dir="auto" style={{ color: entryStyle(n.path)?.tint ? entryStyle(n.path)?.color : undefined }}>{n.kind === "markdown" || n.kind === "canvas" || n.kind === "base" ? noteTitle(n.path) : n.name}</span>
+                    <span class={`tree-name tree-item-inner ${isFolder ? "nav-folder-title-content" : "nav-file-title-content"}`} dir="auto" style={{ color: entryStyle(n.path)?.tint ? entryStyle(n.path)?.color : undefined }}><MidName text={n.kind === "markdown" || n.kind === "canvas" || n.kind === "base" ? noteTitle(n.path) : n.name} /></span>
                     <Show when={!isFolder && n.meta && metaOf(n.path, n.meta.modified)}>
                       <span class="tree-meta">{metaOf(n.path, n.meta!.modified)}</span>
                     </Show>

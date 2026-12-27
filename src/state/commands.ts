@@ -1,4 +1,5 @@
 import {videos} from "../core/videoStudy"
+import { setSimpleMode, simpleMode } from "./simpleMode";
 import {launch} from "./videoStudy"
 import {contents} from "./vault"
 import {videoCursor} from "../components/Editor"
@@ -201,8 +202,9 @@ export const COMMANDS: Command[] = [
     updateSettings((c) => { c.appearance.theme = next; });
     announce(t("announce-theme-changed", { theme: t(`theme-${next}`) }));
   } },
-  { id: "mode-mindmap", label: "mode-mindmap", when: hasNote, run: () => setMode("mindmap") },
-  { id: "mode-kanban", label: "mode-kanban", when: hasNote, run: () => setMode("kanban") },
+  { id: "simple-mode", label: "simple-mode", run: () => { setSimpleMode(!simpleMode()); toast(t(simpleMode() ? "simple-mode-on" : "simple-mode-off")); } },
+  { id: "mode-mindmap", label: "mode-mindmap", when: () => hasNote() && moduleOn("mindmap"), run: () => setMode("mindmap") },
+  { id: "mode-kanban", label: "mode-kanban", when: () => hasNote() && moduleOn("kanban"), run: () => setMode("kanban") },
   { id: "open-dashboard", label: "view-dashboard", defaultKey: "Mod+Shift+H", run: () => void openView("dashboard") },
   { id: "open-graph", label: "view-graph", defaultKey: "Mod+G", run: () => void openView("graph") },
   { id: "open-flashcards", label: "view-flashcards", defaultKey: "Mod+Shift+R", run: () => void openView("flashcards") },

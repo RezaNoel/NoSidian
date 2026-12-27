@@ -236,6 +236,8 @@ body.resizing { cursor: col-resize; user-select: none; }
 .crumb { flex: 0 1 auto; min-inline-size: 3ch; overflow: hidden; text-overflow: ellipsis; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; border-radius: 4px; }
 /* The folder the note is in gives way last. */
 .crumb:last-child { flex-shrink: 0.25; }
+.crumb .mid-name { display: flex; }
+.crumb .mid-head { min-inline-size: 2ch; }
 .crumb.more { flex: none; padding-inline: 4px; }
 .crumb:hover, .crumb:focus-visible { color: var(--text-primary); text-decoration: underline; }
 .note-title { margin: 0; font-size: 1.15em; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -356,6 +358,12 @@ button.status-item:hover { background: var(--hover); color: var(--text-primary);
 .path-text { display: inline; color: var(--text-muted); font-size: 0.86em; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
 .menu-item-title .path-text { display: block; padding-block-start: 1px; }
 .path-text bdi { white-space: nowrap; }
+/* Names in either writing direction start beside the icon. */
+.menu-item-title, .menu-item-title .path-text { text-align: -webkit-match-parent; text-align: match-parent; }
+.context-menu button { flex-shrink: 0; }
+.mid-name { display: inline-flex; max-inline-size: 100%; vertical-align: bottom; }
+.mid-head { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-inline-size: 0; }
+.mid-tail { flex: none; white-space: pre; }
 .path-sep { padding-inline: 4px; opacity: 0.6; }
 .palette-detail:has(.path-text), .list-meta:has(.path-text) { white-space: normal; overflow: visible; }
 .context-menu .empty.sm { margin: 6px 10px; }
@@ -1140,6 +1148,7 @@ label.btn:focus-within { box-shadow: var(--focus-ring); }
 /* ---------- Files, canvas and graph (2026-12-09) ---------- */
 /* Compact menus (folder lists) and a search field on top. */
 .context-menu.compact { max-inline-size: min(320px, calc(100vw - 16px)); max-block-size: min(420px, calc(100dvh - 16px)); }
+.context-menu:has(.menu-main) { max-inline-size: min(460px, calc(100vw - 16px)); }
 .context-menu.compact button { padding: 5px 9px; font-size: 0.86em; gap: 8px; }
 .context-menu.compact button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-inline-size: 0; }
 .context-menu.compact svg { inline-size: 14px; block-size: 14px; flex: none; }

@@ -9,6 +9,8 @@ import { t } from "../i18n";
 import { ambOpen, setAmbOpen } from "./focus/Ambience";
 import { setOverlay } from "../state/ui";
 import { vault } from "../state/vault";
+import { Show } from "solid-js";
+import { moduleIsOn } from "../state/modulesOn";
 import { openSettings } from "./settings/SettingsWindow";
 
 export function VaultFooter() {
@@ -22,7 +24,7 @@ export function VaultFooter() {
         <VaultIcon aria-hidden="true" />
         <span dir="auto">{vault()?.meta.name ?? t("status-no-vault")}</span>
       </button>
-      <button
+      <Show when={moduleIsOn("ambient-effects")}><button
         class="icon-btn sm amb-toggle"
         aria-expanded={ambOpen()}
         aria-haspopup="dialog"
@@ -31,7 +33,7 @@ export function VaultFooter() {
         onClick={() => setAmbOpen(!ambOpen())}
       >
         <CloudSun />
-      </button>
+      </button></Show>
       <button class="icon-btn sm" title={t("footer-settings")} aria-label={t("footer-settings")} aria-haspopup="dialog" onClick={() => openSettings("home")}>
         <Dynamic component={themedIcon("settings", Settings)} />
       </button>

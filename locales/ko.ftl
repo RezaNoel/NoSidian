@@ -4541,3 +4541,8 @@ ob-owns-look-hint = 앱 전체의 색과 모양을 정하므로, 되돌리기 �
 ob-owns-look-back = 앱 자체 테마 사용
 accent-theme-obsidian = 이 색은 Obsidian 테마가 정합니다.
 ob-theme-hint = 테마는 창, 사이드바, 탭, 메뉴, 설정, 노트까지 앱 전체를 바꿉니다. Obsidian용 CSS 스니펫은 테마가 있든 없든 동작합니다.
+
+simple-mode = Obsidian에 있는 기능만
+simple-mode-hint = 노트, 링크, 그래프, 캔버스, 베이스, 데일리 노트, 슬라이드, 플러그인, 테마는 남습니다. 플래시카드, 서재, 습관, 집중, 대시보드, 펫 등은 버튼, 패널, 설정과 함께 물러납니다. 데이터는 그대로입니다.
+simple-mode-on = 이제 Obsidian에 있는 기능만 표시합니다. 끄면 이전 기능이 돌아옵니다.
+simple-mode-off = 기능이 돌아왔습니다.

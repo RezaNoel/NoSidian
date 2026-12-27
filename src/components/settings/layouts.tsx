@@ -6,7 +6,7 @@ import { Dynamic } from "solid-js/web";
 import {
   BookOpen, Bookmark, Globe, Brain, Calendar, Clapperboard, Code, Columns3, FileType, Flower2, FolderKanban, GitFork, History, LayoutDashboard,
   ListChecks, Network, PanelBottom, PanelLeft, PanelRight, PawPrint, Plug, Presentation, Search, Shapes, SlidersHorizontal, SmilePlus,
-  Sparkles, Terminal, Timer, Users, Workflow, Wrench, Type, CloudSun, Gauge, Sprout, Rocket, Crown, Check, Table2, PanelsTopLeft, Combine, Mic, AppWindow,
+  Sparkles, Terminal, Timer, Users, Workflow, Wrench, Type, CloudSun, Gauge, Sprout, Rocket, Crown, Check, Table2, PanelsTopLeft, Combine, Mic, AppWindow, Gem,
 } from "lucide-solid";
 import { t, type MessageKey } from "../../i18n";
 import { MODULE_MIN_LEVEL, enabledModules } from "../../state/modules";
@@ -14,6 +14,8 @@ import { settings, updateSettings } from "../../state/settings";
 import type { ExperienceLevel, FocusProfile, ModuleId } from "../../state/types";
 import { profile, updateProfile } from "../../state/workspace";
 import { pref, setPref } from "../../state/prefs";
+import { setSimpleMode, simpleMode } from "../../state/simpleMode";
+import { Toggle } from "../controls";
 
 // ---------- Features ----------
 
@@ -79,8 +81,21 @@ function enablePractice() {
   });
 }
 
+/** One switch for people who want Obsidian's features and nothing else. */
+export function SimpleMode() {
+  return (
+    <div class="simple-mode" classList={{ on: simpleMode() }}>
+      <Gem aria-hidden="true" />
+      <div>
+        <Toggle label={t("simple-mode")} hint={t("simple-mode-hint")} checked={simpleMode()} onChange={setSimpleMode} />
+        <Show when={simpleMode()}><small class="muted">{t("simple-mode-on")}</small></Show>
+      </div>
+    </div>
+  );
+}
+
 export function FeatureSets() {
-  const pick = (lv: ExperienceLevel) => updateSettings((c) => { c.experienceLevel = lv; c.moduleOverrides = {}; });
+  const pick = (lv: ExperienceLevel) => { setSimpleMode(false); updateSettings((c) => { c.experienceLevel = lv; c.moduleOverrides = {}; }); };
   const count = (lv: ExperienceLevel) => enabledModules(lv, {}).size - (enabledModules(lv, {}).has("advanced-ribbon-tools") ? 1 : 0);
   return (
     <div class="set-block">

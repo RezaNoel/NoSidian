@@ -7,6 +7,7 @@ import { format, locale, t, type MessageKey } from "../../i18n";
 import { rovingKeydown } from "../../a11y/roving";
 import { isMobile, setOverlay } from "../../state/ui";
 import { Modal } from "../Modal";
+import { ASIDE_SETTINGS, simpleMode } from "../../state/simpleMode";
 import { ENTRIES, type Entry, type TabId } from "./entries";
 import { CATEGORIES, SECTION_GROUPS, categoryOf, type CategoryId } from "./sections";
 
@@ -50,7 +51,7 @@ function categoryBlocks(id: CategoryId): Block[] {
   const shared = cat.sections.length > 1;
   const out: Block[] = [];
   for (const sec of cat.sections) {
-    const entries = ENTRIES.filter((e) => e.tab === sec.id && !e.hidden);
+    const entries = ENTRIES.filter((e) => e.tab === sec.id && !e.hidden && !(simpleMode() && ASIDE_SETTINGS.has(e.keys[0])));
     if (!entries.length) continue;
     if (shared) out.push({ id: `ssec-${sec.id}`, heading: sec.heading, level: 3, entries: [] });
     const groups = SECTION_GROUPS[sec.id] ?? [];
@@ -115,7 +116,7 @@ export function SettingsWindow() {
   const [query, setQuery] = createSignal("");
   const hay = createMemo<Hay[]>(() => {
     void locale();
-    return ENTRIES.map((entry) => {
+    return ENTRIES.filter((e) => !(simpleMode() && ASIDE_SETTINGS.has(e.keys[0]))).map((entry) => {
       const parts = [
         ...entry.keys.flatMap((k) => [t(k as "app-name"), format("en", k as "app-name")]),
         whereLabel(entry.tab), format("en", categoryOf(entry.tab).label), format("en", `stab-${entry.tab}` as "app-name"), entry.tags ?? "", entry.search?.() ?? "",

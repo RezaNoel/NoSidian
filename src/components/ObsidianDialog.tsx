@@ -3,6 +3,7 @@ import { For, Show, createEffect, createSignal, on } from "solid-js";
 import { t } from "../i18n";
 import { openSettings } from "./settings/SettingsWindow";
 import { OBSIDIAN_PARTS, findObsidian, obsidianSeen, type Found, type ObsidianPart } from "../state/obsidian";
+import { setSimpleMode, simpleMode } from "../state/simpleMode";
 import { overlay, toast } from "../state/ui";
 import { vault } from "../state/vault";
 import { Modal } from "./Modal";
@@ -32,8 +33,9 @@ export function ObsidianDialog() {
 function Offer(props: { found: Found }) {
   const list = OBSIDIAN_PARTS.filter((p) => props.found.parts[p]);
   const [parts, setParts] = createSignal<ObsidianPart[]>(list);
+  const [only, setOnly] = createSignal(simpleMode());
   const close = () => { obsidianSeen.update((d) => { d.asked = true; }); setFound(null); };
-  const apply = async () => { await props.found.apply(parts()); setFound(null); toast(t("obs-done")); };
+  const apply = async () => { await props.found.apply(parts()); setSimpleMode(only()); setFound(null); toast(t("obs-done")); };
   return (
     <Modal title={t("obs-title")} onClose={close}>
       <p class="dialog-body">{t("obs-body")}</p>
@@ -41,6 +43,7 @@ function Offer(props: { found: Found }) {
         <For each={list}>{(p) => (
           <Toggle label={t(`obs-${p}`)} hint={t("obs-count", { count: props.found.parts[p]! })} checked={parts().includes(p)} onChange={(v) => setParts((cur) => (v ? [...cur, p] : cur.filter((x) => x !== p)))} />
         )}</For>
+        <Toggle label={t("simple-mode")} hint={t("simple-mode-hint")} checked={only()} onChange={setOnly} />
       </div>
       <Show when={props.found.plugins.length}><p class="muted sm" dir="auto">{t("obs-plugins", { names: props.found.plugins.join(", ") })} <button class="link-btn" onClick={() => { close(); openSettings("community"); }}>{t("ob-turn-on-here")}</button></p></Show>
       <div class="modal-actions">

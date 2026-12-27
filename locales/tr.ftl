@@ -4555,3 +4555,8 @@ ob-owns-look-hint = Tüm uygulamanın renklerini ve biçimlerini belirler; geri 
 ob-owns-look-back = Uygulamanın temalarını kullan
 accent-theme-obsidian = Bu rengi Obsidian teması belirler.
 ob-theme-hint = Tema tüm uygulamayı değiştirir: pencere, kenar çubukları, sekmeler, menüler, ayarlar ve notlar. Obsidian için yazılmış CSS parçacıkları temayla da temasız da çalışır.
+
+simple-mode = Yalnızca Obsidian'da olanlar
+simple-mode-hint = Notlar, bağlantılar, grafik, tuvaller, tabanlar, günlük notlar, slaytlar, eklentiler ve temalar kalır. Bilgi kartları, raf, alışkanlıklar, odak, pano, evcil hayvan ve diğerleri düğmeleri, panelleri ve ayarlarıyla kenara çekilir. Verileriniz yerinde kalır.
+simple-mode-on = Uygulama artık yalnızca Obsidian'da olanları gösteriyor. Önceki özellikler için kapatın.
+simple-mode-off = Özellikleriniz geri geldi.

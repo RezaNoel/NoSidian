@@ -4612,3 +4612,8 @@ ob-owns-look-hint = Ele define as cores e as formas do app inteiro, por isso os 
 ob-owns-look-back = Usar os temas do app
 accent-theme-obsidian = O tema do Obsidian define esta cor.
 ob-theme-hint = Um tema muda o app inteiro: janela, barras laterais, abas, menus, ajustes e notas. Trechos CSS escritos para o Obsidian funcionam com ou sem ele.
+
+simple-mode = Só o que o Obsidian tem
+simple-mode-hint = Ficam as notas, links, grafo, telas, bases, notas diárias, slides, plugins e temas. Flashcards, estante, hábitos, foco, painel, mascote e o resto saem de cena com seus botões, painéis e ajustes. Seus dados ficam.
+simple-mode-on = O app agora mostra só o que o Obsidian tem. Desligue para recuperar os recursos que você tinha.
+simple-mode-off = Seus recursos voltaram.

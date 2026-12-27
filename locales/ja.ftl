@@ -4541,3 +4541,8 @@ ob-owns-look-hint = アプリ全体の色と形を決めるため、戻すまで
 ob-owns-look-back = アプリ独自のテーマに戻す
 accent-theme-obsidian = この色はObsidianテーマが決めます。
 ob-theme-hint = テーマはウィンドウ、サイドバー、タブ、メニュー、設定、ノートなどアプリ全体を変えます。Obsidian用のCSSスニペットはテーマの有無にかかわらず動きます。
+
+simple-mode = Obsidianにある機能だけ
+simple-mode-hint = ノート、リンク、グラフ、キャンバス、ベース、デイリーノート、スライド、プラグイン、テーマは残ります。フラッシュカード、棚、習慣、集中、ダッシュボード、ペットなどは、ボタンやパネル、設定ごと隠れます。データはそのままです。
+simple-mode-on = Obsidianにある機能だけを表示しています。オフにすると元の機能が戻ります。
+simple-mode-off = 機能が元に戻りました。

@@ -11,6 +11,7 @@ import { t, type MessageKey } from "../i18n";
 import { pluginRibbon } from "../obsidian/hooks";
 import { rovingKeydown } from "../a11y/roving";
 import { enabledModules } from "../state/modules";
+import { moduleIsOn } from "../state/modulesOn";
 import { settings, updateSettings } from "../state/settings";
 import { ambOpen, setAmbOpen } from "./focus/Ambience";
 import { openSettings } from "./settings/SettingsWindow";
@@ -168,7 +169,7 @@ export function Ribbon() {
       <div class="ribbon-group end side-dock-settings" inert={!profile.panels.ribbon}>
         {/* With the left sidebar closed, its footer buttons move here. */}
         <Show when={!profile.panels.left}>
-          <button class="icon-btn amb-toggle" aria-expanded={ambOpen()} aria-haspopup="dialog" title={t("footer-ambient")} aria-label={t("footer-ambient")} onClick={() => setAmbOpen(!ambOpen())}><Dynamic component={themedIcon("ambience", CloudSun)} /></button>
+          <Show when={moduleIsOn("ambient-effects")}><button class="icon-btn amb-toggle" aria-expanded={ambOpen()} aria-haspopup="dialog" title={t("footer-ambient")} aria-label={t("footer-ambient")} onClick={() => setAmbOpen(!ambOpen())}><Dynamic component={themedIcon("ambience", CloudSun)} /></button></Show>
           <button class="icon-btn" aria-haspopup="dialog" title={t("footer-settings")} aria-label={t("footer-settings")} onClick={() => openSettings("home")}><Dynamic component={themedIcon("settings", SettingsIcon)} /></button>
         </Show>
         <Show when={!hasTitleBar()}><button class="icon-btn" aria-pressed={profile.panels.right} title={t("ribbon-toggle-right")} aria-label={t("ribbon-toggle-right")} onClick={() => updateProfile((p) => { p.panels.right = !p.panels.right; })}>

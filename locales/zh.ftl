@@ -4541,3 +4541,8 @@ ob-owns-look-hint = 它决定整个应用的颜色和形状，因此在切换回
 ob-owns-look-back = 使用应用自带的主题
 accent-theme-obsidian = 此颜色由 Obsidian 主题决定。
 ob-theme-hint = 主题会改变整个应用：窗口、侧边栏、标签页、菜单、设置和笔记。为 Obsidian 编写的 CSS 片段无论是否启用主题都能使用。
+
+simple-mode = 仅保留 Obsidian 有的功能
+simple-mode-hint = 笔记、链接、图谱、画布、数据库、每日笔记、幻灯片、插件和主题都会保留。闪卡、书影架、习惯、专注、仪表盘、宠物等会连同按钮、面板和设置一起收起。您的数据不受影响。
+simple-mode-on = 应用现在只显示 Obsidian 有的功能。关闭后即可恢复之前的功能。
+simple-mode-off = 您的功能已恢复。

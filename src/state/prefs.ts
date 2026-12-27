@@ -78,6 +78,8 @@ export interface Prefs {
   dailyTemplate: string;
   dailyOnStartup: boolean;
   formatBar: boolean;
+  /** "Only what Obsidian has": the features from before it, as JSON; empty when off. */
+  simpleMode: string;
   showProperties: boolean;
   propsInReader: boolean;
   scrollSync: boolean;
@@ -246,6 +248,7 @@ export const DEFAULT_PREFS: Prefs = {
   dailyTemplate: "",
   dailyOnStartup: false,
   formatBar: true,
+  simpleMode: "",
   showProperties: true,
   propsInReader: true,
   scrollSync: true,
