@@ -1,5 +1,4 @@
 // Root: boots into the first-launch wizard or straight into the last vault.
-import {VideoStudy} from "./components/VideoStudy";
 import { isWeb } from "./web/env";
 import { petEvent, petWelcome, startPetTalk } from "./state/petTalk";
 import { installBackNav } from "./state/backNav";
@@ -12,8 +11,17 @@ import { restoreVault } from "./state/session";
 import { isMobile, overlay, setOverlay, setZenPage, toasts, zenPage } from "./state/ui";
 import { APP_LINK, openAppLink } from "./state/appLinks";
 import { Suspense, lazy } from "solid-js";
-import { ImportDialog } from "./components/ImportDialog";
-import { CommunityDialogs } from "./components/PluginSettings";
+import { importOpen, pluginSettingsOf, pluginStore, terminalOpen } from "./state/dialogs";
+import { choices } from "./state/videoStudy";
+import { loadLocale } from "./i18n";
+// Windows that most sessions never open: their code loads with the first use.
+const VideoStudy = lazy(() => import("./components/VideoStudy").then((m) => ({ default: m.VideoStudy })));
+const ImportDialog = lazy(() => import("./components/ImportDialog"));
+const CommunityDialogs = lazy(() => import("./components/PluginSettings").then((m) => ({ default: m.CommunityDialogs })));
+const Onboarding = lazy(() => import("./components/Onboarding").then((m) => ({ default: m.Onboarding })));
+const TerminalDrawer = lazy(() => import("./components/terminal/Terminal").then((m) => ({ default: m.TerminalDrawer })));
+// Settings can also be searched by their English names.
+const SettingsWindow = lazy(() => Promise.all([import("./components/settings/SettingsWindow"), loadLocale("en").catch(() => undefined)]).then(([m]) => ({ default: m.SettingsWindow })));
 import { PrintDialog } from "./components/PrintDialog";
 import { ObsidianDialog } from "./components/ObsidianDialog";
 import { TrashDialog } from "./components/TrashDialog";
@@ -37,12 +45,10 @@ import { TemplateDialog } from "./components/TemplateDialog";
 import { PropIconDialog } from "./components/Properties";
 import { installTemplates } from "./state/templates";
 import { Modal } from "./components/Modal";
-import { Onboarding } from "./components/Onboarding";
 import { VaultPicker } from "./components/VaultPicker";
 import { Workspace } from "./components/Workspace";
 import { TitleBar, hasTitleBar } from "./components/TitleBar";
 import { CommandPalette, QuickSwitcher } from "./components/Palette";
-import { SettingsWindow } from "./components/settings/SettingsWindow";
 import { promptNewFolder, promptNewNote } from "./components/FileTree";
 import { bindPrompts, installHotkeys } from "./state/commands";
 import { installHistoryButtons } from "./state/history";
@@ -62,7 +68,6 @@ import { ZenOverlay } from "./components/focus/ZenOverlay";
 import { AmbientOverlay } from "./components/focus/AmbientOverlay";
 import { AmbiencePopover, MusicDock, MusicOverlay } from "./components/focus/Ambience";
 import { PetBubble, PetCompanion, PetStudio, openPetStudio } from "./components/pet/PetCard";
-import { TerminalDrawer, terminalOpen } from "./components/terminal/Terminal";
 import { welcome } from "./state/personal";
 import { toast } from "./state/ui";
 import { openWebLink } from "./state/webViewer";
@@ -196,7 +201,7 @@ export function App() {
       </Switch>
       <Show when={overlay() === "settings"}><SettingsWindow /></Show>
       <Show when={phase() === "workspace" && vault()}>
-        <VideoStudy /><HoverPreview />
+        <Show when={choices().length}><VideoStudy /></Show><HoverPreview />
         <Show when={overlay() === "switcher"}><QuickSwitcher /></Show>
         <Show when={overlay() === "palette"}><CommandPalette /></Show>
       </Show>
@@ -237,8 +242,8 @@ export function App() {
       <Lightbox />
       <TrashDialog />
       <PrintDialog />
-      <CommunityDialogs />
-      <Show when={!popPath}><ObsidianDialog /><ImportDialog /></Show>
+      <Show when={pluginStore() || pluginSettingsOf()}><CommunityDialogs /></Show>
+      <Show when={!popPath}><ObsidianDialog /><Show when={importOpen()}><ImportDialog /></Show></Show>
       <Dialogs />
       <TemplateDialog />
       <PropIconDialog />

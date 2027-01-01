@@ -13,14 +13,11 @@ import {
 import { applyTheme, installTheme, installedThemes, isDark, listThemes, removeTheme, scanThemes, setDark, startThemes, themeBusy, type ListedTheme } from "../state/obsidianThemes";
 import { pref } from "../state/prefs";
 import { isMobile, toast } from "../state/ui";
+import { openPluginSettings, openStore, pluginSettingsOf as settingsOf, pluginStore as store, setPluginSettingsOf as setSettingsOf, setPluginStore as setStore } from "../state/dialogs";
 import { Modal } from "./Modal";
 import "../styles/store.css";
 
 type Kind = "plugins" | "themes";
-const [store, setStore] = createSignal<Kind | null>(null);
-const [settingsOf, setSettingsOf] = createSignal<string | null>(null);
-export const openStore = (kind: Kind): void => { setStore(kind); };
-export const openPluginSettings = (id: string): void => { setSettingsOf(id); };
 
 export function CommunityDialogs() {
   return (

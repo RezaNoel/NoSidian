@@ -12,11 +12,9 @@ import { corpus, loadAllNotes } from "../../state/corpus";
 import { createFolder, createNote, openNote, tree } from "../../state/vault";
 import { pref, setPref } from "../../state/prefs";
 import { inTauri } from "../../state/backend";
+import { setTerminalOpen as setOpen } from "../../state/dialogs";
 
 interface Line { kind: "cmd" | "out" | "err"; text: string }
-const [open, setOpen] = createSignal(false);
-export const terminalOpen = open;
-if (typeof window !== "undefined") window.addEventListener("nosidian:terminal", () => setOpen((v) => !v));
 
 export function TerminalDrawer() {
   const [mode, setMode] = createSignal<"vault" | "system">("vault");

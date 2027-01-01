@@ -54,7 +54,7 @@ async function allTemplatesFor(at: { clientX: number; clientY: number }, day: Da
   const list = templateList();
   if (!list.length) {
     toast(t("tpl-none-yet"));
-    void import("./settings/SettingsWindow").then((m) => m.openSettings("templates"));
+    void import("./settings/open").then((m) => m.openSettings("templates"));
     return;
   }
   openMenu(at, list.map((p) => ({ label: noteTitle(p), icon: <FileText />, run: () => { closeDrawer(); void newForDay({ template: p, folder: "", name: "" }, day); } })), { search: true, minWidth: 260 });
@@ -66,7 +66,7 @@ export function dayTemplateItems(at: { clientX: number; clientY: number }, day: 
   return [
     ...mine.map((d) => ({ label: d.folder ? `${noteTitle(d.template)} · ${d.folder}` : noteTitle(d.template), icon: <FilePlus />, run: () => { closeDrawer(); void newForDay(d, day); } })),
     { label: mine.length ? t("cal-tpl-other") : t("cal-tpl-any"), icon: <Files />, run: () => queueMicrotask(() => void allTemplatesFor(at, day)) },
-    { label: t("cal-tpl-setup"), icon: <CalendarCog />, run: () => void import("./settings/SettingsWindow").then((m) => {
+    { label: t("cal-tpl-setup"), icon: <CalendarCog />, run: () => void import("./settings/open").then((m) => {
       m.openSettings("calendar");
       // The templates block is low in the calendar section: bring it into view.
       setTimeout(() => document.querySelector(".cal-tpls")?.scrollIntoView({ block: "center" }), 200);

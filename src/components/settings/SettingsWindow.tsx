@@ -5,35 +5,12 @@ import { For, Match, Show, Switch, createMemo, createSignal } from "solid-js";
 import { ChevronLeft, Search, X } from "lucide-solid";
 import { format, locale, t, type MessageKey } from "../../i18n";
 import { rovingKeydown } from "../../a11y/roving";
-import { isMobile, setOverlay } from "../../state/ui";
+import { setOverlay } from "../../state/ui";
 import { Modal } from "../Modal";
 import { ASIDE_SETTINGS, simpleMode } from "../../state/simpleMode";
+import { mobileDetail, revealSection, setMobileDetail, setTab, tab } from "./open";
 import { ENTRIES, type Entry, type TabId } from "./entries";
 import { CATEGORIES, SECTION_GROUPS, categoryOf, jumpsOf, type CategoryId } from "./sections";
-
-/** Older code and commands still ask for the previous tab names. */
-const LEGACY: Record<string, TabId> = { general: "you", workspace: "appearance", pet: "companion", mcp: "ai", modules: "features", developer: "advanced" };
-
-const [tab, setTab] = createSignal<CategoryId>("appearance");
-/** Phones show the list of sections first; a section opens its own page. */
-const [mobileDetail, setMobileDetail] = createSignal(false);
-/** Bring a section's heading into view once its category is showing. */
-function revealSection(id: string): void {
-  requestAnimationFrame(() => { const el = document.getElementById(`ssec-${id}`); if (el) el.closest(".settings-scroll")!.scrollTop += el.getBoundingClientRect().top - el.closest(".settings-scroll")!.getBoundingClientRect().top; });
-}
-/** Open settings at a category or at any section (old tab names work too). */
-export function openSettings(at?: TabId | CategoryId | string): void {
-  // The general settings button opens the list of sections on phones.
-  if (at === "home") at = isMobile() ? undefined : "appearance";
-  setMobileDetail(!!at);
-  if (at) {
-    const id = LEGACY[at] ?? at;
-    const cat = categoryOf(id as TabId);
-    setTab(cat.id);
-    if (cat.sections.length > 1 && cat.id !== id) revealSection(id);
-  }
-  setOverlay("settings");
-}
 
 const label = (k: MessageKey) => t(k);
 /** "Files and vault › Note system" for a section inside a shared category. */

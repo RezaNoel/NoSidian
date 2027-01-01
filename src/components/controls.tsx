@@ -1,7 +1,7 @@
 // Form controls shared by settings and onboarding.
 import { For, createUniqueId, type JSX } from "solid-js";
 import { announce } from "../a11y/announcer";
-import { format, t } from "../i18n";
+import { format, loadLocale, t } from "../i18n";
 import { LANGUAGES, type LanguageCode } from "../i18n/languages";
 import { settings, updateSettings } from "../state/settings";
 import type { ThemeId } from "../state/types";
@@ -54,7 +54,7 @@ export function changeLanguage(code: LanguageCode): void {
   updateSettings((c) => { c.language = code; });
   const name = LANGUAGES.find((l) => l.code === code)?.name ?? code;
   // Announced in the new language so the screen reader switches voice too.
-  announce(format(code, "announce-language-changed", { language: name }));
+  void loadLocale(code).catch(() => undefined).then(() => announce(format(code, "announce-language-changed", { language: name })));
 }
 
 export function changeTheme(theme: ThemeId): void {

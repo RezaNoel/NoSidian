@@ -66,7 +66,7 @@ export const toolbarLabel = (id: string): string => (id.startsWith("cmd:") ? com
 export const toolbarIds = (): string[] => readBar(pref("toolbar"), (id) => TOOLBAR.some(([k]) => k === id));
 
 /** Right-click or long-press the bar to arrange it. */
-const barMenu = (e: MouseEvent) => { e.preventDefault(); openMenu(e, [{ label: t("bar-arrange"), icon: <SlidersHorizontal />, run: () => void import("./settings/SettingsWindow").then((m) => m.openSettings("bars")) }]); };
+const barMenu = (e: MouseEvent) => { e.preventDefault(); openMenu(e, [{ label: t("bar-arrange"), icon: <SlidersHorizontal />, run: () => void import("./settings/open").then((m) => m.openSettings("bars")) }]); };
 
 export function FormatBar() {
   return (

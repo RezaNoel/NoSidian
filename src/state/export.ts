@@ -3,7 +3,6 @@
 import { t } from "../i18n";
 import { backend } from "../backend";
 import { noteTitle, renderMarkdown } from "../lib/markdown";
-import { buildStandaloneHtml } from "../core/utils/standaloneHtml";
 import { loadAllNotes } from "./corpus";
 import { contents, ensureLoaded, markdownPaths, refresh, vault } from "./vault";
 import { applyPrefsToDocument, pref } from "./prefs";
@@ -114,6 +113,7 @@ export async function exportStandalone(): Promise<void> {
   await loadAllNotes();
   const notes = markdownPaths().map((p) => ({ path: p, content: contents[p] ?? "" }));
   const name = vault()?.meta.name ?? "NoSidian";
+  const { buildStandaloneHtml } = await import("../core/utils/standaloneHtml");
   if (await backend.saveText(`${name}.html`, buildStandaloneHtml(notes, name), "html")) toast(t("export-done"));
 }
 

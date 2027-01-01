@@ -36,7 +36,7 @@ import { roleIcon } from "./pkmIcons";
 import { groupConflicts, parseConflictPath } from "../core/merge";
 import { openConflict } from "../state/conflicts";
 import { folderTemplate, newFromTemplate, newNoteWithFolderTemplate, ownFolderTemplate, pickTemplate, setFolderTemplate, templateList, templatesFor } from "../state/templates";
-import { openSettings } from "./settings/SettingsWindow";
+import { openSettings } from "./settings/open";
 import { canvasOn, mindmapOn, newCanvasFile, newMindmapFile } from "../state/boards";
 
 /** Everything that can be made in a folder: note, note from a template, folder, canvas (also the drawing board), mind map. */

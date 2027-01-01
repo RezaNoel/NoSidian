@@ -34,15 +34,15 @@ import { PluginFileView } from "./PluginPane";
 import { fileItems, linkedItems, openElsewhere } from "./noteActions";
 import { openMenu, type MenuItem } from "./ContextMenu";
 import { siteMenuItems } from "./siteMenu";
-import { PdfView } from "./PdfView";
-import { KanbanView } from "./KanbanView";
-import { MindmapView } from "./MindmapView";
 import { FormatBar, withKey } from "./FormatBar";
 import { canGoBack, canGoForward, goBack, goForward } from "../state/history";
 import { Properties } from "./Properties";
 import { MediaNoteHero } from "./media/MediaNoteHero";
 import { PersonNoteHero } from "./people/PersonNoteHero";
 
+const PdfView = lazy(() => import("./PdfView").then((m) => ({ default: m.PdfView })));
+const KanbanView = lazy(() => import("./KanbanView").then((m) => ({ default: m.KanbanView })));
+const MindmapView = lazy(() => import("./MindmapView").then((m) => ({ default: m.MindmapView })));
 const CanvasView = lazy(() => import("./canvas/CanvasView"));
 const BaseFile = lazy(() => import("./bases/BaseView"));
 const mods = () => enabledModules(settings.experienceLevel, settings.moduleOverrides);

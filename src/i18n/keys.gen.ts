@@ -906,6 +906,8 @@ export interface MessageArgs {
   "pref-history-auto-hint": undefined;
   "pet-hide": undefined;
   "pet-floating": undefined;
+  "pet-always-moves": undefined;
+  "pet-always-moves-help": undefined;
   "focus-default-goal": undefined;
   "focus-default-reward": undefined;
   "pet-render-failed": undefined;
@@ -5473,6 +5475,8 @@ export const MESSAGE_KEYS: readonly MessageKey[] = [
   "pref-history-auto-hint",
   "pet-hide",
   "pet-floating",
+  "pet-always-moves",
+  "pet-always-moves-help",
   "focus-default-goal",
   "focus-default-reward",
   "pet-render-failed",

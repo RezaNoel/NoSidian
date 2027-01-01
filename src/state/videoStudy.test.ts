@@ -29,13 +29,13 @@ describe("video practice persistence", () => {
     expect(data.clips[0]).toMatchObject({note:"renamed.md",a:4,b:8,version:"first"});
     const before = locale();
     try {
-      setLocale("fa");
+      await setLocale("fa");
       expect(videoCards()).toMatchObject([{id:"listen-word",question:"🎧 گوش بده",sourcePath:"new.md"}]);
-      setLocale("en");
+      await setLocale("en");
       expect(videoCards()[0].question).toContain(t("lp-listen"));
       expect(videoCards()[0].question).not.toBe("🎧 گوش بده");
     } finally {
-      setLocale(before);
+      await setLocale(before);
     }
   });
   it("retries the same snapshot after a write fails", async () => {

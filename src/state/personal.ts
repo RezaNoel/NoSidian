@@ -2,7 +2,6 @@
 // computer): name for greetings, birthday, and important dates that show in
 // the calendar and the countdown widget.
 import { t } from "../i18n";
-import vaultDoor from "../assets/academia/vault-door.mp3?inline";
 import { ownTheme } from "./settings";
 import { appDoc } from "./persist";
 
@@ -70,8 +69,8 @@ export function greeting(now = new Date()): string {
   return name ? t(`greet-${part}-name` as "greet-morning-name", { name }) : t(`greet-${part}` as "greet-morning");
 }
 
-export function playStartSound() {
-  const audio = new Audio(ownTheme() === "dark-academia" ? vaultDoor : "sounds/startup.wav");
+export async function playStartSound(): Promise<void> {
+  const audio = new Audio(ownTheme() === "dark-academia" ? (await import("../assets/academia/vault-door.mp3?inline")).default : "sounds/startup.wav");
   audio.volume = 0.7;
   void audio.play().catch(() => undefined);
 }
@@ -82,7 +81,7 @@ export async function welcome(toast: (msg: string) => void, announce?: (msg: str
   if (welcomed) return;
   welcomed = true;
   for (let i = 0; i < 40 && !personal.ready(); i++) await new Promise((r) => setTimeout(r, 50));
-  if (personal.state.startupSound) playStartSound();
+  if (personal.state.startupSound) void playStartSound().catch(() => undefined);
   if (personal.state.greet) {
     // The companion says hello when it can; otherwise a plain greeting toast.
     const said = speak?.();

@@ -4,7 +4,7 @@ import { For, Show, createMemo } from "solid-js";
 import { Cake, Settings2, Star } from "lucide-solid";
 import { locale, t } from "../../i18n";
 import { ageOn, daysUntil, personal } from "../../state/personal";
-import { openSettings } from "../settings/SettingsWindow";
+import { openSettings } from "../settings/open";
 
 export function CountdownWidget() {
   const num = (n: number) => n.toLocaleString(locale());

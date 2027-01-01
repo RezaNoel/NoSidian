@@ -64,12 +64,12 @@ const store = createRoot(() => {
     async init() {
       const loadedCfg = await loadConfig();
       setConfig(reconcile(loadedCfg));
-      setLocale(loadedCfg.language ?? detectLanguage());
+      await setLocale(loadedCfg.language ?? detectLanguage());
       loaded = true;
     },
     update(fn: (draft: AppConfig) => void) {
       setConfig(produce(fn));
-      if (config.language) setLocale(config.language);
+      if (config.language) void setLocale(config.language);
       if (loaded) persist();
     },
     reset() {

@@ -2,7 +2,7 @@
 // accessory shop and custom glTF/GLB models. Coins come from studying.
 import { lazy } from "solid-js";
 import { dismissPetLine, petLine } from "../../state/petTalk";
-import { For, Show, createSignal } from "solid-js";
+import { For, Show, createEffect, createSignal, on, onCleanup } from "solid-js";
 import { Cake, Coins, Gamepad2, Heart, Moon, PawPrint, Pencil, Share2, Smile, Star, Sun, Upload, X } from "lucide-solid";
 import { locale, t } from "../../i18n";
 import { PET_ACCESSORY_SHOP, PET_FOOD_MENU, PET_SPECIES_INFO, buyOrToggleAccessory, feedPet, getPetMoodLabel, petAgeDays, petBondTier, petSatisfaction, performPetPlay, petInteractionSleep, petInteractionWake, renamePet, setPetActivity, xpNeededForLevel } from "../../core/pet";
@@ -13,6 +13,7 @@ import { shareImage } from "../../backend/share";
 import { cardFileName, renderPetCard } from "./shareCard";
 import { askText, isMobile, toast } from "../../state/ui";
 import { pref, setPref } from "../../state/prefs";
+import { userActive } from "../../state/activity";
 import { Modal } from "../Modal";
 // The 3D companion (three.js, 2.4 MB) loads only when it is shown.
 const PetViewport = lazy(() => import("./PetViewport").then((m) => ({ default: m.PetViewport })));
@@ -180,12 +181,65 @@ export function PetBubble() {
   );
 }
 
+/** How long the corner companion keeps moving after you last turned to it. */
+const LIVELY_MS = 20_000;
+const STILL_KEY = "nosidian.pet-still";
+interface Still { look: string; url: string }
+function savedStill(): Still | null {
+  try { return JSON.parse(localStorage.getItem(STILL_KEY) ?? "null") as Still | null; } catch { return null; }
+}
+
+/** The corner companion. Its 3D stage costs tens of megabytes, so it runs only
+ * while somebody turns to it (pointer, keyboard, a change of what it does); the
+ * rest of the time a picture of its last pose stands in. */
+function FloatingPet() {
+  const [still, setStill] = createSignal(savedStill());
+  const [lively, setLively] = createSignal(false);
+  const [drawn, setDrawn] = createSignal(false);
+  let capture: (() => string) | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const look = () => JSON.stringify([pet.state.species, pet.state.activity, pet.state.equippedAccessories, pet.state.customModelId ?? ""]);
+  const fits = () => still()?.look === look();
+  const label = () => t("pet-label", { name: pet.state.name, mood: t(`pet-mood-${getPetMoodLabel(pet.state).toLowerCase()}` as "pet-mood-happy") });
+  const takePicture = () => {
+    if (!capture || !drawn()) return;
+    const next = { look: look(), url: capture() };
+    setStill(next);
+    try { localStorage.setItem(STILL_KEY, JSON.stringify(next)); } catch { /* full: it is drawn again next time */ }
+  };
+  const rest = () => {
+    takePicture();
+    // No picture to stand in (the model is still loading, or there is no 3D here): keep the stage.
+    if (fits()) setLively(false);
+    else timer = setTimeout(rest, LIVELY_MS);
+  };
+  const wake = () => {
+    clearTimeout(timer);
+    timer = setTimeout(rest, LIVELY_MS);
+    setLively(true);
+  };
+  const stage = () => lively() || (pref("petAlwaysMoves") && userActive());
+  createEffect(on([look, pet.ready], () => { if (pet.ready() && !fits()) wake(); }));
+  onCleanup(() => clearTimeout(timer));
+  return (
+    <span class="pet-float-face" onPointerEnter={wake} onPointerMove={() => { if (!lively()) wake(); }}>
+      <Show when={stage()}>
+        {(() => {
+          onCleanup(() => { capture = null; setDrawn(false); });
+          return <PetViewport species={pet.state.species} activity={pet.state.activity} accessories={pet.state.equippedAccessories} customModelId={pet.state.customModelId} variant="mini" label={label()} onCapture={(c) => { capture = c; }} onReady={() => setDrawn(true)} />;
+        })()}
+      </Show>
+      <Show when={fits() && !(stage() && drawn())}><img class="pet-still" src={still()!.url} alt={stage() ? "" : label()} draggable={false} /></Show>
+    </span>
+  );
+}
+
 export function PetCompanion() {
   return (
     <Show when={pref("petFloating") && !studioOpen() && !onStartPage() && !isMobile()}>
       <div class="pet-float glass">
         <button class="pet-float-btn" aria-label={t("pet-open")} title={t("pet-open")} onClick={openPetStudio}>
-          <PetViewport species={pet.state.species} activity={pet.state.activity} accessories={pet.state.equippedAccessories} customModelId={pet.state.customModelId} variant="mini" label={t("pet-label", { name: pet.state.name, mood: t(`pet-mood-${getPetMoodLabel(pet.state).toLowerCase()}` as "pet-mood-happy") })} />
+          <FloatingPet />
         </button>
         <button class="icon-btn sm pet-float-close" aria-label={t("pet-hide")} title={t("pet-hide")} onClick={() => setPref("petFloating", false)}><X /></button>
       </div>

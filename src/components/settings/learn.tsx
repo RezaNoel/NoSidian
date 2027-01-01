@@ -71,7 +71,7 @@ function Rich(props: { text: string }): JSX.Element {
 
 async function showMe(topic: GuideTopic) {
   if (topic.open?.settings) {
-    const { openSettings } = await import("./SettingsWindow");
+    const { openSettings } = await import("./open");
     openSettings(topic.open.settings);
   } else if (topic.open?.view) {
     setOverlay("none");
@@ -186,7 +186,7 @@ export function TutorialWelcome(props: { onClose: () => void }) {
   const toLearn = async () => {
     setPref("tutorialSeen", true);
     props.onClose();
-    const { openSettings } = await import("./SettingsWindow");
+    const { openSettings } = await import("./open");
     openSettings("learn");
   };
   return (

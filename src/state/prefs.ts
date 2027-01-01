@@ -117,6 +117,8 @@ export interface Prefs {
   /** Allow the terminal to run real shell commands (Advanced; off by default). */
   systemShell: boolean;
   petFloating: boolean;
+  /** Keep the corner companion moving all the time, not only when it is pointed at (more memory). */
+  petAlwaysMoves: boolean;
   /** The companion says short lines on its own and reacts to events. */
   petTalk: boolean;
   /** Add the day's tasks to its daily note when it opens. */
@@ -284,6 +286,7 @@ export const DEFAULT_PREFS: Prefs = {
   printTitle: true,
   systemShell: false,
   petFloating: true,
+  petAlwaysMoves: false,
   petTalk: true,
   dailyTasks: true,
   terminalShell: "powershell",

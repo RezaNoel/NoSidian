@@ -12,7 +12,7 @@ import { setOverlay } from "../state/ui";
 import { vault } from "../state/vault";
 import { Show } from "solid-js";
 import { moduleIsOn } from "../state/modulesOn";
-import { openSettings } from "./settings/SettingsWindow";
+import { openSettings } from "./settings/open";
 
 export function VaultFooter() {
   return (
