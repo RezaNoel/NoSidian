@@ -12,7 +12,7 @@ import { languageName, VideoSettings, practiceAt } from "./VideoStudy"
 import { startStudy } from "./flashcards/study-state"
 
 async function settingsTab(tab: "features" | "learn") {
-  const { openSettings } = await import("./settings/SettingsWindow")
+  const { openSettings } = await import("./settings/open")
   openSettings(tab)
 }
 

@@ -536,7 +536,7 @@ export const ENTRIES: Entry[] = [
   ), { tags: "open launch start begin home" }),
   e("you", Music2, ["personal-startup-sound"], () => (
     <Toggle label={t("personal-startup-sound")} checked={personal.state.startupSound} onChange={(v) => personal.update((p) => { p.startupSound = v; })}
-      after={<button class="icon-btn sm toggle-play" title={t("personal-sound-test")} aria-label={t("personal-sound-test")} onClick={(e) => { e.preventDefault(); playStartSound(); }}><Play /></button>} />
+      after={<button class="icon-btn sm toggle-play" title={t("personal-sound-test")} aria-label={t("personal-sound-test")} onClick={(e) => { e.preventDefault(); void playStartSound(); }}><Play /></button>} />
   ), { tags: "sound chime audio welcome launch" }),
   e("you", MessageSquareText, ["personal-greet"], () => (
     <Toggle label={t("personal-greet")} checked={personal.state.greet} onChange={(v) => personal.update((p) => { p.greet = v; })} />
@@ -815,7 +815,7 @@ export const ENTRIES: Entry[] = [
 
   // Companion
   e("community", undefined, ["stab-community", "ob-plugins-hint", "ob-browse", "ob-check-updates"], () => <CommunityPlugins />, { tags: "obsidian community plugins extensions addons dataview", wide: true }),
-  e("companion", undefined, ["onboarding-pet", "pet-open", "pet-floating", "pet-model-upload", "pet-model-title"], () => <PetSettings />, { tags: "pet companion animal model upload 3d", wide: true }),
+  e("companion", undefined, ["onboarding-pet", "pet-open", "pet-floating", "pet-always-moves", "pet-model-upload", "pet-model-title"], () => <PetSettings />, { tags: "pet companion animal model upload 3d", wide: true }),
 
   // Hotkeys
   e("hotkeys", undefined, ["settings-tab-hotkeys", "hotkeys-filter"], () => <Hotkeys />, { tags: "shortcuts keyboard keys bindings", wide: true }),

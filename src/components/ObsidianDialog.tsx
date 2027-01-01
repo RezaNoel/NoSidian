@@ -1,7 +1,7 @@
 // "This vault comes from Obsidian": what can be taken over from its settings.
 import { For, Show, createEffect, createSignal, on } from "solid-js";
 import { t } from "../i18n";
-import { openSettings } from "./settings/SettingsWindow";
+import { openSettings } from "./settings/open";
 import { OBSIDIAN_PARTS, findObsidian, obsidianSeen, type Found, type ObsidianPart } from "../state/obsidian";
 import { setSimpleMode, simpleMode } from "../state/simpleMode";
 import { overlay, toast } from "../state/ui";

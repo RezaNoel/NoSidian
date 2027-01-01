@@ -6,7 +6,7 @@ import { t } from "../../i18n";
 import type { DashboardWidget } from "../../core/types";
 import { dev, pluginLogs, pluginRunning, runPluginById } from "../../state/devtools";
 import { updateWidget } from "../../state/dashboard";
-import { openSettings } from "../settings/SettingsWindow";
+import { openSettings } from "../settings/open";
 import { Toggle } from "../controls";
 
 export function PluginWidget(props: { w: DashboardWidget; edit: boolean }) {

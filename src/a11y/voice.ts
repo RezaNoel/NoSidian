@@ -2,7 +2,7 @@
 // announcements while accessibility mode is on, and adds shortcuts to read
 // the open note (Ctrl+Shift+Space) and stop speaking (Escape).
 import { createEffect, createRoot, onCleanup } from "solid-js";
-import { format, locale, t } from "../i18n";
+import { format, loadLocale, locale, t } from "../i18n";
 import { languageInfo } from "../i18n/languages";
 import { settings } from "../state/settings";
 import { onAnnounce } from "./announcer";
@@ -22,7 +22,7 @@ function say(text: string, interrupt: boolean) {
     warned.add(lang);
     // Tell the user once, in English if that voice exists, so it is heard.
     const msg = format(lang, "speech-no-voice", { language: languageInfo(lang).name });
-    if (!speak(format("en", "speech-no-voice", { language: languageInfo(lang).name }), { lang: "en", rate: 1 })) console.warn(msg);
+    void loadLocale("en").catch(() => undefined).then(() => { if (!speak(format("en", "speech-no-voice", { language: languageInfo(lang).name }), { lang: "en", rate: 1 })) console.warn(msg); });
     window.dispatchEvent(new CustomEvent("nosidian:toast", { detail: msg }));
   }
 }

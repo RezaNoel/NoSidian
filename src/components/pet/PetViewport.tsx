@@ -26,7 +26,7 @@ function damp(prev: Pet3DRigPose | null, target: Pet3DRigPose, dt: number): Pet3
   return { ...target, bodyPosX: d(prev.bodyPosX, target.bodyPosX), bodyPosY: d(prev.bodyPosY, target.bodyPosY), bodyPosZ: d(prev.bodyPosZ, target.bodyPosZ), bodyRotX: d(prev.bodyRotX, target.bodyRotX), bodyRotY: d(prev.bodyRotY, target.bodyRotY), bodyRotZ: d(prev.bodyRotZ, target.bodyRotZ), toyPosX: d(prev.toyPosX, target.toyPosX), toyPosY: d(prev.toyPosY, target.toyPosY), toyPosZ: d(prev.toyPosZ, target.toyPosZ), bowlSpin: d(prev.bowlSpin, target.bowlSpin), moonGlow: d(prev.moonGlow, target.moonGlow) };
 }
 
-export function PetViewport(props: { species: PetSpecies; activity: PetActivityState; accessories: string[]; customModelId?: string; variant?: Variant; label: string; onAction?: (a: Pet3DInteractAction) => void; onCapture?: (capture: () => string) => void }) {
+export function PetViewport(props: { species: PetSpecies; activity: PetActivityState; accessories: string[]; customModelId?: string; variant?: Variant; label: string; onAction?: (a: Pet3DInteractAction) => void; onCapture?: (capture: () => string) => void; onReady?: () => void }) {
   let mount!: HTMLDivElement;
   const [failed, setFailed] = createSignal(false);
   const [ready, setReady] = createSignal(false);
@@ -62,6 +62,7 @@ export function PetViewport(props: { species: PetSpecies; activity: PetActivityS
       c.mixer.update(0.016);
       setReady(true);
       renderOnce();
+      props.onReady?.();
     }).catch(() => undefined);
   };
 
@@ -225,6 +226,9 @@ export function PetViewport(props: { species: PetSpecies; activity: PetActivityS
       if (stage) { sc.remove(stage.stageRoot); disposeThreeObjectTree(stage.stageRoot); stage = null; }
       env.dispose();
       r.dispose();
+      // Hand the graphics memory back now; otherwise it stays until the browser happens to collect the canvas.
+      r.domElement.removeEventListener("webglcontextlost", lost);
+      r.forceContextLoss();
       r.domElement.remove();
       scene = null;
     });

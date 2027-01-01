@@ -654,6 +654,8 @@ svg.filled { fill: currentColor; }
 }
 .pet-float-btn { position: absolute; inset: 0; border: 0; padding: 0; border-radius: 50%; background: transparent; overflow: hidden; cursor: pointer; }
 .pet-float-btn .pet-viewport { min-block-size: 0; }
+.pet-float-face { position: absolute; inset: 0; }
+.pet-still { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
 .pet-float-close { position: absolute; inset-block-start: -4px; inset-inline-end: -4px; opacity: 0; background: var(--bg-modal); border: 1px solid var(--border); transition: opacity 120ms; }
 .pet-float:hover .pet-float-close, .pet-float:focus-within .pet-float-close { opacity: 1; }
 

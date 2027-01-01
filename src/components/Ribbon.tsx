@@ -14,7 +14,7 @@ import { enabledModules } from "../state/modules";
 import { moduleIsOn } from "../state/modulesOn";
 import { settings, updateSettings } from "../state/settings";
 import { ambOpen, setAmbOpen } from "./focus/Ambience";
-import { openSettings } from "./settings/SettingsWindow";
+import { openSettings } from "./settings/open";
 import { profile, updateProfile } from "../state/workspace";
 import { isMobile, setOverlay, toast } from "../state/ui";
 import { openDailyNote } from "../state/daily";

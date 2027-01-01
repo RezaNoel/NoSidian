@@ -18,7 +18,7 @@ import { exportBackup, exportStandalone, importIntoVault } from "../../state/exp
 import { isMobile, toast } from "../../state/ui";
 import { inTauri } from "../../state/backend";
 import { Toggle } from "../controls";
-import { openImport } from "../ImportDialog";
+import { openImport } from "../../state/dialogs";
 import { askObsidian } from "../ObsidianDialog";
 import { PetModelControls, openPetStudio } from "../pet/PetCard";
 
@@ -33,6 +33,7 @@ export function PetSettings() {
     <div class="stack">
       <Toggle label={t("onboarding-pet")} checked={settings.petEnabled} onChange={(v) => updateSettings((c) => { c.petEnabled = v; })} />
       <PrefToggle k="petFloating" label={t("pet-floating")} />
+      <PrefToggle k="petAlwaysMoves" label={t("pet-always-moves")} hint={t("pet-always-moves-help")} />
       <PrefToggle k="petTalk" label={t("pet-talk")} hint={t("pet-talk-help")} />
       <button class="btn" onClick={openPetStudio}>{t("pet-open")}</button>
       <h3 class="set-sub">{t("pet-model-title")}</h3>

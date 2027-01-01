@@ -23,7 +23,7 @@ import type { ModuleId } from "./types";
 import { setSlidesFor } from "./ui";
 import { setZenOpen } from "./focus";
 import { exportBackup, exportStandalone, importIntoVault } from "./export";
-import { openSettings } from "../components/settings/SettingsWindow";
+import { openSettings } from "../components/settings/open";
 import { alignImage, applyCallout, applyFormat, bindSlashCommands, cycleHighlightColor, editorCommands, editorHasFocus, setHeading, type FormatKind } from "../components/Editor";
 import { closePane, focusedPane, manyPanes, paneNow, setStacked, splitPane, stepPane } from "./panes";
 import { keepInSidebar, showPanel } from "./sidePanels";
@@ -124,7 +124,7 @@ export const COMMANDS: Command[] = [
   { id: "new-note", label: "action-new-note", defaultKey: "Mod+N", run: () => promptNote() },
   { id: "quick-note", label: "quick-title", defaultKey: "Mod+Alt+Q", run: async () => (await import("./quickNote")).openQuickNote() },
   { id: "voice-note", label: "quick-voice", when: () => recorderOn() && recorderState() === "off", run: async () => (await import("./quickNote")).startVoiceNote() },
-  { id: "sync-now", label: "sync-now", run: async () => { const m = await import("./sync"); if (m.syncReady()) await m.syncNow(true); else (await import("../components/settings/SettingsWindow")).openSettings("sync"); } },
+  { id: "sync-now", label: "sync-now", run: async () => { const m = await import("./sync"); if (m.syncReady()) await m.syncNow(true); else (await import("../components/settings/open")).openSettings("sync"); } },
   { id: "new-from-template", label: "tpl-new-from", run: async () => { const m = await import("./templates"); m.pickTemplate(); } },
   { id: "insert-template", label: "cmd-insert-template", when: noteOpen, run: async () => { const m = await import("./templates"); m.pickTemplate(undefined, m.insertTemplate); } },
   { id: "insert-date", label: "cmd-insert-date", when: noteOpen, run: async () => (await import("./templates")).insertNow("date") },
@@ -252,10 +252,10 @@ export const COMMANDS: Command[] = [
   { id: "terminal", label: "ribbon-terminal", defaultKey: "Mod+`", run: () => window.dispatchEvent(new CustomEvent("nosidian:terminal")) },
   { id: "companion", label: "pet-studio", run: () => window.dispatchEvent(new CustomEvent("nosidian:pet")) },
   { id: "import-files", label: "import-files", run: () => void importIntoVault() },
-  { id: "import-apps", label: "import-apps", run: async () => (await import("../components/ImportDialog")).openImport() },
+  { id: "import-apps", label: "import-apps", run: async () => (await import("./dialogs")).openImport() },
   { id: "obsidian-settings", label: "obs-button", run: async () => (await import("../components/ObsidianDialog")).askObsidian() },
-  { id: "browse-plugins", label: "ob-browse", run: async () => (await import("../components/PluginSettings")).openStore("plugins") },
-  { id: "browse-themes", label: "ob-browse-themes", run: async () => (await import("../components/PluginSettings")).openStore("themes") },
+  { id: "browse-plugins", label: "ob-browse", run: async () => (await import("./dialogs")).openStore("plugins") },
+  { id: "browse-themes", label: "ob-browse-themes", run: async () => (await import("./dialogs")).openStore("themes") },
   { id: "export-pdf", label: "export-print", when: hasNote, run: async () => (await import("../components/PrintDialog")).openPrint(activePath()!) },
   { id: "export-backup", label: "export-backup", run: () => void exportBackup() },
   { id: "export-standalone", label: "export-standalone", run: () => void exportStandalone() },

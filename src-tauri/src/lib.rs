@@ -65,6 +65,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             open_note_window,
+            webview_rest,
             outside::outside_requests,
             outside::outside_read,
             outside::outside_links,
@@ -242,6 +243,29 @@ fn open_window(app: &tauri::AppHandle, note: Option<(String, String)>) -> Result
     };
     builder.build()?;
     Ok(())
+}
+
+/// Ask the page's engine to hold less memory while its window is out of use
+/// (`rest`), and to work normally again. The page keeps running: sync, music
+/// and reminders go on. Only WebView2 (Windows) has such a switch.
+#[tauri::command]
+fn webview_rest(window: tauri::WebviewWindow, rest: bool) {
+    #[cfg(windows)]
+    let _ = window.with_webview(move |view| {
+        use webview2_com::Microsoft::Web::WebView2::Win32::{
+            ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
+        };
+        use windows_core::Interface;
+        let level = if rest { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW } else { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL };
+        // SAFETY: called on the webview's own thread, as COM asks. Older runtimes lack the interface and are left alone.
+        unsafe {
+            if let Ok(core) = view.controller().CoreWebView2().and_then(|core| core.cast::<ICoreWebView2_19>()) {
+                let _ = core.SetMemoryUsageTargetLevel(level);
+            }
+        }
+    });
+    #[cfg(not(windows))]
+    let _ = (window, rest);
 }
 
 /// Percent-encode a path for a query string.

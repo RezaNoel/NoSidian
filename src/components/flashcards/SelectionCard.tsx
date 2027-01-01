@@ -165,7 +165,7 @@ function CardDialog(props: { front: string }) {
   };
   const openTranslateSettings = async () => {
     close();
-    const { openSettings } = await import("../settings/SettingsWindow");
+    const { openSettings } = await import("../settings/open");
     openSettings("editor");
   };
 

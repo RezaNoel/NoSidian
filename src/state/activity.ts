@@ -8,7 +8,8 @@
 //
 // <html data-activity="active|idle|away"> lets CSS pause infinite animations,
 // and <html data-power="battery|ac"> lets it hold still on battery.
-import { createRoot, createSignal } from "solid-js";
+import { createEffect, createRoot, createSignal, onCleanup } from "solid-js";
+import { inTauri } from "./backend";
 
 export type Activity = "active" | "idle" | "away";
 
@@ -25,6 +26,25 @@ export const userActive = () => activity() === "active";
 // Running on battery (laptop unplugged). Decoration runs leaner then.
 const [onBattery, setOnBattery] = createSignal(false);
 export { onBattery };
+
+/** How long the window must be out of use before the app asks for less memory. */
+const REST_AFTER_MS = 60_000;
+
+/** While the window is away, let the page's engine give memory back to the system (Windows). */
+function restWhenAway(): void {
+  if (!inTauri()) return;
+  let resting = false;
+  const tell = (rest: boolean) => {
+    if (rest === resting) return;
+    resting = rest;
+    void import("@tauri-apps/api/core").then((m) => m.invoke("webview_rest", { rest })).catch(() => undefined);
+  };
+  createEffect(() => {
+    if (activity() !== "away") { tell(false); return; }
+    const timer = setTimeout(() => tell(true), REST_AFTER_MS);
+    onCleanup(() => clearTimeout(timer));
+  });
+}
 
 let installed = false;
 
@@ -56,6 +76,7 @@ export function installActivityTracking(): void {
     // A cheap check is enough to notice the idle point; it does no drawing.
     setInterval(apply, 5_000);
     apply();
+    restWhenAway();
     // Battery status API (Chromium/WebView2). Missing elsewhere: assume plugged in.
     type Battery = EventTarget & { charging: boolean };
     const nav = navigator as Navigator & { getBattery?: () => Promise<Battery> };

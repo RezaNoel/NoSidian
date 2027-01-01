@@ -10,7 +10,7 @@ import { stats } from "../lib/markdown";
 import { backend } from "../backend";
 import { activePath, contents, indexRev, saving, tree } from "../state/vault";
 import { obsidianLook, settings } from "../state/settings";
-import { openSettings } from "./settings/SettingsWindow";
+import { openSettings } from "./settings/open";
 import { SyncProgressBar } from "./SyncProgress";
 import { syncNow, syncMessage, syncPhase, syncReady } from "../state/sync";
 import { enabledModules } from "../state/modules";

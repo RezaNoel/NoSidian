@@ -346,7 +346,7 @@ export function pickTemplate(folder?: string, use: (path: string) => unknown = (
     const list = templateList();
     if (!list.length) {
       toast(t("tpl-none-yet"));
-      void import("../components/settings/SettingsWindow").then((m) => m.openSettings("templates"));
+      void import("../components/settings/open").then((m) => m.openSettings("templates"));
       return;
     }
     const cur = activePath();

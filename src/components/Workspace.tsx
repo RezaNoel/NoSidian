@@ -14,7 +14,7 @@ import { Ribbon, availableTools, later, toolLabel } from "./Ribbon";
 import { RightSidebar } from "./RightSidebar";
 import { installGestures } from "../state/gestures";
 import { StatusBar } from "./StatusBar";
-import { openSettings } from "./settings/SettingsWindow";
+import { openSettings } from "./settings/open";
 
 const MORE_SKIP = new Set(["tab-calendar"]);
 

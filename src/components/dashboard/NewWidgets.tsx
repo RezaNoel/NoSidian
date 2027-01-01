@@ -13,7 +13,7 @@ import { meditation, meditationMinutes, startMeditation } from "../../state/medi
 import { mood, saveMood } from "../../state/mood";
 import { lastSyncText, syncNow, syncPhase, syncReady } from "../../state/sync";
 import { SyncProgressBar } from "../SyncProgress";
-import { openSettings } from "../settings/SettingsWindow";
+import { openSettings } from "../settings/open";
 import { canvasOn, mindmapOn, newCanvasFile, newMindmapFile } from "../../state/boards";
 import { openView } from "../../state/views";
 import { openNote, tree } from "../../state/vault";

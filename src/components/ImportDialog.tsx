@@ -4,16 +4,14 @@ import { t, tPlain } from "../i18n";
 import { SOURCES, type InFile, type Source } from "../lib/importers";
 import { importApp, type ImportReport } from "../state/importApps";
 import { isMobile, toast } from "../state/ui";
+import { setImportOpen as setOpen } from "../state/dialogs";
 import { Modal } from "./Modal";
 
-const [open, setOpen] = createSignal(false);
-export const openImport = (): void => { setOpen(true); };
-export const ImportDialog = () => <Show when={open()}><Import /></Show>;
 
 const pct = (b: { done: number; total: number }) => (b.total ? Math.round((b.done / b.total) * 100) : 0);
 const label = (s: Source) => s.name ?? t(s.id === "csv" ? "imp-csv" : "imp-pages");
 
-function Import() {
+export default function ImportDialog() {
   const [source, setSource] = createSignal<Source>(SOURCES[0]);
   const [busy, setBusy] = createSignal<{ done: number; total: number } | null>(null);
   const [report, setReport] = createSignal<ImportReport | null>(null);

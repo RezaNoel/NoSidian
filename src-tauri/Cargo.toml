@@ -54,6 +54,11 @@ trash = "5"
 # Notices files that other apps change in the open vault.
 notify = { version = "8", default-features = false, features = ["macos_fsevent"] }
 
+# Tells WebView2 to give memory back while nobody is looking. The same versions wry uses.
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows-core = "0.62"
+
 # The phone share sheet (Telegram, Instagram, ...) for pet, book and film cards.
 # Android only: its Windows code does not build against the windows crate Tauri uses.
 [target.'cfg(target_os = "android")'.dependencies]
