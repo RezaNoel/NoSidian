@@ -67,6 +67,15 @@ export function buildTree(notes: NoteMeta[], folders: string[], sort: SortMode, 
   return root.children;
 }
 
+/** Stays the same while an entry keeps its path and kind, however often the tree is rebuilt. */
+export const nodeId = (n: TreeNode): string => `${n.kind}:${n.path}`;
+
+/** Every node of the tree by its id. */
+export function nodesById(nodes: TreeNode[], out = new Map<string, TreeNode>()): Map<string, TreeNode> {
+  for (const n of nodes) { out.set(nodeId(n), n); nodesById(n.children, out); }
+  return out;
+}
+
 /** Depth-first list of nodes that are visible given the collapsed folders. */
 export function visibleNodes(nodes: TreeNode[], collapsed: Set<string>): TreeNode[] {
   const out: TreeNode[] = [];

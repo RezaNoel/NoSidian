@@ -1,12 +1,12 @@
 // Files explorer: toolbar (new note/folder, sort, reveal, collapse) and an
 // ARIA tree with keyboard navigation and a context menu.
-import { For, Show, createEffect, createMemo, createResource, createSignal, on } from "solid-js";
+import { For, Show, createEffect, createMemo, createResource, createSignal, on, untrack } from "solid-js";
 import {
   ArrowUpDown, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Crosshair, FilePlus, FileText, FileType,
   Combine, Table2, Copy, CopyPlus, FileStack, ExternalLink, Folder, FolderInput, FolderOpen, FolderPlus, FolderSearch, Link, Palette, Pencil, SlidersHorizontal, Star, Trash2, LayoutDashboard, Workflow, GitMerge, Search, SquareCheck, ArchiveRestore, X } from "lucide-solid";
 import { inTauri } from "../state/backend";
 import { locale, t, tPlain } from "../i18n";
-import { buildTree, relativeTime, visibleNodes, type TreeNode } from "../lib/tree";
+import { buildTree, nodeId, nodesById, relativeTime, visibleNodes, type TreeNode } from "../lib/tree";
 import { noteTitle } from "../lib/markdown";
 import { blobUrl, resolveAttachment } from "../lib/attachments";
 import { backend } from "../backend";
@@ -136,6 +136,9 @@ export function FileTree() {
     const notes = tree.notes.filter((n) => { const c = parseConflictPath(n.path); return !c || !known.has(c.original); });
     return buildTree(notes, tree.folders, profile.sort, pref("showAllFiles") ? tree.files ?? [] : []);
   });
+  // Every save makes new nodes (times change). Rows are keyed by id and look
+  // their node up, so a save updates the texts and never rebuilds the list.
+  const byId = createMemo(() => nodesById(nodes()));
   const visible = createMemo(() => visibleNodes(nodes(), collapsed()));
   const [focused, setFocused] = createSignal<string | null>(null);
   // Several entries at once: Alt+click adds one, Shift+click takes everything up to it.
@@ -432,10 +435,18 @@ export function FileTree() {
     })));
 
   // Folders hold their contents, with the same names on the parts as in Obsidian, so its CSS fits.
-  const Row = (props: { n: TreeNode }) => {
-              const n = props.n;
+  const Row = (props: { id: string }) => {
+              // A row that is about to go keeps its last node.
+              const node = createMemo<TreeNode>((was) => byId().get(props.id) ?? was, byId().get(props.id)!);
+              // Name, path, kind and depth never change for an id; times and children do: read those from node().
+              const n = untrack(node);
               const isFolder = n.kind === "folder";
-              const open = () => isFolder && !collapsed().has(n.path);
+              const open = createMemo(() => isFolder && !collapsed().has(n.path));
+              // Memos, so that refetched summaries do not draw an unchanged icon or picture again.
+              const customIcon = createMemo(() => entryStyle(n.path)?.icon);
+              // A folder with a role in the note system shows that role's icon.
+              const role = createMemo(() => (isFolder && pref("pkmMethod") !== "none" ? roleOfFolder(n.path) : null));
+              const cover = createMemo(() => (!isFolder && show("cover") ? summaries().get(n.path)?.cover : undefined));
               const active = () => activePath() === n.path;
               return (
                 <div role="none" class="tree-item" classList={{ "nav-folder": isFolder, "nav-file": !isFolder, "is-collapsed": isFolder && !open() }}>
@@ -463,7 +474,7 @@ export function FileTree() {
                     setFocused(n.path);
                     activate(n);
                   }}
-                  onKeyDown={(e) => onKey(e, n)}
+                  onKeyDown={(e) => onKey(e, node())}
                   onFocus={() => setFocused(n.path)}
                   onContextMenu={(e) => menuFor(e, n)}
                   onMouseMove={(e) => hoverRow(e, n.path)}
@@ -477,21 +488,20 @@ export function FileTree() {
                   </span>
                   <span class="tree-icon" aria-hidden="true" style={{ color: entryStyle(n.path)?.color }}>
                     {(() => {
-                      const custom = entryStyle(n.path)?.icon;
+                      const custom = customIcon();
                       const I = custom ? ENTRY_ICONS[custom] : undefined;
                       if (I) return <Dynamic component={I} />;
-                      // A folder with a role in the note system shows that role's icon.
-                      const role = isFolder && pref("pkmMethod") !== "none" ? roleOfFolder(n.path) : null;
-                      if (role) return <Dynamic component={roleIcon(role)} />;
-                      const cover = !isFolder && show("cover") ? summaries().get(n.path)?.cover : undefined;
-                      if (cover) return <CoverThumb cover={cover} path={n.path} />;
+                      const r = role();
+                      if (r) return <Dynamic component={roleIcon(r)} />;
+                      const c = cover();
+                      if (c) return <CoverThumb cover={c} path={n.path} />;
                       return isFolder ? (open() ? <FolderOpen /> : <Folder />) : n.kind === "pdf" ? <FileType /> : n.kind === "canvas" ? <LayoutDashboard /> : n.kind === "base" ? <Table2 /> : n.kind === "file" ? <Dynamic component={fileIconFor(n.path)} /> : <FileText />;
                     })()}
                   </span>
                   <span class="tree-label">
                     <span class={`tree-name tree-item-inner ${isFolder ? "nav-folder-title-content" : "nav-file-title-content"}`} dir="auto" style={{ color: entryStyle(n.path)?.tint ? entryStyle(n.path)?.color : undefined }}><MidName text={n.kind === "markdown" || n.kind === "canvas" || n.kind === "base" ? noteTitle(n.path) : n.name} /></span>
-                    <Show when={!isFolder && n.meta && metaOf(n.path, n.meta.modified)}>
-                      <span class="tree-meta">{metaOf(n.path, n.meta!.modified)}</span>
+                    <Show when={!isFolder && n.meta && metaOf(n.path, node().modified)}>
+                      <span class="tree-meta">{metaOf(n.path, node().modified)}</span>
                     </Show>
                     <Show when={!isFolder && show("tags") && summaries().get(n.path)?.tags.length}>
                       <span class="tree-tags" dir="auto">{summaries().get(n.path)!.tags.slice(0, 3).map((x) => `#${x}`).join(" ")}</span>
@@ -507,7 +517,7 @@ export function FileTree() {
                     )}
                   </Show>
                 </div>
-                <Show when={open() && n.children.length}><div role="group" class="nav-folder-children tree-item-children"><For each={n.children}>{(c) => <Row n={c} />}</For></div></Show>
+                <Show when={open() && node().children.length}><div role="group" class="nav-folder-children tree-item-children"><For each={node().children.map(nodeId)}>{(id) => <Row id={id} />}</For></div></Show>
                 </div>
               );
   };
@@ -530,7 +540,7 @@ export function FileTree() {
         <ul ref={list} class="tree nav-files-container node-insert-event" classList={{ "drop-root": dropOn() === "" }} role="tree" aria-multiselectable="true" aria-label={t("tab-files")}
           onDragOver={(e) => onDragOver(e, "")} onDragLeave={(e) => { if (e.target === e.currentTarget) setDropOn(null); }} onDrop={(e) => onDrop(e, "")}>
           <li role="none" class="nav-folder mod-root tree-item">
-            <div role="none" class="nav-folder-children tree-item-children"><For each={nodes()}>{(n) => <Row n={n} />}</For></div>
+            <div role="none" class="nav-folder-children tree-item-children"><For each={nodes().map(nodeId)}>{(id) => <Row id={id} />}</For></div>
           </li>
         </ul>
       </Show>
